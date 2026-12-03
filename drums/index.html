@@ -64,6 +64,17 @@ input[type=checkbox]{accent-color:var(--c0);width:18px;height:18px;margin:0}
 .cell.ph{outline:2px solid #fff;outline-offset:-2px}
 .cell.ph.on{filter:brightness(1.25)}
 .cell.mute{opacity:.4}
+.cell.on.fl{box-shadow:inset 5px 0 0 #1d1c1a,inset 8px 0 0 color-mix(in srgb,var(--c) 60%,#fff)}
+#slots button{min-width:36px;font-weight:700;position:relative}
+#slots button.used::after{content:'';position:absolute;bottom:3px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.7}
+#slots button.live:not(.on){background:#4a463f}
+#copyTo{min-height:32px;font-size:13px}
+.fla{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}.fla input{width:90px;min-width:70px}.fla output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chain{display:flex;flex-wrap:wrap;gap:6px;min-height:52px;background:#0e0d0c;border-radius:8px;padding:8px}
+.lk{min-width:38px;min-height:36px;padding:0;font-weight:800;border:0;color:#1d1c1a}
+.kA{background:var(--c0)}.kB{background:var(--c1)}.kC{background:var(--c2)}.kD{background:var(--c3)}
+.lk:hover{filter:brightness(1.12)}
+.lk.now{outline:2px solid #fff;outline-offset:2px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .tools .msg{color:var(--dim);font-size:14px;flex:1 1 220px}
 .mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px;align-items:start}
@@ -121,12 +132,14 @@ table.ft{width:100%;border-collapse:collapse;font-size:15px}
       <div class="grp" style="flex:1 1 160px"><span>Master pitch</span><div class="line"><input id="pitch" type="range" min="-12" max="12" step="1" aria-label="Master pitch in semitones"><output id="oPitch"></output></div></div>
       <div class="grp" style="flex:1 1 250px"><span>Bit crush</span><div class="line"><input id="crB" type="range" min="4" max="16" step="1" aria-label="Bit depth"><output id="oCrB"></output><select id="crR" aria-label="Sample rate"><option value="0">Full rate</option><option value="32000">32 kHz</option><option value="26040">26 kHz</option><option value="22050">22 kHz</option><option value="16000">16 kHz</option><option value="11025">11 kHz</option><option value="8000">8 kHz</option><option value="6000">6 kHz</option></select></div></div>
       <div class="grp"><span>Kit</span><select id="kit" aria-label="Kit"></select></div>
+      <div class="grp"><span>Pattern</span><div class="line"><div class="seg" id="slots"><button data-v="A">A</button><button data-v="B">B</button><button data-v="C">C</button><button data-v="D">D</button></div><select id="copyTo" aria-label="Copy this pattern to another slot"></select></div></div>
       <div class="grp"><span>Length</span><div class="seg" id="len"><button data-v="16">1 bar</button><button data-v="32">2 bars</button></div></div>
       <div class="grp" style="flex:1 1 120px"><span>Volume</span><input id="vol" type="range" min="0" max="100" aria-label="Volume"></div>
     </div>
     <div class="well"><div class="grid" id="grid"></div></div>
     <div class="tools">
-      <div class="seg" id="mode"><button data-v="note">Steps</button><button data-v="roll">Rolls</button></div>
+      <div class="seg" id="mode"><button data-v="note">Steps</button><button data-v="roll">Rolls</button><button data-v="flam">Flam</button></div>
+      <label class="fla">Flam gap<input type="range" id="flamMs" min="8" max="50" step="1"><output id="oFlam"></output></label>
       <button id="undo">Undo</button>
       <button id="clear">Clear</button>
       <label class="btn">Load sample pack…<input type="file" id="kitFiles" accept="audio/*,.wav,.aif,.aiff,.mp3,.ogg,.flac" multiple hidden></label>
@@ -162,6 +175,15 @@ table.ft{width:100%;border-collapse:collapse;font-size:15px}
       <button class="big" id="gGo">Generate pattern</button>
     </section>
 
+    <section class="mod" id="songP" aria-label="Song">
+      <div class="hd"><h2>Song</h2><span class="hint" id="sInfo"></span></div>
+      <label class="chk"><input type="checkbox" id="sOn"> Song mode: play the chain instead of looping one pattern</label>
+      <div class="chain" id="chain" aria-label="Song chain, tap a block to remove it"></div>
+      <div class="row"><span class="hint">Add</span><button data-add="A">+ A</button><button data-add="B">+ B</button><button data-add="C">+ C</button><button data-add="D">+ D</button><button id="sBack">Remove last</button></div>
+      <div class="row"><span class="hint">Quick</span><button data-q="AAAB">AAAB</button><button data-q="ABAC">ABAC</button><button data-q="AABB">AABB</button><button data-q="ABCD">ABCD</button></div>
+      <p class="hint">Edit patterns with A–D at the top, and use “Copy to…” to start a variation from the current one. Tap a block to remove it. With song mode on, export renders the whole chain once.</p>
+    </section>
+
     <section class="mod" id="expP" aria-label="Export">
       <div class="hd"><h2>Export</h2><span class="hint">.zip of WAV + MIDI</span></div>
       <div class="lcd" id="eInfo"></div>
@@ -182,7 +204,7 @@ table.ft{width:100%;border-collapse:collapse;font-size:15px}
     <p class="lede">Twelve machines that shaped how drums are programmed, and the features they introduced, with what this sequencer covers. The SP-1200, MPC60, ASR-10 and LM-1 kits imitate those machines’ bit depth, sample rate and filtering using synthesized drums, not their factory samples.</p>
     <div class="mach"><div class="mc" style="--c:var(--c3)"><b>CR-78 <span class="yr">1978</span></b><div class="eng">Analog, preset rhythms</div><p>One of the first drum machines run by a microprocessor, so you could store your own patterns. Soft, warm, slightly toy-like voices.</p></div><div class="mc" style="--c:var(--c0)"><b>TR-808 <span class="yr">1980</span></b><div class="eng">Analog synthesis</div><p>Long tunable boom kick, snappy clap, cowbell. Tone and decay knobs per voice and 16 step buttons. The sound of hip hop, electro and trap.</p></div><div class="mc" style="--c:var(--c1)"><b>LM-1 <span class="yr">1980</span></b><div class="eng">8-bit samples at about 28 kHz</div><p>Among the first machines with sampled real drums, with tuning per voice and Roger Linn’s swing.</p></div><div class="mc" style="--c:var(--c2)"><b>TR-606 <span class="yr">1981</span></b><div class="eng">Analog synthesis</div><p>Small, thin and snappy companion to the TB-303 bass machine.</p></div><div class="mc" style="--c:var(--c3)"><b>DMX <span class="yr">1981</span></b><div class="eng">8-bit samples</div><p>Hard, punchy kicks and snares at the core of early hip hop and new wave.</p></div><div class="mc" style="--c:var(--c1)"><b>LinnDrum <span class="yr">1982</span></b><div class="eng">Samples, higher rate than the LM-1</div><p>Brighter samples and the classic 80s pop snare and hats.</p></div><div class="mc" style="--c:var(--c0)"><b>TR-909 <span class="yr">1983</span></b><div class="eng">Analog drums, 6-bit sampled cymbals</div><p>Shuffle, flam, per-step accent and MIDI. The blueprint for house and techno.</p></div><div class="mc" style="--c:var(--c2)"><b>Drumulator <span class="yr">1983</span></b><div class="eng">8-bit samples</div><p>E-mu’s affordable sample machine, which put sampled drums in reach of home studios.</p></div><div class="mc" style="--c:var(--c3)"><b>TR-707 <span class="yr">1985</span></b><div class="eng">Digital samples</div><p>Clean sampled kit with easy programming; heard all over early Chicago house and Detroit records.</p></div><div class="mc" style="--c:var(--c0)"><b>SP-1200 <span class="yr">1987</span></b><div class="eng">12-bit, 26.04 kHz</div><p>About 10 s of sample time (2.5 s per sound), analog low-pass filters on six of its eight outputs. Pitched-up breaks alias into its famous crunch.</p></div><div class="mc" style="--c:var(--c1)"><b>MPC60 <span class="yr">1988</span></b><div class="eng">12-bit, 40 kHz</div><p>16 pads that respond to how hard you hit, Linn’s 50–75% swing, note repeat and 16 Levels. The beat-maker’s workstation.</p></div><div class="mc" style="--c:var(--c2)"><b>ASR-10 <span class="yr">1992</span></b><div class="eng">16-bit, 29.76 or 44.1 kHz</div><p>Keyboard sampler with 24-bit effects. Producers resampled through the effects for dark, wide, gritty loops.</p></div></div>
     <h3>Features, explained</h3>
-    <div class="scroll"><table class="ft"><thead><tr><th>Feature</th><th>What it does</th><th>Found on</th><th>Here</th></tr></thead><tbody><tr><td data-l="Feature">Step programming</td><td data-l="What it does">Each bar is split into 16 buttons. Light one and the sound plays on that step.</td><td data-l="Found on">TR-808, TR-606, TR-909</td><td data-l="Here"><span class="pill y">Yes</span></td></tr><tr><td data-l="Feature">Accent</td><td data-l="What it does">Marked steps play louder (and brighter on analog machines), which gives a groove its push.</td><td data-l="Found on">TR-808 (one accent track), TR-909 (overall and per voice)</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Tap a step twice.</span></td></tr><tr><td data-l="Feature">Swing / shuffle</td><td data-l="What it does">Delays every second 16th or 8th so the groove lilts. 50% is straight; 66% is a triplet feel.</td><td data-l="Found on">LM-1, LinnDrum, MPC60 (50–75%), TR-909</td><td data-l="Here"><span class="pill y">Yes</span></td></tr><tr><td data-l="Feature">Flam</td><td data-l="What it does">Two hits a few milliseconds apart, like a drummer’s flam, for a fatter hit.</td><td data-l="Found on">TR-909</td><td data-l="Here"><span class="pill n">Not yet</span></td></tr><tr><td data-l="Feature">Note repeat / rolls</td><td data-l="What it does">Retriggers a sound at a fixed rate: drum rolls and fast trap hats.</td><td data-l="Found on">MPC60</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Rolls mode, 2× to 4×.</span></td></tr><tr><td data-l="Feature">Tune and decay per voice</td><td data-l="What it does">Pitch and length of each sound. A long, low 808 kick is just tune down and decay up.</td><td data-l="Found on">TR-808, TR-909, SP-1200 sliders</td><td data-l="Here"><span class="pill y">Yes</span></td></tr><tr><td data-l="Feature">Pattern length (last step)</td><td data-l="What it does">Ends the pattern early for odd meters and shifting polyrhythms.</td><td data-l="Found on">TR-909</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>1 or 2 bars.</span></td></tr><tr><td data-l="Feature">A/B variation and fill-in</td><td data-l="What it does">Two versions of a pattern alternate, and a fill drops in every few bars.</td><td data-l="Found on">TR-808, TR-909</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>The generator writes fills.</span></td></tr><tr><td data-l="Feature">Song / chain mode</td><td data-l="What it does">Strings patterns together into a full arrangement.</td><td data-l="Found on">Most machines from the TR-808 on</td><td data-l="Here"><span class="pill n">Not yet</span></td></tr><tr><td data-l="Feature">Hi-hat choke</td><td data-l="What it does">A closed hat cuts off a ringing open hat, like a real hi-hat.</td><td data-l="Found on">TR-808, TR-909, MPC mute groups</td><td data-l="Here"><span class="pill y">Yes</span></td></tr><tr><td data-l="Feature">Velocity pads</td><td data-l="What it does">Hit harder, play louder, and record it live.</td><td data-l="Found on">MPC60</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>Two levels: normal and accent.</span></td></tr><tr><td data-l="Feature">16 Levels</td><td data-l="What it does">Spreads one sound across 16 pads at 16 pitches or volumes, so a single drum can be played like an instrument.</td><td data-l="Found on">MPC60</td><td data-l="Here"><span class="pill n">Not yet</span></td></tr><tr><td data-l="Feature">Sampling</td><td data-l="What it does">Record any sound and trigger it as a drum.</td><td data-l="Found on">SP-1200, MPC60, ASR-10</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>Load audio files; no recording.</span></td></tr><tr><td data-l="Feature">Low bit depth and sample rate</td><td data-l="What it does">Fewer bits add hiss and grain; a lower rate dulls the top and adds aliasing. Much of the vintage crunch comes from this.</td><td data-l="Found on">LM-1, DMX, SP-1200, MPC60</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Sampler kits and the bit crusher.</span></td></tr><tr><td data-l="Feature">Output filters</td><td data-l="What it does">Analog low-pass filters on the outputs round off the harsh top end.</td><td data-l="Found on">SP-1200</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>A fixed low-pass in the sampler kits; the SP-1200’s dynamic filters aren’t modelled.</span></td></tr><tr><td data-l="Feature">Pitched-sample aliasing</td><td data-l="What it does">Speeding a sample up without smoothing adds metallic overtones. Producers pitched breaks up or down for this.</td><td data-l="Found on">SP-1200</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>Crushed after tuning, not by resampling.</span></td></tr><tr><td data-l="Feature">Individual outputs</td><td data-l="What it does">Each sound gets its own jack for separate mixing and effects.</td><td data-l="Found on">TR-909, SP-1200, MPC60</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Stem export.</span></td></tr><tr><td data-l="Feature">MIDI and sync</td><td data-l="What it does">Lets the machine drive or follow other gear.</td><td data-l="Found on">TR-909, MPC60</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>MIDI file export; no live sync.</span></td></tr><tr><td data-l="Feature">Effects and resampling</td><td data-l="What it does">Run sounds through built-in effects, then sample the result.</td><td data-l="Found on">ASR-10</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>Bit crush only.</span></td></tr></tbody></table></div>
+    <div class="scroll"><table class="ft"><thead><tr><th>Feature</th><th>What it does</th><th>Found on</th><th>Here</th></tr></thead><tbody><tr><td data-l="Feature">Step programming</td><td data-l="What it does">Each bar is split into 16 buttons. Light one and the sound plays on that step.</td><td data-l="Found on">TR-808, TR-606, TR-909</td><td data-l="Here"><span class="pill y">Yes</span></td></tr><tr><td data-l="Feature">Accent</td><td data-l="What it does">Marked steps play louder (and brighter on analog machines), which gives a groove its push.</td><td data-l="Found on">TR-808 (one accent track), TR-909 (overall and per voice)</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Tap a step twice.</span></td></tr><tr><td data-l="Feature">Swing / shuffle</td><td data-l="What it does">Delays every second 16th or 8th so the groove lilts. 50% is straight; 66% is a triplet feel.</td><td data-l="Found on">LM-1, LinnDrum, MPC60 (50–75%), TR-909</td><td data-l="Here"><span class="pill y">Yes</span></td></tr><tr><td data-l="Feature">Flam</td><td data-l="What it does">Two hits a few milliseconds apart, like a drummer’s flam, for a fatter hit.</td><td data-l="Found on">TR-909</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Flam mode, with an 8–50 ms gap.</span></td></tr><tr><td data-l="Feature">Note repeat / rolls</td><td data-l="What it does">Retriggers a sound at a fixed rate: drum rolls and fast trap hats.</td><td data-l="Found on">MPC60</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Rolls mode, 2× to 4×.</span></td></tr><tr><td data-l="Feature">Tune and decay per voice</td><td data-l="What it does">Pitch and length of each sound. A long, low 808 kick is just tune down and decay up.</td><td data-l="Found on">TR-808, TR-909, SP-1200 sliders</td><td data-l="Here"><span class="pill y">Yes</span></td></tr><tr><td data-l="Feature">Pattern length (last step)</td><td data-l="What it does">Ends the pattern early for odd meters and shifting polyrhythms.</td><td data-l="Found on">TR-909</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>1 or 2 bars.</span></td></tr><tr><td data-l="Feature">A/B variation and fill-in</td><td data-l="What it does">Two versions of a pattern alternate, and a fill drops in every few bars.</td><td data-l="Found on">TR-808, TR-909</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>The generator writes fills.</span></td></tr><tr><td data-l="Feature">Song / chain mode</td><td data-l="What it does">Strings patterns together into a full arrangement.</td><td data-l="Found on">Most machines from the TR-808 on</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Four patterns, A–D, chained in song mode.</span></td></tr><tr><td data-l="Feature">Hi-hat choke</td><td data-l="What it does">A closed hat cuts off a ringing open hat, like a real hi-hat.</td><td data-l="Found on">TR-808, TR-909, MPC mute groups</td><td data-l="Here"><span class="pill y">Yes</span></td></tr><tr><td data-l="Feature">Velocity pads</td><td data-l="What it does">Hit harder, play louder, and record it live.</td><td data-l="Found on">MPC60</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>Two levels: normal and accent.</span></td></tr><tr><td data-l="Feature">16 Levels</td><td data-l="What it does">Spreads one sound across 16 pads at 16 pitches or volumes, so a single drum can be played like an instrument.</td><td data-l="Found on">MPC60</td><td data-l="Here"><span class="pill n">Not yet</span></td></tr><tr><td data-l="Feature">Sampling</td><td data-l="What it does">Record any sound and trigger it as a drum.</td><td data-l="Found on">SP-1200, MPC60, ASR-10</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>Load audio files; no recording.</span></td></tr><tr><td data-l="Feature">Low bit depth and sample rate</td><td data-l="What it does">Fewer bits add hiss and grain; a lower rate dulls the top and adds aliasing. Much of the vintage crunch comes from this.</td><td data-l="Found on">LM-1, DMX, SP-1200, MPC60</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Sampler kits and the bit crusher.</span></td></tr><tr><td data-l="Feature">Output filters</td><td data-l="What it does">Analog low-pass filters on the outputs round off the harsh top end.</td><td data-l="Found on">SP-1200</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>A fixed low-pass in the sampler kits; the SP-1200’s dynamic filters aren’t modelled.</span></td></tr><tr><td data-l="Feature">Pitched-sample aliasing</td><td data-l="What it does">Speeding a sample up without smoothing adds metallic overtones. Producers pitched breaks up or down for this.</td><td data-l="Found on">SP-1200</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>Crushed after tuning, not by resampling.</span></td></tr><tr><td data-l="Feature">Individual outputs</td><td data-l="What it does">Each sound gets its own jack for separate mixing and effects.</td><td data-l="Found on">TR-909, SP-1200, MPC60</td><td data-l="Here"><span class="pill y">Yes</span><span class=note>Stem export.</span></td></tr><tr><td data-l="Feature">MIDI and sync</td><td data-l="What it does">Lets the machine drive or follow other gear.</td><td data-l="Found on">TR-909, MPC60</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>MIDI file export; no live sync.</span></td></tr><tr><td data-l="Feature">Effects and resampling</td><td data-l="What it does">Run sounds through built-in effects, then sample the result.</td><td data-l="Found on">ASR-10</td><td data-l="Here"><span class="pill p">Partly</span><span class=note>Bit crush only.</span></td></tr></tbody></table></div>
     <p class="src">Specs from <a href="https://en.wikipedia.org/wiki/E-mu_SP-1200">E-mu SP-1200</a>, <a href="https://en.wikipedia.org/wiki/Ensoniq_ASR-10">Ensoniq ASR-10</a>, <a href="https://en.wikipedia.org/wiki/Linn_LM-1">Linn LM-1</a>, <a href="https://en.wikipedia.org/wiki/Oberheim_DMX">Oberheim DMX</a> and Roger Linn on MPC timing in <a href="https://www.attackmagazine.com/features/interview/roger-linn-swing-groove-magic-mpc-timing/2/">Attack Magazine</a>.</p>
   </section>
   <p class="foot">All kits are synthesized in your browser, so nothing is downloaded and there are no licensing limits. To use a sample library, choose “Load sample pack…” and pick its files. They're matched to rows by name (kick, snare, clap, rim, hat, open, tom, cowbell, crash, ride).</p>
@@ -244,11 +266,21 @@ const PANS={ch:-18,oh:-18,lt:-25,mt:0,ht:25,cb:15,cy:-20,rd:20,rs:10};
 function defaults(){return{bpm:124,swing:54,swingRes:16,steps:16,kit:'909',pitch:0,vol:80,mode:'note',sel:'bd',genre:'house',density:50,variation:35,bars:1,gTempo:false,gKit:false,crushBits:16,crushRate:0,
  gen:Object.fromEntries(KEYS.map(k=>[k,['bd','sd','cp','rs','ch','oh'].includes(k)])),
  vox:Object.fromEntries(KEYS.map(k=>[k,Object.assign(voxDef(),{pan:PANS[k]||0})])),
- exp:{rep:4,fmt:'44100/24',mix:true,stems:true,midi:true,wrap:true},pat:blank(0),rat:blank(1)}}
+ exp:{rep:4,fmt:'44100/24',mix:true,stems:true,midi:true,wrap:true},pat:blank(0),rat:blank(1),flam:blank(0),flamMs:25,slot:'A',song:false,chain:['A'],slots:Object.fromEntries(['A','B','C','D'].map(x=>[x,{pat:blank(0),rat:blank(1),flam:blank(0),steps:16}]))}}
 
 let S=defaults(), firstRun=true;
 const SAMPLES={};
-function save(){queuePrep();try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}}
+const SLOTS=['A','B','C','D'];
+const curP=()=>({pat:S.pat,rat:S.rat,flam:S.flam,steps:S.steps});
+function sync(){S.slots[S.slot]=curP()}
+const slotP=id=>id===S.slot?curP():S.slots[id];
+const slotUsed=id=>{const P=slotP(id);return KEYS.some(k=>P.pat[k].slice(0,P.steps).some(Boolean))};
+function seqOf(rep){const out=[];if(S.song)S.chain.forEach((id,ci)=>{const P=slotP(id);for(let i=0;i<P.steps;i++)out.push({P,i,id,ci})});else{const P=curP();for(let r=0;r<rep;r++)for(let i=0;i<P.steps;i++)out.push({P,i,id:S.slot,ci:-1})}return out}
+function fix(){const D=defaults();if(!S.flam)S.flam=blank(0);for(const k of KEYS)if(!S.flam[k])S.flam[k]=Array(32).fill(0);
+ if(!S.slots)S.slots=D.slots;for(const id of SLOTS){const P=S.slots[id]||(S.slots[id]=D.slots[id]);for(const key of ['pat','rat','flam']){if(!P[key])P[key]=blank(key==='rat'?1:0);for(const k of KEYS)if(!P[key][k])P[key][k]=Array(32).fill(key==='rat'?1:0)}P.steps=P.steps||16}
+ if(!SLOTS.includes(S.slot))S.slot='A';S.chain=(Array.isArray(S.chain)?S.chain:[]).filter(x=>SLOTS.includes(x)).slice(0,32);if(!S.chain.length)S.chain=['A'];S.flamMs=S.flamMs||25;sync()}
+function selSlot(id){if(id===S.slot)return;sync();S.slot=id;const P=S.slots[id];S.pat=P.pat;S.rat=P.rat;S.flam=P.flam;S.steps=P.steps;renderAll();save()}
+function save(){sync();queuePrep();try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}}
 function load(d){
  let o=d&&d.S;
  if(!o){try{o=JSON.parse(localStorage.getItem('dm-v1')||'null')}catch(e){}}
@@ -323,19 +355,19 @@ function trig(ctx,out,k,t,vel,cut){
 const sx=()=>60/S.bpm/4;
 function swingOff(i){const a=2*S.swing/100-1;if(S.swingRes==16)return i%2?a:0;const q=i%4,d=2*a;return q==0?0:q==2?d:d/2}
 function active(k){const any=KEYS.some(x=>S.vox[x].solo),v=S.vox[k];return any?v.solo:!v.mute}
-function chokeAfter(i){for(let d=1;d<=S.steps;d++){const j=(i+d)%S.steps;if((S.pat.ch[j]&&active('ch'))||S.pat.oh[j])return{d,j}}return null}
-function playStep(ctx,out,i,gT,s,keys){
- for(const k of keys){const val=S.pat[k][i];if(!val)continue;const n=S.rat[k][i]||1,t0=gT+swingOff(i)*s;let cut=null;
-  if(k==='oh'){const c=chokeAfter(i);if(c)cut=gT+(c.d+swingOff(c.j))*s}
-  for(let j=0;j<n;j++)trig(ctx,out,k,t0+j*s/n,(val==2?1:.7)*(1-j*.15),cut)}}
+function playStep(ctx,out,list,n,gT,s,keys){const {P,i}=list[n];
+ for(const k of keys){const val=P.pat[k][i];if(!val)continue;const r=P.rat[k][i]||1,t0=gT+swingOff(i)*s,v0=val==2?1:.7;let cut=null;
+  if(k==='oh')for(let d=1;d<=Math.min(list.length,64);d++){const q=list[(n+d)%list.length];if((q.P.pat.ch[q.i]&&active('ch'))||q.P.pat.oh[q.i]){cut=gT+(d+swingOff(q.i))*s;break}}
+  const fl=S.flamMs/1000;if(P.flam[k][i]&&t0-fl>=0)trig(ctx,out,k,t0-fl,v0*.55,cut);
+  for(let j=0;j<r;j++)trig(ctx,out,k,t0+j*s/r,v0*(1-j*.15),cut)}}
 
-let AC=null,MASTER=null,playing=false,gridT=0,nStep=0,timer=null,Q=[],cur=-1,painted=-1;
+let AC=null,MASTER=null,playing=false,gridT=0,nStep=0,timer=null,Q=[],cur=-1,curId=null,curCi=-1,painted=null;
 function ensureCtx(){if(!AC){setTimeout(queuePrep,0);AC=new(window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();const c=AC.createDynamicsCompressor();c.threshold.value=-4;c.ratio.value=3;MASTER.connect(c).connect(AC.destination)}MASTER.gain.value=(S.vol/100)**2;if(AC.state!=='running')AC.resume();}
-function tick(){const s=sx();while(gridT<AC.currentTime+.12){const i=nStep%S.steps;playStep(AC,MASTER,i,gridT,s,KEYS.filter(active));Q.push({i,t:gridT+swingOff(i)*s});gridT+=s;nStep++}}
-function frame(){if(!playing)return;while(Q.length&&Q[0].t<=AC.currentTime)cur=Q.shift().i;if(cur!==painted)paintHead();requestAnimationFrame(frame)}
-function paintHead(){$$('.cell.ph').forEach(e=>e.classList.remove('ph'));if(cur>=0)$$(`.cell[data-i="${cur}"]`).forEach(e=>e.classList.add('ph'));painted=cur}
+function tick(){const s=sx(),L=seqOf(1),keys=KEYS.filter(active);while(gridT<AC.currentTime+.12){const n=nStep%L.length,it=L[n];playStep(AC,MASTER,L,n,gridT,s,keys);Q.push({i:it.i,id:it.id,ci:it.ci,t:gridT+swingOff(it.i)*s});gridT+=s;nStep++}}
+function frame(){if(!playing)return;while(Q.length&&Q[0].t<=AC.currentTime){const q=Q.shift();cur=q.i;curId=q.id;curCi=q.ci}if(`${cur}|${curId}|${curCi}`!==painted)paintHead();requestAnimationFrame(frame)}
+function paintHead(){$$('.cell.ph').forEach(e=>e.classList.remove('ph'));if(cur>=0&&curId===S.slot)$$(`.cell[data-i="${cur}"]`).forEach(e=>e.classList.add('ph'));$$('#chain .lk').forEach((e,x)=>e.classList.toggle('now',x===curCi));$$('#slots button').forEach(b=>b.classList.toggle('live',playing&&b.dataset.v===curId));painted=`${cur}|${curId}|${curCi}`}
 async function start(){ensureCtx();playing=true;await prepare(AC.sampleRate);if(!playing)return;Q=[];nStep=0;gridT=AC.currentTime+.06;tick();timer=setInterval(tick,25);requestAnimationFrame(frame);$('#play').textContent='■ Stop';$('#play').classList.add('on')}
-function stop(){playing=false;clearInterval(timer);Q=[];cur=-1;paintHead();$('#play').textContent='▶ Play';$('#play').classList.remove('on')}
+function stop(){playing=false;clearInterval(timer);Q=[];cur=-1;curCi=-1;curId=null;paintHead();$('#play').textContent='▶ Play';$('#play').classList.remove('on')}
 function audition(k,v=.9){ensureCtx();trig(AC,MASTER,k,AC.currentTime+.01,v,null)}
 
 /* ---------- rendering UI ---------- */
@@ -345,11 +377,11 @@ function renderGrid(){const n=S.steps;const g=$('#grid');g.style.setProperty('--
  for(const V of VOICES){const k=V.k,vx=S.vox[k],on=active(k);
   h+=`<div class="lab${S.sel==k?' sel':''}" data-row="${k}"><button class="vn" data-a="sel" data-k="${k}">${SAMPLES[k]?'<i class="smp"></i>':''}<span class="ln">${V.n}</span><span class="sn">${V.s}</span></button><button class="ms${vx.mute?' on':''}" data-a="mute" data-k="${k}" aria-label="Mute ${V.n}" aria-pressed="${vx.mute}">M</button><button class="ms s${vx.solo?' on':''}" data-a="solo" data-k="${k}" aria-label="Solo ${V.n}" aria-pressed="${vx.solo}">S</button></div>`;
   for(let i=0;i<n;i++){const v=S.pat[k][i],r=S.rat[k][i]||1;
-   h+=`<button class="cell g${(i>>2)%4}${i%4==0&&i?' b4':''}${v?' on':''}${v==2?' acc':''}${on?'':' mute'}${i===cur?' ph':''}" data-k="${k}" data-i="${i}"${v&&r>1?` data-r="${r}"`:''} aria-label="${V.n} step ${i+1}${v==2?' accent':v?' on':''}"></button>`}}
- g.innerHTML=h;painted=cur}
+   h+=`<button class="cell g${(i>>2)%4}${i%4==0&&i?' b4':''}${v?' on':''}${v==2?' acc':''}${on?'':' mute'}${i===cur&&curId===S.slot?' ph':''}${v&&S.flam[k][i]?' fl':''}" data-k="${k}" data-i="${i}"${v&&r>1?` data-r="${r}"`:''} aria-label="${V.n} step ${i+1}${v==2?' accent':v?' on':''}${v&&S.flam[k][i]?' flam':''}"></button>`}}
+ g.innerHTML=h;painted=null}
 function seg(id,val){$$(`#${id} button`).forEach(b=>b.classList.toggle('on',b.dataset.v==String(val)))}
 function renderTransport(){$('#bpm').value=S.bpm;$('#swing').value=S.swing;$('#oSwing').textContent=S.swing+'%';seg('swRes',S.swingRes);
- $('#pitch').value=S.pitch;$('#oPitch').textContent=(S.pitch>0?'+':'')+S.pitch+' st';$('#kit').value=S.kit;seg('len',S.steps);$('#vol').value=S.vol;seg('mode',S.mode);$('#crB').value=S.crushBits;$('#oCrB').textContent=S.crushBits>=16?'Off':S.crushBits+'-bit';$('#crR').value=String(S.crushRate)}
+ $('#pitch').value=S.pitch;$('#oPitch').textContent=(S.pitch>0?'+':'')+S.pitch+' st';$('#kit').value=S.kit;seg('len',S.steps);$('#vol').value=S.vol;seg('mode',S.mode);$('#flamMs').value=S.flamMs;$('#oFlam').textContent=S.flamMs+' ms';$('#crB').value=S.crushBits;$('#oCrB').textContent=S.crushBits>=16?'Off':S.crushBits+'-bit';$('#crR').value=String(S.crushRate)}
 function renderVoice(){const k=S.sel,vx=S.vox[k];$('#vTitle').textContent=NAME[k];
  const c=charOf();$('#vSrc').textContent=(SAMPLES[k]?'Sample: '+SAMPLES[k].name:'Synth · '+KITS[S.kit].n)+(c.on?` · ${c.bits<24?c.bits+'-bit':''}${c.bits<24&&c.rate?' ':''}${c.rate?(c.rate/1000).toFixed(1)+' kHz':''}`:'');
  $('#vTune').value=vx.tune;$('#oTune').textContent=(vx.tune>0?'+':'')+vx.tune+' st';
@@ -359,26 +391,31 @@ function renderGen(){const G=GENRES[S.genre];$('#gGenre').value=S.genre;$('#gHin
  $('#gVoices').innerHTML=VOICES.map(V=>`<button class="chip${S.gen[V.k]?' on':''}" data-k="${V.k}" aria-pressed="${S.gen[V.k]}">${V.n}</button>`).join('');
  $('#gDen').value=S.density;$('#oDen').textContent=S.density+'%';$('#gVar').value=S.variation;$('#oVar').textContent=S.variation+'%';seg('gBars',S.bars);
  $('#gTempo').checked=S.gTempo;$('#gKit').checked=S.gKit}
-function loopInfo(sr){const bars=S.steps/16*S.exp.rep,sec=S.steps*S.exp.rep*sx();return{bars,sec,frames:Math.round(sec*sr)}}
+function loopInfo(sr){const n=seqOf(S.song?1:S.exp.rep).length,sec=n*sx();return{bars:n/16,sec,frames:Math.round(sec*sr)}}
 function renderExp(){const E=S.exp,sr=+E.fmt.split('/')[0],L=loopInfo(sr);
- $('#eRep').innerHTML=[1,2,4,8].map(r=>`<option value="${r}">${S.steps/16*r} bar${S.steps/16*r>1?'s':''}</option>`).join('');$('#eRep').value=E.rep;
+ $('#eRep').innerHTML=[1,2,4,8].map(r=>`<option value="${r}">${S.steps/16*r} bar${S.steps/16*r>1?'s':''}</option>`).join('');$('#eRep').value=E.rep;$('#eRep').disabled=S.song;if(S.song)$('#eRep').innerHTML='<option>Whole song</option>';
  $('#eFmt').value=E.fmt;$('#eMix').checked=E.mix;$('#eStems').checked=E.stems;$('#eMidi').checked=E.midi;$('#eWrap').checked=E.wrap;
- $('#eInfo').innerHTML=`<b>${L.sec.toFixed(4)} s</b><br>${L.bars} bar${L.bars>1?'s':''} at ${S.bpm} BPM · ${L.frames.toLocaleString()} samples`}
-function renderAll(){renderTransport();renderGrid();renderVoice();renderGen();renderExp()}
-function changed(){renderGrid();renderExp();save()}
+ $('#eInfo').innerHTML=`<b>${L.sec.toFixed(4)} s</b><br>${L.bars} bar${L.bars>1?'s':''}${S.song?' (song)':''} at ${S.bpm} BPM · ${L.frames.toLocaleString()} samples`}
+function renderSlots(){$$('#slots button').forEach(b=>{const id=b.dataset.v;b.classList.toggle('on',id===S.slot);b.classList.toggle('used',slotUsed(id));b.setAttribute('aria-pressed',id===S.slot)});
+ $('#copyTo').innerHTML='<option value="">Copy to…</option>'+SLOTS.filter(x=>x!==S.slot).map(x=>`<option value="${x}">Pattern ${x}</option>`).join('')}
+function renderSong(){$('#sOn').checked=S.song;$('#chain').innerHTML=S.chain.map((id,x)=>`<button class="lk k${id}${x===curCi?' now':''}" data-x="${x}" aria-label="Remove ${id} at position ${x+1}">${id}</button>`).join('');
+ const bars=S.chain.reduce((a,id)=>a+slotP(id).steps/16,0);$('#sInfo').textContent=`${S.chain.length} block${S.chain.length>1?'s':''} · ${bars} bar${bars>1?'s':''} · ${(bars*16*sx()).toFixed(1)} s`}
+function renderAll(){renderTransport();renderSlots();renderGrid();renderVoice();renderGen();renderExp();renderSong()}
+function changed(){renderGrid();renderSlots();renderExp();renderSong();save()}
 const msg=t=>{$('#msg').textContent=t};
 
 /* ---------- undo ---------- */
 const H=[];
-function push(){H.push(JSON.stringify({pat:S.pat,rat:S.rat,steps:S.steps,bpm:S.bpm,swing:S.swing,kit:S.kit}));if(H.length>80)H.shift()}
-$('#undo').onclick=()=>{const s=H.pop();if(!s){msg('Nothing to undo');return}Object.assign(S,JSON.parse(s));renderAll();save()};
-$('#clear').onclick=()=>{push();S.pat=blank(0);S.rat=blank(1);changed();msg('Cleared. Undo brings it back.')};
+function push(){H.push(JSON.stringify({slot:S.slot,pat:S.pat,rat:S.rat,flam:S.flam,steps:S.steps,bpm:S.bpm,swing:S.swing,kit:S.kit}));if(H.length>80)H.shift()}
+$('#undo').onclick=()=>{const s=H.pop();if(!s){msg('Nothing to undo');return}sync();Object.assign(S,JSON.parse(s));renderAll();save()};
+$('#clear').onclick=()=>{push();S.pat=blank(0);S.rat=blank(1);S.flam=blank(0);changed();msg('Cleared. Undo brings it back.')};
 
 /* ---------- grid events ---------- */
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
  if(b.classList.contains('cell')){const i=+b.dataset.i;push();
   if(S.mode==='roll'){if(!S.pat[k][i]){S.pat[k][i]=1;S.rat[k][i]=2}else{const r=S.rat[k][i]||1;S.rat[k][i]=r>=4?1:r+1}}
-  else{S.pat[k][i]=(S.pat[k][i]+1)%3;if(!S.pat[k][i])S.rat[k][i]=1;if(S.pat[k][i]&&!playing)audition(k,S.pat[k][i]==2?1:.7)}
+  else if(S.mode==='flam'){if(!S.pat[k][i]){S.pat[k][i]=1;S.flam[k][i]=1}else S.flam[k][i]=S.flam[k][i]?0:1;if(S.flam[k][i]&&!playing){ensureCtx();const t=AC.currentTime+.02;trig(AC,MASTER,k,t,.4,null);trig(AC,MASTER,k,t+S.flamMs/1000,.75,null)}}
+  else{S.pat[k][i]=(S.pat[k][i]+1)%3;if(!S.pat[k][i]){S.rat[k][i]=1;S.flam[k][i]=0}if(S.pat[k][i]&&!playing)audition(k,S.pat[k][i]==2?1:.7)}
   changed();return}
  const a=b.dataset.a;
  if(a==='sel'){S.sel=k;renderGrid();renderVoice();audition(k);save()}
@@ -400,13 +437,13 @@ $('#pitch').onchange=()=>audition(S.sel);
 $('#kit').innerHTML=Object.entries(KITS).map(([id,k])=>`<option value="${id}">${k.n}</option>`).join('');
 $('#kit').onchange=e=>{S.kit=e.target.value;renderVoice();save();if(!playing)setTimeout(()=>audition('bd'),120)};
 $('#len').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.v;if(n===S.steps)return;push();
- if(n===32)for(const k of KEYS)for(let i=0;i<16;i++){S.pat[k][i+16]=S.pat[k][i];S.rat[k][i+16]=S.rat[k][i]}
+ if(n===32)for(const k of KEYS)for(let i=0;i<16;i++){S.pat[k][i+16]=S.pat[k][i];S.rat[k][i+16]=S.rat[k][i];S.flam[k][i+16]=S.flam[k][i]}
  S.steps=n;seg('len',n);changed()};
 $('#crB').oninput=e=>{S.crushBits=+e.target.value;$('#oCrB').textContent=S.crushBits>=16?'Off':S.crushBits+'-bit';renderVoice();save()};
 $('#crB').onchange=()=>{if(!playing)setTimeout(()=>audition(S.sel),120)};
 $('#crR').onchange=e=>{S.crushRate=+e.target.value;renderVoice();save();if(!playing)setTimeout(()=>audition(S.sel),120)};
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(MASTER)MASTER.gain.value=(S.vol/100)**2;save()};
-$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.v;seg('mode',S.mode);msg(S.mode==='roll'?'Rolls: each tap cycles 2×, 3×, 4×, then single.':'Tap a step: on, then accent, then off.');save()};
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.v;seg('mode',S.mode);msg(S.mode==='roll'?'Rolls: each tap cycles 2×, 3×, 4×, then single.':S.mode==='flam'?'Flam: tap a step to add a softer grace hit just before it. Tap again to remove.':'Tap a step: on, then accent, then off.');save()};
 
 /* ---------- voice panel ---------- */
 const vset=(id,key,fmt)=>{$(id).oninput=e=>{S.vox[S.sel][key]=+e.target.value;renderVoice();save()};$(id).onchange=()=>audition(S.sel)};
@@ -427,6 +464,16 @@ $('#kitFiles').onchange=async e=>{const files=[...e.target.files];e.target.value
  for(const f of toms){const k=['lt','mt','ht'].find(x=>!used.has(x));if(!k)break;used.add(k);try{SAMPLES[k]={buf:await decode(f),name:f.name,id:++sid};n++}catch(err){}}
  queuePrep();renderGrid();renderVoice();msg(n?`Mapped ${n} of ${files.length} files to rows by name. Rows with a yellow dot use samples.`:`No file names matched a drum name. Load files one at a time from the sound panel instead.`)};
 
+/* ---------- patterns & song ---------- */
+$('#slots').onclick=e=>{const b=e.target.closest('button');if(b)selSlot(b.dataset.v)};
+$('#copyTo').onchange=e=>{const id=e.target.value;if(!id)return;sync();S.slots[id]=JSON.parse(JSON.stringify(S.slots[S.slot]));e.target.value='';renderSlots();renderSong();save();msg(`Copied pattern ${S.slot} to ${id}.`)};
+$('#flamMs').oninput=e=>{S.flamMs=+e.target.value;$('#oFlam').textContent=S.flamMs+' ms';save()};
+$('#sOn').onchange=e=>{S.song=e.target.checked;nStep=0;renderExp();renderSong();save()};
+$('#chain').onclick=e=>{const b=e.target.closest('.lk');if(!b)return;if(S.chain.length<2){msg('A song needs at least one block.');return}S.chain.splice(+b.dataset.x,1);renderSong();renderExp();save()};
+$('#songP').addEventListener('click',e=>{const b=e.target.closest('[data-add],[data-q]');if(!b)return;
+ if(b.dataset.add){if(S.chain.length>=32){msg('Songs can hold up to 32 blocks.');return}S.chain.push(b.dataset.add)}else S.chain=b.dataset.q.split('');renderSong();renderExp();save()});
+$('#sBack').onclick=()=>{if(S.chain.length>1)S.chain.pop();renderSong();renderExp();save()};
+
 /* ---------- generator ---------- */
 $('#gGenre').innerHTML=Object.entries(GENRES).map(([id,g])=>`<option value="${id}">${g.n}</option>`).join('');
 $('#gGenre').onchange=e=>{S.genre=e.target.value;renderGen();save()};
@@ -445,20 +492,21 @@ function generate(seed,quiet){const R=rng(seed),G=GENRES[S.genre];if(!quiet)push
    if(c==='.'){const ghost=tpl?va*.07*dm:(i%2?.1:.05)*dm*(.5+va);if(R()<ghost)P[i]=1;continue}
    const p=Math.min(1,(+c/9)*dm);if(R()<p&&!(p<1&&R()<va*.2)){P[i]=(+c>=8&&R()<.25)||(k==='ch'&&i%4==0&&R()<.5)?2:1}}
   if(G.roll&&(k==='ch'||k==='rs'))for(let i=0;i<n;i++)if(P[i]&&R()<G.roll*(.08+va*.3))Rt[i]=[2,3,4,3][R()*4|0];
-  S.pat[k]=P;S.rat[k]=Rt}
+  const Fl=Array(32).fill(0);if(k==='sd'||k==='cp')for(let i=0;i<n;i++)if(P[i]&&R()<va*.12)Fl[i]=1;
+  S.pat[k]=P;S.rat[k]=Rt;S.flam[k]=Fl}
  if(S.gen.ch)for(let i=0;i<n;i++)if(S.pat.oh[i]&&S.pat.ch[i])S.pat.ch[i]=0;
  const fill=['sd','lt','mt','ht'].filter(k=>S.gen[k]);
- if(fill.length&&R()<.25+va*.7)for(let i=n-4;i<n;i++)if(R()<.3+va*.5){const k=fill[R()*fill.length|0];S.pat[k][i]=R()<.3?2:1;S.rat[k][i]=1}
+ if(fill.length&&R()<.25+va*.7)for(let i=n-4;i<n;i++)if(R()<.3+va*.5){const k=fill[R()*fill.length|0];S.pat[k][i]=R()<.3?2:1;S.rat[k][i]=1;S.flam[k][i]=0}
 }
 $('#gGo').onclick=()=>{generate(Date.now()%2147483000);renderAll();save();msg(`New ${GENRES[S.genre].n.toLowerCase()} pattern at ${S.bpm} BPM. Undo goes back.`);if(!playing)start()};
 
 /* ---------- export ---------- */
 const ex=(key,el,prop='checked')=>{$(el).onchange=e=>{S.exp[key]=prop==='value'?(key==='rep'?+e.target.value:e.target.value):e.target.checked;renderExp();save()}};
 ex('rep','#eRep','value');ex('fmt','#eFmt','value');ex('mix','#eMix');ex('stems','#eStems');ex('midi','#eMidi');ex('wrap','#eWrap');
-async function render(sr,keys){const s=sx(),total=S.steps*S.exp.rep,sec=total*s,L=Math.round(sec*sr);
+async function render(sr,keys){const s=sx(),list=seqOf(S.song?1:S.exp.rep),total=list.length,sec=total*s,L=Math.round(sec*sr);
  const copies=S.exp.wrap?Math.min(6,1+Math.ceil(3.5/sec)):1;
  const ctx=new OfflineAudioContext(2,L*copies,sr),out=ctx.createGain();out.connect(ctx.destination);
- for(let c=0;c<copies;c++){const base=c*L/sr;for(let n=0;n<total;n++)playStep(ctx,out,n%S.steps,base+n*s,s,keys)}
+ for(let c=0;c<copies;c++){const base=c*L/sr;for(let n=0;n<total;n++)playStep(ctx,out,list,n,base+n*s,s,keys)}
  const buf=await ctx.startRendering(),off=(copies-1)*L;
  return[buf.getChannelData(0).slice(off,off+L),buf.getChannelData(1).slice(off,off+L)]}
 function wav(ch,sr,bits,gain){const n=ch[0].length,bps=bits/8,data=n*2*bps,ab=new ArrayBuffer(44+data),v=new DataView(ab);
@@ -469,8 +517,9 @@ function wav(ch,sr,bits,gain){const n=ch[0].length,bps=bits/8,data=n*2*bps,ab=ne
   if(bits===16){v.setInt16(o,Math.round(s*32767),true);o+=2}else{const x=Math.round(s*8388607);v.setUint8(o,x&255);v.setUint8(o+1,(x>>8)&255);v.setUint8(o+2,(x>>16)&255);o+=3}}
  return new Uint8Array(ab)}
 function vlq(n){const b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b}
-function midiFile(keys){const tps=24,total=S.steps*S.exp.rep,ev=[];
- for(let n=0;n<total;n++){const i=n%S.steps;for(const V of VOICES){if(!keys.includes(V.k))continue;const val=S.pat[V.k][i];if(!val)continue;const r=S.rat[V.k][i]||1;
+function midiFile(keys){const tps=24,list=seqOf(S.song?1:S.exp.rep),total=list.length,ev=[],flt=S.flamMs/1000/sx()*tps;
+ for(let n=0;n<total;n++){const {P,i}=list[n];for(const V of VOICES){if(!keys.includes(V.k))continue;const val=P.pat[V.k][i];if(!val)continue;const r=P.rat[V.k][i]||1;
+  if(P.flam[V.k][i]){const g=Math.round((n+swingOff(i))*tps-flt);if(g>=0)ev.push([g,0x99,V.m,val==2?66:48],[g+2,0x89,V.m,0])}
   for(let j=0;j<r;j++){const tk=Math.round((n+swingOff(i)+j/r)*tps),vel=Math.max(1,Math.round((val==2?120:88)*(1-j*.15)));ev.push([tk,0x99,V.m,vel],[tk+Math.max(2,Math.round(tps/r/2)),0x89,V.m,0])}}}
  ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  const us=Math.round(60e6/S.bpm),tr=[0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255,0,0xFF,0x58,4,4,2,24,8];let last=0;
@@ -495,24 +544,26 @@ async function saveFile(name,blob){const dl=await DL;
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return`Downloaded ${name}.`}
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 $('#eGo').onclick=async()=>{const st=$('#eStat'),btn=$('#eGo'),E=S.exp;
- const keys=KEYS.filter(k=>active(k)&&S.pat[k].slice(0,S.steps).some(Boolean));
+ const LST=seqOf(S.song?1:S.exp.rep),keys=KEYS.filter(k=>active(k)&&LST.some(it=>it.P.pat[k][it.i]));
  if(!keys.length){st.textContent='Nothing to export yet: add some steps first.';return}
  if(!E.mix&&!E.stems&&!E.midi){st.textContent='Tick at least one of mix, stems or MIDI.';return}
  btn.disabled=true;
- try{const [sr,bits]=E.fmt.split('/').map(Number),info=loopInfo(sr);st.textContent='Preparing sounds…';await prepare(sr);const base=`${slug(GENRES[S.genre].n)}_${S.bpm}bpm_${info.bars}bar`,R=[];
+ try{const [sr,bits]=E.fmt.split('/').map(Number),info=loopInfo(sr);st.textContent='Preparing sounds…';await prepare(sr);const base=`${slug(GENRES[S.genre].n)}_${S.bpm}bpm_${info.bars}bar${S.song?'_song':''}`,R=[];
   if(E.mix){st.textContent='Rendering mix…';R.push({name:`${base}_mix.wav`,ch:await render(sr,keys)})}
   if(E.stems)for(const [x,k] of keys.entries()){st.textContent=`Rendering stem ${x+1} of ${keys.length}: ${NAME[k]}…`;R.push({name:`stems/${base}_${String(KEYS.indexOf(k)+1).padStart(2,'0')}-${slug(NAME[k])}.wav`,ch:await render(sr,[k])})}
   st.textContent='Packing files…';let peak=0;for(const r of R)for(const c of r.ch)for(let i=0;i<c.length;i++){const a=c[i]<0?-c[i]:c[i];if(a>peak)peak=a}
   const gain=peak>.977?.977/peak:1,files=R.map(r=>({name:`${base}/${r.name}`,data:wav(r.ch,sr,bits,gain)}));
   if(E.midi)files.push({name:`${base}/${base}.mid`,data:midiFile(keys)});
-  const readme=`Tempo: ${S.bpm} BPM\nSwing: ${S.swing}% (${S.swingRes}ths)\nKit: ${KITS[S.kit].n}\nCharacter: ${(c=>c.on?`${c.bits<24?c.bits+'-bit':'full bit depth'}, ${c.rate?(c.rate/1000).toFixed(2)+' kHz sample-and-hold':'full rate'}`:'clean')(charOf())}\nLength: ${info.bars} bar(s) of 4/4 = ${info.sec.toFixed(6)} s = ${info.frames} samples at ${sr} Hz, ${bits}-bit\nSeamless tails: ${E.wrap?'yes, decays from the end are wrapped onto the start':'no'}\nStems: ${E.stems?keys.map(k=>NAME[k]).join(', '):'none'}\nAll WAVs share one gain${gain<1?` (${(20*Math.log10(gain)).toFixed(2)} dB to avoid clipping)`:''}, so the stems sum to the mix.\nMIDI: channel 10, General MIDI drum notes, swing included.\n`;
+  const readme=`Tempo: ${S.bpm} BPM\nSwing: ${S.swing}% (${S.swingRes}ths)\nKit: ${KITS[S.kit].n}\nCharacter: ${(c=>c.on?`${c.bits<24?c.bits+'-bit':'full bit depth'}, ${c.rate?(c.rate/1000).toFixed(2)+' kHz sample-and-hold':'full rate'}`:'clean')(charOf())}\nLength: ${info.bars} bar(s) of 4/4 = ${info.sec.toFixed(6)} s = ${info.frames} samples at ${sr} Hz, ${bits}-bit\nArrangement: ${S.song?'song, '+S.chain.join(' '):'pattern '+S.slot+' looped'}\nFlam: ${S.flamMs} ms grace hit\nSeamless tails: ${E.wrap?'yes, decays from the end are wrapped onto the start':'no'}\nStems: ${E.stems?keys.map(k=>NAME[k]).join(', '):'none'}\nAll WAVs share one gain${gain<1?` (${(20*Math.log10(gain)).toFixed(2)} dB to avoid clipping)`:''}, so the stems sum to the mix.\nMIDI: channel 10, General MIDI drum notes, swing included.\n`;
   files.push({name:`${base}/README.txt`,data:new TextEncoder().encode(readme)});
   st.textContent=await saveFile(base+'.zip',zip(files))}
  catch(err){st.textContent='Export failed: '+(err&&err.message||err)}
  finally{btn.disabled=false}};
 
 /* ---------- boot ---------- */
-function boot(d){load(d||{});if(firstRun){generate(7,true)}renderAll();save()}
+function boot(d){load(d||{});fix();
+ if(firstRun){generate(7,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B']}
+ renderAll();save()}
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 (window.claude&&window.claude.hot&&window.claude.hot.ready)?window.claude.hot.ready(boot):boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
