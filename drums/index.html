@@ -98,6 +98,21 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--face);border:1px sol
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,8px);background:#111;color:#f3ede2;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:calc(100vw - 32px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .cell:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.tabbar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px;padding:8px 0;background:var(--ground);box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(0 -100vmax);border-bottom:1px solid color-mix(in srgb,var(--title) 15%,transparent)}
+#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:100%}
+#tabs::-webkit-scrollbar{display:none}
+#tabs [role=tab]{flex:none;min-height:40px;padding:0 14px;border-radius:8px;background:transparent;color:var(--title);border:1px solid transparent;font-size:15px;font-weight:600;cursor:pointer}
+#tabs [role=tab]:hover{background:color-mix(in srgb,var(--title) 8%,transparent)}
+#tabs [role=tab].on{background:var(--case);color:var(--ink);box-shadow:inset 0 -3px 0 var(--c0)}
+.tbt{display:flex;gap:8px;align-items:center;margin-left:auto}
+#play2{min-width:92px;justify-content:center}
+#play2.on{background:var(--c3);color:#1d1c1a;border-color:var(--c3)}
+.tbb{display:inline-flex;align-items:center;gap:2px;background:var(--case);color:var(--ink);border-radius:8px;padding:2px;font-size:13px;color:var(--dim)}
+.tbb b{font-family:ui-monospace,monospace;font-size:16px;color:var(--c1);min-width:3ch;display:inline-block;text-align:right}
+.tbb button{min-height:32px;min-width:32px;background:transparent;color:var(--ink);border:0;border-radius:6px;font-size:16px;cursor:pointer}
+.tbb button:hover{background:var(--face)}
+@media (max-width:560px){#tabs{flex:1 1 100%;mask-image:linear-gradient(90deg,#000 85%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}#tabs [role=tab]{padding:0 10px;font-size:14px}.tabbar{gap:6px}.tbt{margin-left:0;width:100%}.tbt .tbb{margin-left:auto}}
+.rempty{grid-column:1/-1;padding:24px;text-align:center;color:var(--sub);border:1px dashed color-mix(in srgb,var(--title) 30%,transparent);border-radius:12px}
 .modbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 16px}
 .modbar .mt{font-weight:700;font-size:14px;margin-right:4px}
 #modChips{display:flex;flex-wrap:wrap;gap:6px}
@@ -269,6 +284,7 @@ table.ft{width:100%;border-collapse:collapse;font-size:15px}
       <dt><kbd>N</kbd></dt><dd>New beat</dd>
       <dt><kbd>O</kbd></dt><dd>Projects</dd>
       <dt><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></dt><dd>Move around the step grid; <kbd>Enter</kbd> toggles a step</dd>
+      <dt><kbd>&lt;</kbd> <kbd>&gt;</kbd></dt><dd>Previous / next tab</dd>
       <dt><kbd>?</kbd></dt><dd>This list</dd>
     </dl>
   </form></dialog>
@@ -328,7 +344,10 @@ table.ft{width:100%;border-collapse:collapse;font-size:15px}
 <label class="ctl">Ceiling<input type="range" min="-3" max="0" step="0.1" data-b="master.ceil" data-f="dB"><output></output></label>
 <div class="meter"><div class="mbar"><i id="mtrP"></i><b id="mtrK"></b></div></div><span class="hint" id="mtrT">Press play to see the output level.</span></div>
   </div>
-  <nav class="modbar" aria-label="Modules"><span class="mt">Modules</span><div id="modChips"></div><button id="modReset" class="mreset">Reset layout</button></nav>
+  <div class="tabbar"><div id="tabs" role="tablist" aria-label="Sections"></div>
+    <div class="tbt"><button id="play2" class="pb" aria-label="Play or stop (space)">▶ Play</button><span class="tbb"><button id="tbDn" aria-label="Slower">−</button><span><b id="tbpm">120</b> BPM</span><button id="tbUp" aria-label="Faster">+</button></span></div></div>
+  <nav class="modbar" aria-label="Modules"><span class="mt">Modules here</span><div id="modChips"></div><button id="modReset" class="mreset">Reset layout</button></nav>
+  <p id="rackEmpty" class="rempty" hidden>Every module in this tab is hidden. Tap one above to bring it back.</p>
   <section class="machine" aria-label="Sequencer">
     <div class="trans">
       <button id="play" aria-label="Play or stop (space)">▶ Play</button>
@@ -556,12 +575,14 @@ Object.assign(GENRES.boombap,{c:'Hip hop'});Object.assign(GENRES.trap,{c:'Hip ho
 const blank=v=>Object.fromEntries(KEYS.map(k=>[k,Array(32).fill(v)]));
 const voxDef=()=>({tune:0,dec:100,lvl:80,pan:0,mute:false,solo:false,comp:'off',camt:40});
 const PANS={ch:-18,oh:-18,lt:-25,mt:0,ht:25,cb:15,cy:-20,rd:20,rs:10};
-const MODS=[['seq','Drum sequencer',1],['bass','Bass',1],['players','Players',0],['chords','Chords',0],['melody','Melody',0],['synth','Synth',0],['texture','Texture',0],['space','Space and glue',0],['master','Master',0],['mixer','Mixer',1],['sound','Sound',0],['gen','Generate',0],['song','Song',0],['export','Export',0],['guide','Classic machines guide',1]];
+const TABS=[['beat','Beat',['seq','sound','gen','players','song']],['inst','Instruments',['bass','chords','melody','synth','texture']],['mix','Mix',['mixer','space','master']],['out','Export',['export']],['guide','Guide',['guide']],['all','Everything',null]];
+const inTab=(id,t)=>{const T=TABS.find(x=>x[0]===t);return !T||!T[2]||T[2].includes(id)};
+const MODS=[['seq','Drum sequencer',1],['bass','Bass',1],['players','Players',0],['chords','Chords',0],['melody','Melody',0],['synth','Synth',0],['texture','Texture',0],['mixer','Mixer',1],['space','Space and glue',0],['master','Master',0],['sound','Sound',0],['gen','Generate',0],['song','Song',0],['export','Export',0],['guide','Classic machines guide',1]];
 function defaults(){return{bpm:124,swing:54,swingRes:16,steps:16,kit:'909',pitch:0,vol:80,mode:'note',sel:'bd',genre:'house',density:50,variation:35,bars:1,gTempo:false,gKit:false,crushBits:16,crushRate:0,
  gen:Object.fromEntries(KEYS.map(k=>[k,['bd','sd','cp','rs','ch','oh'].includes(k)])),
  vox:Object.assign(Object.fromEntries(KEYS.map(k=>[k,Object.assign(voxDef(),{pan:PANS[k]||0})])),{bs:voxDef(),pd:Object.assign(voxDef(),{lvl:70}),ml:Object.assign(voxDef(),{lvl:65}),tx:Object.assign(voxDef(),{lvl:55}),sy:Object.assign(voxDef(),{lvl:60})}),
  pad:{model:'ep',rhythm:'sustain',oct:1,sev:true,bright:50,atk:20,rel:50},mel:{model:'kalimba',style:'melody',rate:8,oct:1,den:45,var:40},tex:{crackle:35,hiss:15,rain:0},
- fx:{rvType:'plate',dlType:'tape',size:45,rvDr:15,rvKeys:35,rvMel:40,echoT:3,fb:40,ecDr:0,ecKeys:0,ecMel:30,duck:45,duckRel:40,duckBass:false,wobble:30},ml:Array(32).fill(null),layout:{order:MODS.map(m=>m[0]),hidden:[]},name:'Untitled beat',syn:{preset:'poly',w1:'sawtooth',w2:'sawtooth',det:12,o2:0,sub:0,nz:0,cut:45,res:10,env:20,a:45,d:50,s:80,r:60,lfo:20,ldep:15,ltgt:'filter',glide:0,uni:40,style:'chords',rate:8,oct:1,gate:70,den:70,seed:1,rv:35,ec:15},players:{dr:'none',bs:'none',ky:'none',feel:true},mix:{rv:50,ec:50},master:{on:true,low:0,high:0,glue:25,sat:10,width:100,loud:20,ceil:-1},
+ fx:{rvType:'plate',dlType:'tape',size:45,rvDr:15,rvKeys:35,rvMel:40,echoT:3,fb:40,ecDr:0,ecKeys:0,ecMel:30,duck:45,duckRel:40,duckBass:false,wobble:30},ml:Array(32).fill(null),layout:{order:MODS.map(m=>m[0]),hidden:[],tab:'beat'},name:'Untitled beat',syn:{preset:'poly',w1:'sawtooth',w2:'sawtooth',det:12,o2:0,sub:0,nz:0,cut:45,res:10,env:20,a:45,d:50,s:80,r:60,lfo:20,ldep:15,ltgt:'filter',glide:0,uni:40,style:'chords',rate:8,oct:1,gate:70,den:70,seed:1,rv:35,ec:15},players:{dr:'none',bs:'none',ky:'none',feel:true},mix:{rv:50,ec:50},master:{on:true,low:0,high:0,glue:25,sat:10,width:100,loud:20,ceil:-1},
  bass:{key:5,scale:'minor',prog:'p1',crate:'bar',style:'kick',model:'sub',oct:1,cut:45,res:20,rel:35,drive:15,glide:80,den:50,var:35,follow:true},bmode:'note',bl:Array(32).fill(null),
  exp:{rep:4,fmt:'44100/24',mix:true,stems:true,midi:true,wrap:true},pat:blank(0),rat:blank(1),flam:blank(0),flamMs:25,slot:'A',song:false,chain:['A'],slots:Object.fromEntries(['A','B','C','D'].map(x=>[x,{pat:blank(0),rat:blank(1),flam:blank(0),bl:Array(32).fill(null),ml:Array(32).fill(null),steps:16}]))}}
 
@@ -575,11 +596,11 @@ const slotUsed=id=>{const P=slotP(id);return KEYS.some(k=>P.pat[k].slice(0,P.ste
 function seqOf(rep){const out=[];if(S.song)S.chain.forEach((id,ci)=>{const P=slotP(id);for(let i=0;i<P.steps;i++)out.push({P,i,id,ci})});else{const P=curP();for(let r=0;r<rep;r++)for(let i=0;i<P.steps;i++)out.push({P,i,id:S.slot,ci:-1})}return out}
 function fix(){const D=defaults();if(!S.flam)S.flam=blank(0);for(const k of KEYS)if(!S.flam[k])S.flam[k]=Array(32).fill(0);
  if(!S.slots)S.slots=D.slots;for(const id of SLOTS){const P=S.slots[id]||(S.slots[id]=D.slots[id]);for(const key of ['pat','rat','flam']){if(!P[key])P[key]=blank(key==='rat'?1:0);for(const k of KEYS)if(!P[key][k])P[key][k]=Array(32).fill(key==='rat'?1:0)}if(!Array.isArray(P.bl))P.bl=Array(32).fill(null);if(!Array.isArray(P.ml))P.ml=Array(32).fill(null);P.steps=P.steps||16}
- for(const key of ['pad','mel','tex','fx','syn','players','mix','master'])S[key]=Object.assign(D[key],S[key]||{});{const L=S.layout&&Array.isArray(S.layout.order)?S.layout:D.layout;L.order=L.order.filter(x=>MODS.some(m=>m[0]===x));for(const [x,m] of MODS.entries())if(!L.order.includes(m[0]))L.order.splice(Math.min(x,L.order.length),0,m[0]);L.hidden=(L.hidden||[]).filter(x=>MODS.some(m=>m[0]===x));S.layout=L}for(const k of ['pd','ml','tx','sy'])S.vox[k]=Object.assign(D.vox[k],S.vox[k]||{});if(!Array.isArray(S.ml))S.ml=Array(32).fill(null);
+ for(const key of ['pad','mel','tex','fx','syn','players','mix','master'])S[key]=Object.assign(D[key],S[key]||{});{const L=S.layout&&Array.isArray(S.layout.order)?S.layout:D.layout;L.order=L.order.filter(x=>MODS.some(m=>m[0]===x));for(const [x,m] of MODS.entries())if(!L.order.includes(m[0]))L.order.splice(Math.min(x,L.order.length),0,m[0]);L.hidden=(L.hidden||[]).filter(x=>MODS.some(m=>m[0]===x));if(!TABS.some(t=>t[0]===L.tab))L.tab='beat';S.layout=L}for(const k of ['pd','ml','tx','sy'])S.vox[k]=Object.assign(D.vox[k],S.vox[k]||{});if(!Array.isArray(S.ml))S.ml=Array(32).fill(null);
  S.bass=Object.assign(D.bass,S.bass||{});S.vox.bs=Object.assign(voxDef(),S.vox.bs||{});if(!Array.isArray(S.bl))S.bl=Array(32).fill(null);if(!S.bmode)S.bmode='note';
  if(!SLOTS.includes(S.slot))S.slot='A';S.chain=(Array.isArray(S.chain)?S.chain:[]).filter(x=>SLOTS.includes(x)).slice(0,32);if(!S.chain.length)S.chain=['A'];S.flamMs=S.flamMs||25;sync()}
 function selSlot(id){if(id===S.slot)return;sync();S.slot=id;const P=S.slots[id];S.pat=P.pat;S.rat=P.rat;S.flam=P.flam;S.bl=P.bl;S.ml=P.ml;S.steps=P.steps;renderAll();save()}
-function save(){sync();queuePrep();applyFX();if(LM)LM.set();projAuto();try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}}
+function save(){sync();queuePrep();applyFX();if(LM)LM.set();projAuto();tbar();try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}}
 function load(d){
  let o=d&&d.S;
  if(!o){try{o=JSON.parse(localStorage.getItem('dm-v1')||'null')}catch(e){}}
@@ -965,8 +986,8 @@ function tick(){const s=sx(),L=seqOf(1),keys=ALLK.filter(active);while(gridT<AC.
 function frame(){if(!playing)return;while(Q.length&&Q[0].t<=AC.currentTime){const q=Q.shift();cur=q.i;curId=q.id;curCi=q.ci}if(`${cur}|${curId}|${curCi}`!==painted)paintHead();meter();requestAnimationFrame(frame)}
 let MB=null,mPk=0,mT=0,mMs=0;function meter(){if(!AN)return;if(!MB)MB=new Float32Array(AN.fftSize);AN.getFloatTimeDomainData(MB);let pk=0,sq=0;for(const v of MB){const a=Math.abs(v);if(a>pk)pk=a;sq+=v*v}const db=x=>x>0?20*Math.log10(x):-99,rms=Math.sqrt(sq/MB.length);mPk=Math.max(pk,mPk*.97);mMs=mMs*.95+rms*rms*.05;const rs=Math.sqrt(mMs);const bar=$('#mtrP');if(!bar)return;bar.style.width=Math.max(0,Math.min(100,(db(rs)+48)/48*100))+'%';$('#mtrK').style.left=Math.max(0,Math.min(100,(db(mPk)+48)/48*100))+'%';const now=performance.now();if(now-mT>200){mT=now;$('#mtrT').textContent=`Peak ${db(mPk).toFixed(1)} dB · average ${db(rs).toFixed(1)} dB`;const bm=BUSM.get(AC);if(bm)for(const st of $$('#mixRows .strip')){const k=st.dataset.k,b=bm[k],g=st.querySelector('.gr');g.textContent=b&&S.vox[k].comp!=='off'?`GR ${Math.min(0,b.cmp.reduction).toFixed(1)}`:''}}}
 function paintHead(){$$('.cell.ph,.bc.ph').forEach(e=>e.classList.remove('ph'));if(cur>=0&&curId===S.slot)$$(`.cell[data-i="${cur}"],.bc[data-i="${cur}"]`).forEach(e=>e.classList.add('ph'));$$('#chain .lk').forEach((e,x)=>e.classList.toggle('now',x===curCi));$$('#slots button').forEach(b=>b.classList.toggle('live',playing&&b.dataset.v===curId));painted=`${cur}|${curId}|${curCi}`}
-async function start(){ensureCtx();playing=true;await prepare(AC.sampleRate);if(!playing)return;Q=[];nStep=0;gridT=AC.currentTime+.06;tick();timer=setInterval(tick,25);requestAnimationFrame(frame);texLive();$('#play').textContent='■ Stop';$('#play').classList.add('on')}
-function stop(){playing=false;texLive();clearInterval(timer);Q=[];cur=-1;curCi=-1;curId=null;paintHead();$('#play').textContent='▶ Play';$('#play').classList.remove('on')}
+async function start(){ensureCtx();playing=true;await prepare(AC.sampleRate);if(!playing)return;Q=[];nStep=0;gridT=AC.currentTime+.06;tick();timer=setInterval(tick,25);requestAnimationFrame(frame);texLive();$('#play').textContent='■ Stop';$('#play').classList.add('on');$('#play2').textContent='■ Stop';$('#play2').classList.add('on')}
+function stop(){playing=false;texLive();clearInterval(timer);Q=[];cur=-1;curCi=-1;curId=null;paintHead();$('#play').textContent='▶ Play';$('#play').classList.remove('on');$('#play2').textContent='▶ Play';$('#play2').classList.remove('on')}
 function audition(k,v=.9){ensureCtx();trig(AC,MASTER,k,AC.currentTime+.01,v,null)}
 
 /* ---------- rendering UI ---------- */
@@ -1058,6 +1079,7 @@ document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'
  const K=e.key;
  if(/^[1-4]$/.test(K)){selSlot(SLOTS[+K-1]);toast(`Pattern ${SLOTS[+K-1]}`);return}
  if(K==='?'){openDlg('dKeys');return}
+ if(K==='<'||K==='>'){stepTab(K==='>'?1:-1);toast(TABS.find(x=>x[0]===S.layout.tab)[1]);return}
  if(K==='['||K===']'){setBpm(S.bpm+(K===']'?1:-1)*(e.shiftKey?5:1));toast(`${S.bpm} BPM`);return}
  if(K==='{'||K==='}'){setBpm(S.bpm+(K==='}'?5:-5));toast(`${S.bpm} BPM`);return}
  const L=K.toLowerCase(),act={g:'#gGo',p:'#plGo',e:'#eGo',m:'#mGo'}[L];
@@ -1065,7 +1087,7 @@ document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'
  if(L==='n'){openStart();return}
  if(L==='o'){openProjects();return}
 });
-const setBpm=v=>{S.bpm=Math.max(40,Math.min(300,Math.round(+v||120)));$('#bpm').value=S.bpm;renderExp();save()};
+const setBpm=v=>{S.bpm=Math.max(40,Math.min(300,Math.round(+v||120)));$('#bpm').value=S.bpm;tbar();renderExp();save()};
 $('#bpm').onchange=e=>setBpm(e.target.value);
 $('#bpmDn').onclick=()=>setBpm(S.bpm-1);$('#bpmUp').onclick=()=>setBpm(S.bpm+1);
 $('#swing').oninput=e=>{S.swing=+e.target.value;$('#oSwing').textContent=S.swing+'%';save()};
@@ -1370,15 +1392,31 @@ function buildRack(){const units=$$('.units .unit'),src={seq:$('.machine'),bass:
  for(const q of ['.atmo','.mods']){const x=$(q);if(x)x.hidden=true}
  rack.addEventListener('click',e=>{const w=e.target.closest('.mw');if(!w)return;const id=w.dataset.id,L=S.layout;
   if(e.target.closest('[data-close]')){if(MODS.length-L.hidden.length<=1)return;L.hidden.push(id);layout();save();return}
-  const mv=e.target.closest('[data-mv]');if(mv){const vis=L.order.filter(x=>!L.hidden.includes(x)),k=vis.indexOf(id),t=vis[k+ +mv.dataset.mv];if(!t)return;const a=L.order.indexOf(id),b=L.order.indexOf(t);[L.order[a],L.order[b]]=[L.order[b],L.order[a]];layout();save();MW[id].scrollIntoView({block:'nearest',behavior:'smooth'})}});
+  const mv=e.target.closest('[data-mv]');if(mv){const vis=L.order.filter(x=>!L.hidden.includes(x)&&inTab(x,L.tab)),k=vis.indexOf(id),t=vis[k+ +mv.dataset.mv];if(!t)return;const a=L.order.indexOf(id),b=L.order.indexOf(t);[L.order[a],L.order[b]]=[L.order[b],L.order[a]];layout();save();MW[id].scrollIntoView({block:'nearest',behavior:'smooth'})}});
  $('#modChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,L=S.layout;
   if(L.hidden.includes(id)){L.hidden=L.hidden.filter(x=>x!==id);layout();save();MW[id].scrollIntoView({block:'nearest',behavior:'smooth'})}else if(MODS.length-L.hidden.length>1){L.hidden.push(id);layout();save()}});
- $('#modReset').onclick=()=>{S.layout={order:MODS.map(m=>m[0]),hidden:[]};layout();save()}}
-function layout(){const rack=$('#rack'),L=S.layout;for(const id of L.order){rack.append(MW[id]);MW[id].hidden=L.hidden.includes(id)}
- $('#modChips').innerHTML=MODS.map(([id,name])=>{const on=!L.hidden.includes(id);return`<button class="mchip${on?' on':''}" data-id="${id}" aria-pressed="${on}">${on?'':'+ '}${name}</button>`}).join('')}
+ $('#modReset').onclick=()=>{S.layout={order:MODS.map(m=>m[0]),hidden:[],tab:S.layout.tab};layout();save()}}
+function layout(){const rack=$('#rack'),L=S.layout;for(const id of L.order){rack.append(MW[id]);MW[id].hidden=L.hidden.includes(id)||!inTab(id,L.tab)}
+ rack.append($('#rackEmpty'));$('#rackEmpty').hidden=L.order.some(id=>!MW[id].hidden);
+ for(const b of $$('#tabs [role=tab]')){const on=b.dataset.t===L.tab;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;b.classList.toggle('on',on)}
+ $('#modChips').innerHTML=MODS.filter(([id])=>inTab(id,L.tab)).map(([id,name])=>{const on=!L.hidden.includes(id);return`<button class="mchip${on?' on':''}" data-id="${id}" aria-pressed="${on}">${on?'':'+ '}${name}</button>`}).join('')}
+
+/* ---------- tabs ---------- */
+const _mkB=makeBeat;makeBeat=function(e){_mkB(e);setTab('beat')};
+function setTab(t,focus){if(!TABS.some(x=>x[0]===t))return;S.layout.tab=t;layout();save();
+ const bar=$('.tabbar'),top=$('.modbar').getBoundingClientRect().top+scrollY-bar.offsetHeight-8;if(scrollY>top)scrollTo({top});
+ const tb=$(`#tabs [data-t="${t}"]`);tb.scrollIntoView({block:'nearest',inline:'nearest'});if(focus)tb.focus()}
+function stepTab(d,focus){const i=TABS.findIndex(x=>x[0]===S.layout.tab);setTab(TABS[(i+d+TABS.length)%TABS.length][0],focus)}
+function buildTabs(){$('#tabs').innerHTML=TABS.map(([id,name])=>`<button role="tab" id="tab-${id}" data-t="${id}" aria-controls="rack">${name}</button>`).join('');
+ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)setTab(b.dataset.t)});
+ $('#tabs').addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowRight'||k==='ArrowLeft'){e.preventDefault();e.stopPropagation();stepTab(k==='ArrowRight'?1:-1,true)}
+  else if(k==='Home'||k==='End'){e.preventDefault();e.stopPropagation();setTab(TABS[k==='Home'?0:TABS.length-1][0],true)}});
+ $('#play2').onclick=()=>playing?stop():start();
+ $('#tbDn').onclick=()=>setBpm(S.bpm-1);$('#tbUp').onclick=()=>setBpm(S.bpm+1)}
+function tbar(){const b=$('#tbpm');if(b)b.textContent=S.bpm}
 
 /* ---------- boot ---------- */
-function boot(d){buildRack();load(d||{});fix();
+function boot(d){buildRack();buildTabs();load(d||{});fix();
  if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync()}
  {const all=projAll();if(!CUR||!all[CUR]){if(!S.name||S.name==='Untitled beat')S.name=uniqName(firstRun?'Demo beat':'My beat');const id=newId();setCur(id);all[id]={name:S.name,updated:Date.now(),state:projSnap()};projPut(all)}}
  layout();renderAll();save();renderProj();
