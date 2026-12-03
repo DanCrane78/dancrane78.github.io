@@ -317,7 +317,8 @@ a{color:var(--brick-text)}
 #smpU,#pkU{display:flex;flex-direction:column;gap:12px}
 .pads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
 .pad{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:2px;min-height:58px;padding:6px 7px;background:var(--face);border:1px solid var(--edge);color:var(--dim);text-align:left;overflow:hidden}
-.pad b{font-weight:500;font-size:13px;color:var(--ink)}.pad span{font-size:11px;line-height:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad b{font-weight:500;font-size:13px;color:var(--ink);display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:4px}.pad kbd{display:none;font:inherit;font-size:10px;line-height:14px;color:var(--dim);border:1px solid var(--edge);padding:0 4px}.pads.pk kbd{display:inline}.pad.hit kbd{color:var(--ink)}
+@media (hover:none) and (pointer:coarse){#spKeysL{display:none}}.pad span{font-size:11px;line-height:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pad.has{background:var(--off);color:var(--ink)}.pad.sel{outline:2px solid var(--c0);outline-offset:-2px}.pad.hit{background:var(--c0);color:#231a15}.pad.hit b{color:#231a15}
 .spsel{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--face)}.spn{font-weight:500}
 .spg .bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -382,6 +383,8 @@ a{color:var(--brick-text)}
       <dt><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></dt><dd>Move around the step grid; <kbd>Enter</kbd> toggles a step</dd>
       <dt><kbd>&lt;</kbd> <kbd>&gt;</kbd></dt><dd>Previous / next tab</dd>
       <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Change the focused step's velocity, or its chance or nudge in those modes</dd>
+      <dt><kbd>\</kbd></dt><dd>Laptop keys play the sampler pads on/off</dd>
+      <dt><kbd>Q</kbd>–<kbd>I</kbd> <kbd>A</kbd>–<kbd>K</kbd></dt><dd>Pads 1–8 and 9–16 while laptop keys are on (Shift for an accent). These override G and E.</dd>
       <dt><kbd>?</kbd></dt><dd>This list</dd>
     </dl>
   </form></dialog>
@@ -411,13 +414,13 @@ a{color:var(--brick-text)}
 <label class="chk"><input type="checkbox" id="tkMix"> Include the track in the mix WAV</label>
 </div></div>
   <div class="unit" id="smpU"><div class="uh"><h3>Sampler</h3><span class="sut"><button data-su="sp" title="Undo the last change to the sampler">undo</button><button data-sc="sp" title="Clear the sampler sequence">clear</button></span><span class="msr"><button class="ms" data-ms="sp" data-t="mute" aria-label="Mute sampler">M</button><button class="ms s" data-ms="sp" data-t="solo" aria-label="Solo sampler">S</button></span></div>
-<p class="hint">16 pads. Load any audio file onto a pad, send chops from the track, or load a sample pack, then tap steps to sequence them. Tap a step again for an accent.</p>
+<p class="hint">16 pads. Load any audio file onto a pad, send chops from the track, or load a sample pack, then tap steps to sequence them. Tap a step again for an accent. Turn on laptop keys to play pads with Q–I and A–K (Shift for an accent).</p>
 <div class="pads" id="spPads"></div>
 <div class="spsel"><div class="spn" id="spName"></div>
 <div class="row"><button id="spAud">Play pad</button><label class="pb tkload">Load file…<input type="file" id="spFile" accept="audio/*,.wav,.aif,.aiff,.mp3,.ogg,.flac,.m4a" hidden></label><label class="chk" style="margin:0"><input type="checkbox" id="spRev"> Reverse</label><button id="spClr">Empty pad</button></div>
 <label class="ctl">Level<input type="range" id="spLvl" min="0" max="100"><output id="ospLvl"></output></label>
 <label class="ctl">Pitch<input type="range" id="spPit" min="-24" max="24" step="1"><output id="ospPit"></output></label></div>
-<div class="row"><span class="hint">Choke</span><div class="seg" id="spChoke"><button data-v="all">Any pad cuts the last</button><button data-v="pad">Same pad only</button><button data-v="off">Off</button></div><label class="chk" style="margin:0"><input type="checkbox" id="spRec"> Record pad taps while playing</label></div>
+<div class="row"><span class="hint">Choke</span><div class="seg" id="spChoke"><button data-v="all">Any pad cuts the last</button><button data-v="pad">Same pad only</button><button data-v="off">Off</button></div><label class="chk" style="margin:0"><input type="checkbox" id="spRec"> Record pad taps while playing</label><label class="chk" style="margin:0" id="spKeysL" title="Q to I play pads 1 to 8, A to K play pads 9 to 16. Hold Shift for an accent. Shortcut: \"><input type="checkbox" id="spKeys"> Laptop keys play pads</label></div>
 <div class="well"><div class="grid broll spg" id="spGrid"></div></div><p class="hint" id="spMsg" aria-live="polite"></p></div>
 <div class="unit" id="pkU"><div class="uh"><h3>Sample packs</h3></div>
 <p class="hint">Real recorded drums, or your own packs. Packs you save stay in this browser.</p>
@@ -1339,6 +1342,9 @@ document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'
   if(k==='z'&&!e.shiftKey){e.preventDefault();undo();return}
   if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();redo();return}
   return}
+ if(!e.altKey&&!(typing&&!(t.tagName==='INPUT'&&['checkbox','radio'].includes(t.type)))){
+  if(e.code==='Backslash'&&!e.shiftKey){e.preventDefault();setPadKeys(!padKeys);return}
+  if(padKeys){const j=PADK.indexOf(e.code);if(j>=0){e.preventDefault();if(!e.repeat)padTap(j,e.shiftKey?2:1);return}}}
  if(typing||e.altKey)return;
  if(e.code==='Space'){e.preventDefault();playing?stop():start();return}
  const c=t.closest&&t.closest('.cell');
@@ -1854,7 +1860,8 @@ $('#pkImp').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if
  try{await IDB.put('packs',id,{id,name,items})}catch(err){}UPK[id]={id,name,items};renderPk();$('#pkSel').value=id;renderPk();$('#pkMsg').textContent=`Imported “${name}”: ${used.size} sounds matched drum rows by name, ${n-used.size} more for the pads.`};
 
 /* ---------- sampler ---------- */
-const PADB=Array(16).fill(null),CHK=new WeakMap();
+const PADB=Array(16).fill(null),CHK=new WeakMap(),PADK=['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK'];
+let padKeys=false;try{padKeys=localStorage.getItem('dm-padkeys')==='1'}catch(e){}
 function revBuf(b){const r=new AudioBuffer({length:b.length,numberOfChannels:b.numberOfChannels,sampleRate:b.sampleRate});for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice().reverse();r.copyToChannel(d,c)}return r}
 function sliceBuf(b,a,e){const s0=Math.max(0,Math.floor(a*b.sampleRate)),s1=Math.min(b.length,Math.ceil(e*b.sampleRate)),n=Math.max(1,s1-s0),r=new AudioBuffer({length:n,numberOfChannels:b.numberOfChannels,sampleRate:b.sampleRate});for(let c=0;c<b.numberOfChannels;c++)r.copyToChannel(b.getChannelData(c).subarray(s0,s0+n),c);return r}
 async function padLoad(j){const pd=S.smp.pads[j];PADB[j]=null;if(!pd||!pd.src)return;try{let b=null;
@@ -1866,12 +1873,15 @@ function spHit(ctx,out,j,t,v){const pd=S.smp.pads[j],B=PADB[j];if(!pd||!B)return
  if(ctx===AC){const el=document.querySelector(`#spPads [data-pad="${j}"]`);if(el)setTimeout(()=>{el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)},Math.max(0,(t-AC.currentTime)*1000))}}
 function padAud(j){ensureCtx();if(!PADB[j])return;spHit(AC,MASTER,j,AC.currentTime+.01,1)}
 function renderSmp(){const box=$('#spPads');if(!box)return;const P=S.smp.pads,sel=S.smp.sel,pd=P[sel];
- box.innerHTML=P.map((x,j)=>`<button class="pad${x.src?' has':''}${j===sel?' sel':''}" data-pad="${j}" aria-pressed="${j===sel}" title="${(x.name||'Empty').replace(/"/g,'&quot;')}"><b>${j+1}</b><span>${x.src?(PADB[j]?x.name:x.name+(x.src==='trk'?' (load the track)':' …')):'empty'}</span></button>`).join('');
- $('#spName').textContent=`Pad ${sel+1}: ${pd.src?pd.name:'empty. Load a file, or send chops or a pack here.'}`;$('#spLvl').value=pd.lvl;$('#ospLvl').textContent=pd.lvl;$('#spPit').value=pd.pitch;$('#ospPit').textContent=(pd.pitch>0?'+':'')+pd.pitch+' st';$('#spRev').checked=!!pd.rev;$('#spRec').checked=!!S.smp.rec;seg('spChoke',S.smp.choke);
+ box.innerHTML=P.map((x,j)=>`<button class="pad${x.src?' has':''}${j===sel?' sel':''}" data-pad="${j}" aria-pressed="${j===sel}" aria-keyshortcuts="${PADK[j].slice(3)}" title="${(x.name||'Empty').replace(/"/g,'&quot;')}"><b>${j+1}<kbd>${PADK[j].slice(3)}</kbd></b><span>${x.src?(PADB[j]?x.name:x.name+(x.src==='trk'?' (load the track)':' …')):'empty'}</span></button>`).join('');
+ $('#spName').textContent=`Pad ${sel+1}: ${pd.src?pd.name:'empty. Load a file, or send chops or a pack here.'}`;$('#spLvl').value=pd.lvl;$('#ospLvl').textContent=pd.lvl;$('#spPit').value=pd.pitch;$('#ospPit').textContent=(pd.pitch>0?'+':'')+pd.pitch+' st';$('#spRev').checked=!!pd.rev;$('#spRec').checked=!!S.smp.rec;$('#spKeys').checked=padKeys;box.classList.toggle('pk',padKeys);seg('spChoke',S.smp.choke);
  const n=S.steps,rows=[];for(let j=0;j<16;j++)if(P[j].src||S.sp[j].slice(0,n).some(Boolean))rows.push(j);const g=$('#spGrid');g.style.setProperty('--n',n);
  g.innerHTML=rows.length?rows.map(j=>`<div class="bl${j===sel?' root':''}" title="${(P[j].name||'').replace(/"/g,'&quot;')}">${j+1} ${P[j].name||''}</div>`+Array.from({length:n},(_,i)=>{const v=S.sp[j][i];return`<button class="bc${i%4==0&&i?' b4':''}${v?' on':''}${v===2?' acc':''}${i===cur&&curId===S.slot?' ph':''}" data-sp="${j}" data-i="${i}" aria-label="Pad ${j+1} step ${i+1}" aria-pressed="${!!v}"></button>`}).join('')).join(''):'<p class="hint" style="grid-column:1/-1;margin:6px">Pads with sounds get a row here.</p>'}
-$('#spPads').onclick=e=>{const b=e.target.closest('[data-pad]');if(!b)return;const j=+b.dataset.pad;S.smp.sel=j;
- if(S.smp.rec&&playing&&cur>=0&&curId===S.slot&&PADB[j]){push();S.sp[j][cur]=S.sp[j][cur]||1;changed()}else padAud(j);renderSmp();save()};
+function padTap(j,v){S.smp.sel=j;
+ if(S.smp.rec&&playing&&cur>=0&&curId===S.slot&&PADB[j]){push();S.sp[j][cur]=Math.max(S.sp[j][cur]||0,v);changed()}else if(PADB[j]){ensureCtx();spHit(AC,MASTER,j,AC.currentTime+.005,v)}renderSmp();save()}
+$('#spPads').onclick=e=>{const b=e.target.closest('[data-pad]');if(!b)return;padTap(+b.dataset.pad,1)};
+function setPadKeys(on){padKeys=!!on;try{localStorage.setItem('dm-padkeys',padKeys?'1':'0')}catch(e){}renderSmp();toast(padKeys?'Laptop keys play pads: Q–I and A–K':'Laptop keys back to shortcuts')}
+$('#spKeys').onchange=e=>{setPadKeys(e.target.checked);e.target.blur()};
 $('#spGrid').onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;const j=+b.dataset.sp,i=+b.dataset.i;push();const v=S.sp[j][i];S.sp[j][i]=v===0?1:v===1?2:0;if(!playing&&S.sp[j][i])padAud(j);changed()};
 const spSet=(f,v)=>{S.smp.pads[S.smp.sel][f]=v;renderSmp();save()};
 $('#spLvl').oninput=e=>{S.smp.pads[S.smp.sel].lvl=+e.target.value;$('#ospLvl').textContent=e.target.value;save()};
