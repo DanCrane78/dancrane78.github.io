@@ -123,6 +123,14 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.show{opacity:1}
+.find{margin-top:12px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:8px}
+.fbar{display:flex;gap:6px;align-items:center}.fbar input{flex:1;min-width:0}
+.fopts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.fopts .sp{flex:1}
+.flist{max-height:340px;margin-top:6px}
+.fh{margin:0;padding:6px 8px 4px;font-size:12px;color:var(--mute);position:sticky;top:0;z-index:1;background:var(--well);border-bottom:1px solid #2f2520}
+.li.aud{background:#3a2e27}.li.aud .nm::before{content:'▶ ';color:var(--acc)}
+.li:focus{outline:2px solid var(--acc);outline-offset:-2px}
+#fsKeyBox{margin-top:6px}
 footer{color:var(--mute);font-size:12px;padding-block:24px}
 .keys{font-size:12px;color:var(--mute)}
 
@@ -145,6 +153,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:13px;margin-top:8px}
  .ctl{grid-template-columns:6.2em minmax(0,1fr) 3.8em}
 }
 @media (max-width:600px){
+ .fopts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fopts>*{flex:none}.fopts .sp{display:none}
  .top .wrap{gap:6px}.brand span{display:none}.top button{padding:6px 9px}.bpm input{width:3.6em}
  .top{position:static}.lay{grid-template-columns:1fr 1fr;gap:3px}.lay .ln{grid-column:1/-1;padding:0 2px}.lay .ms.s{grid-column:auto}.lay .ms{width:auto;padding:1px 0}.lay input{grid-column:1/-1;height:18px}
  .wtool,.wfoot{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wtool>*,.wfoot>*{flex:none}.wfoot input[type=range]{min-width:90px}.wfoot label{white-space:nowrap}.padbar>.lbl{display:none}
@@ -198,6 +207,14 @@ details summary{cursor:pointer;color:var(--dim);font-size:13px;margin-top:8px}
    <span>zoom</span><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button>
    <input id="wscroll" type="range" min="0" max="1000" value="0" aria-label="Scroll waveform" hidden>
   </div>
+ </section>
+
+ <section class="find" aria-label="Find sounds">
+  <div class="fbar"><input id="fsQ" type="search" placeholder="find sounds: horns, rhodes, vinyl kick…" aria-label="Find sounds" autocomplete="off" spellcheck="false" enterkeyhint="search"><button id="fsGo">search</button><button id="fsStop" hidden>stop</button></div>
+  <div class="fopts"><div class="seg" id="fsKind"><button data-v="all">all</button><button data-v="one">one-shots</button><button data-v="loop">loops</button></div><button id="fsSafe" aria-pressed="true" title="Only show CC0 and CC-BY sounds, which you can use in a commercial release">release-safe only</button><select id="fsSort" aria-label="Sort"><option value="score">best match</option><option value="rating_desc">top rated</option><option value="downloads_desc">most downloaded</option><option value="created_desc">newest</option></select><span class="sp"></span><span class="lbl" id="fsTgt"></span></div>
+  <div class="list flist" id="fsList" hidden></div>
+  <div id="fsKeyBox" hidden><div class="row" id="fsKeyRow"><input id="fsKey" type="password" autocomplete="off" placeholder="paste your freesound api key" aria-label="Freesound API key" style="flex:1"><button id="fsKeySave">save key</button></div><p class="hint" id="fsKeyHint"></p></div>
+  <p class="hint" id="fsHelp">searches the free packs and freesound. tap a sound to hear it (↑ ↓ to step through), then chop it or put it on a pad. cc-by sounds need a credit; the export card lists them.</p>
  </section>
 
  <section class="padsec" aria-label="Pads">
@@ -276,19 +293,11 @@ details summary{cursor:pointer;color:var(--dim);font-size:13px;margin-top:8px}
  </section>
 
  <section class="card" style="margin-top:12px" aria-label="Sounds">
-  <h2>sounds <span class="sp"></span><div class="tabs" id="sTabs"><button data-v="pk">drum packs</button><button data-v="fs">freesound</button><button data-v="sp">splice</button></div></h2>
+  <h2>sounds <span class="sp"></span><div class="tabs" id="sTabs"><button data-v="pk">drum packs</button><button data-v="sp">splice</button></div></h2>
   <div id="tab-pk">
    <div class="row"><select id="pkSel" aria-label="Drum pack" style="flex:1;min-width:0"></select><button id="pkAll" class="tgtb2">whole pack → pads</button></div>
    <p class="hint" id="pkInfo"></p>
    <div class="list" id="pkList"></div>
-  </div>
-  <div id="tab-fs" hidden>
-   <div class="row" id="fsKeyRow"><input id="fsKey" type="password" autocomplete="off" placeholder="paste your freesound api key" aria-label="Freesound API key" style="flex:1"><button id="fsKeySave">save key</button></div>
-   <p class="hint" id="fsKeyHint"></p>
-   <div class="row"><input id="fsQ" type="search" placeholder="search: dusty rhodes, vinyl kick, tape hiss…" aria-label="Search Freesound" style="flex:1"><button id="fsGo">search</button></div>
-   <div class="row"><div class="seg" id="fsKind"><button data-v="all">all</button><button data-v="one">one-shots</button><button data-v="loop">loops</button></div><button id="fsSafe" aria-pressed="true" title="Only show CC0 and CC-BY sounds, which you can use in a commercial release">release-safe only</button><select id="fsSort" aria-label="Sort"><option value="score">best match</option><option value="rating_desc">top rated</option><option value="downloads_desc">most downloaded</option><option value="created_desc">newest</option></select></div>
-   <div class="list" id="fsList"><p class="hint" style="padding:8px">search freesound's 600,000+ creative commons sounds.</p></div>
-   <p class="hint">cc0 needs no credit. cc-by needs the creator named in your release notes; the export card lists the credits for you. cc-by-nc sounds can't go in a commercial release.</p>
   </div>
   <div id="tab-sp" hidden>
    <div class="row"><label class="pb"><button id="spBtn" type="button">choose splice folder</button><input id="spDir" type="file" webkitdirectory multiple hidden></label><label class="pb"><button id="spFilesBtn" type="button">choose files</button><input id="spFiles" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3" multiple hidden></label></div>
@@ -1055,12 +1064,12 @@ function renderTop(){$('#bpm').value=S.bpm;$('#swing').value=S.swing;$('#oSwing'
 function renderLayers(){const any=S.layers.some(L=>L.solo);$('#layers').innerHTML=S.layers.map((L,i)=>`<div class="lay${i===S.cur?' cur':''}"><button class="ln" data-l="${i}" aria-pressed="${i===S.cur}"><span class="act"></span>${i+1} ${esc(L.name)}</button><button class="ms m" data-m="${i}" aria-pressed="${L.mute}" aria-label="Mute ${esc(L.name)}">m</button><button class="ms s" data-s="${i}" aria-pressed="${L.solo}" aria-label="Solo ${esc(L.name)}">s</button><input type="range" min="0" max="100" value="${Math.round(L.vol*100)}" data-v="${i}" aria-label="${esc(L.name)} volume"></div>`).join('')}
 $('#layers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l!=null)setLayer(+b.dataset.l);else if(b.dataset.m!=null){const L=S.layers[+b.dataset.m];L.mute=!L.mute;b.setAttribute('aria-pressed',L.mute);dirty()}else if(b.dataset.s!=null){const L=S.layers[+b.dataset.s];L.solo=!L.solo;b.setAttribute('aria-pressed',L.solo);dirty()}});
 $('#layers').addEventListener('input',e=>{if(e.target.dataset.v==null)return;S.layers[+e.target.dataset.v].vol=e.target.value/100;dirty()});
-function setLayer(i){S.cur=i;selMarker=-1;renderAll();dirty(true)}
+function setLayer(i){S.cur=i;selMarker=-1;renderAll();renderFind();dirty(true)}
 function padLabel(L,P,i){if(P.own)return P.ownName||'sample';if(P.sl>=0&&L.src&&P.sl<L.slices.length)return'slice '+(P.sl+1);return'empty'}
 function renderPads(){const L=lay();$('#pads').classList.toggle('move',moveMode);$('#pads').innerHTML=L.pads.map((P,i)=>{const r=padRange(S.cur,i),has=!!r,dur=r?(r.t1-r.t0)*padRatio(S.cur,i).tr:0,used=L.pat[i].some(Boolean);
  const meta=has?[dur<1?Math.round(dur*1000)+' ms':dur.toFixed(2)+' s',P.st||P.ct?(P.st>0?'+':'')+P.st+(P.ct?'.'+Math.abs(P.ct):'')+' st':'',P.rev?'rev':'',P.mode==='hold'?'hold':'',P.ch?'choke '+P.ch:'',used?'•':''].filter(Boolean).join(' · '):'';
  return`<button class="pad${has?' has':''}${i===S.sel?' sel':''}" data-p="${i}" aria-label="Pad ${i+1}, ${esc(padLabel(L,P,i))}" aria-keyshortcuts="${PADK[i].slice(3)}"><span class="pt"><b>${i+1}</b><kbd>${PADK[i].slice(3).toLowerCase()}</kbd></span><span><span class="pl">${esc(padLabel(L,P,i)).replace(/^slice /,'<span class="pw">slice </span>')}</span><span class="pm">${esc(meta)}</span></span><i class="vel"></i></button>`}).join('')}
-function selUI(){$$('.tgtb').forEach(b=>b.textContent='→ pad '+(S.sel+1));$$('#pads .pad').forEach((el,i)=>el.classList.toggle('sel',i===S.sel));renderEd();renderSteps();renderGridSel();drawWave()}
+function selUI(){if($('#fsTgt'))$('#fsTgt').textContent=`loads to pad ${S.sel+1} · ${lay().name}`;$$('.tgtb').forEach(b=>b.textContent='→ pad '+(S.sel+1));$$('#pads .pad').forEach((el,i)=>el.classList.toggle('sel',i===S.sel));renderEd();renderSteps();renderGridSel();drawWave()}
 function renderSteps(){const L=lay(),row=L.pat[S.sel],armed=rec&&!playing;$('#seqPad').textContent=`pad ${S.sel+1} · ${padLabel(L,L.pads[S.sel],S.sel)}`;
  $('#steps').innerHTML=row.map((v,i)=>`<button class="st${i===uiStep?' now':''}${armed&&i===stepCur?' cur':''}" data-i="${i}" aria-label="Step ${i+1}${v?', velocity '+v:''}" aria-pressed="${!!v}" style="--v:${(v/127).toFixed(2)}"><i></i></button>`).join('')}
 $('#steps').addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;const i=+b.dataset.i,L=lay(),row=L.pat[S.sel];push();row[i]=row[i]===0?100:row[i]<127?127:0;if(row[i]&&!playing){ctx();trig(AC,FX,S.cur,S.sel,AC.currentTime,row[i]/127,0,true);flash(S.sel,row[i]/127)}if(rec&&!playing)stepCur=i;renderSteps();renderGrid();renderPadMeta();dirty(true)});
@@ -1182,7 +1191,7 @@ $('#spList').onclick=async e=>{const a=e.target.closest('[data-au]'),c=e.target.
  if(p){const x=SPL[+p.dataset.pad];fileToPad(x.f,S.sel)}};
 
 /* ---------- tabs ---------- */
-let sTab='pk';function setTab(v){sTab=v;seg('sTabs',v);for(const t of ['pk','fs','sp'])$('#tab-'+t).hidden=t!==v;if(v==='pk'&&!$('#pkList').children.length)renderPk();try{localStorage.setItem('dc-s-tab',v)}catch(e){}}
+let sTab='pk';function setTab(v){sTab=v;seg('sTabs',v);if(!['pk','sp'].includes(v))v='pk';sTab=v;seg('sTabs',v);for(const t of ['pk','sp'])$('#tab-'+t).hidden=t!==v;if(v==='pk'&&!$('#pkList').children.length)renderPk();try{localStorage.setItem('dc-s-tab',v)}catch(e){}}
 $('#sTabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.v)};
 
 /* ---------- free drum packs (the same 20 packs as the drum machine) ---------- */
@@ -1207,40 +1216,70 @@ $('#pkAll').onclick=async()=>{const P=BPK.find(x=>x.id===$('#pkSel').value),keys
  try{datas=await Promise.all(keys.map(k=>pkFetch(P.id,k)))}catch(e){return toast("couldn't download that pack. check your connection.")}
  push();for(let i=0;i<16;i++){if(i<keys.length)await dataToPad(pkNm(P,keys[i]),datas[i],i,pkCredit(P,keys[i]),true);else lay().pads[i]=newPad(S.cur)}
  renderPads();renderEd();drawWave();renderCredits();dirty();toast(`${keys.length} sounds from ${P.name.toLowerCase()} on pads 1–${keys.length} of ${lay().name}`)};
-let PREV=null;function preview(b){const c=ctx();if(PREV)try{PREV.stop()}catch(_){}const s=c.createBufferSource();s.buffer=b;s.connect(FX.vol);s.start();PREV=s}
+let PREV=null;function preview(b,end){const c=ctx();if(PREV)try{PREV.onended=null;PREV.stop()}catch(_){}const s=c.createBufferSource();s.buffer=b;s.connect(FX.vol);s.onended=()=>{if(PREV===s)PREV=null;if(end)end()};s.start();PREV=s}
 
-/* ---------- freesound ---------- */
+/* ---------- find sounds: the free packs and freesound in one search ---------- */
 let FSK='';try{FSK=localStorage.getItem('dc-fs-key')||''}catch(e){}
-let fsKind='all',fsSafe=true,fsNext=null,FSR=[],FSA=null;
+let fsKind='all',fsSafe=true,fsNext=null,FSR=[],FSA=null,fsNote='',fsCount=null,fsReq=0,fsT=0,AUD=null;
 const licOf=u=>{u=String(u||'').toLowerCase();return u.includes('zero')?'cc0':u.includes('sampling')?'sampling+':u.includes('by-nc')||u.includes('noncommercial')?'cc-by-nc':(u.includes('/by/')||u.includes('attribution'))?'cc-by':'other'};
 const safeLic=l=>l==='cc0'||l==='cc-by';
-function renderFsKey(){$('#fsKeyRow').hidden=!!FSK;$('#fsKeyHint').innerHTML=FSK?'your freesound key is saved in this browser. <button id="fsForget" style="padding:2px 8px;font-size:12px">forget key</button>':'get a free key at <a href="https://freesound.org/apiv2/apply" target="_blank" rel="noopener">freesound.org/apiv2/apply</a> (sign in, then "create new api credential"), and paste the key here. it stays in this browser.'}
-$('#fsKeyHint').addEventListener('click',e=>{if(e.target.id==='fsForget'){FSK='';try{localStorage.removeItem('dc-fs-key')}catch(_){}renderFsKey()}});
+let PKI=null;const pkIndex=()=>PKI||(PKI=BPK.flatMap(P=>P.keys.map(k=>({P,k,n:pkNm(P,k),hay:(pkNm(P,k)+' '+P.name+' '+k).toLowerCase()}))));
+const ALIAS={kicks:'kick',bassdrum:'kick',snares:'snare',claps:'clap',hat:'hat',hats:'hat',hihat:'hat',hihats:'hat','hi-hat':'hat',toms:'tom',cymbal:'crash ride cymbal',cymbals:'crash ride cymbal',perc:'conga clave cowbell rim shaker tambourine maraca tom bongo agogo',percussion:'conga clave cowbell rim shaker tambourine maraca tom bongo agogo',drum:'kick snare tom',drums:'kick snare tom'};
+function packHits(q){const w=q.toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)return[];return pkIndex().map((x,i)=>({...x,i})).filter(x=>w.every(t=>(ALIAS[t]||t).split(' ').some(a=>x.hay.includes(a))||(t.length>3&&t.endsWith('s')&&x.hay.includes(t.slice(0,-1)))))}
+const fsUrl=x=>x.previews&&(x.previews['preview-hq-mp3']||x.previews['preview-hq-ogg']||x.previews['preview-lq-mp3']);
+const fRow=(key,name,meta)=>`<div class="li l4${AUD===key?' aud':''}" data-r="${key}" tabindex="0"><span class="nm" data-a title="tap to listen">${esc(name)}<small>${meta}</small></span><button data-a>play</button><button data-c title="Put it on the waveform to chop">chop</button><button data-p class="tgtb">→ pad ${S.sel+1}</button></div>`;
+function renderFsKey(){const q=$('#fsQ').value.trim();$('#fsKeyBox').hidden=!!FSK||!q;$('#fsKeyRow').hidden=!!FSK;
+ $('#fsKeyHint').innerHTML=FSK?'':'to search freesound too, get a free key at <a href="https://freesound.org/apiv2/apply" target="_blank" rel="noopener">freesound.org/apiv2/apply</a> (sign in, then "create new api credential") and paste it here once. it stays in this browser.';
+ $('#fsHelp').querySelector('#fsForget')?.remove();if(FSK)$('#fsHelp').insertAdjacentHTML('beforeend',' <button id="fsForget" style="padding:2px 8px;font-size:12px">forget freesound key</button>')}
+$('#fsHelp').addEventListener('click',e=>{if(e.target.id==='fsForget'){FSK='';FSR=[];fsCount=null;try{localStorage.removeItem('dc-fs-key')}catch(_){}renderFsKey();renderFind()}});
 $('#fsKeySave').onclick=()=>{const k=$('#fsKey').value.trim();if(!k)return;FSK=k;try{localStorage.setItem('dc-fs-key',k)}catch(e){}$('#fsKey').value='';renderFsKey();toast('key saved');if($('#fsQ').value.trim())fsSearch()};
-segH('fsKind',v=>{fsKind=v;seg('fsKind',v);if(FSR.length||$('#fsQ').value.trim())fsSearch()});
-$('#fsSafe').onclick=()=>{fsSafe=!fsSafe;$('#fsSafe').setAttribute('aria-pressed',fsSafe);renderFs()};
+$('#fsKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#fsKeySave').click()}});
+segH('fsKind',v=>{fsKind=v;seg('fsKind',v);if($('#fsQ').value.trim())fsSearch();else renderFind()});
+$('#fsSafe').onclick=()=>{fsSafe=!fsSafe;$('#fsSafe').setAttribute('aria-pressed',fsSafe);renderFind()};
 $('#fsSort').onchange=()=>{if($('#fsQ').value.trim())fsSearch()};
-$('#fsGo').onclick=()=>fsSearch();$('#fsQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fsSearch()}});
-const fsMsg=m=>{$('#fsList').innerHTML=`<p class="hint" style="padding:8px">${m}</p>`};
+$('#fsGo').onclick=()=>fsSearch();
+$('#fsStop').onclick=()=>audStop();
+$('#fsQ').addEventListener('input',()=>{clearTimeout(fsT);const q=$('#fsQ').value.trim();if(!q){FSR=[];fsCount=null;fsNote='';fsNext=null}renderFsKey();renderFind();if(FSK&&q.length>=2)fsT=setTimeout(()=>fsSearch(),700)});
+$('#fsQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(fsT);fsSearch();e.target.blur&&innerWidth<700&&e.target.blur()}else if(e.key==='ArrowDown'){const r=$('#fsList .li');if(r){e.preventDefault();r.focus();audition(r.dataset.r)}}});
 async function fsGet(url){const u=new URL(url);if(!u.searchParams.has('token'))u.searchParams.set('token',FSK);let r=await fetch(u);
  if(r.status===404&&u.pathname.endsWith('/search/text/')){u.pathname=u.pathname.replace('/search/text/','/search/');r=await fetch(u)}return r}
-async function fsSearch(more){if(!FSK){toast('paste your freesound key first');$('#fsKey').focus();return}const q=$('#fsQ').value.trim();let url;
- if(more&&fsNext)url=fsNext;else{FSR=[];fsNext=null;const pr=new URLSearchParams({query:q,page_size:'40',fields:'id,name,username,license,duration,previews,tags',sort:$('#fsSort').value});const f=[];if(fsKind==='one')f.push('duration:[0 TO 3]');if(fsKind==='loop')f.push('tag:loop');if(f.length)pr.set('filter',f.join(' '));url='https://freesound.org/apiv2/search/text/?'+pr;fsMsg('searching…')}
- let r;try{r=await fsGet(url)}catch(e){fsMsg("couldn't reach freesound from this page. on the claude.ai preview outside sites can be blocked; open <a href=\"https://dancrane78.github.io/sampler/\" target=\"_blank\" rel=\"noopener\">dancrane78.github.io/sampler</a> instead.");return}
- if(r.status===401||r.status===403){fsMsg("freesound didn't accept that key. check it and save it again.");FSK='';try{localStorage.removeItem('dc-fs-key')}catch(_){}renderFsKey();return}
- if(!r.ok){let m='';try{m=(await r.json()).detail||''}catch(_){}fsMsg('freesound search failed'+(m?': '+esc(String(m).toLowerCase()):` (${r.status})`)+'.');return}
- const j=await r.json();fsNext=j.next||null;FSR=FSR.concat((j.results||[]).map(x=>({...x,lic:licOf(x.license)})));renderFs(j.count)}
-let fsCount=0;
-function renderFs(count){if(count!=null)fsCount=count;const L=FSR.map((x,i)=>({...x,i})).filter(x=>!fsSafe||safeLic(x.lic));
- if(!FSR.length){fsMsg(fsCount===0&&$('#fsQ').value.trim()?'nothing found. try other words.':"search freesound's 600,000+ creative commons sounds.");return}
- $('#fsList').innerHTML=L.map(x=>`<div class="li l4"><span class="nm" data-fa="${x.i}" title="tap to listen">${esc(String(x.name).replace(/\.[a-z0-9]+$/i,''))}<small>${esc(x.username||'')} · ${(+x.duration||0).toFixed(1)} s <span class="lic${x.lic==='cc-by-nc'?' nc':''}">${x.lic}</span></small></span><button data-fa="${x.i}">play</button><button data-fc="${x.i}">chop</button><button data-fp="${x.i}" class="tgtb">→ pad ${S.sel+1}</button></div>`).join('')
-  +(L.length<FSR.length?`<p class="hint" style="padding:8px">${FSR.length-L.length} hidden because they aren't release-safe.</p>`:'')+(fsNext?'<p style="padding:8px;margin:0"><button id="fsMore">more results</button></p>':'')}
-$('#fsList').onclick=async e=>{if(e.target.id==='fsMore'){fsSearch(true);return}const a=e.target.closest('[data-fa]'),c=e.target.closest('[data-fc]'),p=e.target.closest('[data-fp]'),el=a||c||p;if(!el)return;
- const x=FSR[+(el.dataset.fa??el.dataset.fc??el.dataset.fp)],url=x.previews&&(x.previews['preview-hq-mp3']||x.previews['preview-hq-ogg']||x.previews['preview-lq-mp3']);if(!url)return toast('no preview for that one');
- if(a){if(FSA)FSA.pause();FSA=new Audio(url);FSA.play().catch(()=>toast("couldn't play that preview"));return}
+async function fsSearch(more){clearTimeout(fsT);const q=$('#fsQ').value.trim();renderFsKey();if(!q){renderFind();return}if(!FSK){renderFind();return}const id=++fsReq;let url;
+ if(more&&fsNext)url=fsNext;else{FSR=[];fsNext=null;fsCount=null;const pr=new URLSearchParams({query:q,page_size:'40',fields:'id,name,username,license,duration,previews,tags',sort:$('#fsSort').value});const f=[];if(fsKind==='one')f.push('duration:[0 TO 3]');if(fsKind==='loop')f.push('tag:loop');if(f.length)pr.set('filter',f.join(' '));url='https://freesound.org/apiv2/search/text/?'+pr;fsNote='searching freesound…';renderFind()}
+ let r;try{r=await fsGet(url)}catch(e){if(id!==fsReq)return;fsNote="couldn't reach freesound from this page. on the claude.ai preview outside sites can be blocked; open <a href=\"https://dancrane78.github.io/sampler/\" target=\"_blank\" rel=\"noopener\">dancrane78.github.io/sampler</a> instead.";renderFind();return}
+ if(id!==fsReq)return;
+ if(r.status===401||r.status===403){fsNote="freesound didn't accept that key. paste it again below.";FSK='';try{localStorage.removeItem('dc-fs-key')}catch(_){}renderFsKey();renderFind();return}
+ if(!r.ok){let m='';try{m=(await r.json()).detail||''}catch(_){}fsNote='freesound search failed'+(m?': '+esc(String(m).toLowerCase()):` (${r.status})`)+'.';renderFind();return}
+ const j=await r.json();if(id!==fsReq)return;fsNote='';fsNext=j.next||null;fsCount=j.count;FSR=FSR.concat((j.results||[]).map(x=>({...x,lic:licOf(x.license)})));renderFind()}
+function renderFind(){const ae=ROOT.activeElement||document.activeElement,fk=ae&&ae.closest&&ae.closest('#fsList .li')?ae.dataset.r:null,st=$('#fsList').scrollTop;renderFind_();if(fk){const r=$(`#fsList .li[data-r="${fk}"]`);if(r)r.focus({preventScroll:true})}$('#fsList').scrollTop=st}
+function renderFind_(){const q=$('#fsQ').value.trim(),el=$('#fsList');$('#fsTgt').textContent=`loads to pad ${S.sel+1} · ${lay().name}`;
+ if(!q){el.hidden=true;el.innerHTML='';return}el.hidden=false;const ph=fsKind==='loop'?[]:packHits(q);let h='';
+ if(ph.length)h+=`<p class="fh">free packs · ${ph.length}</p>`+ph.slice(0,80).map(x=>fRow('k:'+x.i,x.n,esc(x.P.name.toLowerCase().replace(/\s*\([^)]*\)\s*$/,''))+' <span class="lic">'+(/cc0/i.test(x.P.license)?'cc0':esc(x.P.license.toLowerCase().split(' ')[0]))+'</span>')).join('')+(ph.length>80?`<p class="hint" style="padding:8px">${ph.length-80} more. add a word to narrow it down.</p>`:'');
+ h+=`<p class="fh">freesound${fsCount!=null?' · '+fsCount.toLocaleString()+' found':''}</p>`;
+ if(!FSK)h+=`<p class="hint" style="padding:8px">${ph.length?'':'nothing in the free packs. '}add a free freesound key below to search 600,000+ more sounds.</p>`;
+ else if(fsNote)h+=`<p class="hint" style="padding:8px">${fsNote}</p>`;
+ else if(fsCount==null)h+=`<p class="hint" style="padding:8px">press search to look on freesound.</p>`;
+ else{const L=FSR.map((x,i)=>({...x,i})).filter(x=>!fsSafe||safeLic(x.lic));
+  h+=L.length?L.map(x=>fRow('f:'+x.i,String(x.name).replace(/\.[a-z0-9]+$/i,''),`${esc(x.username||'')} · ${(+x.duration||0).toFixed(1)} s <span class="lic${x.lic==='cc-by-nc'?' nc':''}">${x.lic}</span>`)).join(''):`<p class="hint" style="padding:8px">${fsCount?'none of these are release-safe. turn off release-safe only to see them.':'nothing found on freesound. try other words.'}</p>`;
+  if(L.length&&L.length<FSR.length)h+=`<p class="hint" style="padding:8px">${FSR.length-L.length} hidden because they aren't release-safe.</p>`;if(fsNext)h+='<p style="padding:8px;margin:0"><button id="fsMore">more results</button></p>'}
+ el.innerHTML=h}
+function markAud(){$$('#fsList .li').forEach(r=>r.classList.toggle('aud',r.dataset.r===AUD));$('#fsStop').hidden=!AUD}
+function audStop(){if(FSA){FSA.onended=null;FSA.pause();FSA=null}if(PREV){try{PREV.onended=null;PREV.stop()}catch(_){}PREV=null}AUD=null;markAud()}
+async function audition(key){if(AUD===key){audStop();return}audStop();AUD=key;markAud();const fin=()=>{if(AUD===key){AUD=null;FSA=null;markAud()}};
+ try{if(key[0]==='k'){const x=pkIndex()[+key.slice(2)],ck=x.P.id+'/'+x.k;let b=PKB.get(ck);if(!b){b=await decode(await pkFetch(x.P.id,x.k));PKB.set(ck,b)}if(AUD!==key)return;preview(b,fin)}
+  else{const x=FSR[+key.slice(2)],url=x&&fsUrl(x);if(!url)throw new Error('no preview');const a=new Audio(url);FSA=a;a.onended=fin;await a.play()}}
+ catch(e){if(AUD===key){AUD=null;markAud()}toast("couldn't play that one")}}
+async function fsLoad(key,chop){
+ if(key[0]==='k'){const x=pkIndex()[+key.slice(2)];let d;try{d=await pkFetch(x.P.id,x.k)}catch(e){return toast("couldn't load that sound. check your connection.")}
+  if(chop)fileToLayer(x.n,d,S.cur,pkCredit(x.P,x.k));else await dataToPad(x.n,d,S.sel,pkCredit(x.P,x.k));return}
+ const x=FSR[+key.slice(2)],url=x&&fsUrl(x);if(!url)return toast('no preview for that one');
  const credit=`"${String(x.name)}" by ${x.username} (${x.lic}), freesound.org/s/${x.id}/`;let data;toast('downloading…');
  try{const r=await fetch(url);if(!r.ok)throw 0;data=await r.arrayBuffer()}catch(err){return toast("couldn't download that sound here. try the github pages version.")}
- if(c)fileToLayer(String(x.name),data,S.cur,credit);else dataToPad(String(x.name),data,S.sel,credit)};
+ if(chop)fileToLayer(String(x.name),data,S.cur,credit);else dataToPad(String(x.name),data,S.sel,credit)}
+$('#fsList').addEventListener('click',e=>{if(e.target.id==='fsMore'){fsSearch(true);return}const r=e.target.closest('[data-r]');if(!r)return;const k=r.dataset.r;
+ if(e.target.closest('[data-c]'))fsLoad(k,true);else if(e.target.closest('[data-p]'))fsLoad(k,false);else if(e.target.closest('[data-a]'))audition(k)});
+$('#fsList').addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('.li');if(!r)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();const all=$$('#fsList .li'),i=all.indexOf(r),n=all[i+(e.key==='ArrowDown'?1:-1)];if(n){n.focus();audition(n.dataset.r)}else if(e.key==='ArrowUp')$('#fsQ').focus()}
+ else if(e.key==='Enter'&&e.target===r){e.preventDefault();fsLoad(r.dataset.r,false)}});
 
 /* ---------- demo kit (made here, so the sampler opens working) ---------- */
 async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioContext(2,Math.ceil(len*SR),SR),out=c.createGain();out.gain.value=.8;out.connect(c.destination);
@@ -1264,7 +1303,7 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
 
 /* ---------- boot ---------- */
 async function boot(){if(HOST){HOSTEL.classList.add('hosted');await HOST.ready;S=newState();S.bpm=HOST.bpm();const st=HOST.state();if(st&&st.layers){S=JSON.parse(JSON.stringify(st));S.bpm=HOST.bpm();await afterLoad(true)}}
- renderAll();renderFsKey();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
+ renderAll();renderFsKey();renderFind();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
  if(HOST){}else if(k&&k.state){try{S=JSON.parse(k.state);await afterLoad(true)}catch(e){S=newState()}}
  else{try{await demo()}catch(e){console.error(e);S=newState()}renderAll();autosave()}
  renderKits();renderCredits();prewarm()}
