@@ -3125,7 +3125,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:13px;margin-top:8px}
  .fopts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fopts>*{flex:none}.fopts .sp{display:none}
  .top .wrap{gap:6px}.brand span{display:none}.top button{padding:6px 9px}.bpm input{width:3.6em}
  .top{position:static}.lay{grid-template-columns:1fr 1fr;gap:3px}.lay .ln{grid-column:1/-1;padding:0 2px}.lay .ms.s{grid-column:auto}.lay .ms{width:auto;padding:1px 0}.lay input{grid-column:1/-1;height:18px}
- .wtool,.wfoot{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wtool>*,.wfoot>*{flex:none}.wfoot input[type=range]{min-width:90px}.wfoot label{white-space:nowrap}.padbar>.lbl{display:none}
+ .wtool{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wtool>*{flex:none}.wfoot{flex-wrap:wrap}.wfoot>*{flex:none}.wfoot input[type=range]{min-width:90px}.wfoot label{white-space:nowrap}.padbar>.lbl{display:none}
  .wtool{gap:4px;padding:6px}.wtool .lbl{display:none}.wtool button,.seg button{padding:5px 8px}.wtool label.lbl{display:none}
  .wbox{height:120px}.wfoot{gap:4px 6px}.wfoot>span:not(.wname){display:none}
  .padbar .seg button,.padbar button{padding:5px 8px}
@@ -3155,6 +3155,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:13px;margin-top:8px}
  <div class="tp bpm"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="40" max="220" step="0.1" aria-label="Tempo in bpm"><button id="bpmUp" aria-label="Faster">+</button><button id="tap">tap</button></div>
  <label class="swl"><span class="lbl">swing</span><input id="swing" type="range" min="50" max="75" step="1"><output id="oSwing" class="lbl"></output></label>
  <button id="click" aria-pressed="false" title="Metronome click">click</button>
+ <label class="swl" title="The project key. Samples with a clear key are pitched to fit it, keeping their timing."><span class="lbl">key</span><select id="pKey" aria-label="Project key"></select></label>
 </div></header>
 
 <main class="g"><div class="wrap">
@@ -3175,8 +3176,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:13px;margin-top:8px}
   <div class="wfoot">
    <span class="wname" id="wname">no sample</span>
    <label>sample bpm <input id="sbpm" type="number" min="30" max="300" step="0.01"></label>
-   <button id="sbpmGuess" title="Guess the loop's tempo from its length">guess</button>
-   <button id="stretch" aria-pressed="true" title="Keep slices in time when the tempo changes, without changing pitch">stretch to tempo</button>
+   <button id="sbpmGuess" title="Detect the sample's tempo and key again">detect</button>
+   <button id="stretch" aria-pressed="true" title="Keep slices in time when the tempo changes, without changing pitch">stretch to tempo</button><div class="seg" id="sTime" aria-label="Loop speed against the project tempo" title="Half time or twice time. Pitch stays where the key fit puts it."><button data-v="0.5" title="Half time">½×</button><button data-v="1">1×</button><button data-v="2" title="Twice time">2×</button></div>
+   <label>key <select id="sKey" aria-label="Sample key"></select></label><button id="fitKey" aria-pressed="false" title="Pitch the sample to the project key, keeping its timing">fit to key</button>
    <button id="rmChop" disabled>remove chop</button>
    <button id="assign" title="Put slices 1 to 16 on pads 1 to 16 in order">slices → pads</button>
    <span>zoom</span><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button>
@@ -3219,6 +3221,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:13px;margin-top:8px}
    <label class="ctl"><span>pitch</span><input id="pSt" type="range" min="-24" max="24" step="1"><output id="oSt"></output></label>
    <label class="ctl"><span>fine</span><input id="pCt" type="range" min="-50" max="50" step="1"><output id="oCt"></output></label>
    <div class="row"><span class="lbl">stretch</span><div class="seg" id="pEng"><button data-v="hits" title="Best for drums: keeps hits sharp">hits</button><button data-v="tonal" title="Best for chords, bass and vocals: smoother, no warble">tonal</button></div><button id="pFmt" aria-pressed="false" title="When you change pitch, keep the natural character of voices and instruments (tonal only)">keep voice</button><button id="pEngAll" title="Use this stretch mode on every pad in this layer">all pads</button></div>
+   <div class="row" id="pFitRow" hidden><span class="lbl">fit</span><button id="pFitT" aria-pressed="false" title="Stretch this loop to the project tempo">tempo</button><div class="seg" id="pTime" aria-label="Loop speed against the project tempo"><button data-v="0.5" title="Half time">½×</button><button data-v="1">1×</button><button data-v="2" title="Twice time">2×</button></div><button id="pFitK" aria-pressed="false" title="Pitch this sound to the project key">key</button><span class="lbl" id="pFitInfo"></span></div>
    <div class="row"><span class="lbl">play</span><div class="seg" id="pMode"><button data-v="one">one-shot</button><button data-v="hold">hold</button></div><button id="pRev" aria-pressed="false">reverse</button></div>
    <div class="row"><span class="lbl">choke group</span><div class="seg" id="pCh"><button data-v="0">off</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
    <div class="row"><span class="lbl">filter</span><div class="seg" id="pFt"><button data-v="off">off</button><button data-v="lp">low-pass</button><button data-v="hp">high-pass</button></div></div>
@@ -3759,7 +3762,7 @@ let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add
 const newPad=(l=0)=>({sl:-1,own:null,ownName:'',credit:'',a:0,b:1,vol:.8,st:0,ct:0,rev:false,mode:'one',ch:0,ft:'off',fc:.75,fq:.1,ds:0,rs:0,eng:l===0?'hits':'tonal',fmt:false});
 const engOf=(l,P)=>P.eng||(l===0?'hits':'tonal');
 const newLayer=i=>({name:LNAMES[i],vol:.8,mute:false,solo:false,src:null,slices:[],grid:16,pads:Array.from({length:16},()=>newPad(i)),pat:Array.from({length:16},()=>Array(16).fill(0))});
-const newState=()=>({v:1,name:'untitled kit',bpm:90,swing:56,click:false,velMode:'pos',cur:0,sel:0,xLen:4,
+const newState=()=>({v:1,name:'untitled kit',bpm:90,swing:56,key:-1,click:false,velMode:'pos',cur:0,sel:0,xLen:4,
  master:{vol:.7,ft:'off',fc:.8,fq:.1,crush:0,warm:.2,dt:2,dfb:.35,dret:.6,rsize:.55,rret:.6},layers:[0,1,2,3].map(newLayer)});
 let S=newState();
 const FILES=new Map(),BUFS=new Map(),PEAKS=new Map();
@@ -3831,14 +3834,16 @@ function padRange(l,p){const L=S.layers[l],P=L.pads[p];let id,t0,t1;
  if(P.own){id=P.own;const B=BUFS.get(id);if(!B)return null;t0=0;t1=B.duration}
  else{if(P.sl<0||!L.src)return null;const B=BUFS.get(L.src.id);if(!B||P.sl>=L.slices.length)return null;id=L.src.id;t0=L.slices[P.sl];t1=P.sl+1<L.slices.length?L.slices[P.sl+1]:B.duration}
  const n=t1-t0,a=Math.min(P.a,P.b-.01),b=Math.max(P.b,a+.01);return{id,B:BUFS.get(id),t0:t0+n*a,t1:t0+n*b}}
-function padRatio(l,p){const L=S.layers[l],P=L.pads[p],pr=Math.pow(2,(P.st+P.ct/100)/12),tr=(!P.own&&L.src&&L.src.stretch&&L.src.bpm)?L.src.bpm/S.bpm:1;return{pr,tr}}
+const kstOf=(l,P)=>{const L=S.layers[l];return P.own?(P.kfit&&P.kst)||0:(L.src&&L.src.kfit&&L.src.kst)||0};
+const semOf=(l,P)=>P.st+P.ct/100+kstOf(l,P);
+function padRatio(l,p){const L=S.layers[l],P=L.pads[p],pr=Math.pow(2,semOf(l,P)/12),tr=(!P.own&&L.src&&L.src.stretch&&L.src.bpm)?L.src.bpm/(S.bpm*(L.src.tmul||1)):(P.own&&P.tfit&&P.sbpm)?P.sbpm/(S.bpm*(P.tmul||1)):1;return{pr,tr}}
 function cut(B,t0,t1,rev){const sr=B.sampleRate,s0=Math.max(0,Math.floor(t0*sr)),s1=Math.min(B.length,Math.ceil(t1*sr)),n=Math.max(2,s1-s0),o=ctx().createBuffer(B.numberOfChannels,n,sr);
  for(let c=0;c<B.numberOfChannels;c++){const d=B.getChannelData(c).subarray(s0,s0+n),od=o.getChannelData(c);if(rev){for(let i=0;i<n;i++)od[i]=d[n-1-i]}else od.set(d);const fi=Math.min(n>>1,Math.round(sr*.0012)),fo=Math.min(n>>1,Math.round(sr*.004));for(let i=0;i<fi;i++)od[i]*=i/fi;for(let i=0;i<fo;i++)od[n-1-i]*=i/fo}return o}
 function padBuf(l,p){const r=padRange(l,p);if(!r)return null;const P=S.layers[l].pads[p],{pr,tr}=padRatio(l,p);
  const bk=r.id+'|'+r.t0.toFixed(5)+'|'+r.t1.toFixed(5)+'|'+(P.rev?1:0);let base=RC.get(bk);if(!base){base=cut(r.B,r.t0,r.t1,P.rev);rcSet(bk,base)}
  const f=tr*pr;
  if(engOf(l,P)==='tonal'&&ssOK()){if(Math.abs(tr-1)<.0005&&Math.abs(pr-1)<.0005)return{buf:base,rate:1,tr,src:r,rev:P.rev};
-  const semis=P.st+P.ct/100,tk=bk+'|T|'+tr.toFixed(4)+'|'+semis.toFixed(2)+'|'+(P.fmt?1:0),tb=RC.get(tk);if(tb)return{buf:tb,rate:1,tr,src:r,rev:P.rev};
+  const semis=semOf(l,P),tk=bk+'|T|'+tr.toFixed(4)+'|'+semis.toFixed(2)+'|'+(P.fmt?1:0),tb=RC.get(tk);if(tb)return{buf:tb,rate:1,tr,src:r,rev:P.rev};
   ssStretch(tk,base,tr,semis,P.fmt);return{buf:base,rate:1/tr,tr,src:r,rev:P.rev,pending:true}}
  if(Math.abs(f-1)<.004)return{buf:base,rate:pr,tr,src:r,rev:P.rev};
  const sk=bk+'|'+f.toFixed(4),st=RC.get(sk);if(st)return{buf:st,rate:pr,tr,src:r,rev:P.rev};
@@ -3948,16 +3953,74 @@ $('#kList').onclick=async e=>{const o=e.target.closest('[data-open]'),d=e.target
 $('#kSave').onclick=saveKit;
 $('#kNew').onclick=()=>{if(playing)stop();push();S=newState();afterLoad(true);toast('new kit. undo brings the last one back.')};
 $('#kName').onchange=e=>{S.name=e.target.value.trim().toLowerCase()||'untitled kit';dirty(true)};
-async function afterLoad(loadAudio){if(loadAudio){for(const id of usedFiles(S))try{await getBuf(id)}catch(e){}}S.layers.forEach(L=>{if(L.src&&!BUFS.has(L.src.id))getBuf(L.src.id).then(()=>{renderAll()}).catch(()=>{})});if(FX)FX.update();renderAll();dirty(true)}
+async function afterLoad(loadAudio){if(!(S.key>=-1))S.key=-1;if(loadAudio){for(const id of usedFiles(S))try{await getBuf(id)}catch(e){}}S.layers.forEach(L=>{if(L.src&&!BUFS.has(L.src.id))getBuf(L.src.id).then(()=>{renderAll()}).catch(()=>{})});if(FX)FX.update();renderAll();dirty(true)}
 
 /* ---------- loading audio ---------- */
 async function fileToLayer(name,data,l=S.cur,credit=''){toast('loading…');let id;try{id=await addFile(name,data);await getBuf(id)}catch(e){return toast("couldn't read that audio file")}
- const B=BUFS.get(id),L=S.layers[l];push();const g=guessBpm(B.duration);L.src={id,name,bpm:g.bpm,stretch:g.loop,credit};L.slices=[0];VIEW[l]={z:1,off:0};
- if(g.loop)chopDiv(l,Math.min(16,Math.max(4,g.bars*4>16?16:g.bars*4)),true);else chopTr(l,true);
- renderAll();renderCredits();dirty();toast(`${name.replace(/\.[a-z0-9]+$/i,'')}: ${L.slices.length} slices${g.loop?`, about ${g.bpm} bpm`:''}`)}
+ const B=BUFS.get(id),L=S.layers[l];push();const A=analyse(B,name);L.src={id,name,bpm:S.bpm,stretch:false,credit};const msg=applyFit(L.src,A,false,l);L.slices=[0];VIEW[l]={z:1,off:0};
+ if(A.loop)chopDiv(l,Math.min(16,Math.max(4,A.bars*4)),true);else chopTr(l,true);
+ renderAll();renderCredits();dirty();toast(`${name.replace(/\.[a-z0-9]+$/i,'')}: ${L.slices.length} slices · ${msg}`)}
 async function fileToPad(f,p){dataToPad(f.name,await f.arrayBuffer(),p,'')}
-async function dataToPad(name,data,p,credit,quiet){let id;try{id=await addFile(name,data);await getBuf(id)}catch(e){toast("couldn't read that audio file");return false}if(!quiet)push();const P=lay().pads[p];Object.assign(P,{own:id,ownName:name.replace(/\.[a-z0-9]+$/i,''),credit:credit||'',sl:-1,a:0,b:1,st:0,ct:0,rev:false});
- if(!quiet){S.sel=p;renderPads();renderEd();drawWave();renderCredits();dirty();toast(`${P.ownName} on pad ${p+1}`)}return true}
+async function dataToPad(name,data,p,credit,quiet){let id;try{id=await addFile(name,data);await getBuf(id)}catch(e){toast("couldn't read that audio file");return false}if(!quiet)push();const P=lay().pads[p];Object.assign(P,{own:id,ownName:name.replace(/\.[a-z0-9]+$/i,''),credit:credit||'',sl:-1,a:0,b:1,st:0,ct:0,rev:false});const msg=applyFit(P,analyse(BUFS.get(id),name),true);
+ if(!quiet){S.sel=p;renderPads();renderEd();drawWave();renderCredits();dirty();toast(`${P.ownName} on pad ${p+1} · ${msg}`)}return true}
+
+/* ---------- tempo and key detection ---------- */
+const KN=['c','c#','d','eb','e','f','f#','g','ab','a','bb','b'];
+const keyName=k=>k==null||k<0?'none':KN[k%12]+(k>=12?' minor':' major');
+const KEYOPTS=first=>`<option value="-1">${first}</option>`+KN.map((_,r)=>`<option value="${r}">${keyName(r)}</option><option value="${r+12}">${keyName(r+12)}</option>`).join('');
+const KCONF=.62;
+function mono11(B,maxS){const sr=B.sampleRate,f=Math.max(1,Math.round(sr/11025)),n=Math.min(B.length,Math.floor(maxS*sr)),m=Math.floor(n/f),o=new Float32Array(m),ch=[];for(let c=0;c<B.numberOfChannels;c++)ch.push(B.getChannelData(c));
+ for(let i=0;i<m;i++){let v=0;for(let j=0;j<f;j++){const q=i*f+j;for(const d of ch)v+=d[q]}o[i]=v/(f*ch.length)}return{x:o,sr:sr/f}}
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const p=i+j,q=p+h,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}}
+const KMAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+function pearson(a,b){const n=a.length;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i]}ma/=n;mb/=n;let s=0,sa=0,sb=0;for(let i=0;i<n;i++){const x=a[i]-ma,y=b[i]-mb;s+=x*y;sa+=x*x;sb+=y*y}return s/Math.sqrt(sa*sb+1e-12)}
+/* key: a chromagram (how much of each of the 12 notes sounds), matched against the Krumhansl-Kessler major and minor key profiles */
+function detectKey(M){const {x,sr}=M,N=4096,hop=2048,re=new Float64Array(N),im=new Float64Array(N),win=new Float64Array(N),C=new Float64Array(12);let fr=0;
+ for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+ const k0=Math.ceil(65*N/sr),k1=Math.min(N/2-1,Math.floor(2100*N/sr)),PC=new Int8Array(N/2);for(let k=k0;k<=k1;k++)PC[k]=((Math.round(69+12*Math.log2(k*sr/N/440))%12)+12)%12;
+ for(let o=0;o+N<=x.length||(o===0&&x.length>N/2);o+=hop){let e=0;for(let i=0;i<N;i++){const v=(x[o+i]||0)*win[i];re[i]=v;im[i]=0;e+=v*v}if(e<1e-5){if(o+N>x.length)break;continue}fft(re,im);
+  const fc=new Float64Array(12),mg=new Float64Array(k1+2);for(let k=k0-1;k<=k1+1;k++)mg[k]=Math.hypot(re[k],im[k]);
+  for(let k=k0;k<=k1;k++)if(mg[k]>mg[k-1]&&mg[k]>=mg[k+1])fc[PC[k]]+=mg[k];
+  let mx=0;for(const v of fc)if(v>mx)mx=v;if(mx>0){for(let i=0;i<12;i++)C[i]+=fc[i]/mx;fr++}if(o+N>x.length)break}
+ if(fr<1)return null;let best=-2,bk=-1,second=-2;
+ for(let k=0;k<24;k++){const prof=k<12?KMAJ:KMIN,r=k%12,rot=Array.from({length:12},(_,i)=>prof[(i-r+12)%12]),c=pearson(C,rot);if(c>best){second=best;best=c;bk=k}else if(c>second)second=c}
+ let mx=0,mean=0;for(const v of C){mean+=v/12;if(v>mx)mx=v}
+ return{key:bk,conf:best,peak:mx/(mean+1e-9)}}
+/* tempo: an onset envelope (where the hits are), autocorrelated to find the beat period */
+function detectTempo(M){const {x,sr}=M,hop=128,W=256,nf=Math.floor((x.length-W)/hop);if(nf<60)return null;const env=new Float32Array(nf);let pe=0;
+ for(let f=0;f<nf;f++){const o=f*hop;let e=0,last=x[o];for(let i=1;i<W;i++){const d=x[o+i]-last;last=x[o+i];e+=d*d}const le=Math.log(1e-9+e);env[f]=Math.max(0,le-pe);pe=le}
+ let m=0;for(const v of env)m+=v/nf;for(let f=0;f<nf;f++)env[f]-=m;
+ const fps=sr/hop,ac=lag=>{const L=Math.floor(lag),fr=lag-L;let s=0;const n=nf-L-1;if(n<20)return 0;for(let f=0;f<n;f++)s+=env[f]*(env[f+L]*(1-fr)+env[f+L+1]*fr);return s/n};
+ let best=null;for(let bpm=60;bpm<=190;bpm+=.25){const lag=60*fps/bpm;let sc=ac(lag)+.5*ac(lag*2)+.25*ac(lag/2);sc*=Math.exp(-.5*Math.pow(Math.log2(bpm/115)/1.1,2));if(!best||sc>best.sc)best={bpm,sc}}
+ let z=0;for(let f=0;f<nf;f++)z+=env[f]*env[f];z/=nf;return best&&best.sc>0?{bpm:best.bpm,str:best.sc/(z+1e-9)}:null}
+function nameInfo(n){const s=String(n).replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[_\-.()\[\],]+/g,' ');let bpm=null,key=null;
+ let m=s.match(/(\d{2,3}(?:\.\d+)?)\s?bpm\b/i)||s.match(/\bbpm\s?(\d{2,3})\b/i);if(m&&+m[1]>=50&&+m[1]<=220)bpm=+m[1];
+ m=s.match(/(?:^|\s)([A-G])(#|♯|b|♭|s(?=harp))?\s?(m|min|minor|maj|major|Min|Minor|Maj|Major|MIN|MAJ)(?=\s|$)/)||s.match(/\bkey\s(?:of\s)?([A-Ga-g])(#|b)?\s?(m|min|minor|maj|major)?\b/i)||s.match(/\d\s?bpm\s([A-G])(#|b)?()(?=\s|$)/i);
+ if(m){let r={c:0,d:2,e:4,f:5,g:7,a:9,b:11}[m[1].toLowerCase()];if(m[2]&&/#|♯|s/.test(m[2]))r++;if(m[2]&&/b|♭/.test(m[2]))r--;r=(r+12)%12;key=r+(/^m(in(or)?)?$/i.test(m[3]||'')?12:0)}
+ return{bpm,key}}
+function analyse(B,name){const dur=B.duration,M=mono11(B,45),nm=nameInfo(name||''),out={dur,bpm:null,loop:false,bars:0,key:-1,kconf:0,tsrc:'',ksrc:''};
+ const t=nm.bpm?null:detectTempo(M),tb=nm.bpm||(t&&t.str>.08?t.bpm:null);
+ if(dur>1.2){let pick=null;for(const bars of [1,2,4,8,16,32]){const bl=bars*240/dur;if(bl<55||bl>200)continue;let err;
+   if(tb)err=Math.min(...[[.5,.03],[1,0],[2,.03]].map(([k,pen])=>Math.abs(Math.log(bl/(tb*k)))+pen));else err=Math.abs(Math.log(bl/S.bpm));
+   const pref=err+(tb?0:0)+Math.abs(Math.log(bl/S.bpm))*.001;if((tb?err<.07:true)&&(!pick||pref<pick.pref))pick={bars,bl,pref}}
+  if(pick&&!tb&&Math.abs(Math.log(pick.bl/S.bpm))>.04)pick=null
+  if(pick){out.loop=true;out.bars=pick.bars;out.bpm=Math.round(pick.bl*100)/100;out.tsrc=nm.bpm?'name':'detected'}
+  else if(nm.bpm){out.loop=true;out.bpm=nm.bpm;out.bars=Math.max(1,Math.round(dur*nm.bpm/240));out.tsrc='name'}}
+ if(nm.key!=null){out.key=nm.key;out.kconf=1;out.ksrc='name'}
+ else if(dur>.25){const k=detectKey(M);if(k&&k.conf>=KCONF&&k.peak>=1.6){out.key=k.key;out.kconf=k.conf;out.ksrc='detected'}else if(k){out.kguess=k.key;out.kconf=k.conf}}
+ return out}
+/* the smallest shift that puts a sample's key on the project key (minor keys line up with their relative major) */
+function keyShift(k){if(k==null||k<0||!(S.key>=0))return 0;const a=k>=12?(k+3)%12:k,b=S.key>=12?(S.key+3)%12:S.key;let d=((b-a)%12+12)%12;if(d>=6)d-=12;return d}
+function refit(){S.layers.forEach(L=>{if(L.src)L.src.kst=keyShift(L.src.key);L.pads.forEach(P=>{if(P.own)P.kst=keyShift(P.key)})})}
+/* apply what was found to a layer's sample or a pad's own sample; returns a line for the toast */
+const bestMul=b=>[.5,1,2].reduce((m,k)=>Math.abs(Math.log(b/(S.bpm*k)))<Math.abs(Math.log(b/(S.bpm*m)))?k:m,1);
+const mulName=k=>k<1?'half time':k>1?'twice time':'normal time';
+function applyFit(o,A,isPad,l=S.cur){const auto=A.key>=0&&(A.loop||l!==0);if(isPad){o.sbpm=A.bpm;o.tfit=A.loop}else{o.bpm=A.loop?A.bpm:S.bpm;o.stretch=A.loop}o.tmul=A.loop?bestMul(A.bpm):1;
+ o.key=A.key;o.kfit=auto;let set='';if(auto&&!(S.key>=0)){S.key=A.key;set=` · project key set to ${keyName(S.key)}`;renderTop()}o.kst=keyShift(o.key);
+ const parts=[];if(A.loop)parts.push(`${A.bpm} bpm${A.tsrc==='name'?' (from its name)':''}${Math.abs(A.bpm-S.bpm*o.tmul)>.05?' → stretched to '+Math.round(S.bpm*o.tmul*100)/100:''}${o.tmul!==1?(o.tmul<1?' (half time)':' (twice time)'):''}`);
+ if(A.key>=0)parts.push(`${keyName(A.key)}${A.ksrc==='name'?' (from its name)':''}${o.kfit&&o.kst?` → ${o.kst>0?'+':''}${o.kst} st to fit`:auto?'':' (not fitted: drum hit)'}`);else if(A.dur>.25)parts.push('no clear key');
+ return parts.join(', ')+set}
 function guessBpm(d){let best=null;for(const bars of [1,2,4,8,16]){const bpm=bars*4*60/d;if(bpm<60||bpm>180)continue;const sc=Math.abs(Math.log(bpm/S.bpm));if(!best||sc<best.sc)best={bpm:Math.round(bpm*100)/100,bars,sc}}
  return best&&d>1.2?{bpm:best.bpm,bars:best.bars,loop:true}:{bpm:S.bpm,bars:1,loop:false}}
 $('#loadBtn').onclick=()=>$('#file').click();
@@ -3991,7 +4054,14 @@ function addMarker(t){const L=lay();if(!L.src)return;t=snapT(t);if(L.slices.some
 function gridStep(L){if(!L.grid||!L.src||!L.src.bpm)return 0;return 240/L.src.bpm/L.grid}
 function snapT(t,force){const L=lay(),g=gridStep(L);if(!g||force)return t;return Math.round(t/g)*g}
 $('#sbpm').onchange=e=>{const L=lay();if(!L.src)return;push();L.src.bpm=clamp(+e.target.value||S.bpm,30,300);drawWave();renderPads();dirty()};
-$('#sbpmGuess').onclick=()=>{const L=lay(),B=L.src&&BUFS.get(L.src.id);if(!B)return;const g=guessBpm(B.duration);push();L.src.bpm=g.bpm;renderWaveTools();drawWave();dirty();toast(g.loop?`about ${g.bpm} bpm (${g.bars} bar${g.bars>1?'s':''})`:'too short to guess; set it by hand')};
+$('#sbpmGuess').onclick=()=>{const L=lay(),B=L.src&&BUFS.get(L.src.id);if(!B)return;push();const A=analyse(B,L.src.name),msg=applyFit(L.src,A,false);renderAll();dirty();toast(msg||'no tempo or key found; set them by hand')};
+$('#sKey').onchange=e=>{const L=lay();if(!L.src)return;push();L.src.key=+e.target.value;L.src.kfit=L.src.key>=0;if(L.src.key>=0&&!(S.key>=0))S.key=L.src.key;refit();renderAll();dirty();if(L.src.kst)toast(`shifted ${L.src.kst>0?'+':''}${L.src.kst} st to ${keyName(S.key)}`)};
+$('#fitKey').onclick=()=>{const L=lay();if(!L.src||!(L.src.key>=0))return toast('set the sample key first');push();L.src.kfit=!L.src.kfit;refit();renderWaveTools();renderPads();dirty();auditionSel()};
+$('#pKey').onchange=e=>{push();S.key=+e.target.value;refit();renderAll();dirty();prewarm();toast(S.key>=0?`key: ${keyName(S.key)}. fitted samples follow it.`:'key off: samples play at their own pitch')};
+$('#sTime').onclick=e=>{const bb=e.target.closest('button');if(!bb||bb.disabled)return;const v=bb.dataset.v;const L=lay();if(!L.src||!L.src.stretch)return;push();L.src.tmul=+v;renderWaveTools();renderPads();dirty();prewarm();toast(`${mulName(+v)}: loop plays at ${Math.round(S.bpm*v*100)/100} bpm, same pitch`)};
+$('#pTime').onclick=e=>{const bb=e.target.closest('button');if(!bb||bb.disabled)return;const v=bb.dataset.v;const P=lay().pads[S.sel];if(!P.own||!P.sbpm||!P.tfit)return;push();P.tmul=+v;renderEd();renderPads();dirty();auditionSel();toast(`${mulName(+v)}: plays at ${Math.round(S.bpm*v*100)/100} bpm, same pitch`)};
+$('#pFitT').onclick=()=>{const P=lay().pads[S.sel];if(!P.own)return;if(!P.sbpm)return toast('this sound is not a loop');push();P.tfit=!P.tfit;renderEd();renderPads();dirty();auditionSel()};
+$('#pFitK').onclick=()=>{const P=lay().pads[S.sel];if(!P.own)return;if(!(P.key>=0))return toast('no clear key in this sound');push();P.kfit=!P.kfit;refit();renderEd();renderPads();dirty();auditionSel()};
 $('#stretch').onclick=()=>{const L=lay();if(!L.src)return;push();L.src.stretch=!L.src.stretch;renderWaveTools();renderPads();dirty();toast(L.src.stretch?'slices follow the tempo, pitch stays put':'slices play at their own speed')};
 
 /* ---------- waveform ---------- */
@@ -4035,14 +4105,14 @@ $('#zIn').onclick=()=>zoom(2);$('#zOut').onclick=()=>zoom(.5);
 $('#wscroll').oninput=e=>{const V=VIEW[S.cur],v=vw();if(!v)return;V.off=(v.dur-v.span)*e.target.value/1000;drawWave()};
 
 /* ---------- rendering ---------- */
-function renderTop(){$('#bpm').value=S.bpm;$('#swing').value=S.swing;$('#oSwing').textContent=S.swing+'%';$('#click').setAttribute('aria-pressed',S.click);$('#rec').classList.toggle('on',rec);$('#rec').setAttribute('aria-pressed',rec);$('#kName').value=S.name}
+function renderTop(){const pk=$('#pKey');if(!pk.options.length)pk.innerHTML=KEYOPTS('auto');pk.value=String(S.key>=0?S.key:-1);$('#bpm').value=S.bpm;$('#swing').value=S.swing;$('#oSwing').textContent=S.swing+'%';$('#click').setAttribute('aria-pressed',S.click);$('#rec').classList.toggle('on',rec);$('#rec').setAttribute('aria-pressed',rec);$('#kName').value=S.name}
 function renderLayers(){const any=S.layers.some(L=>L.solo);$('#layers').innerHTML=S.layers.map((L,i)=>`<div class="lay${i===S.cur?' cur':''}"><button class="ln" data-l="${i}" aria-pressed="${i===S.cur}"><span class="act"></span>${i+1} ${esc(L.name)}</button><button class="ms m" data-m="${i}" aria-pressed="${L.mute}" aria-label="Mute ${esc(L.name)}">m</button><button class="ms s" data-s="${i}" aria-pressed="${L.solo}" aria-label="Solo ${esc(L.name)}">s</button><input type="range" min="0" max="100" value="${Math.round(L.vol*100)}" data-v="${i}" aria-label="${esc(L.name)} volume"></div>`).join('')}
 $('#layers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l!=null)setLayer(+b.dataset.l);else if(b.dataset.m!=null){const L=S.layers[+b.dataset.m];L.mute=!L.mute;b.setAttribute('aria-pressed',L.mute);dirty()}else if(b.dataset.s!=null){const L=S.layers[+b.dataset.s];L.solo=!L.solo;b.setAttribute('aria-pressed',L.solo);dirty()}});
 $('#layers').addEventListener('input',e=>{if(e.target.dataset.v==null)return;S.layers[+e.target.dataset.v].vol=e.target.value/100;dirty()});
 function setLayer(i){S.cur=i;selMarker=-1;renderAll();renderFind();dirty(true)}
 function padLabel(L,P,i){if(P.own)return P.ownName||'sample';if(P.sl>=0&&L.src&&P.sl<L.slices.length)return'slice '+(P.sl+1);return'empty'}
 function renderPads(){const L=lay();$('#pads').classList.toggle('move',moveMode);$('#pads').innerHTML=L.pads.map((P,i)=>{const r=padRange(S.cur,i),has=!!r,dur=r?(r.t1-r.t0)*padRatio(S.cur,i).tr:0,used=L.pat[i].some(Boolean);
- const meta=has?[dur<1?Math.round(dur*1000)+' ms':dur.toFixed(2)+' s',P.st||P.ct?(P.st>0?'+':'')+P.st+(P.ct?'.'+Math.abs(P.ct):'')+' st':'',P.rev?'rev':'',P.mode==='hold'?'hold':'',P.ch?'choke '+P.ch:'',used?'•':''].filter(Boolean).join(' · '):'';
+ const meta=has?[dur<1?Math.round(dur*1000)+' ms':dur.toFixed(2)+' s',P.st||P.ct?(P.st>0?'+':'')+P.st+(P.ct?'.'+Math.abs(P.ct):'')+' st':'',kstOf(S.cur,P)?'key '+(kstOf(S.cur,P)>0?'+':'')+kstOf(S.cur,P):'',P.rev?'rev':'',P.mode==='hold'?'hold':'',P.ch?'choke '+P.ch:'',used?'•':''].filter(Boolean).join(' · '):'';
  return`<button class="pad${has?' has':''}${i===S.sel?' sel':''}" data-p="${i}" aria-label="Pad ${i+1}, ${esc(padLabel(L,P,i))}" aria-keyshortcuts="${PADK[i].slice(3)}"><span class="pt"><b>${i+1}</b><kbd>${PADK[i].slice(3).toLowerCase()}</kbd></span><span><span class="pl">${esc(padLabel(L,P,i)).replace(/^slice /,'<span class="pw">slice </span>')}</span><span class="pm">${esc(meta)}</span></span><i class="vel"></i></button>`}).join('')}
 function selUI(){if($('#fsTgt'))$('#fsTgt').textContent=`loads to pad ${S.sel+1} · ${lay().name}`;$$('.tgtb').forEach(b=>b.textContent='→ pad '+(S.sel+1));$$('#pads .pad').forEach((el,i)=>el.classList.toggle('sel',i===S.sel));renderEd();renderSteps();renderGridSel();drawWave()}
 function renderSteps(){const L=lay(),row=L.pat[S.sel],armed=rec&&!playing;$('#seqPad').textContent=`pad ${S.sel+1} · ${padLabel(L,L.pads[S.sel],S.sel)}`;
@@ -4060,7 +4130,7 @@ function renderEd(){const L=lay(),P=L.pads[S.sel];$('#pedT').textContent=`pad ${
  const set=(id,v,o)=>{$('#'+id).value=v;if(o!=null)$('#o'+id.slice(1)).textContent=o};
  set('pA',Math.round(P.a*1000),Math.round(P.a*full*1000)+' ms');set('pB',Math.round(P.b*1000),Math.round(P.b*full*1000)+' ms');set('pVol',Math.round(P.vol*100),Math.round(P.vol*100));
  set('pSt',P.st,(P.st>0?'+':'')+P.st+' st');set('pCt',P.ct,(P.ct>0?'+':'')+P.ct+' ct');set('pFc',Math.round(P.fc*1000),P.ft==='off'?'off':fcHz(P.fc)>=1000?(fcHz(P.fc)/1000).toFixed(1)+'k':fcHz(P.fc)+' hz');set('pFq',Math.round(P.fq*100),Math.round(P.fq*100));set('pDs',Math.round(P.ds*100),Math.round(P.ds*100));set('pRs',Math.round(P.rs*100),Math.round(P.rs*100));
- seg('pMode',P.mode);seg('pEng',engOf(S.cur,P));$('#pFmt').setAttribute('aria-pressed',!!P.fmt);$('#pFmt').disabled=engOf(S.cur,P)!=='tonal'||!ssOK();seg('pCh',P.ch);seg('pFt',P.ft);$('#pRev').setAttribute('aria-pressed',P.rev);$('#pFc').disabled=$('#pFq').disabled=P.ft==='off'}
+ $('#pFitRow').hidden=!P.own;if(P.own){$('#pFitT').setAttribute('aria-pressed',!!(P.tfit&&P.sbpm));$('#pFitT').disabled=!P.sbpm;seg('pTime',P.tmul||1);$$('#pTime button').forEach(b=>b.disabled=!P.sbpm||!P.tfit);$('#pFitK').setAttribute('aria-pressed',!!(P.kfit&&P.key>=0));$('#pFitK').disabled=!(P.key>=0);$('#pFitInfo').textContent=[P.sbpm?P.sbpm+' bpm'+(P.tfit&&(P.tmul||1)!==1?' at '+mulName(P.tmul):''):'one-shot',P.key>=0?keyName(P.key)+(P.kfit&&P.kst?` (${P.kst>0?'+':''}${P.kst} st)`:''):'no clear key'].join(' · ')}seg('pMode',P.mode);seg('pEng',engOf(S.cur,P));$('#pFmt').setAttribute('aria-pressed',!!P.fmt);$('#pFmt').disabled=engOf(S.cur,P)!=='tonal'||!ssOK();seg('pCh',P.ch);seg('pFt',P.ft);$('#pRev').setAttribute('aria-pressed',P.rev);$('#pFc').disabled=$('#pFq').disabled=P.ft==='off'}
 let edPushed=0;const edPush=()=>{const n=performance.now();if(n-edPushed>800)push();edPushed=n};
 const PEDIT={pA:['a',v=>v/1000],pB:['b',v=>v/1000],pVol:['vol',v=>v/100],pSt:['st',v=>+v],pCt:['ct',v=>+v],pFc:['fc',v=>v/1000],pFq:['fq',v=>v/100],pDs:['ds',v=>v/100],pRs:['rs',v=>v/100]};
 for(const [id,[k,f]] of Object.entries(PEDIT))$('#'+id).addEventListener('input',e=>{edPush();const P=lay().pads[S.sel];P[k]=f(e.target.value);if(k==='a'&&P.a>P.b-.01)P.a=P.b-.01;if(k==='b'&&P.b<P.a+.01)P.b=P.a+.01;renderEd();if(k==='a'||k==='b')drawWave();dirty(true)});
@@ -4078,7 +4148,7 @@ segH('pCh',v=>{push();lay().pads[S.sel].ch=+v;renderEd();renderPads();dirty()});
 segH('pFt',v=>{push();lay().pads[S.sel].ft=v;renderEd();dirty()});
 segH('velSeg',v=>{S.velMode=v;seg('velSeg',v);dirty(true)});
 $('#moveBtn').onclick=()=>{moveMode=!moveMode;$('#moveBtn').setAttribute('aria-pressed',moveMode);renderPads();toast(moveMode?'drag a pad onto another to swap them. tap rearrange again to play.':'pads play again')};
-function renderWaveTools(){const L=lay();seg('gridSeg',L.grid);$('#wname').textContent=L.src?L.src.name:'no sample';$('#sbpm').value=L.src?L.src.bpm:'';$('#sbpm').disabled=$('#sbpmGuess').disabled=$('#stretch').disabled=!L.src;$('#stretch').setAttribute('aria-pressed',!!(L.src&&L.src.stretch));$('#rmChop').disabled=selMarker<=0;syncScroll()}
+function renderWaveTools(){const L=lay();seg('sTime',L.src?L.src.tmul||1:1);$$('#sTime button').forEach(b=>b.disabled=!L.src||!L.src.stretch);const sk=$('#sKey');if(!sk.options.length)sk.innerHTML=KEYOPTS('none');sk.value=String(L.src&&L.src.key>=0?L.src.key:-1);sk.disabled=!L.src;const fk=$('#fitKey');fk.disabled=!L.src||!(L.src.key>=0)||!(S.key>=0);fk.setAttribute('aria-pressed',!!(L.src&&L.src.kfit&&L.src.key>=0));fk.textContent=L.src&&L.src.kfit&&L.src.kst?`fit to key ${L.src.kst>0?'+':''}${L.src.kst}`:'fit to key';seg('gridSeg',L.grid);$('#wname').textContent=L.src?L.src.name:'no sample';$('#sbpm').value=L.src?L.src.bpm:'';$('#sbpm').disabled=$('#sbpmGuess').disabled=$('#stretch').disabled=!L.src;$('#stretch').setAttribute('aria-pressed',!!(L.src&&L.src.stretch));$('#rmChop').disabled=selMarker<=0;syncScroll()}
 const MCTL={mFc:['fc',v=>v/1000,m=>m.ft==='off'?'off':fcHz(m.fc)>=1000?(fcHz(m.fc)/1000).toFixed(1)+'k':fcHz(m.fc)+' hz'],mFq:['fq',v=>v/100,m=>Math.round(m.fq*100)],mCr:['crush',v=>v/100,m=>m.crush?Math.round(16-m.crush*12.5)+' bit':'off'],mWa:['warm',v=>v/100,m=>Math.round(m.warm*100)],
  mDf:['dfb',v=>v/100,m=>Math.round(m.dfb*100)],mDr:['dret',v=>v/100,m=>Math.round(m.dret*100)],mRs:['rsize',v=>v/100,m=>(.6+m.rsize*4.2).toFixed(1)+' s'],mRr:['rret',v=>v/100,m=>Math.round(m.rret*100)],mVol:['vol',v=>v/100,m=>Math.round(m.vol*100)]};
 const MSCALE={fc:1000,crush:100,warm:100,dfb:100,dret:100,rsize:100,rret:100,vol:100,fq:100};
@@ -4307,7 +4377,7 @@ if(HOST){let tT=0;window.SMPL={
   const lo=await latOff(c.sampleRate).catch(()=>0);
   for(const k of steps){const i=k.n%16,t=Math.max(0,k.t+swOff(i)-lo);for(const [l,p] of list){const v=S.layers[l].pat[p][i];if(v)trig(c,F,l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false)}}},
  ownsKey(e){if(!HOST.active())return false;if(typing(e.composedPath?e.composedPath()[0]:e.target))return true;if(e.altKey)return false;if(e.metaKey||e.ctrlKey)return e.code==='KeyZ';return PADK.includes(e.code)||/^Digit[1-4]$/.test(e.code)||e.code==='KeyZ'}};}
-window.__s={get S(){return S},ssOK,credits,BPK,VOX:()=>VOX,padBuf,RC,PEND,BUFS,used,renderPat,readyAll,hit,start,stop,wsola,chopTr,chopDiv,FX:()=>FX,AC:()=>AC,HIST,setBpm,zip,unzip,undo};
+window.__s={fileToLayer,dataToPad,padRatio,refit,wav,analyse,nameInfo,detectKey,detectTempo,mono11,keyShift,get S(){return S},ssOK,credits,BPK,VOX:()=>VOX,padBuf,RC,PEND,BUFS,used,renderPat,readyAll,hit,start,stop,wsola,chopTr,chopDiv,FX:()=>FX,AC:()=>AC,HIST,setBpm,zip,unzip,undo};
 })();
 </script>
 
