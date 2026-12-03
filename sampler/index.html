@@ -761,8 +761,9 @@ if (typeof exports === 'object' && typeof module === 'object') {
 
 </script>
 <script>
-{
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+(()=>{'use strict';
+const HOST=window.SMPL_HOST||null,ROOT=window.SMPL_ROOT||document,HOSTEL=window.SMPL_HOSTEL||document.documentElement;
+const $=s=>ROOT.querySelector(s),$$=s=>[...ROOT.querySelectorAll(s)];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const PADK=['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK'];
 const LNAMES=['drums','bass','melody','texture'];
@@ -792,7 +793,8 @@ async function getBuf(id){if(BUFS.has(id))return BUFS.get(id);let f=FILES.get(id
 let AC=null,FX=null,CRUSH_OK=false;
 const WORKLET=`class C extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'bits',defaultValue:16,minValue:2,maxValue:16},{name:'hold',defaultValue:1,minValue:1,maxValue:40}]}constructor(){super();this.h=[0,0];this.n=0}process(i,o,p){const a=i[0],b=o[0];if(!a||!a.length)return true;const bits=p.bits[0],hold=Math.round(p.hold[0]),q=Math.pow(2,bits-1);for(let c=0;c<b.length;c++){const x=a[c]||a[0],y=b[c];let n=this.n;for(let k=0;k<y.length;k++){if(n%hold===0)this.h[c]=bits>=16?x[k]:Math.round(x[k]*q)/q;y[k]=this.h[c];n++}if(c===b.length-1)this.n=n}return true}}registerProcessor('dc-crush',C)`;
 const WURL=URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'}));
-function ctx(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;AC=new C({latencyHint:'interactive'});try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function ctx(){if(HOST){const a=HOST.ctx();if(!AC){AC=a;FX=buildFX(AC,null,true,HOST.out());if(AC.audioWorklet)AC.audioWorklet.addModule(WURL).then(()=>{try{const n=new AudioWorkletNode(AC,'dc-crush',{outputChannelCount:[2]});FX.setCrush(n);CRUSH_OK=true;FX.update()}catch(e){}}).catch(()=>{});requestAnimationFrame(frame)}return AC}
+ if(!AC){const C=window.AudioContext||window.webkitAudioContext;AC=new C({latencyHint:'interactive'});try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   FX=buildFX(AC,null,true);if(AC.audioWorklet)AC.audioWorklet.addModule(WURL).then(()=>{try{const n=new AudioWorkletNode(AC,'dc-crush',{outputChannelCount:[2]});FX.setCrush(n);CRUSH_OK=true;FX.update()}catch(e){}}).catch(()=>{});
   requestAnimationFrame(frame)}
  if(AC.state!=='running'&&GEST)AC.resume().catch(()=>{});return AC}
@@ -809,7 +811,7 @@ function irBuf(c,size){const sr=c.sampleRate,len=Math.floor(sr*(.6+size*4.2)),b=
  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;const damp=.35+.5*(1-size);for(let i=pre;i<len;i++){const t=(i-pre)/(len-pre);lp+=(rnd()-lp)*(1-damp*t);d[i]=lp*Math.pow(1-t,2.2)*(i<pre+sr*.004?(i-pre)/(sr*.004):1)}}return b}
 function noiseBuf(c,secs){const sr=c.sampleRate,len=Math.floor(sr*secs),b=c.createBuffer(2,len,sr);let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){lp+=((rnd()*2-1)-lp)*.08;let v=lp*.25;if(rnd()<.00035)v+=(rnd()*2-1)*(.4+rnd()*.6);d[i]=v}}return b}
-function buildFX(c,crushNode,live){const f={c},M=()=>S.master;
+function buildFX(c,crushNode,live,dest){const f={c},M=()=>S.master;
  f.in=c.createGain();f.filt=c.createBiquadFilter();f.crIn=c.createGain();f.crOut=c.createGain();f.crIn.connect(f.crOut);
  f.drive=c.createWaveShaper();f.drive.oversample='2x';f.low=c.createBiquadFilter();f.low.type='lowshelf';f.low.frequency.value=140;
  f.tone=c.createBiquadFilter();f.tone.type='lowpass';f.tone.Q.value=.5;f.wow=c.createDelay(.05);f.wow.delayTime.value=.008;
@@ -817,7 +819,7 @@ function buildFX(c,crushNode,live){const f={c},M=()=>S.master;
  f.flt=c.createOscillator();f.flt.frequency.value=6.7;f.fltG=c.createGain();f.flt.connect(f.fltG).connect(f.wow.delayTime);f.lfo.start();f.flt.start();
  f.vol=c.createGain();f.lim=c.createDynamicsCompressor();f.lim.threshold.value=-4;f.lim.knee.value=0;f.lim.ratio.value=20;f.lim.attack.value=.002;f.lim.release.value=.12;
  f.clip=c.createWaveShaper();f.clip.curve=CLIPC;
- f.in.connect(f.filt).connect(f.crIn);f.crOut.connect(f.drive).connect(f.low).connect(f.tone).connect(f.wow).connect(f.vol).connect(f.lim).connect(f.clip).connect(c.destination);
+ f.in.connect(f.filt).connect(f.crIn);f.crOut.connect(f.drive).connect(f.low).connect(f.tone).connect(f.wow).connect(f.vol).connect(f.lim).connect(f.clip).connect(dest||c.destination);
  f.noiseG=c.createGain();f.noiseG.gain.value=0;f.noiseG.connect(f.vol);f.noise=c.createBufferSource();f.noise.buffer=noiseBuf(c,4);f.noise.loop=true;f.noise.connect(f.noiseG);f.noise.start();
  f.dIn=c.createGain();f.dl=c.createDelay(3);f.dlp=c.createBiquadFilter();f.dlp.type='lowpass';f.dlp.frequency.value=3400;f.dhp=c.createBiquadFilter();f.dhp.type='highpass';f.dhp.frequency.value=180;f.dfb=c.createGain();f.dRet=c.createGain();
  f.dIn.connect(f.dl).connect(f.dlp).connect(f.dhp);f.dhp.connect(f.dfb).connect(f.dl);f.dhp.connect(f.dRet).connect(f.in);
@@ -898,7 +900,7 @@ function stopV(v,t){if(v.end<=t)return;try{v.g.gain.cancelScheduledValues(t);v.g
 
 /* ---------- transport ---------- */
 let playing=false,nextT=0,step=0,timer=null,uiStep=-1,stepCur=0;const HIST=[],UIQ=[],SKIP=new Map();
-const sd=()=>60/S.bpm/4,swOff=i=>i%2?(S.swing-50)/50*sd():0;
+const sd=()=>60/S.bpm/4,swOff=i=>HOST?HOST.swing(i)*sd():i%2?(S.swing-50)/50*sd():0;
 function start(){const c=ctx();playing=true;step=0;nextT=c.currentTime+.05;HIST.length=0;timer=setInterval(sched,20);sched();FX.update();$('#play').textContent='stop';$('#play').classList.add('on')}
 function stop(){playing=false;clearInterval(timer);const t=AC?AC.currentTime:0;for(const v of VOX)stopV(v,t);UIQ.length=0;uiStep=-1;if(FX)FX.update();$('#play').textContent='play';$('#play').classList.remove('on');renderSteps()}
 function sched(){const c=AC;while(nextT<c.currentTime+.11){const t=nextT+swOff(step);playStep(step,t);HIST.push({i:step,t});if(HIST.length>6)HIST.shift();UIQ.push({i:step,t});nextT+=sd();step=(step+1)%16}}
@@ -924,7 +926,7 @@ let moveMode=false,drag=null;
 $('#pads').addEventListener('pointerdown',e=>{const el=e.target.closest('.pad');if(!el)return;e.preventDefault();const p=+el.dataset.p;
  if(moveMode){drag={p,id:e.pointerId,tgt:null};el.setPointerCapture(e.pointerId);S.sel=p;selUI();return}
  hit(p,velFrom(e,el),'ptr'+e.pointerId);el.classList.add('down');try{el.releasePointerCapture(e.pointerId)}catch(_){}});
-$('#pads').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('.pad');$$('.pad.tgt').forEach(x=>x.classList.remove('tgt'));drag.tgt=el&&+el.dataset.p!==drag.p?+el.dataset.p:null;if(drag.tgt!=null)el.classList.add('tgt')});
+$('#pads').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const t=(ROOT.elementFromPoint?ROOT:document).elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('.pad');$$('.pad.tgt').forEach(x=>x.classList.remove('tgt'));drag.tgt=el&&+el.dataset.p!==drag.p?+el.dataset.p:null;if(drag.tgt!=null)el.classList.add('tgt')});
 const ptrEnd=e=>{if(drag&&e.pointerId===drag.id){if(drag.tgt!=null)swapPads(drag.p,drag.tgt);$$('.pad.tgt').forEach(x=>x.classList.remove('tgt'));drag=null;return}release('ptr'+e.pointerId);$$('.pad.down').forEach(x=>{if(!HELD.size)x.classList.remove('down')})};
 document.addEventListener('pointerup',ptrEnd);document.addEventListener('pointercancel',ptrEnd);
 $('#pads').addEventListener('contextmenu',e=>e.preventDefault());
@@ -934,9 +936,10 @@ $('#pads').addEventListener('drop',async e=>{e.preventDefault();const el=e.targe
 
 /* ---------- keyboard ---------- */
 const typing=t=>t&&(t.isContentEditable||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&!['range','button','checkbox','radio','file'].includes(t.type)));
-document.addEventListener('keydown',e=>{if(typing(e.target))return;const mod=e.metaKey||e.ctrlKey;
+document.addEventListener('keydown',e=>{if(HOST&&!HOST.active())return;if(typing(e.composedPath?e.composedPath()[0]:e.target))return;const mod=e.metaKey||e.ctrlKey;
  if(mod&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?redo():undo();return}if(mod||e.altKey)return;
  const p=PADK.indexOf(e.code);if(p>=0){e.preventDefault();if(!e.repeat){hit(p,e.shiftKey?1:.8,e.code);const el=padEl(p);if(el)el.classList.add('down')}return}
+ if(HOST&&(e.code==='Space'||e.code==='KeyC'))return;
  if(e.code==='Space'){e.preventDefault();playing?stop():start();return}
  if(e.code==='KeyZ'){setRec(!rec);return}
  if(/^Digit[1-4]$/.test(e.code)){setLayer(+e.code.slice(5)-1);return}
@@ -951,7 +954,7 @@ function push(){H.push(snap());if(H.length>60)H.shift();RD.length=0}
 function undo(){if(!H.length)return toast('nothing to undo');RD.push(snap());S=JSON.parse(H.pop());afterLoad(false);toast('undone')}
 function redo(){if(!RD.length)return;H.push(snap());S=JSON.parse(RD.pop());afterLoad(false)}
 let saveT=0;function dirty(light){clearTimeout(saveT);saveT=setTimeout(autosave,600);if(!light&&FX)FX.update()}
-async function autosave(){try{await IDB.put('kits','_current',{id:'_current',name:S.name,date:Date.now(),state:snap()})}catch(e){}}
+async function autosave(){if(HOST){HOST.changed(JSON.parse(snap()));return}try{await IDB.put('kits','_current',{id:'_current',name:S.name,date:Date.now(),state:snap()})}catch(e){}}
 function usedFiles(st){const s=new Set();for(const L of st.layers){if(L.src)s.add(L.src.id);for(const P of L.pads)if(P.own)s.add(P.own)}return s}
 async function saveKit(){S.name=($('#kName').value.trim()||'untitled kit').toLowerCase();const id='k'+Date.now().toString(36);try{await IDB.put('kits',id,{id,name:S.name,date:Date.now(),state:snap()});toast(`saved “${S.name}”`)}catch(e){toast("couldn't save in this browser")}renderKits();autosave()}
 async function openKit(id){let k;try{k=await IDB.get('kits',id)}catch(e){}if(!k)return toast('kit not found');if(playing)stop();push();S=JSON.parse(k.state);await afterLoad(true);toast(`opened “${S.name}”`)}
@@ -1010,7 +1013,7 @@ $('#stretch').onclick=()=>{const L=lay();if(!L.src)return;push();L.src.stretch=!
 /* ---------- waveform ---------- */
 const VIEW=[0,1,2,3].map(()=>({z:1,off:0}));let selMarker=-1;
 const wcv=$('#wcv'),wph=$('#wph');let DPR=Math.min(2,window.devicePixelRatio||1);
-const COL={};function cols(){const cs=getComputedStyle(document.documentElement);for(const k of ['ink','dim','mute','acc','edge','face','well','rec'])COL[k]=cs.getPropertyValue('--'+k).trim()}cols();
+const COL={};function cols(){const cs=getComputedStyle(HOSTEL);for(const k of ['ink','dim','mute','acc','edge','face','well','rec'])COL[k]=cs.getPropertyValue('--'+k).trim()}cols();
 function sizeCv(){DPR=Math.min(2,window.devicePixelRatio||1);for(const c of [wcv,wph]){c.width=Math.max(1,Math.round(wbox.clientWidth*DPR));c.height=Math.max(1,Math.round(wbox.clientHeight*DPR))}drawWave()}
 const ro=new ResizeObserver(sizeCv);ro.observe(wbox);
 function vw(){const L=lay(),B=L.src&&BUFS.get(L.src.id),V=VIEW[S.cur];if(!B)return null;const span=B.duration/V.z;V.off=clamp(V.off,0,B.duration-span);return{B,dur:B.duration,t0:V.off,span}}
@@ -1142,7 +1145,7 @@ const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/
 const SR=44100;
 function used(){const out=[];S.layers.forEach((L,l)=>L.pat.forEach((r,p)=>{if(r.some(Boolean)&&padRange(l,p))out.push([l,p])}));return out}
 async function renderPat(opts){const bars=S.xLen,len=bars*16*sd(),tail=opts.tail,c=new OfflineAudioContext(2,Math.ceil((len+tail)*SR),SR);let F=null,dry=null;
- if(opts.dry){dry=c.createGain();dry.connect(c.destination)}else{let cn=null;if(c.audioWorklet&&CRUSH_OK){try{await c.audioWorklet.addModule(WURL);cn=new AudioWorkletNode(c,'dc-crush',{outputChannelCount:[2]})}catch(e){cn=null}}F=buildFX(c,cn,false);F.noiseG.gain.setValueAtTime(S.master.warm*S.master.warm*.06,0)}
+ if(opts.dry){dry=c.createGain();dry.connect(c.destination)}else{let cn=null;if(c.audioWorklet&&S.master.crush>0){try{await c.audioWorklet.addModule(WURL);cn=new AudioWorkletNode(c,'dc-crush',{outputChannelCount:[2]})}catch(e){cn=null}}F=buildFX(c,cn,false);F.noiseG.gain.setValueAtTime(S.master.warm*S.master.warm*.06,0)}
  for(let b=0;b<bars*16;b++){const i=b%16,t=b*sd()+swOff(i);for(const [l,p] of opts.list){const v=S.layers[l].pat[p][i];if(!v)continue;trig(c,F||{L:[]},l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false,dry)}}
  const out=await c.startRendering();return[out.getChannelData(0),out.getChannelData(1)]}
 async function busy(btn,fn){const all=['#xMix','#xStems','#xSlices'].map(s=>$(s));all.forEach(b=>b.disabled=true);try{await fn()}catch(err){console.error(err);$('#xMsg').textContent='export failed: '+(err&&err.message||err)}finally{all.forEach(b=>b.disabled=false)}}
@@ -1260,14 +1263,37 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
  S.master.warm=.3;S.master.crush=.12;S.layers[1].name='bass';}
 
 /* ---------- boot ---------- */
-async function boot(){renderAll();renderFsKey();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
- if(k&&k.state){try{S=JSON.parse(k.state);await afterLoad(true)}catch(e){S=newState()}}
+async function boot(){if(HOST){HOSTEL.classList.add('hosted');await HOST.ready;S=newState();S.bpm=HOST.bpm();const st=HOST.state();if(st&&st.layers){S=JSON.parse(JSON.stringify(st));S.bpm=HOST.bpm();await afterLoad(true)}}
+ renderAll();renderFsKey();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
+ if(HOST){}else if(k&&k.state){try{S=JSON.parse(k.state);await afterLoad(true)}catch(e){S=newState()}}
  else{try{await demo()}catch(e){console.error(e);S=newState()}renderAll();autosave()}
  renderKits();renderCredits();prewarm()}
 boot();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()});window.addEventListener('pagehide',()=>autosave());
 if(document.documentElement.dataset.sw==='1'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+/* ---------- hosted inside the drum machine ---------- */
+/* the effects chain (tape wobble delay, limiter look-ahead) delays the sampler slightly; measure it so the sampler lands exactly on the drum machine's grid */
+const LATC={};let LO=0;
+async function latOff(sr){if(LATC[sr]!=null)return LATC[sr];const c=new OfflineAudioContext(2,Math.round(sr*.25),sr),F=buildFX(c,null,false);F.noiseG.gain.setValueAtTime(0,0);
+ const b=c.createBuffer(2,4,sr);b.getChannelData(0)[0]=b.getChannelData(1)[0]=.05;const x=c.createBufferSource();x.buffer=b;x.connect(F.in);x.start(0);
+ const d=(await c.startRendering()).getChannelData(0);let k=0;for(let i=1;i<Math.min(d.length,sr*.1);i++)if(Math.abs(d[i])>Math.abs(d[k]))k=i;
+ const h=HOST&&HOST.lat?await HOST.lat(sr):0;return LATC[sr]=Math.max(0,(k-h)/sr)}
+if(HOST){let tT=0;window.SMPL={
+ step(n,tU,s){if(!playing||!AC)return;const i=n%16,t=Math.max(AC.currentTime,tU+swOff(i)-LO);playStep(i,t);HIST.push({i,t});if(HIST.length>6)HIST.shift();UIQ.push({i,t});step=(i+1)%16;nextT=tU+s},
+ start(){ctx();playing=true;HIST.length=0;UIQ.length=0;if(FX)FX.update();$('#play').textContent='stop';latOff(AC.sampleRate).then(v=>LO=v).catch(()=>{})},
+ stop(){if(playing)stop()},
+ tempo(b){if(!(b>0)||Math.abs(S.bpm-b)<1e-6)return;S.bpm=b;if(FX)FX.update();clearTimeout(tT);tT=setTimeout(()=>{renderPads();prewarm()},250)},
+ async load(st){if(playing)stop();H.length=0;RD.length=0;selMarker=-1;VIEW.forEach(V=>{V.z=1;V.off=0});S=st&&st.layers?JSON.parse(JSON.stringify(st)):newState();S.bpm=HOST.bpm();await afterLoad(true);renderKits()},
+ expKeys(){const any=S.layers.some(L=>L.solo);return S.layers.map((L,i)=>(!L.mute&&(!any||L.solo)&&L.pat.some((r,p)=>r.some(Boolean)&&padRange(i,p)))?'cs'+i:null).filter(Boolean)},
+ names:()=>S.layers.map(L=>L.name),
+ async renderInto(c,dest,layers,steps){const list=[];for(const l of layers)S.layers[l].pat.forEach((r,p)=>{if(r.some(Boolean)&&padRange(l,p))list.push([l,p])});if(!list.length)return;await readyAll(list);
+  let cn=null;if(c.audioWorklet&&S.master.crush>0){try{await c.audioWorklet.addModule(WURL);cn=new AudioWorkletNode(c,'dc-crush',{outputChannelCount:[2]})}catch(e){cn=null}}
+  const F=buildFX(c,cn,false,dest);F.noiseG.gain.setValueAtTime(S.master.warm*S.master.warm*.06,0);
+  S.layers.forEach((L,i)=>{const a=layers.includes(i)?L.vol*L.vol*1.2:0;for(const g of [F.L[i].dry,F.L[i].d,F.L[i].r])g.gain.setValueAtTime(a,0)});
+  const lo=await latOff(c.sampleRate).catch(()=>0);
+  for(const k of steps){const i=k.n%16,t=Math.max(0,k.t+swOff(i)-lo);for(const [l,p] of list){const v=S.layers[l].pat[p][i];if(v)trig(c,F,l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false)}}},
+ ownsKey(e){if(!HOST.active())return false;if(typing(e.composedPath?e.composedPath()[0]:e.target))return true;if(e.altKey)return false;if(e.metaKey||e.ctrlKey)return e.code==='KeyZ';return PADK.includes(e.code)||/^Digit[1-4]$/.test(e.code)||e.code==='KeyZ'}};}
 window.__s={get S(){return S},ssOK,credits,BPK,VOX:()=>VOX,padBuf,RC,PEND,BUFS,used,renderPat,readyAll,hit,start,stop,wsola,chopTr,chopDiv,FX:()=>FX,AC:()=>AC,HIST,setBpm,zip,unzip,undo};
-}
+})();
 </script>
 </html>
