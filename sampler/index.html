@@ -27,6 +27,14 @@ button{background:var(--face);border:1px solid var(--edge);border-radius:0;paddi
 button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
 button[aria-pressed=true],button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:disabled,button[aria-disabled=true]{opacity:.45;cursor:default}
+.fd>h2 .fdb{background:none;border:0;padding:2px 0;min-height:28px;font:inherit;color:inherit;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.fd>h2 .fdi{display:inline-block;width:1em;color:var(--dim);font-size:14px}
+.fd>h2 .fds{display:none;font-size:13px;font-weight:400}
+.fd.fold>h2 .fds{display:inline;flex:1 1 200px;min-width:0}
+.fd.fold>h2{margin:0}
+.fd.fold>:not(h2){display:none!important}
+.fd.fold>h2>:not(.fdb):not(.fds){display:none!important}
+@media (max-width:600px){.gdet{overflow-x:auto}.gdet .grid{grid-template-columns:28px repeat(16,minmax(26px,1fr));min-width:470px}.gdet .gc{height:26px}}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 select,input[type=number],input[type=text],input[type=search],input[type=password]{background:var(--well);border:1px solid var(--edge);border-radius:0;padding:6px 8px;font-size:16px}
 input[type=number]{width:4.6em}
@@ -103,7 +111,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .grid{display:grid;grid-template-columns:28px repeat(16,minmax(0,1fr));gap:2px;margin-top:10px;font-size:12px}
 .grid .gl{color:var(--dim);display:flex;align-items:center;cursor:pointer}
 .grid .gl.sel{color:var(--ink);font-weight:500}
-.gc{height:15px;border-radius:0;background:var(--face2);border:0;padding:0;position:relative}
+.gc{height:24px;border-radius:0;background:var(--face2);border:0;padding:0;position:relative}
 .gc:nth-child(17n+2),.gc.b4{background:color-mix(in srgb,var(--ink) 14%,var(--bg))}
 .gc.on{background:var(--ink);opacity:calc(.35 + var(--v,1)*.65)}
 .gc.now{box-shadow:inset 0 0 0 1px var(--acc)}
@@ -219,7 +227,7 @@ a{color:inherit}
  .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
  /* the dock already has play, back to start and rec, and the nav shows the page */
  .top #play,.top #rec,.top #toStart,.top .brand{display:none}
- .lay .ms,.lay .ln{min-height:26px}
+ .lay .ms,.lay .ln{min-height:26px;min-width:26px}
  #chopDiv button,#pCh button{min-width:28px}
 }
 /* targets at least 24px */
@@ -295,7 +303,7 @@ input[type=range]{min-height:24px}
    <h2>sequence. <span class="lbl" id="seqPad"></span><span class="sp"></span><button id="seqClr" title="Clear this layer's pattern">clear layer</button></h2>
    <div class="steps" id="steps" aria-label="16 steps for the selected pad"></div>
    <p class="hint">pick a pad, then tap steps. tap again for a hard hit, a third time to clear. arm rec and play pads to record live, quantised to 1/16.</p>
-   <details id="gridDet" open><summary>whole pattern for this layer</summary><div class="grid" id="pgrid"></div></details>
+   <details id="gridDet" open class="gdet"><summary>whole pattern for this layer</summary><div class="grid" id="pgrid"></div></details>
   </div>
   <div class="card" id="ped">
    <h2 id="pedT">pad.</h2>
@@ -1452,6 +1460,21 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
  const M=S.layers[2];M.src={id:id2,name:'demo keys (made here)',bpm:90,stretch:true};chopDiv(2,8,true);M.vol=.7;[0,6,8,14].forEach((i,k)=>{M.pat[[0,2,4,7][k]][i]=90});M.pads.forEach(P=>{P.rs=.35;P.ft='lp';P.fc=.72});
  S.master.warm=.3;S.master.crush=.12;S.layers[1].name='bass';}
 
+/* ---------- the advanced cards fold behind their headings ---------- */
+const FOLDS=[['Mix','auto mix, levels, pan, eq and compression per layer',()=>$('#mixOn')&&($('#mixOn').getAttribute('aria-pressed')==='true'?'mix on':'mix off')],
+ ['Master effects','auto master, reverb, tape and loudness',()=>$('#mstOn')&&($('#mstOn').getAttribute('aria-pressed')==='true'?'master on':'master off')],
+ ['Export','wav, mastered, tracks, stems and midi'],['Sounds','drum packs to load and credits']];
+let FOLD={};try{FOLD=JSON.parse(localStorage.getItem('dc-fold')||'{}')||{}}catch(e){}
+function foldSet(c,lab,f,keep){c.classList.toggle('fold',f);const b=c.querySelector('.fdb');b.setAttribute('aria-expanded',!f);b.querySelector('.fdi').textContent=f?'▸':'▾';b.title=f?'Open':'Fold away';
+ if(!keep){FOLD[lab]=f;try{localStorage.setItem('dc-fold',JSON.stringify(FOLD))}catch(e){}}}
+function foldSum(c){const x=FOLDS.find(y=>y[0]===c.getAttribute('aria-label'));if(!x)return;const st=x[2]&&x[2]();c.querySelector('.fds').textContent=(st?st+' · ':'')+x[1]}
+function foldInit(){for(const [lab] of FOLDS){const c=$(`[aria-label="${lab}"]`),h=c&&c.querySelector('h2');if(!h||c.querySelector('.fdb'))continue;
+  const t=h.firstChild;if(!t||t.nodeType!==3)continue;
+  const b=document.createElement('button');b.type='button';b.className='fdb';b.innerHTML=`<span class="fdi" aria-hidden="true">▾</span>`;b.append(t.textContent.trim());t.replaceWith(b,' ');
+  const sm=document.createElement('span');sm.className='fds lbl';b.after(sm);c.classList.add('fd');
+  foldSet(c,lab,FOLD[lab]!==false,true);foldSum(c);
+  new MutationObserver(()=>foldSum(c)).observe(h,{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
+  h.addEventListener('click',e=>{if(e.target.closest('.fdb'))foldSet(c,lab,!c.classList.contains('fold'));else if(c.classList.contains('fold')&&e.target.closest('button,select'))foldSet(c,lab,false)})}}
 
 /* ---------- theme and phone dock ---------- */
 (function(){const de=document.documentElement,tb=document.getElementById('theme'),mq=matchMedia('(prefers-color-scheme: dark)');
@@ -1469,9 +1492,9 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
  new MutationObserver(sync).observe(pl,{attributes:true,childList:true,characterData:true,subtree:true});new MutationObserver(sync).observe(rc,{attributes:true});sync();
  const jp=document.getElementById('jump'),secs=[...document.querySelectorAll('main section[aria-label]')].filter(x=>!x.parentElement.closest('section[aria-label]'));
  jp.innerHTML='<option value="">go to…</option>'+secs.map((x,i)=>`<option value="${i}">${x.getAttribute('aria-label').toLowerCase()}</option>`).join('');
- jp.onchange=()=>{const x=secs[+jp.value];if(x)x.scrollIntoView({behavior:'smooth',block:'start'});jp.value=''}})();
+ jp.onchange=()=>{const x=secs[+jp.value];if(x){if(x.classList.contains('fold'))x.querySelector('.fdb').click();x.scrollIntoView({behavior:'smooth',block:'start'})}jp.value=''}})();
 /* ---------- boot ---------- */
-async function boot(){if(HOST){HOSTEL.classList.add('hosted');await HOST.ready;S=newState();S.bpm=HOST.bpm();const st=HOST.state();if(st&&st.layers){S=JSON.parse(JSON.stringify(st));S.bpm=HOST.bpm();await afterLoad(true)}}
+async function boot(){foldInit();try{if(matchMedia('(max-width:600px)').matches)$('#gridDet').open=false}catch(e){}if(HOST){HOSTEL.classList.add('hosted');await HOST.ready;S=newState();S.bpm=HOST.bpm();const st=HOST.state();if(st&&st.layers){S=JSON.parse(JSON.stringify(st));S.bpm=HOST.bpm();await afterLoad(true)}}
  renderAll();renderFsKey();renderFind();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
  if(HOST){}else if(k&&k.state){try{S=JSON.parse(k.state);await afterLoad(true)}catch(e){S=newState()}}
  else{try{await demo()}catch(e){console.error(e);S=newState()}renderAll();autosave()}
