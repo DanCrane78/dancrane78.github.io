@@ -362,6 +362,7 @@ a{color:var(--brick-text)}
 .spads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;user-select:none;-webkit-user-select:none;touch-action:none}
 .spads .pad b{text-transform:none}.spads .pad span{font-size:11px;text-transform:none}.spads .pad.sq{background:var(--c0);color:var(--on-brick)}
 @media (max-width:600px){.kb{height:120px}.kb .wk i{display:none}.spads{grid-template-columns:repeat(4,minmax(0,1fr))}.fml{height:184px;grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dis{opacity:.4}.dis input{cursor:not-allowed}
 
 /* ---- dan crane design system: paper and ink, brick accents, hairlines, square corners ---- */
 .machine,.projbar,.mw>.unit,.mod,.mc,.dlg,#toast,.tbb,.pill{border:1px solid var(--hairline)}
@@ -542,7 +543,7 @@ a{color:var(--brick-text)}
 <div class="meter"><div class="mbar"><i id="mtrP"></i><b id="mtrK"></b></div></div><span class="hint" id="mtrT">Press play to see the output level.</span></div>
   </div>
   <div class="tabbar"><div id="tabs" role="tablist" aria-label="Sections"></div>
-    <div class="tbt"><button id="tbUndo" class="pb" title="Undo the last change anywhere (Ctrl+Z)" aria-label="Undo">↶</button><button id="play2" class="pb" aria-label="Play or stop (space)">▶ Play</button><span class="tbb"><button id="tbDn" aria-label="Slower">−</button><span><b id="tbpm">120</b> BPM</span><button id="tbUp" aria-label="Faster">+</button></span></div></div>
+    <div class="tbt"><button id="tbUndo" class="pb" title="Undo the last change anywhere (Ctrl+Z)" aria-label="Undo">↶</button><button id="play2" class="pb" aria-label="Play or stop (space)">▶ Play</button><button id="tbSong" class="pb" title="Open this beat in the song maker as patterns you can arrange and edit">→ Song maker</button><span class="tbb"><button id="tbDn" aria-label="Slower">−</button><span><b id="tbpm">120</b> BPM</span><button id="tbUp" aria-label="Faster">+</button></span></div></div>
   <nav class="modbar" aria-label="Modules"><span class="mt">Modules here</span><div id="modChips"></div><button id="modReset" class="mreset">Reset layout</button></nav>
   <p id="rackEmpty" class="rempty" hidden>Every module in this tab is hidden. Tap one above to bring it back.</p>
   <section class="machine" aria-label="Sequencer">
@@ -679,6 +680,8 @@ a{color:var(--brick-text)}
       <label class="chk"><input type="checkbox" id="eWrap"> Seamless loop: wrap tails to the start</label>
       <button class="big" id="eGo">Export loop</button>
       <p class="hint" id="eStat" role="status">Every file is cut to exactly the loop length, so stems line up and sum to the mix.</p>
+      <button class="pb" id="eSong">Send to song maker</button>
+      <p class="hint">Opens the song maker with this beat's drums, bass, chords, melody and synth as patterns you can arrange and edit. The drum sounds go onto its pads.</p>
     </section>
   </div>
   <div id="chopU" class="chopu"><div id="smpHost"></div></div>
@@ -2245,7 +2248,8 @@ function renderRoll(){const n=S.steps,bl=S.bl,g=$('#broll');g.style.setProperty(
  g.innerHTML=h}
 function renderBass(){const B=S.bass;if(!BMFM||String(B.model).startsWith('fm:')&&!$('#bModel').querySelector(`option[value="${CSS.escape(B.model)}"]`))bModelOpts();$('#bModel').value=B.model;$('#dM').classList.toggle('on',!!S.dmute);$('#dM').setAttribute('aria-pressed',!!S.dmute);$('#bKey').value=B.key;$('#bScale').value=B.scale;$('#bProg').value=B.prog;$('#bRate').value=B.crate;$('#bStyle').value=B.style;seg('bOct',B.oct);seg('bMode',S.bmode);$('#bFollow').checked=B.follow;
  for(const [id,key,fmt] of BCTL){$('#'+id).value=key==='lvl'?S.vox.bs.lvl:B[key];$('#o'+id).textContent=fmt(key==='lvl'?S.vox.bs.lvl:B[key])}
- $('#bM').classList.toggle('on',S.vox.bs.mute);$('#bS').classList.toggle('on',S.vox.bs.solo);renderRoll()}
+ $('#bM').classList.toggle('on',S.vox.bs.mute);$('#bS').classList.toggle('on',S.vox.bs.solo);bFmDis();renderRoll()}
+function bFmDis(){const fm=String(S.bass.model).startsWith('fm:');for(const id of ['bCut','bRes','bDrv','bGl']){const e=$('#'+id);if(!e)continue;e.disabled=fm;const p=e.closest('label')||e.parentElement;p.classList.toggle('dis',fm);p.title=fm?'Shapes the analog bass sounds only. FM sounds have their own tone.':''}}
 function renderSlots(){$$('#slots button').forEach(b=>{const id=b.dataset.v;b.classList.toggle('on',id===S.slot);b.classList.toggle('used',slotUsed(id));b.setAttribute('aria-pressed',id===S.slot)});
  $('#copyTo').innerHTML='<option value="">Copy to…</option>'+SLOTS.filter(x=>x!==S.slot).map(x=>`<option value="${x}">Pattern ${x}</option>`).join('')}
 function renderSong(){$('#sOn').checked=S.song;$('#chain').innerHTML=S.chain.map((id,x)=>`<button class="lk k${id}${x===curCi?' now':''}" data-x="${x}" aria-label="Remove ${id} at position ${x+1}">${id}</button>`).join('');
@@ -2988,9 +2992,34 @@ function buildTabs(){$('#tabs').innerHTML=TABS.map(([id,name])=>`<button role="t
  $('#tbDn').onclick=()=>setBpm(S.bpm-1);$('#tbUp').onclick=()=>setBpm(S.bpm+1)}
 function tbar(){const b=$('#tbpm');if(b)b.textContent=S.bpm}
 
+
+/* ---------- send to the song maker ----------
+   plays the loop once through a recorder instead of the speakers: every drum hit, bass note, chord and melody note is written down
+   by step, each drum sound is rendered once as a wav, and it all waits in this site's storage for the song maker to pick up */
+async function sendToSong(btn){const list=seqOf(1).slice(0,256);if(!list.length)return toast('Nothing to send yet.');
+ const keys=ALLK.filter(k=>k!=='tx'&&k!=='sp'&&active(k));const ev={dr:[],bs:[],pd:[],ml:[],sy:[]};
+ const keep={trig,bassNote,padChord,melNote,synNote,spHit,duckAt,swingOff,feelT};if(btn)btn.disabled=true;toast('Getting the beat ready…');
+ try{trig=(c,o,k,t,v)=>{ev.dr.push({k,t,v})};bassNote=(c,o,t,end,m,vel)=>{ev.bs.push({t,end,ms:[m],vel})};padChord=(c,o,t,end,ms,vel)=>{ev.pd.push({t,end,ms,vel})};
+  melNote=(c,o,t,end,m,vel)=>{ev.ml.push({t,end,ms:[m],vel})};synNote=(c,o,t,end,ms,vel)=>{ev.sy.push({t,end,ms:[].concat(ms),vel});return null};spHit=()=>{};duckAt=()=>{};swingOff=()=>0;feelT=()=>0;
+  const oc=new OfflineAudioContext(2,128,44100);for(let n=0;n<list.length;n++)playStep(oc,oc.destination,list,n,n,1,keys)}
+ finally{({trig,bassNote,padChord,melNote,synNote,spHit,duckAt,swingOff,feelT}=keep)}
+ try{const sr=44100;try{await prepare(sr)}catch(e){}const used=[...new Set(ev.dr.map(e=>e.k))],drums=[];
+  for(const k of used){const oc=new OfflineAudioContext(2,Math.round(sr*1.8),sr),g=oc.createGain();g.connect(oc.destination);trig(oc,g,k,.002,1,null);const b=await oc.startRendering();
+   const L=b.getChannelData(0),R=b.getChannelData(1);let end=L.length;while(end>2000&&Math.abs(L[end-1])<2e-4&&Math.abs(R[end-1])<2e-4)end--;end=Math.min(L.length,end+400);
+   drums.push({k,name:String(NAME[k]||k).toLowerCase(),wav:wav([L.slice(0,end),R.slice(0,end)],sr,16,1)})}
+  const pack=a=>a.map(e=>({s:Math.round(e.t),e:Math.max(Math.round(e.t)+1,Math.round(e.end)),ms:e.ms,v:Math.round(Math.max(.05,Math.min(1,e.vel))*127)}));
+  const beat={v:1,from:'drum machine',name:S.name||'beat',bpm:S.bpm,swing:S.swingRes==16?Math.round(swEff()):50,steps:list.length,
+   drums,hits:ev.dr.map(e=>({k:e.k,s:Math.round(e.t),v:Math.round(Math.max(.05,Math.min(1,e.v))*127)})),bass:pack(ev.bs),chords:pack(ev.pd),melody:pack(ev.ml),synth:pack(ev.sy),
+   models:{bass:String(S.bass.model),pad:S.pad.model,mel:S.mel.model,syn:S.syn.eng}};
+  await new Promise((res,rej)=>{const r=indexedDB.open('dc-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>rej(r.error);
+   r.onsuccess=()=>{const t=r.result.transaction('x','readwrite');t.objectStore('x').put(beat,'beat');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}});
+  save();location.href='../songmaker/?from=drums'}
+ catch(e){console.error(e);toast("Couldn't send the beat: "+(e&&e.message||e))}finally{if(btn)btn.disabled=false}}
+$('#bModel').addEventListener('change',bFmDis);
+$('#tbSong').onclick=e=>sendToSong(e.currentTarget);$('#eSong').onclick=e=>sendToSong(e.currentTarget);
 /* ---------- boot ---------- */
 function boot(d){buildRack();buildTabs();load(d||{});fix();restoreAudio();loadUPK();
- if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,vel:a.vel,prob:a.prob,nud:a.nud,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync()}
+ if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,vel:a.vel,prob:a.prob,nud:a.nud,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync();S.vox.bs.mute=false}
  {const all=projAll();if(!CUR||!all[CUR]){if(!S.name||S.name==='Untitled beat')S.name=uniqName(firstRun?'Demo beat':'My beat');const id=newId();setCur(id);all[id]={name:S.name,updated:Date.now(),state:projSnap()};projPut(all)}}
  layout();renderAll();save();renderProj();
  let w=null;try{w=localStorage.getItem('dm-welcomed')}catch(e){}if(!w){try{localStorage.setItem('dm-welcomed','1')}catch(e){}setTimeout(openStart,400)}}
@@ -3195,7 +3224,13 @@ a{color:inherit}
 .site nav a[aria-current=page]{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:5px;text-decoration-thickness:1px}
 .site nav a:hover{color:var(--ink)}
 .site #theme{border:0;padding:4px 0;color:var(--dim);background:transparent}
-.site #theme:hover{color:var(--ink)}
+.site #theme:hover,.site .nb:hover{color:var(--ink)}
+.site .nb{border:0;padding:4px 0;color:var(--dim);background:transparent}
+.kd{background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:0;padding:20px 24px;max-width:min(560px,calc(100vw - 32px))}
+.kd::backdrop{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.kd h2{margin:0 0 12px;font-weight:500;font-size:20px}.kd dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 12px}.kd dt{margin:0}.kd dd{margin:0;color:var(--dim)}
+.kd kbd{font:inherit;font-size:13px;border:1px solid var(--edge);padding:1px 6px;white-space:normal}
+@media (max-width:600px){.kd dl{grid-template-columns:1fr}.kd dd{margin-bottom:6px}}
 .top{background:var(--bg)}
 .brand{font-weight:500}
 .mixer:not(.open) .more{display:none}
@@ -3360,6 +3395,7 @@ a{color:inherit}
  <footer><p>sampler · dan crane. works offline once loaded. your samples stay on this device.</p></footer>
 </div></main>
 <div class="dock" id="dock" aria-label="Transport"><button class="play" data-d="play">play</button><button data-d="rec" aria-label="Record">rec</button><select id="jump" aria-label="Go to section"></select></div>
+<dialog class="kd" id="keysDlg" aria-labelledby="kdT"><form method="dialog"><h2 id="kdT">keyboard. shortcuts.</h2><dl><dt><kbd>space</kbd></dt><dd>play or stop</dd><dt><kbd>z</kbd></dt><dd>record on or off</dd><dt><kbd>c</kbd></dt><dd>click on or off</dd><dt><kbd>q w e r t y u i · a s d f g h j k</kbd></dt><dd>play pads 1–16 (hold shift for a loud hit)</dd><dt><kbd>1–4</kbd></dt><dd>choose a layer</dd><dt><kbd>ctrl or ⌘ + z</kbd></dt><dd>undo</dd><dt><kbd>ctrl or ⌘ + shift + z</kbd></dt><dd>redo</dd><dt><kbd>?</kbd></dt><dd>show or hide this list</dd><dt><kbd>esc</kbd></dt><dd>close it</dd></dl><p class="hint">the drum machine has its own list: press ? there.</p><button value="close">close</button></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div></template>
 <script>{const h=document.getElementById('smpHost'),r=h.attachShadow({mode:'open'});r.append(document.getElementById('smpTpl').content.cloneNode(true));window.SMPL_ROOT=r;window.SMPL_HOSTEL=h}</script>
 <script>/* Signalsmith Stretch 1.3.2 (npm signalsmith-stretch), MIT licence, by Geraint Luff / Signalsmith Audio. https://signalsmith-audio.co.uk/code/stretch/ */
@@ -4426,6 +4462,9 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
  const paint=()=>{if(tb)tb.textContent=eff()==='dark'?'day.':'night.';cols();try{renderAll()}catch(e){}};
  if(tb)tb.onclick=()=>{const t=eff()==='dark'?'light':'dark';de.dataset.theme=t;try{localStorage.setItem('dc-theme',t)}catch(e){}paint()};
  mq.addEventListener&&mq.addEventListener('change',()=>{if(!de.dataset.theme)paint()});addEventListener('dc-theme',paint);if(tb)tb.textContent=eff()==='dark'?'day.':'night.';
+ const kd=document.getElementById('keysDlg'),kb=document.getElementById('keysBtn');if(kd&&kb){kb.onclick=()=>kd.open?kd.close():kd.showModal();
+  document.addEventListener('keydown',e=>{if(e.key!=='?'||e.metaKey||e.ctrlKey)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;e.preventDefault();kd.open?kd.close():kd.showModal()});
+  kd.addEventListener('click',e=>{if(e.target===kd)kd.close()})}
  const dk=document.getElementById('dock');if(!dk)return;
  dk.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=document.getElementById(b.dataset.d);if(t)t.click()});
  const pl=document.getElementById('play'),rc=document.getElementById('rec'),dp=dk.querySelector('.play'),dr=dk.querySelector('[data-d=rec]');
