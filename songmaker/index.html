@@ -189,6 +189,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .aip.sel .aiT{color:var(--acc);text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px}
 .aiT[aria-pressed]{background:transparent!important;color:var(--ink)}.aiT{border:0;padding:0;text-align:left;background:transparent;font-weight:500;min-height:0}
 .aiB{display:flex;flex-wrap:wrap;gap:4px}.aiB button{font-size:13px;padding:4px 8px}
+.aiS{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}.aiS select{font-size:13px;padding:4px 8px;max-width:100%;min-width:0;flex:0 1 240px}
 footer{color:var(--mute);font-size:12px;padding-block:24px}
 .keys{font-size:12px;color:var(--mute)}
 
@@ -1900,7 +1901,7 @@ const freePads=()=>{const D=S.layers[0],used=new Set();D.pats.forEach(pt=>pt.pat
  const empty=[],unused=[];D.pads.forEach((P,i)=>{if(!P.own&&!(P.sl>=0&&D.src&&P.sl<D.slices.length))empty.push(i);else if(!used.has(i))unused.push(i)});return empty.concat(unused)};
 /* load the sounds the beat needs onto free drum pads, from the free packs that ship with the site */
 async function aiEnsureKit(o,need){let roles=drumRoles();const miss=need.filter(k=>roles[k]==null);if(!miss.length&&!o.kitNamed)return{roles,msg:''};
- const pk=BPK.find(x=>x.id===(o.kitNamed||o.kit||'tr808'))||BPK[0],KM={K:'bd',S:o.genre==='trap'||o.genre==='house'?'cp':'sd',H:'ch',O:'oh',P:pk.keys.includes('cb')&&o.genre==='techno'?'cb':'rs',R:'rd',C:'cy',T:'lt'};
+ const pk=BPK.find(x=>x.id===(o.kitNamed||o.kit||'tr808'))||BPK[0],KM={K:'bd',S:o.genre==='trap'||o.genre==='house'?'cp':'sd',H:'ch',O:'oh',P:pk.keys.includes('cb')&&o.genre==='techno'?'cb':'rs',R:'rd',C:'cy',T:'lt'};AI.lastKit=pk.id;
  const want=(o.kitNamed?need:miss).filter(k=>pk.keys.includes(KM[k]));if(!want.length)return{roles,msg:''};
  const free=freePads();if(!free.length)return{roles,msg:'no free drum pads, so it used the sounds already there'};
  const cur=S.cur;S.cur=0;let n=0;
@@ -2060,13 +2061,29 @@ async function aiOne(kind,o,r,bars,at,K,prog,msgs,rec,inSection,cache){const A=a
   bp=ns.map(n=>({pat:emptyBar().pat,notes:n}))}
  const slots=aiWrite(l,full(bp),at,keep,o.text);
  const keyTxt=l>0?' in '+keyName(K.r+(K.minor?12:0)):'',inst=l>0?L.syn.pre:'';if(cache)cache[kind]={bp,slots,keyTxt,inst};
- return{kind,l,slots,at,bars:fullBars,text:o.text,spec:o,keyTxt,inst}}
+ const kit=l===0&&AI.lastKit||undefined;AI.lastKit=null;
+ return{kind,l,slots,at,bars:fullBars,text:o.text,spec:o,keyTxt,inst,kit}}
 
 /* ---- the prompt box ---- */
 function aiDesc(p){const L=S.layers[p.l];return`${esc(L.name)} · bars ${p.at+1}–${p.at+p.bars}${p.keyTxt?' · '+esc(p.keyTxt.trim()):''}${p.inst?' · '+esc((SYNP[p.inst]||{n:p.inst}).n):''}`}
+/* each part's sound: a drum kit from the free packs, or a synth preset for the notes layers */
+const AISB=['sub','reese','acid'],kitNm=pk=>pk.name.split(' (')[0].split(' · ')[0].toLowerCase();
+function aiSndOpts(p){if(p.l===0)return(p.kit?'':'<option value="">sounds on the pads now</option>')+BPK.map(pk=>`<option value="${pk.id}"${pk.id===p.kit?' selected':''}>${esc(kitNm(pk))}</option>`).join('');
+ const cur=(S.layers[p.l].syn||{}).pre,o=k=>`<option value="${k}"${k===cur?' selected':''}>${esc(SYNP[k].n)}</option>`,ks=Object.keys(SYNP);
+ return`<optgroup label="bass">${ks.filter(k=>AISB.includes(k)).map(o).join('')}</optgroup><optgroup label="keys, pads and leads">${ks.filter(k=>!AISB.includes(k)).map(o).join('')}</optgroup>`}
+const aiKM=(pk,o)=>({K:'bd',S:o&&(o.genre==='trap'||o.genre==='house')&&pk.keys.includes('cp')?'cp':'sd',H:'ch',O:'oh',P:pk.keys.includes('rs')?'rs':'cb',R:'rd',C:'cy',T:'lt'});
+async function aiSetSound(i,v){const A=aiState(),p=A.parts[i];if(!p||!v)return;
+ if(p.l>0){if(!SYNP[v])return;push();const L=S.layers[p.l];L.syn={...L.syn,pre:v};for(const q of A.parts)if(q.l===p.l){q.inst=v;q.spec={...q.spec,inst:v}}renderAll();dirty();toast(`${L.name} now plays ${SYNP[v].n}. every part on this layer uses it; undo puts the old sound back.`);return}
+ const pk=BPK.find(x=>x.id===v);if(!pk)return;const roles=drumRoles(),KM=aiKM(pk,p.spec),todo=Object.entries(roles).filter(([k])=>KM[k]&&pk.keys.includes(KM[k]));
+ if(!todo.length)return toast(`${kitNm(pk)} has none of the sounds this beat uses`);
+ push();toast(`loading ${kitNm(pk)}…`);const cur=S.cur;S.cur=0;let n=0;
+ try{const ds=await Promise.all(todo.map(([k])=>pkFetch(pk.id,KM[k])));for(let j=0;j<ds.length;j++){const [k,pad]=todo[j];if(await dataToPad(pkNm(pk,KM[k]),ds[j],pad,pkCredit(pk,KM[k]),true))n++}}
+ catch(e){S.cur=cur;renderAll();return toast("couldn't download drum sounds, check your connection")}
+ S.cur=cur;for(const q of A.parts)if(q.l===0){q.kit=pk.id;q.spec={...q.spec,kitNamed:null,kit:pk.id}}renderAll();dirty();toast(`drums now use ${kitNm(pk)}: ${n} sound${n>1?'s':''} swapped, same beat. undo puts the old sounds back.`)}
 function renderAI(){const A=aiState(),el=$('#aiParts');if(!el)return;if(AI.sel>=A.parts.length)AI.sel=A.parts.length-1;
  $('#aiFor').textContent=AI.sel>=0&&A.parts[AI.sel]?`changing: ${A.parts[AI.sel].text}`:'';
  el.innerHTML=A.parts.length?A.parts.map((p,i)=>`<div class="aip${i===AI.sel?' sel':''}" data-i="${i}"><button class="aiT" data-a="pick" aria-pressed="${i===AI.sel}" title="pick this part to change it">${esc(p.text)}</button><span class="lbl">${aiDesc(p)}</span>
+  <label class="aiS">sound <select data-a="snd" aria-label="sound for ${esc(p.text)}">${aiSndOpts(p)}</select></label>
   <span class="aiB"><button data-a="again" title="make another version of this part">another version</button><button data-a="r:make it darker">darker</button><button data-a="r:make it brighter">brighter</button><button data-a="r:busier">busier</button><button data-a="r:simpler">simpler</button><button data-a="r:faster">faster</button><button data-a="r:slower">slower</button><button data-a="r:more swing">more swing</button><button data-a="edit" title="open its first pattern to edit notes, rhythm and sound">edit</button><button data-a="del" title="take this part out of the song">remove</button></span></div>`).reverse().join(''):'<p class="hint" style="margin:0">parts you make show here, ready to change.</p>'}
 async function aiRun(text,refineIdx){if(AI.busy)return;text=String(text||'').trim();if(!text)return toast('describe a part first, like "a warm bassline in e minor"');
  const A=aiState();let rec=null,o;
@@ -2112,6 +2129,7 @@ function aiRemove(i){const A=aiState(),p=A.parts[i];if(!p)return;push();const g=
 $('#aiForm').onsubmit=e=>{e.preventDefault();const v=$('#aiIn').value;aiRun(v);if(innerWidth<700)$('#aiIn').blur()};
 $('#aiEx').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#aiIn').value=b.textContent;AI.sel=-1;aiRun(b.textContent)};
 $('#aiNew').onclick=()=>{AI.sel=-1;renderAI();$('#aiIn').focus()};
+$('#aiParts').onchange=e=>{const sel=e.target.closest('select[data-a="snd"]');if(!sel)return;const i=+sel.closest('.aip').dataset.i;aiSetSound(i,sel.value)};
 $('#aiParts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.aip').dataset.i,a=b.dataset.a,p=aiState().parts[i];if(!p)return;
  if(a==='pick'){AI.sel=AI.sel===i?-1:i;renderAI();if(AI.sel>=0)$('#aiIn').placeholder='say how to change it: darker, faster, more swing, another version…';else $('#aiIn').placeholder=AIPH;return}
  if(a==='again')return aiRun('another version',i);
