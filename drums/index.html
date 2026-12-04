@@ -610,7 +610,7 @@ a{color:var(--brick-text)}
 <div class="ctl sel"><span>Octave</span><div class="seg" data-seg="pad.oct"><button data-v="0">Low</button><button data-v="1">Mid</button><button data-v="2">High</button></div></div>
 <label class="chk"><input type="checkbox" data-b="pad.sev"> Add 7ths for a jazzier colour</label>
 <label class="ctl">Brightness<input type="range" min="0" max="100" data-b="pad.bright" data-f="%"><output></output></label><label class="ctl">Attack<input type="range" min="0" max="100" data-b="pad.atk" data-f="%"><output></output></label><label class="ctl">Release<input type="range" min="0" max="100" data-b="pad.rel" data-f="%"><output></output></label><label class="ctl">Level<input type="range" min="0" max="100" data-b="vox.pd.lvl" data-f=""><output></output></label></div><div class="unit"><div class="uh"><h3>Melody</h3><span class="sut"><button data-su="ml" title="Undo the last change to the melody">undo</button><button data-sc="ml" title="Clear the melody sequence">clear</button></span><span class="msr"><button class="ms" data-ms="ml" data-t="mute" aria-label="Mute melody">M</button><button class="ms s" data-ms="ml" data-t="solo" aria-label="Solo melody">S</button></span></div><p class="hint" id="melInfo"></p>
-<label class="ctl sel">Sound<select data-b="mel.model"><option value="kalimba">Kalimba</option><option value="vibes">Vibraphone</option><option value="bell">Bell</option></select></label>
+<label class="ctl sel">Sound<select id="mlModel" data-b="mel.model"><option value="kalimba">Kalimba</option><option value="vibes">Vibraphone</option><option value="bell">Bell</option></select></label>
 <label class="ctl sel">Style<select data-b="mel.style"><option value="melody">Wandering melody</option><option value="sparse">Sparse notes</option><option value="up">Arpeggio up</option><option value="updown">Arpeggio up-down</option><option value="random">Random arpeggio</option></select></label>
 <div class="ctl sel"><span>Rate</span><div class="seg" data-seg="mel.rate"><button data-v="16">16th</button><button data-v="8">8th</button><button data-v="4">Quarter</button></div></div>
 <div class="ctl sel"><span>Octave</span><div class="seg" data-seg="mel.oct"><button data-v="0">Low</button><button data-v="1">Mid</button><button data-v="2">High</button></div></div>
@@ -618,8 +618,8 @@ a{color:var(--brick-text)}
 <h3 class="sub">Piano roll</h3><p class="hint">One note at a time, in your key. Tap to add or remove a note; with a mouse, drag right to set its length. Brighter rows are notes of the current chord.</p>
 <div class="prt"><span class="seg" data-prlen="mel" aria-label="New note length"><button data-v="1">1/16</button><button data-v="2">1/8</button><button data-v="4">1/4</button><button data-v="8">1/2</button></span><button data-prclr="mel">Clear notes</button><span class="prc" id="melCount"></span></div>
 <div class="well"><div class="grid broll proll" id="mroll"></div></div><p class="hint prm" id="melMsg" aria-live="polite"></p>
-<button class="big" id="mGo">Generate melody</button></div><div class="unit"><div class="uh"><h3>Texture</h3><span class="msr"><button class="ms" data-ms="tx" data-t="mute" aria-label="Mute texture">M</button><button class="ms s" data-ms="tx" data-t="solo" aria-label="Solo texture">S</button></span></div><p class="hint">Plays under everything while the machine runs.</p>
-<label class="ctl">Vinyl crackle<input type="range" min="0" max="100" data-b="tex.crackle" data-f="%"><output></output></label><label class="ctl">Tape hiss<input type="range" min="0" max="100" data-b="tex.hiss" data-f="%"><output></output></label><label class="ctl">Rain<input type="range" min="0" max="100" data-b="tex.rain" data-f="%"><output></output></label><label class="ctl">Level<input type="range" min="0" max="100" data-b="vox.tx.lvl" data-f=""><output></output></label>
+<button class="big" id="mGo">Generate melody</button></div><div class="unit"><div class="uh"><h3>Texture</h3><span class="msr"><button class="ms" data-ms="tx" data-t="mute" aria-label="Mute texture">M</button><button class="ms s" data-ms="tx" data-t="solo" aria-label="Solo texture">S</button></span></div><p class="hint">Plays under everything while the machine runs. The pad holds each chord of the progression, using pad and string sounds from the synth.</p>
+<label class="ctl">Vinyl crackle<input type="range" min="0" max="100" data-b="tex.crackle" data-f="%"><output></output></label><label class="ctl">Tape hiss<input type="range" min="0" max="100" data-b="tex.hiss" data-f="%"><output></output></label><label class="ctl">Rain<input type="range" min="0" max="100" data-b="tex.rain" data-f="%"><output></output></label><label class="ctl sel">Pad<select id="txPad" data-b="tex.pad"><option value="">None</option></select></label><label class="ctl">Pad level<input type="range" min="0" max="100" data-b="tex.padLv" data-f="%"><output></output></label><label class="ctl">Level<input type="range" min="0" max="100" data-b="vox.tx.lvl" data-f=""><output></output></label>
 <h3 class="sub">Tape wobble</h3><p class="hint">Slow pitch drift and flutter on the chords and melody.</p><label class="ctl">Wobble<input type="range" min="0" max="100" data-b="fx.wobble" data-f="%"><output></output></label></div><div class="unit"><div class="uh"><h3>Space and glue</h3></div>
 <label class="ctl sel">Reverb<select data-b="fx.rvType"><option value="plate">Plate (bright, dense)</option><option value="hall">Hall (big, slow build)</option><option value="room">Room (short, natural)</option><option value="chamber">Chamber (warm)</option><option value="spring">Spring (twangy, dub)</option></select></label>
 <label class="ctl sel">Echo<select data-b="fx.dlType"><option value="tape">Tape (warm, wobbly)</option><option value="analog">Analog bucket-brigade (dark)</option><option value="digital">Digital (clean)</option><option value="ping">Ping-pong (left-right)</option></select></label>
@@ -1517,7 +1517,7 @@ const MODS=[['track','Track and waveform',1],['seq','Drum sequencer',1],['sample
 function defaults(){return{bpm:124,swing:54,swingRes:16,steps:16,kit:'909',pitch:0,vol:80,mode:'note',sel:'bd',genre:'house',density:50,variation:35,bars:1,gTempo:false,gKit:false,crushBits:16,crushRate:0,
  gen:Object.fromEntries(KEYS.map(k=>[k,['bd','sd','cp','rs','ch','oh'].includes(k)])),
  vox:Object.assign(Object.fromEntries(KEYS.map(k=>[k,Object.assign(voxDef(),{pan:PANS[k]||0})])),{bs:Object.assign(voxDef(),{mute:true}),pd:Object.assign(voxDef(),{lvl:70,mute:true}),ml:Object.assign(voxDef(),{lvl:65,mute:true}),tx:Object.assign(voxDef(),{lvl:55,mute:true}),sy:Object.assign(voxDef(),{lvl:60,mute:true}),sp:voxDef()}),
- pad:{model:'ep',rhythm:'sustain',oct:1,sev:true,bright:50,atk:20,rel:50},mel:{model:'kalimba',style:'melody',rate:8,oct:1,den:45,var:40},tex:{crackle:35,hiss:15,rain:0},
+ pad:{model:'ep',rhythm:'sustain',oct:1,sev:true,bright:50,atk:20,rel:50},mel:{model:'kalimba',style:'melody',rate:8,oct:1,den:45,var:40},tex:{crackle:35,hiss:15,rain:0,pad:'',padLv:50},
  fx:{rvType:'plate',dlType:'tape',size:45,rvDr:15,rvKeys:35,rvMel:40,echoT:3,fb:40,ecDr:0,ecKeys:0,ecMel:30,duck:45,duckRel:40,duckBass:false,wobble:30},ml:Array(32).fill(null),sn:[],cprog:[0,5,2,6],prLen:{mel:2,syn:4},layout:{order:MODS.map(m=>m[0]),hidden:[],tab:'beat'},name:'Untitled beat',syn:{preset:'poly',w1:'sawtooth',w2:'sawtooth',det:12,o2:0,sub:0,nz:0,cut:45,res:10,env:20,a:45,d:50,s:80,r:60,lfo:20,ldep:15,ltgt:'filter',glide:0,uni:40,style:'chords',rate:8,oct:1,gate:70,den:70,seed:1,rv:35,ec:15,eng:'fm',fmk:'b1.12',fmn:'rhodos',fmp:'',br:50,kbo:4,pm:'keys',rec:false},players:{dr:'none',bs:'none',ky:'none',feel:true},mix:{rv:50,ec:50},master:{on:true,low:0,high:0,glue:25,sat:10,width:100,loud:20,ceil:-1},
  bass:{key:5,scale:'minor',prog:'p1',crate:'bar',style:'kick',model:'sub',oct:1,cut:45,res:20,rel:35,drive:15,glide:80,den:50,var:35,follow:true},bmode:'note',bl:Array(32).fill(null),
  swMod:'free',smp:{choke:'all',sel:0,rec:false,pads:Array.from({length:16},()=>({src:null,name:'',lvl:80,pitch:0,rev:false}))},chop:{bar:1,len:2,n:16,mode:'hits',seq:true,list:[]},rows:{},sp:spBlank(),trk:{lvl:80,mute:false,nud:0,beat:0,lock:false,full:true,inMix:true,name:'',parts:{dr:true,bs:true,pd:false,ml:false,sy:false}},exp:{rep:4,fmt:'44100/24',mix:true,stems:true,midi:true,wrap:true},pat:blank(0),rat:blank(1),flam:blank(0),vel:blank(0),prob:blank(100),nud:blank(0),flamMs:25,slot:'A',song:false,chain:['A'],slots:Object.fromEntries(['A','B','C','D'].map(x=>[x,{pat:blank(0),rat:blank(1),flam:blank(0),vel:blank(0),prob:blank(100),nud:blank(0),bl:Array(32).fill(null),ml:Array(32).fill(null),sn:[],sp:spBlank(),steps:16}]))}}
@@ -1541,7 +1541,7 @@ function save(){if(window.SMPL)window.SMPL.tempo(S.bpm);sync();queuePrep();apply
 function load(d){
  let o=d&&d.S;
  if(!o){try{o=JSON.parse(localStorage.getItem('dm-v1')||'null')}catch(e){}}
- if(o&&o.pat){const D=defaults();S=Object.assign(D,o);for(const key of ['gen','vox','exp'])S[key]=Object.assign(D[key],o[key]||{});for(const k of KEYS){S.vox[k]=Object.assign(voxDef(),S.vox[k]||{});if(!S.pat[k])S.pat[k]=Array(32).fill(0);if(!S.rat[k])S.rat[k]=Array(32).fill(1)}firstRun=false}
+ if(o&&o.pat){const D=defaults();S=Object.assign(D,o);for(const key of ['gen','vox','exp','tex','mel'])S[key]=Object.assign(D[key],o[key]||{});for(const k of KEYS){S.vox[k]=Object.assign(voxDef(),S.vox[k]||{});if(!S.pat[k])S.pat[k]=Array(32).fill(0);if(!S.rat[k])S.rat[k]=Array(32).fill(1)}firstRun=false}
 }
 
 /* ---------- synthesis ---------- */
@@ -1871,7 +1871,7 @@ function fmNorm(p){const k=b64e(p);if(FMNORM[k])return FMNORM[k];let g=1;
  try{const v=new window.FMC.Voice(p,{note:60+p[144]-24,velocity:100,fs:44100}),b=new Int32Array(64);let s=0,n=0;for(let j=0;j<276;j++){b.fill(0);v.block(b);for(let i=0;i<64;i++){const y=b[i]*2**-27;s+=y*y}n+=64}
   const r=Math.sqrt(s/n);g=r>1e-5?Math.max(.35,Math.min(3,.11/r)):1}catch(e){}
  return FMNORM[k]=g}
-const mkFM=(CH,YF,PF,CF)=>(()=>{let url=null,seq=0;const C=new WeakMap(),H=new Map();
+const mkFM=(CH,YF,PF,CF,WF)=>(()=>{let url=null,seq=0;const C=new WeakMap(),H=new Map();
  const U=()=>url||(url=URL.createObjectURL(new Blob(['var window=globalThis;\n'+document.getElementById('fmCore').textContent+'\n'+document.getElementById('fmProc').textContent],{type:'text/javascript'})));
  const ok=()=>!!(window.FMC&&window.AudioWorkletNode);
  function ent(ctx,out){let e=C.get(ctx);if(e)return e;
@@ -1882,7 +1882,7 @@ const mkFM=(CH,YF,PF,CF)=>(()=>{let url=null,seq=0;const C=new WeakMap(),H=new M
   return e}
  function post(e,m){if(e.off){if(m.type==='patch')e.pat[m.pid]={data:Array.from(m.data),br:m.br};else e.q.push(m)}else if(e.node)e.node.port.postMessage(m);else e.q.push(m)}
  function patch(e){const Y=YF(),p=PF(),br=Math.round(((Y.br==null?50:Y.br)-50)*.6),pid=(Y.fmp||'x')+'|'+br;if(!e.sent.has(pid)){e.sent.add(pid);post(e,{type:'patch',pid,data:p,br})}return{p,pid}}
- function lv(e,t,p){const v=S.vox[CH],Y=YF();e.g.gain.setValueAtTime((CH==='bs'?1.3:1.1)*(v.lvl/100)**2*fmNorm(p),t);e.rv.gain.setValueAtTime((Y.rv||0)/100,t);e.ec.gain.setValueAtTime((Y.ec||0)/100,t);if(e.pan)e.pan.pan.setValueAtTime((v.pan||0)/100,t)}
+ function lv(e,t,p){const v=S.vox[CH],Y=YF();e.g.gain.setValueAtTime((CH==='bs'?1.3:1.1)*(v.lvl/100)**2*fmNorm(p)*(Y.gm==null?1:Y.gm),t);e.rv.gain.setValueAtTime((Y.rv||0)/100,t);e.ec.gain.setValueAtTime((Y.ec||0)/100,t);if(e.pan)e.pan.pan.setValueAtTime((v.pan||0)/100,t)}
  const V=v=>Math.max(1,Math.min(127,Math.round(v*127)));
  function note(ctx,out,t,end,ms,vel){const e=ent(ctx,out),{p,pid}=patch(e);lv(e,t,p);
   for(const m of ms){const id=++seq;post(e,{type:'on',t,note:m,vel:V(vel),pid,id});post(e,{type:'off',t:Math.max(end,t+.01),id})}}
@@ -1893,13 +1893,20 @@ const mkFM=(CH,YF,PF,CF)=>(()=>{let url=null,seq=0;const C=new WeakMap(),H=new M
  function allUp(){for(const k of [...H.keys()])up(k)}
  async function flush(ctx){const e=C.get(ctx);if(!e||!e.off||!e.q.length)return;await ctx.audioWorklet.addModule(U());
   const n=new AudioWorkletNode(ctx,'dexed-fm',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{patches:e.pat,events:e.q}});n.connect(e.g)}
- function warm(){if(AC&&ok()&&(CH==='bs'?String(S.bass.model).startsWith('fm:'):S.syn.eng==='fm'))ent(AC,MASTER)}
+ function warm(){if(AC&&ok()&&(WF?WF():CH==='bs'?String(S.bass.model).startsWith('fm:'):S.syn.eng==='fm'))ent(AC,MASTER)}
  return{ok,note,down,up,allUp,flush,warm,held:k=>H.has(k)}})();
 const FMX=mkFM('sy',()=>S.syn,fmPatch,(c,o)=>chBus(c,o,'sy'));
 /* the bass section can play the synth's FM bass sounds: model 'fm:<key>' picks one from the same library */
 function bassFmPatch(){const k=String(S.bass.model).slice(3),x=fmAll().find(y=>y.k===k&&y.p);if(x){S.bass.fmp=b64e(x.p);return x.p}
  if(S.bass.fmp){try{const p=b64d(S.bass.fmp);if(p.length===155)return p}catch(e){}}return window.FMC?window.FMC.INIT:new Uint8Array(155)}
 const FMB=mkFM('bs',()=>S.bass,bassFmPatch,(c,o)=>chOut(c,o,'bs'));
+/* the melody can play any FM sound from the synth's library (model 'fm:<key>'), and the texture can hold an FM pad (tex.pad 'fm:<key>') */
+function fmVoice(o,kp){const k=String(o[kp]||'').slice(3),x=k&&fmAll().find(y=>y.k===k&&y.p);if(x){o.fmp=b64e(x.p);return x.p}
+ if(o.fmp){try{const p=b64d(o.fmp);if(p.length===155)return p}catch(e){}}return window.FMC?window.FMC.INIT:new Uint8Array(155)}
+const melFm=()=>String(S.mel.model).startsWith('fm:'),txFm=()=>String(S.tex.pad||'').startsWith('fm:');
+const FMM=mkFM('ml',()=>{fmVoice(S.mel,'model');return{br:50,rv:S.fx.rvMel,ec:S.fx.ecMel,fmp:S.mel.fmp,gm:2.8}},()=>fmVoice(S.mel,'model'),(c,o)=>chBus(c,o,'ml'),melFm);
+const FMT=mkFM('tx',()=>{fmVoice(S.tex,'pad');return{br:50,rv:S.fx.rvKeys,ec:0,fmp:S.tex.fmp,gm:1.4*((S.tex.padLv==null?50:S.tex.padLv)/100)**2}},()=>fmVoice(S.tex,'pad'),(c,o)=>chBus(c,o,'tx'),txFm);
+function txPadMidis(c){const r=deg2semi(c),root=48+((S.bass.key+r)%12);return VOIC.sev.map(k=>root+deg2semi(c+k)-r)}
 window.FMX=FMX;
 
 /* ---------- preset browser ---------- */
@@ -1995,7 +2002,7 @@ $('#fmLoad').onclick=()=>$('#fmFile').click();$('#fmFile').onchange=e=>{const f=
 $('#fmUclr').onclick=()=>{if(!confirm(`Remove all ${FMU.length} voices you loaded? Projects that use one keep their sound.`))return;FMU=[];fmUserSave();renderFmList(true)};
 {const b=$('#fmB');b.addEventListener('dragover',e=>{if([...(e.dataTransfer.items||[])].some(i=>i.kind==='file')){e.preventDefault();b.classList.add('drop')}});b.addEventListener('dragleave',()=>b.classList.remove('drop'));
  b.addEventListener('drop',e=>{b.classList.remove('drop');const f=[...(e.dataTransfer.files||[])];if(!f.length)return;e.preventDefault();fmAddFiles(f)})}
-{const _e=ensureCtx;ensureCtx=function(){const had=!!AC;_e();if(!had&&AC){FMX.warm();FMB.warm()}}}
+{const _e=ensureCtx;ensureCtx=function(){const had=!!AC;_e();if(!had&&AC){FMX.warm();FMB.warm();FMM.warm();FMT.warm()}}}
 
 /* ---------- players ---------- */
 const hsh=(a,b)=>{let x=(a*374761393+b*668265263)|0;x=Math.imul(x^(x>>>13),1274126177);return((x^(x>>>16))>>>0)/4294967296};
@@ -2129,7 +2136,7 @@ function padChord(ctx,out,t,end,ms,vel){const P=S.pad,rel=.1+(P.rel/100)**1.5*3,
   else if(P.model==='juno'){const lp=F(ctx,'lowpass',fc,.8);lp.connect(amp);for(const d of [-9,9]){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=hz;o.detune.value=d;g.gain.value=.45;o.connect(g).connect(lp);o.start(t);o.stop(stop);det.push(o.detune)}}
   else{const lp=F(ctx,'lowpass',fc*1.5,.5);lp.connect(amp);for(const [mul,ty,g0] of [[1,'sine',.7],[2,'sine',.22],[3,'triangle',.08]]){const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty;o.frequency.value=hz*mul;g.gain.value=g0;o.connect(g).connect(lp);o.start(t);o.stop(stop);det.push(o.detune)}}}
  wobble(ctx,t,stop,det)}
-function melNote(ctx,out,t,end,m,vel){const M=S.mel,hz=440*2**((m-69)/12),stop=t+3,amp=ctx.createGain(),vg=ctx.createGain();amp.gain.value=.32;vg.gain.value=1.4*(S.vox.ml.lvl/100)**2;amp.connect(vg);vg.connect(chOut(ctx,chBus(ctx,out,'ml'),'ml'));send(ctx,out,vg,S.fx.rvMel,S.fx.ecMel);const det=[];
+function melNote(ctx,out,t,end,m,vel){if(melFm()&&FMM.ok()){FMM.note(ctx,out,t,Math.max(end,t+.08),[m],vel);return}const M=S.mel,hz=440*2**((m-69)/12),stop=t+3,amp=ctx.createGain(),vg=ctx.createGain();amp.gain.value=.32;vg.gain.value=1.4*(S.vox.ml.lvl/100)**2;amp.connect(vg);vg.connect(chOut(ctx,chBus(ctx,out,'ml'),'ml'));send(ctx,out,vg,S.fx.rvMel,S.fx.ecMel);const det=[];
  const osc=(ty,mul,g0,dec)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty;o.frequency.value=hz*mul;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0*vel,t+.003);g.gain.setTargetAtTime(0,t+.003,dec);o.connect(g).connect(amp);o.start(t);o.stop(stop);det.push(o.detune)};
  if(M.model==='kalimba'){osc('sine',1,1,.45);osc('sine',5.4,.3,.04);osc('triangle',2,.1,.15)}
  else if(M.model==='vibes'){osc('sine',1,1,.8);osc('sine',4,.22,.25);const tr=ctx.createOscillator(),tg=ctx.createGain();tr.frequency.value=5.5;tg.gain.value=.1;tr.connect(tg).connect(amp.gain);tr.start(t);tr.stop(stop)}
@@ -2167,6 +2174,7 @@ function swingOff(i){const a=2*swEff()/100-1;if(S.swingRes==16)return i%2?a:0;co
 function active(k){if(S.dmute&&KEYS.includes(k))return false;const any=ALLK.some(x=>S.vox[x]&&S.vox[x].solo),v=S.vox[k];return any?v.solo:!v.mute}
 function playStep(ctx,out,list,n,gT,s,keys){const {P,i}=list[n];
  {const t0=gT+swingOff(i)*s;if(P.pat.bd[i])duckAt(ctx,out,t0);
+  if(keys.includes('tx')&&txFm()&&FMT.ok()){const st=P.steps,sk=x=>segKeyP(st,x);if(i===0||sk(i)!==sk(i-1)){let e=i+1;while(e<st&&sk(e)===sk(i))e++;FMT.note(ctx,out,gT,gT+(e-i)*s-.02,txPadMidis(chordAtP(list[n].id,st,i)),.6)}}
   if(keys.includes('pd')){const h=padHit(P,i,list[n].id);if(h)padChord(ctx,out,t0,gT+(h.len+swingOff(i+h.len))*s-.01,padMidis(h.c),h.v||.85)}
   if(keys.includes('sy')){const ev=synEv(P,i,list[n].id);if(ev){if(ev.lens){for(const [ln,ms] of ev.lens)synNote(ctx,out,t0,gT+(ln+swingOff(i+Math.round(ln)))*s-.005,ms,ev.v)}else synNote(ctx,out,t0,gT+(ev.len+swingOff(i+Math.round(ev.len)))*s-.005,ev.ms,ev.v,ev.from)}}
   if(keys.includes('ml')&&P.ml[i]){const nt=P.ml[i];melNote(ctx,out,t0,gT+(nt.len+swingOff(i+nt.len))*s,mMidi(nt.d),i%4===0?.95:.75)}}
@@ -2582,6 +2590,8 @@ async function render(sr,keys,mst){const csk=keys.filter(k=>/^cs\d$/.test(k));ke
  for(let c=0;c<copies;c++){const base=c*L/sr;for(let n=0;n<total;n++)playStep(ctx,out,list,n,base+pre+n*s,s,keys)}
  if(keys.includes('sy'))await FMX.flush(ctx);
  if(keys.includes('bs'))await FMB.flush(ctx);
+ if(keys.includes('ml'))await FMM.flush(ctx);
+ if(keys.includes('tx'))await FMT.flush(ctx);
  if(csk.length&&window.SMPL){const st=[];for(let c=0;c<copies;c++){const b0=c*L/sr;for(let n=0;n<total;n++)st.push({n,t:b0+pre+n*s})}await window.SMPL.renderInto(ctx,out,csk.map(k=>+k[2]),st)}
  const buf=await ctx.startRendering(),off=(copies-1)*L+lat;
  return[buf.getChannelData(0).slice(off,off+L),buf.getChannelData(1).slice(off,off+L)]}
@@ -2605,7 +2615,7 @@ function midiFile(keys){const tps=24,list=expList(),total=list.length,ev=[],flt=
   for(let j=0;j<r;j++){const tk=Math.max(0,Math.round((n+swingOff(i)+nd+j/r)*tps)),vel=Math.max(1,Math.round(bv*(1-j*.15)));ev.push([tk,0x99,V.m,vel],[tk+Math.max(2,Math.round(tps/r/2)),0x89,V.m,0])}}}
  if(trkExp()){const sh=Math.round(trkPlan().preS/sx()*tps);for(const e of ev)e[0]+=sh}
  ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
- const us=Math.round(60e6/S.bpm),tr=[0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255,0,0xFF,0x58,4,4,2,24,8,0,0xC0,38,0,0xC1,{ep:4,juno:89,glass:92}[S.pad.model],0,0xC2,{kalimba:108,vibes:11,bell:14}[S.mel.model]];let last=0;
+ const us=Math.round(60e6/S.bpm),tr=[0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255,0,0xFF,0x58,4,4,2,24,8,0,0xC0,38,0,0xC1,{ep:4,juno:89,glass:92}[S.pad.model],0,0xC2,({kalimba:108,vibes:11,bell:14}[S.mel.model]??80)];let last=0;
  for(const e of ev){tr.push(...vlq(e[0]-last),e[1],e[2],e[3]);last=e[0]}
  tr.push(...vlq(Math.max(0,total*tps-last)),0xFF,0x2F,0);
  const hd=[0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0,96,0x4D,0x54,0x72,0x6B,(tr.length>>>24)&255,(tr.length>>16)&255,(tr.length>>8)&255,tr.length&255];
@@ -2627,7 +2637,7 @@ async function saveFile(name,blob){const dl=await DL;
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return`Downloaded ${name}.`}
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 $('#eGo').onclick=async()=>{const st=$('#eStat'),btn=$('#eGo'),E=S.exp;
- const LST=expList(),keys=ALLK.filter(k=>active(k)&&(k==='pd'?S.vox.pd.lvl>0:k==='sy'?S.vox.sy.lvl>0:k==='tx'?S.vox.tx.lvl>0&&(S.tex.crackle||S.tex.hiss||S.tex.rain):LST.some(it=>k==='bs'?it.P.bl[it.i]:k==='ml'?it.P.ml[it.i]:k==='sp'?(it.P.sp||[]).some(r=>r&&r[it.i]):it.P.pat[k][it.i])));
+ const LST=expList(),keys=ALLK.filter(k=>active(k)&&(k==='pd'?S.vox.pd.lvl>0:k==='sy'?S.vox.sy.lvl>0:k==='tx'?S.vox.tx.lvl>0&&(S.tex.crackle||S.tex.hiss||S.tex.rain||txFm()):LST.some(it=>k==='bs'?it.P.bl[it.i]:k==='ml'?it.P.ml[it.i]:k==='sp'?(it.P.sp||[]).some(r=>r&&r[it.i]):it.P.pat[k][it.i])));
  if(window.SMPL)keys.push(...window.SMPL.expKeys());
  if(!keys.length){st.textContent='Nothing to export yet: add some steps first.';return}
  if(!E.mix&&!E.stems&&!E.midi){st.textContent='Tick at least one of mix, stems or MIDI.';return}
@@ -2639,7 +2649,7 @@ $('#eGo').onclick=async()=>{const st=$('#eStat'),btn=$('#eGo'),E=S.exp;
   st.textContent='Packing files…';let peak=0;for(const r of R)if(!r.mst)for(const c of r.ch)for(let i=0;i<c.length;i++){const a=c[i]<0?-c[i]:c[i];if(a>peak)peak=a}
   const gain=peak>.977?.977/peak:1,files=R.map(r=>({name:`${base}/${r.name}`,data:wav(r.ch,sr,bits,r.mst?1:gain)}));
   if(E.midi)files.push({name:`${base}/${base}.mid`,data:midiFile(keys)});
-  const readme=`Tempo: ${S.bpm} BPM\nSwing: ${S.swing}% (${S.swingRes}ths)\nKit: ${KITS[S.kit].n}\nCharacter: ${(c=>c.crush?`${c.bits<24?c.bits+'-bit':'full bit depth'}, ${c.rate?(c.rate/1000).toFixed(2)+' kHz sample-and-hold':'full rate'}`:'clean')(charOf())}\nLength: ${info.bars} bar(s) of 4/4 = ${info.sec.toFixed(6)} s = ${info.frames} samples at ${sr} Hz, ${bits}-bit\nArrangement: ${S.song?'song, '+S.chain.join(' '):'pattern '+S.slot+' looped'}\nFlam: ${S.flamMs} ms grace hit\nSeamless tails: ${E.wrap?'yes, decays from the end are wrapped onto the start':'no'}\nStems: ${E.stems?keys.map(k=>NAME[k]).join(', '):'none'}\nAll WAVs share one gain${gain<1?` (${(20*Math.log10(gain)).toFixed(2)} dB to avoid clipping)`:''}, so the stems sum to the mix.\nBass: ${keys.includes('bs')?`${BMODELS[S.bass.model]}, ${NN[S.bass.key]} ${SCALES[S.bass.scale].n.toLowerCase()}, chords ${PROGS[S.bass.prog].n}`:'none'}\nKeys: ${keys.includes('pd')?`${PADM[S.pad.model]}, ${PADR[S.pad.rhythm].toLowerCase()}`:'none'}\nMelody: ${keys.includes('ml')?`${MELM[S.mel.model]}, ${MELS[S.mel.style].toLowerCase()}`:'none'}\nTexture: ${keys.includes('tx')?`crackle ${S.tex.crackle}%, hiss ${S.tex.hiss}%, rain ${S.tex.rain}%`:'none'}\nFX: reverb ${revSec().toFixed(1)} s, echo ${S.fx.echoT} steps with ${S.fx.fb}% feedback, ducking ${S.fx.duck}%, tape wobble ${S.fx.wobble}%. Effects are printed into each stem.\nMIDI: drums on channel 10, bass on channel 1, keys on channel 2, melody on channel 3, synth on channel 4, sampler pads on channel 5 (pad 1 = note 36), swing included.\n`;
+  const readme=`Tempo: ${S.bpm} BPM\nSwing: ${S.swing}% (${S.swingRes}ths)\nKit: ${KITS[S.kit].n}\nCharacter: ${(c=>c.crush?`${c.bits<24?c.bits+'-bit':'full bit depth'}, ${c.rate?(c.rate/1000).toFixed(2)+' kHz sample-and-hold':'full rate'}`:'clean')(charOf())}\nLength: ${info.bars} bar(s) of 4/4 = ${info.sec.toFixed(6)} s = ${info.frames} samples at ${sr} Hz, ${bits}-bit\nArrangement: ${S.song?'song, '+S.chain.join(' '):'pattern '+S.slot+' looped'}\nFlam: ${S.flamMs} ms grace hit\nSeamless tails: ${E.wrap?'yes, decays from the end are wrapped onto the start':'no'}\nStems: ${E.stems?keys.map(k=>NAME[k]).join(', '):'none'}\nAll WAVs share one gain${gain<1?` (${(20*Math.log10(gain)).toFixed(2)} dB to avoid clipping)`:''}, so the stems sum to the mix.\nBass: ${keys.includes('bs')?`${BMODELS[S.bass.model]}, ${NN[S.bass.key]} ${SCALES[S.bass.scale].n.toLowerCase()}, chords ${PROGS[S.bass.prog].n}`:'none'}\nKeys: ${keys.includes('pd')?`${PADM[S.pad.model]}, ${PADR[S.pad.rhythm].toLowerCase()}`:'none'}\nMelody: ${keys.includes('ml')?`${melName()}, ${MELS[S.mel.style].toLowerCase()}`:'none'}\nTexture: ${keys.includes('tx')?`crackle ${S.tex.crackle}%, hiss ${S.tex.hiss}%, rain ${S.tex.rain}%${txFm()?', pad '+fmName(S.tex.pad)+' '+(S.tex.padLv==null?50:S.tex.padLv)+'%':''}`:'none'}\nFX: reverb ${revSec().toFixed(1)} s, echo ${S.fx.echoT} steps with ${S.fx.fb}% feedback, ducking ${S.fx.duck}%, tape wobble ${S.fx.wobble}%. Effects are printed into each stem.\nMIDI: drums on channel 10, bass on channel 1, keys on channel 2, melody on channel 3, synth on channel 4, sampler pads on channel 5 (pad 1 = note 36), swing included.\n`;
   files.push({name:`${base}/README.txt`,data:new TextEncoder().encode(readme+extraNotes())});
   st.textContent=await saveFile(base+'.zip',zip(files))}
  catch(err){console.error(err&&err.stack);st.textContent='Export failed: '+(err&&err.message||err)}
@@ -3017,6 +3027,25 @@ async function sendToSong(btn){const list=seqOf(1).slice(0,256);if(!list.length)
  catch(e){console.error(e);toast("Couldn't send the beat: "+(e&&e.message||e))}finally{if(btn)btn.disabled=false}}
 $('#bModel').addEventListener('change',bFmDis);
 $('#tbSong').onclick=e=>sendToSong(e.currentTarget);$('#eSong').onclick=e=>sendToSong(e.currentTarget);
+
+/* ---------- FM sounds in the melody and texture lists ---------- */
+const fmName=v=>{const k=String(v||'').slice(3),x=fmAll().find(y=>y.k===k);return x?x.n:'FM sound'};
+const melName=()=>melFm()?fmName(S.mel.model)+' (FM)':MELM[S.mel.model]||S.mel.model;
+const MLCAT=[['keys','Keys and piano'],['bells','Bells and mallets'],['plucked','Guitar and plucked'],['leads','Synths and leads'],['organ','Organ'],['brass','Brass'],['wind','Wind'],['strings','Strings']],TXCAT=[['pads','Pads and voices'],['strings','Strings']];
+let MLFM=0,TXFM=0;
+function fmGroups(cats){let A=[];try{A=window.FMC?fmAll().filter(x=>x.p):[]}catch(e){}let n=0;
+ const h=cats.map(([c,lab])=>{const L=A.filter(x=>(x.uc||x.c)===c);n+=L.length;return L.length?`<optgroup label="${lab} from the synth (${L.length})">`+L.map(x=>`<option value="fm:${x.k}">${hx(x.n)} · ${hx(x.bank)}</option>`).join('')+'</optgroup>':''}).join('');return{h,n}}
+function fmSoundOpts(){const m=fmGroups(MLCAT),t=fmGroups(TXCAT);MLFM=m.n;TXFM=t.n;
+ $('#mlModel').innerHTML='<optgroup label="Melody sounds">'+Object.entries(MELM).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</optgroup>'+m.h;
+ $('#txPad').innerHTML='<option value="">None</option>'+t.h;
+ $('#mlModel').value=S.mel.model;$('#txPad').value=S.tex.pad||''}
+const fmNeed=(sel,v)=>v&&String(v).startsWith('fm:')&&!$(sel).querySelector(`option[value="${CSS.escape(v)}"]`);
+{const _r=renderAtmo;renderAtmo=function(){if(!MLFM||!TXFM||fmNeed('#mlModel',S.mel.model)||fmNeed('#txPad',S.tex.pad))fmSoundOpts();_r()}}
+$('#mlModel').addEventListener('change',()=>setTimeout(()=>{ensureCtx();FMM.warm();if(melFm())toast('Melody now plays '+fmName(S.mel.model)+' from the FM synth.');
+ if(!playing)setTimeout(()=>{const t=AC.currentTime+.08;melNote(AC,MASTER,t,t+.5,mMidi(0),.8)},melFm()?250:0)}));
+$('#txPad').addEventListener('change',()=>setTimeout(()=>{ensureCtx();FMT.warm();if(txFm()){toast('The texture now holds '+fmName(S.tex.pad)+' under the beat'+(S.vox.tx.mute?'. Texture unmuted.':'.'));if(S.vox.tx.mute){S.vox.tx.mute=false;renderMix();save()}}
+ if(!playing&&txFm())setTimeout(()=>{const t=AC.currentTime+.08;FMT.note(AC,MASTER,t,t+1.2,txPadMidis(chordIdx(0)),.6)},250)}));
+window.__dm={get S(){return S},fmAll,FMM,FMT,melFm,txFm,txPadMidis,render:(...a)=>render(...a),ALLK};
 /* ---------- boot ---------- */
 function boot(d){buildRack();buildTabs();load(d||{});fix();restoreAudio();loadUPK();
  if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,vel:a.vel,prob:a.prob,nud:a.nud,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync();S.vox.bs.mute=false}
