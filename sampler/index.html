@@ -32,6 +32,11 @@ button:disabled,button[aria-disabled=true]{opacity:.45;cursor:default}
 .fd>h2 .fds{display:none;font-size:13px;font-weight:400}
 .fd.fold>h2 .fds{display:inline;flex:1 1 200px;min-width:0}
 .fd.fold>h2{margin:0}
+.hello{display:flex;align-items:center;gap:14px;border:1px solid var(--edge);border-left:3px solid var(--brick,var(--acc));padding:12px 14px;margin:0 0 12px}
+.hello p{margin:0;flex:1 1 240px;font-size:14px;color:var(--dim);line-height:1.45}.hello p b{color:var(--ink);font-weight:500}
+.hello .hp{background:var(--brick,var(--acc));border-color:var(--brick,var(--acc));color:var(--onb,#fff);font-weight:500;min-height:44px;padding:0 18px;white-space:nowrap}
+.hello .hx{background:none;border:0;font-size:20px;min-width:40px;min-height:40px;color:var(--dim)}
+@media (max-width:600px){.hello{flex-wrap:wrap;gap:8px 10px}.hello .hp{flex:1 1 auto;order:2}.hello .hx{order:3}.hello p{order:1;flex-basis:100%}}
 .fd.fold>:not(h2){display:none!important}
 .fd.fold>h2>:not(.fdb):not(.fds){display:none!important}
 @media (max-width:600px){.gdet{overflow-x:auto}.gdet .grid{grid-template-columns:28px repeat(16,minmax(26px,1fr));min-width:470px}.gdet .gc{height:26px}}
@@ -252,6 +257,7 @@ input[type=range]{min-height:24px}
 </div></header>
 
 <main class="g"><div class="wrap">
+ <div class="hello" id="hello" role="region" aria-label="Start here" hidden><button id="helloPlay" class="hp">▶ play the demo</button><p id="helloTx"></p><button id="helloX" class="hx" aria-label="Close" title="Close">×</button></div>
  <section class="layers" id="layers" aria-label="Layers"></section>
 
  <section class="wave" aria-label="Sample and chops">
@@ -1460,6 +1466,15 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
  const M=S.layers[2];M.src={id:id2,name:'demo keys (made here)',bpm:90,stretch:true};chopDiv(2,8,true);M.vol=.7;[0,6,8,14].forEach((i,k)=>{M.pat[[0,2,4,7][k]][i]=90});M.pads.forEach(P=>{P.rs=.35;P.ft='lp';P.fc=.72});
  S.master.warm=.3;S.master.crush=.12;S.layers[1].name='bass';}
 
+/* ---------- first visit: a way to hear something straight away ---------- */
+function hello(){const song=!!$('#aiCard'),key='dc-hello-'+(song?'song':'smp');try{if(localStorage.getItem(key))return}catch(e){return}
+ const h=$('#hello'),seen=()=>{try{localStorage.setItem(key,'1')}catch(e){}};
+ $('#helloTx').innerHTML=song?'<b>start here.</b> this demo song was made with the tools on this page. press play to hear it, then describe a part under auto compose or change any step.'
+  :'<b>start here.</b> a demo break is chopped onto 16 pads. press play to hear the pattern, or tap a pad (keys q to i, a to k) to hear one slice. then load your own sound.';
+ $('#helloPlay').textContent=song?'▶ play the demo song':'▶ play the demo';
+ const w=h.parentElement;w.prepend(h);h.hidden=false;
+ $('#helloPlay').onclick=()=>{seen();h.hidden=true;if(!playing)$('#play').click()};
+ $('#helloX').onclick=()=>{seen();h.hidden=true}}
 /* ---------- the advanced cards fold behind their headings ---------- */
 const FOLDS=[['Mix','auto mix, levels, pan, eq and compression per layer',()=>$('#mixOn')&&($('#mixOn').getAttribute('aria-pressed')==='true'?'mix on':'mix off')],
  ['Master effects','auto master, reverb, tape and loudness',()=>$('#mstOn')&&($('#mstOn').getAttribute('aria-pressed')==='true'?'master on':'master off')],
@@ -1497,7 +1512,7 @@ function foldInit(){for(const [lab] of FOLDS){const c=$(`[aria-label="${lab}"]`)
 async function boot(){foldInit();try{if(matchMedia('(max-width:600px)').matches)$('#gridDet').open=false}catch(e){}if(HOST){HOSTEL.classList.add('hosted');await HOST.ready;S=newState();S.bpm=HOST.bpm();const st=HOST.state();if(st&&st.layers){S=JSON.parse(JSON.stringify(st));S.bpm=HOST.bpm();await afterLoad(true)}}
  renderAll();renderFsKey();renderFind();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
  if(HOST){}else if(k&&k.state){try{S=JSON.parse(k.state);await afterLoad(true)}catch(e){S=newState()}}
- else{try{await demo()}catch(e){console.error(e);S=newState()}renderAll();autosave()}
+ else{try{await demo()}catch(e){console.error(e);S=newState()}renderAll();autosave();hello()}
  renderKits();renderCredits();prewarm()}
 boot();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()});window.addEventListener('pagehide',()=>autosave());

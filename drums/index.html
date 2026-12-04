@@ -371,6 +371,10 @@ a{color:var(--brick-text)}
 .mw.fold>:not(.mlab){display:none!important}
 .mw.fold .mlab{margin-bottom:0;border:1px solid var(--hairline);padding:4px 10px}
 
+.dsDemo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:0 0 12px;border-bottom:1px solid var(--hairline)}
+.dsDemo .big{width:auto;padding:0 22px;min-height:48px}
+.dlg .dlgb{position:sticky;bottom:-20px;background:var(--case);padding:10px 0 12px;margin-bottom:-12px;border-top:1px solid var(--hairline);z-index:2}
+
 /* ---- dan crane design system: paper and ink, brick accents, hairlines, square corners ---- */
 .machine,.projbar,.mw>.unit,.mod,.mc,.dlg,#toast,.tbb,.pill{border:1px solid var(--hairline)}
 .machine{padding:16px}
@@ -405,6 +409,7 @@ input[type=checkbox]{width:24px;height:24px;margin:0;flex:none}
   </div>
   <dialog id="dStart" class="dlg" aria-labelledby="dsT"><form method="dialog" class="dlgf">
     <div class="dlgh"><h2 id="dsT">Start a new beat</h2><button value="cancel" class="x" aria-label="Close">×</button></div>
+    <div class="dsDemo" id="dsDemo" hidden><button type="button" id="dsPlay" class="big">▶ Play the demo beat</button><span class="hint">Hear it first. This window comes back with + New beat.</span></div>
     <p class="hint">Pick a style and, if you like, some players. The key, chords, bass, keys and synth all follow from that, and you can change anything later. Close this to keep working on the current project.</p>
     <h3>1. Style</h3><div class="gcards" id="dsGen"></div>
     <h3>2. Players <span class="hint">(optional)</span></h3>
@@ -2970,7 +2975,7 @@ function emptyState(){const D=defaults();delete D.layout;return D}
 
 /* ---------- guided start ---------- */
 let dsG='lofi';
-function openStart(){const box=$('#dsGen');if(!box.children.length){box.innerHTML=GCATS.map(c=>`<div class="gcat">${c}</div>`+Object.entries(GENRES).filter(([,g])=>(g.c||'Electronic')===c).map(([id,g])=>`<button type="button" class="gcard" data-g="${id}" aria-pressed="false">${g.n}</button>`).join('')).join('');
+function openStart(){$('#dsDemo').hidden=true;const box=$('#dsGen');if(!box.children.length){box.innerHTML=GCATS.map(c=>`<div class="gcat">${c}</div>`+Object.entries(GENRES).filter(([,g])=>(g.c||'Electronic')===c).map(([id,g])=>`<button type="button" class="gcard" data-g="${id}" aria-pressed="false">${g.n}</button>`).join('')).join('');
   for(const [sel,o] of [['#dsDr',DRUMMERS],['#dsBs',BASSISTS],['#dsKy',KEYP]])$(sel).innerHTML=Object.entries(o).map(([id,x])=>`<option value="${id}">${id==='none'?'Anyone (style default)':x.n}</option>`).join('')}
  dsPick(S.genre||'lofi');openDlg('dStart')}
 function dsPick(g){dsG=g;for(const b of $$('#dsGen .gcard'))b.setAttribute('aria-pressed',String(b.dataset.g===g));const G=GENRES[g];$('#dsBpm').value=G.bpm;$('#dsBpmO').textContent=G.bpm+' BPM';$('#dsName').placeholder=uniqName(G.n+' beat')}
@@ -2983,7 +2988,7 @@ function makeBeat(empty){const st=emptyState(),G=GENRES[dsG],name=$('#dsName').v
  if(empty){S.bpm=+$('#dsBpm').value;S.kit=G.kit;renderAll();save();toast(`New empty project “${S.name}”`);return}
  push();S.players={dr:$('#dsDr').value,bs:$('#dsBs').value,ky:$('#dsKy').value,feel:true};const sd=Date.now()%2147483000;generate(sd,true);S.bpm=+$('#dsBpm').value;genBass(sd+1,true);genMel(sd+2,true);applyPlayerSounds();
  H.length=0;renderAll();layout();save();projWrite();if(!playing)start();toast(`“${S.name}” is playing, drums only. Press M on bass, chords, melody or synth to hear them.`)}
-$('#dsGo').onclick=()=>makeBeat(false);$('#dsEmpty').onclick=()=>makeBeat(true);
+$('#dsPlay').onclick=()=>{$('#dStart').close();if(!playing)start();toast('Playing the demo beat. Press space to stop, or + New beat to make your own.')};$('#dsGo').onclick=()=>makeBeat(false);$('#dsEmpty').onclick=()=>makeBeat(true);
 
 /* ---------- module rack ---------- */
 const MW={};
@@ -3072,7 +3077,7 @@ function boot(d){buildRack();buildTabs();load(d||{});fix();restoreAudio();loadUP
  if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,vel:a.vel,prob:a.prob,nud:a.nud,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync();S.vox.bs.mute=false}
  {const all=projAll();if(!CUR||!all[CUR]){if(!S.name||S.name==='Untitled beat')S.name=uniqName(firstRun?'Demo beat':'My beat');const id=newId();setCur(id);all[id]={name:S.name,updated:Date.now(),state:projSnap()};projPut(all)}}
  layout();renderAll();save();renderProj();
- let w=null;try{w=localStorage.getItem('dm-welcomed')}catch(e){}if(!w){try{localStorage.setItem('dm-welcomed','1')}catch(e){}setTimeout(openStart,400)}}
+ let w=null;try{w=localStorage.getItem('dm-welcomed')}catch(e){}if(!w){try{localStorage.setItem('dm-welcomed','1')}catch(e){}setTimeout(()=>{openStart();$('#dsDemo').hidden=false;$('#dsPlay').focus()},400)}}
 /* ---------- chop sampler host (the sampler lives in the Sampler tab, sharing this clock and audio) ---------- */
 let SMPL_RES;const SMPL_READY=new Promise(r=>SMPL_RES=r);
 ['drums','bass','melody','texture'].forEach((n,i)=>{NAME['cs'+i]='Sampler '+n;STEM['cs'+i]=21+i});
@@ -3114,6 +3119,11 @@ button:disabled,button[aria-disabled=true]{opacity:.45;cursor:default}
 .fd>h2 .fds{display:none;font-size:13px;font-weight:400}
 .fd.fold>h2 .fds{display:inline;flex:1 1 200px;min-width:0}
 .fd.fold>h2{margin:0}
+.hello{display:flex;align-items:center;gap:14px;border:1px solid var(--edge);border-left:3px solid var(--brick,var(--acc));padding:12px 14px;margin:0 0 12px}
+.hello p{margin:0;flex:1 1 240px;font-size:14px;color:var(--dim);line-height:1.45}.hello p b{color:var(--ink);font-weight:500}
+.hello .hp{background:var(--brick,var(--acc));border-color:var(--brick,var(--acc));color:var(--onb,#fff);font-weight:500;min-height:44px;padding:0 18px;white-space:nowrap}
+.hello .hx{background:none;border:0;font-size:20px;min-width:40px;min-height:40px;color:var(--dim)}
+@media (max-width:600px){.hello{flex-wrap:wrap;gap:8px 10px}.hello .hp{flex:1 1 auto;order:2}.hello .hx{order:3}.hello p{order:1;flex-basis:100%}}
 .fd.fold>:not(h2){display:none!important}
 .fd.fold>h2>:not(.fdb):not(.fds){display:none!important}
 @media (max-width:600px){.gdet{overflow-x:auto}.gdet .grid{grid-template-columns:28px repeat(16,minmax(26px,1fr));min-width:470px}.gdet .gc{height:26px}}
@@ -3338,6 +3348,7 @@ input[type=range]{min-height:24px}
 </div></header>
 
 <main class="g"><div class="wrap">
+ <div class="hello" id="hello" role="region" aria-label="Start here" hidden><button id="helloPlay" class="hp">▶ play the demo</button><p id="helloTx"></p><button id="helloX" class="hx" aria-label="Close" title="Close">×</button></div>
  <section class="layers" id="layers" aria-label="Layers"></section>
 
  <section class="wave" aria-label="Sample and chops">
@@ -4546,6 +4557,15 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
  const M=S.layers[2];M.src={id:id2,name:'demo keys (made here)',bpm:90,stretch:true};chopDiv(2,8,true);M.vol=.7;[0,6,8,14].forEach((i,k)=>{M.pat[[0,2,4,7][k]][i]=90});M.pads.forEach(P=>{P.rs=.35;P.ft='lp';P.fc=.72});
  S.master.warm=.3;S.master.crush=.12;S.layers[1].name='bass';}
 
+/* ---------- first visit: a way to hear something straight away ---------- */
+function hello(){const song=!!$('#aiCard'),key='dc-hello-'+(song?'song':'smp');try{if(localStorage.getItem(key))return}catch(e){return}
+ const h=$('#hello'),seen=()=>{try{localStorage.setItem(key,'1')}catch(e){}};
+ $('#helloTx').innerHTML=song?'<b>start here.</b> this demo song was made with the tools on this page. press play to hear it, then describe a part under auto compose or change any step.'
+  :'<b>start here.</b> a demo break is chopped onto 16 pads. press play to hear the pattern, or tap a pad (keys q to i, a to k) to hear one slice. then load your own sound.';
+ $('#helloPlay').textContent=song?'▶ play the demo song':'▶ play the demo';
+ const w=h.parentElement;w.prepend(h);h.hidden=false;
+ $('#helloPlay').onclick=()=>{seen();h.hidden=true;if(!playing)$('#play').click()};
+ $('#helloX').onclick=()=>{seen();h.hidden=true}}
 /* ---------- the advanced cards fold behind their headings ---------- */
 const FOLDS=[['Mix','auto mix, levels, pan, eq and compression per layer',()=>$('#mixOn')&&($('#mixOn').getAttribute('aria-pressed')==='true'?'mix on':'mix off')],
  ['Master effects','auto master, reverb, tape and loudness',()=>$('#mstOn')&&($('#mstOn').getAttribute('aria-pressed')==='true'?'master on':'master off')],
@@ -4584,7 +4604,7 @@ function foldInit(){for(const [lab] of FOLDS){const c=$(`[aria-label="${lab}"]`)
 async function boot(){foldInit();try{if(matchMedia('(max-width:600px)').matches)$('#gridDet').open=false}catch(e){}if(HOST){HOSTEL.classList.add('hosted');await HOST.ready;S=newState();S.bpm=HOST.bpm();const st=HOST.state();if(st&&st.layers){S=JSON.parse(JSON.stringify(st));S.bpm=HOST.bpm();await afterLoad(true)}}
  renderAll();renderFsKey();renderFind();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
  if(HOST){}else if(k&&k.state){try{S=JSON.parse(k.state);await afterLoad(true)}catch(e){S=newState()}}
- else{try{await demo()}catch(e){console.error(e);S=newState()}renderAll();autosave()}
+ else{try{await demo()}catch(e){console.error(e);S=newState()}renderAll();autosave();hello()}
  renderKits();renderCredits();prewarm()}
 boot();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()});window.addEventListener('pagehide',()=>autosave());

@@ -31,6 +31,11 @@ button:disabled,button[aria-disabled=true]{opacity:.45;cursor:default}
 .fd>h2 .fds{display:none;font-size:13px;font-weight:400}
 .fd.fold>h2 .fds{display:inline;flex:1 1 200px;min-width:0}
 .fd.fold>h2{margin:0}
+.hello{display:flex;align-items:center;gap:14px;border:1px solid var(--edge);border-left:3px solid var(--brick,var(--acc));padding:12px 14px;margin:0 0 12px}
+.hello p{margin:0;flex:1 1 240px;font-size:14px;color:var(--dim);line-height:1.45}.hello p b{color:var(--ink);font-weight:500}
+.hello .hp{background:var(--brick,var(--acc));border-color:var(--brick,var(--acc));color:var(--onb,#fff);font-weight:500;min-height:44px;padding:0 18px;white-space:nowrap}
+.hello .hx{background:none;border:0;font-size:20px;min-width:40px;min-height:40px;color:var(--dim)}
+@media (max-width:600px){.hello{flex-wrap:wrap;gap:8px 10px}.hello .hp{flex:1 1 auto;order:2}.hello .hx{order:3}.hello p{order:1;flex-basis:100%}}
 .fd.fold>:not(h2){display:none!important}
 .fd.fold>h2>:not(.fdb):not(.fds){display:none!important}
 @media (max-width:600px){.gdet{overflow-x:auto}.gdet .grid{grid-template-columns:28px repeat(16,minmax(26px,1fr));min-width:470px}.gdet .gc{height:26px}}
@@ -162,6 +167,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .aph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--acc);pointer-events:none;z-index:4;display:none}
 .patbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .patbar .pp{min-width:36px}
+.patbar .ppn{width:170px;max-width:60vw;min-height:32px}
 .roll{display:grid;grid-template-columns:42px repeat(16,minmax(0,1fr));grid-template-rows:repeat(24,18px);gap:1px;background:var(--face2);border:1px solid var(--edge);border-radius:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .rk{font-size:10px;color:var(--mute);background:var(--panel);display:flex;align-items:center;padding-left:5px;cursor:pointer}
 .rk.blk{background:var(--face2)}.rk.c{color:var(--ink)}
@@ -326,6 +332,7 @@ input[type=range]{min-height:24px}
   <div class="arr" id="arr"><div class="arrIn" id="arrIn"></div></div>
   <p class="hint">tap an empty bar to place the layer's pattern there. drag a clip to move it, drag its edge to stretch it, tap it to edit it. drag along the bar numbers to loop a section; tap a number to start from there.</p>
  </section>
+ <div class="hello" id="hello" role="region" aria-label="Start here" hidden><button id="helloPlay" class="hp">▶ play the demo</button><p id="helloTx"></p><button id="helloX" class="hx" aria-label="Close" title="Close">×</button></div>
  <section class="layers" id="layers" aria-label="Layers"></section>
  <div class="patbar" id="patbar"></div>
 
@@ -1562,6 +1569,15 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
  const M=S.layers[2];M.src={id:id2,name:'demo keys (made here)',bpm:90,stretch:true};chopDiv(2,8,true);M.vol=.7;[0,6,8,14].forEach((i,k)=>{M.pat[[0,2,4,7][k]][i]=90});M.pads.forEach(P=>{P.rs=.35;P.ft='lp';P.fc=.72});
  S.master.warm=.3;S.master.crush=.12;S.layers[1].name='bass';}
 
+/* ---------- first visit: a way to hear something straight away ---------- */
+function hello(){const song=!!$('#aiCard'),key='dc-hello-'+(song?'song':'smp');try{if(localStorage.getItem(key))return}catch(e){return}
+ const h=$('#hello'),seen=()=>{try{localStorage.setItem(key,'1')}catch(e){}};
+ $('#helloTx').innerHTML=song?'<b>start here.</b> this demo song was made with the tools on this page. press play to hear it, then describe a part under auto compose or change any step.'
+  :'<b>start here.</b> a demo break is chopped onto 16 pads. press play to hear the pattern, or tap a pad (keys q to i, a to k) to hear one slice. then load your own sound.';
+ $('#helloPlay').textContent=song?'▶ play the demo song':'▶ play the demo';
+ const w=h.parentElement;w.prepend(h);h.hidden=false;
+ $('#helloPlay').onclick=()=>{seen();h.hidden=true;if(!playing)$('#play').click()};
+ $('#helloX').onclick=()=>{seen();h.hidden=true}}
 /* ---------- the advanced cards fold behind their headings ---------- */
 const FOLDS=[['Mix','auto mix, levels, pan, eq and compression per layer',()=>$('#mixOn')&&($('#mixOn').getAttribute('aria-pressed')==='true'?'mix on':'mix off')],
  ['Master effects','auto master, reverb, tape and loudness',()=>$('#mstOn')&&($('#mstOn').getAttribute('aria-pressed')==='true'?'master on':'master off')],
@@ -1592,7 +1608,7 @@ function renderSong(){const sg=S.song,inn=$('#arrIn'),bw=BW(),every=bw<12?16:bw<
  let h=`<div class="aru" id="aru" title="tap: start here · drag: loop a section">`+Array.from({length:sg.bars},(_,b)=>b%every===0?`<span style="left:calc(${b}*var(--bw))">${b+1}</span>`:'').join('')+
   `<div class="aloop${sg.loop.on?'':' off'}" id="aloop" style="left:calc(${sg.loop.a}*var(--bw));width:calc(${Math.max(0,sg.loop.b-sg.loop.a)}*var(--bw))"></div><div class="astart" style="left:calc(${sg.start||0}*var(--bw))"></div></div>`;
  h+=S.layers.map((L,l)=>`<div class="arow"><div class="aname${l===S.cur?' cur':''}" data-al="${l}" title="edit ${esc(L.name)}">${l+1} ${esc(L.name)}</div><div class="alane${tool==='erase'?' erase':''}" data-l="${l}">`+
-  sg.clips.map((c,k)=>c.l!==l?'':`<div class="clip${k===selClip?' sel':''}" data-k="${k}" style="left:calc(${c.bar}*var(--bw) + 1px);width:calc(${c.len}*var(--bw) - 3px)">${esc(L.pats[c.p]?L.pats[c.p].n:'?')}${c.len>1?`<small>${c.len} bars</small>`:''}<i></i></div>`).join('')+`</div></div>`).join('');
+  sg.clips.map((c,k)=>c.l!==l?'':`<div class="clip${k===selClip?' sel':''}" data-k="${k}" style="left:calc(${c.bar}*var(--bw) + 1px);width:calc(${c.len}*var(--bw) - 3px)">${L.pats[c.p]?esc(L.pats[c.p].n)+(L.pats[c.p].t?' · '+esc(L.pats[c.p].t):''):'?'}${c.len>1?`<small>${c.len} bars</small>`:''}<i></i></div>`).join('')+`</div></div>`).join('');
  h+=`<div class="aph" id="aph"></div>`;inn.innerHTML=h;seg('mode',S.mode);seg('tool',tool);$('#loopBtn').setAttribute('aria-pressed',!!sg.loop.on)}
 function delClip(k){if(k<0||k>=S.song.clips.length)return;push();S.song.clips.splice(k,1);selClip=-1;renderSong();renderXRange();dirty(true)}
 function openClip(k){const c=S.song.clips[k];if(!c)return;S.layers[c.l].pi=c.p;selClip=k;if(S.cur!==c.l){S.cur=c.l;selMarker=-1}renderAll();toast(`editing ${S.layers[c.l].name} pattern ${S.layers[c.l].pats[c.p].n}`)}
@@ -1637,10 +1653,13 @@ function songFrame(now,ch){const ph=$('#aph');if(!ph)return;if(playing&&S.mode==
 
 /* ---------- patterns per layer ---------- */
 const PNAMES='abcdefghijklmnopqrstuvwxyz';
-function renderPatbar(){const L=lay();$('#patbar').innerHTML=`<span class="lbl">${esc(L.name)} pattern</span>`+L.pats.map((p,i)=>`<button class="pp" data-pi="${i}" aria-pressed="${i===L.pi}">${esc(p.n)}</button>`).join('')+
- `<button data-pa="new" title="A new empty pattern">+ new</button><button data-pa="dup" title="Copy this pattern into a new one">copy</button><button data-pa="del">delete</button><button data-pa="place" title="Add this pattern to the song after this layer's last clip">→ song</button>`}
+function renderPatbar(){const L=lay();$('#patbar').innerHTML=`<span class="lbl">${esc(L.name)} pattern</span>`+L.pats.map((p,i)=>`<button class="pp" data-pi="${i}" aria-pressed="${i===L.pi}">${esc(p.n)}${p.t?' · '+esc(p.t):''}</button>`).join('')+
+ `<button data-pa="new" title="A new empty pattern">+ new</button><button data-pa="dup" title="Copy this pattern into a new one">copy</button><button data-pa="name" title="Name this pattern: verse, chorus, fill…">name</button><button data-pa="del">delete</button><button data-pa="place" title="Add this pattern to the song after this layer's last clip">→ song</button>`}
 $('#patbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L=lay();
  if(b.dataset.pi!=null){L.pi=+b.dataset.pi;renderAll();dirty(true);return}const a=b.dataset.pa;
+ if(a==='name'){const p=L.pats[L.pi],i=document.createElement('input');i.className='ppn';i.maxLength=24;i.value=p.t||'';i.placeholder='verse, chorus, fill…';i.setAttribute('aria-label','Name for pattern '+p.n);b.replaceWith(i);i.focus();i.select();let done=false;
+  const fin=ok=>{if(done)return;done=true;const v=i.value.trim().slice(0,24);if(ok&&v!==(p.t||'')){push();if(v)p.t=v;else delete p.t;p.tu=1;dirty(true);toast(v?`pattern ${p.n} is now “${v}”`:`pattern ${p.n} has no name`)}renderAll()};
+  i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}};i.onblur=()=>fin(true);return}
  const free=()=>{for(const ch of PNAMES)if(!L.pats.some(p=>p.n===ch))return ch;return String(L.pats.length+1)};
  if(a==='new'||a==='dup'){if(L.pats.length>=26)return toast('26 patterns is the most');push();const n=a==='new'?newPat(free()):{...JSON.parse(JSON.stringify(L.pats[L.pi])),n:free()};L.pats.push(n);L.pi=L.pats.length-1;renderAll();dirty(true);toast(`pattern ${n.n}${a==='dup'?' (a copy)':''}`)}
  if(a==='del'){if(L.pats.length<2)return toast('a layer keeps at least one pattern');push();const i=L.pi;L.pats.splice(i,1);S.song.clips=S.song.clips.filter(c=>!(c.l===S.cur&&c.p===i));S.song.clips.forEach(c=>{if(c.l===S.cur&&c.p>i)c.p--});L.pi=Math.max(0,i-1);selClip=-1;renderAll();dirty(true);toast('pattern deleted. undo brings it back.')}
@@ -1803,10 +1822,10 @@ $('#xStems').onclick=()=>busy($('#xStems'),async()=>{const R=expRange(),files=[]
  files.push(...credFile().map(f=>({name:base+'/'+f.name,data:f.data})));xMsg(await saveFile(base+'.zip',zip(files)))});
 
 /* ---------- demo song ---------- */
-function demoSong(){S.name='demo song';S.key=21;const D=S.layers[0],a=D.pats[0],b=JSON.parse(JSON.stringify(a));b.n='b';for(const i of [12,13,14,15])b.pat[1][i]=i%2?90:110;b.pat[8][15]=0;D.pats.push(b);
- const B=S.layers[1];B.syn={pre:'sub',oct:36,vol:.85,rs:0};B.pats[0].notes=[[0,45,3],[3,45,2],[6,48,2],[8,41,3],[11,43,2],[14,40,2]].map(([s,n,l])=>({s,n,l,v:104}));
- const T=S.layers[3];T.syn={pre:'pad',oct:48,vol:.55,rs:.45};T.pats[0].notes=[57,60,64].map(n=>({s:0,n,l:16,v:80}));
- const V=S.layers[4];V.syn={pre:'lead',oct:60,vol:.6,rs:.25};V.pats[0].notes=[[0,76,2],[2,74,2],[4,72,4],[10,69,2],[12,72,4]].map(([s,n,l])=>({s,n,l,v:96}));
+function demoSong(){S.name='demo song';S.key=21;const D=S.layers[0],a=D.pats[0],b=JSON.parse(JSON.stringify(a));b.n='b';for(const i of [12,13,14,15])b.pat[1][i]=i%2?90:110;b.pat[8][15]=0;D.pats.push(b);a.t='beat';b.t='fill';
+ const B=S.layers[1];B.syn={pre:'sub',oct:36,vol:.85,rs:0};B.pats[0].t='bassline';B.pats[0].notes=[[0,45,3],[3,45,2],[6,48,2],[8,41,3],[11,43,2],[14,40,2]].map(([s,n,l])=>({s,n,l,v:104}));
+ const T=S.layers[3];T.syn={pre:'pad',oct:48,vol:.55,rs:.45};T.pats[0].t='pad';T.pats[0].notes=[57,60,64].map(n=>({s:0,n,l:16,v:80}));
+ const V=S.layers[4];V.syn={pre:'lead',oct:60,vol:.6,rs:.25};V.pats[0].t='hook';V.pats[0].notes=[[0,76,2],[2,74,2],[4,72,4],[10,69,2],[12,72,4]].map(([s,n,l])=>({s,n,l,v:96}));
  S.song={clips:[{l:3,p:0,bar:0,len:12},{l:2,p:0,bar:0,len:12},{l:0,p:0,bar:2,len:3},{l:0,p:1,bar:5,len:1},{l:1,p:0,bar:4,len:8},{l:0,p:0,bar:6,len:5},{l:0,p:1,bar:11,len:1},{l:4,p:0,bar:8,len:4}],bars:32,loop:{a:4,b:8,on:false},start:0};S.mode='song'}
 
 
@@ -2057,7 +2076,7 @@ function aiDefInst(kind,o){if(o.inst&&!(kind==='bass'&&!['sub','reese','acid','p
  return g==='lofi'||g==='jazz'?'ep':g==='trap'||m==='dark'?'bell':g==='house'||g==='techno'||g==='synthwave'?'pluck':g==='rock'?'lead':m==='sad'||m==='dreamy'?'keys':'lead'}
 function aiWhere(bars,o){const sg=S.song,lp=sg.loop;if(o.at!=null)return o.at;if(lp.on&&lp.b>lp.a)return lp.a;return sg.start||0}
 /* put a list of bar patterns on a layer at a bar, reusing the pattern slots a part had before */
-function aiWrite(l,bars,at,keep,label){const L=S.layers[l],uniq=[],map=[];
+function aiWrite(l,bars,at,keep,label,title){const L=S.layers[l],uniq=[],map=[];
  for(const bp of bars){const k=JSON.stringify(bp);let i=uniq.findIndex(u=>u.k===k);if(i<0){uniq.push({k,bp});i=uniq.length-1}map.push(i)}
  // clear the bars on this layer, trimming clips that hang over the edges
  const a=at,b=at+bars.length,nc=[];for(const c of S.song.clips){if(c.l!==l||c.bar+c.len<=a||c.bar>=b){nc.push(c);continue}if(c.bar<a)nc.push({...c,len:a-c.bar});if(c.bar+c.len>b)nc.push({...c,bar:b,len:c.bar+c.len-b})}
@@ -2067,7 +2086,7 @@ function aiWrite(l,bars,at,keep,label){const L=S.layers[l],uniq=[],map=[];
  const orphans=L.pats.map((p,i)=>i).filter(i=>!inUse.has(i)&&!slots.includes(i)&&!(keep||[]).includes(i)&&(L.pats[i].ai||!L.pats[i].notes.length&&!L.pats[i].pat.some(r=>r.some(Boolean)))&&!(i===L.pi&&!L.pats[i].ai&&L.pats.length===1));
  while(slots.length<uniq.length){if(orphans.length){slots.push(orphans.shift());continue}
   if(L.pats.length>=26)throw new Error(`${L.name} already has 26 patterns, the most it can hold. delete some and try again.`);L.pats.push(newPat(free()));slots.push(L.pats.length-1)}
- uniq.forEach((u,i)=>{const pt=L.pats[slots[i]];pt.pat=JSON.parse(JSON.stringify(u.bp.pat));pt.notes=JSON.parse(JSON.stringify(u.bp.notes));pt.ai=label});
+ uniq.forEach((u,i)=>{const pt=L.pats[slots[i]];pt.pat=JSON.parse(JSON.stringify(u.bp.pat));pt.notes=JSON.parse(JSON.stringify(u.bp.notes));pt.ai=label;if(title&&!pt.tu)pt.t=title});
  for(const i of (keep||[]))if(i<L.pats.length&&!slots.includes(i)&&!nc.some(c=>c.l===l&&c.p===i)){L.pats[i].notes=[];L.pats[i].pat=Array.from({length:16},()=>Array(16).fill(0))}
  let i=0;while(i<map.length){let j=i;while(j+1<map.length&&map[j+1]===map[i])j++;S.song.clips.push({l,p:slots[map[i]],bar:at+i,len:j-i+1});i=j+1}
  if(S.song.bars<b)S.song.bars=Math.min(256,Math.ceil(b/8)*8);L.pi=slots[0];return slots}
@@ -2096,9 +2115,10 @@ async function aiSection(o,at,r,msgs){const sec=AISEC[o.section]||AISEC.verse,ba
  for(let b=0;b<bars;b++)aiState().chords[at+b]=prog[b][0];
  const out=[];for(const k of sec.k)out.push(await aiOne(k,{...so,kinds:[k],cache:undefined},r,bars,at,K,prog,msgs,null,true,o.cache));return out}
 async function aiOne(kind,o,r,bars,at,K,prog,msgs,rec,inSection,cache){const A=aiState(),l=AILAYER[kind]??2,L=S.layers[l];let bp=[];
+ const ttl=((o.section?o.section.replace('buildup','build up')+' ':'')+({counter:'counter melody',perc:'percussion'}[kind]||kind)).slice(0,24);
  const keep=rec?rec.slots:cache&&cache[kind]?cache[kind].slots:(AI.slotsBy&&AI.slotsBy[l+':'+kind+':'+at])||null;
  const uq=inSection?Math.min(bars,4):Math.min(bars,8),fullBars=bars,full=bp=>Array.from({length:fullBars},(_,i)=>bp[i%bp.length]);bars=uq;prog=prog.slice(0,uq);
- if(cache&&cache[kind]){const c=cache[kind];const slots=aiWrite(l,full(c.bp),at,c.slots,o.text);return{kind,l,slots,at,bars:fullBars,text:o.text,spec:o,keyTxt:c.keyTxt,inst:c.inst}}
+ if(cache&&cache[kind]){const c=cache[kind];const slots=aiWrite(l,full(c.bp),at,c.slots,o.text,ttl);return{kind,l,slots,at,bars:fullBars,text:o.text,spec:o,keyTxt:c.keyTxt,inst:c.inst}}
  if(l===0){const only={hats:'H',kick:'K',snare:'S',perc:'P'}[kind];const need=only?[only]:['K','S','H'].concat(DRUMS[o.genre]&&DRUMS[o.genre].O?['O']:[]).concat(DRUMS[o.genre]&&DRUMS[o.genre].P?['P']:[]).concat(DRUMS[o.genre]&&DRUMS[o.genre].R?['R']:[]).concat(DRUMS[o.genre]&&DRUMS[o.genre].crash?['C']:[]);
   const kit=await aiEnsureKit(o,need);if(kit.msg)msgs.push(kit.msg);const ro=kit.roles;
   const gd=genDrums(o,r,bars,only);
@@ -2115,7 +2135,7 @@ async function aiOne(kind,o,r,bars,at,K,prog,msgs,rec,inSection,cache){const A=a
   const all=ns.flat().map(n=>n.n);let lo=Math.min(...all),hi=Math.max(...all);if(!all.length){lo=48;hi=60}
   const P=SYNP[inst]||SYNP.keys;let oc=clamp(12*Math.floor(lo/12),12,96);if(hi-oc>23)oc=clamp(lo,12,96);L.syn={...L.syn,pre:inst,oct:oc,vol:L.syn&&L.syn.vol!=null?L.syn.vol:.8,rs:P.a>.2||inst==='bell'||inst==='choir'?.4:(L.syn&&L.syn.rs)||.2};
   bp=ns.map(n=>({pat:emptyBar().pat,notes:n}))}
- const slots=aiWrite(l,full(bp),at,keep,o.text);
+ const slots=aiWrite(l,full(bp),at,keep,o.text,ttl);
  const keyTxt=l>0?' in '+keyName(K.r+(K.minor?12:0)):'',inst=l>0?L.syn.pre:'';if(cache)cache[kind]={bp,slots,keyTxt,inst};
  const kit=l===0&&AI.lastKit||undefined;AI.lastKit=null;
  return{kind,l,slots,at,bars:fullBars,text:o.text,spec:o,keyTxt,inst,kit}}
@@ -2213,7 +2233,7 @@ async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location
   const dr=Array.from({length:bars},emptyBar);for(const h of B.hits){const p=pad[h.k],b=Math.floor(h.s/16);if(p==null||b>=bars||h.s<0)continue;const row=dr[b].pat[p],i=h.s%16;row[i]=Math.max(row[i],clamp(h.v,1,127))}
   const notesTo=list=>{const out=Array.from({length:bars},emptyBar);for(const e of list||[]){let s=e.s;const end=e.e;while(s<end){const b=Math.floor(s/16);if(b>=bars||b<0)break;const st=s%16,l=Math.min(16-st,end-s);if(s===e.s||st===0)for(const m of e.ms)out[b].notes.push({s:st,n:clamp(Math.round(m),12,108),l,v:clamp(e.v,1,127)});s+=l}}return out};
   const has=a=>a.some(x=>x.notes.length||x.pat.some(r=>r.some(Boolean))),M=B.models||{},made=[];
-  const put=(l,arr,pre)=>{if(!has(arr))return;if(pre){const all=arr.flatMap(x=>x.notes.map(n=>n.n)),lo=Math.min(...all),hi=Math.max(...all);let oc=clamp(12*Math.floor(lo/12),12,96);if(hi-oc>23)oc=clamp(lo,12,96);S.layers[l].syn={...S.layers[l].syn,pre,oct:oc}}aiWrite(l,arr,at,null,label);made.push(S.layers[l].name)};
+  const put=(l,arr,pre)=>{if(!has(arr))return;if(pre){const all=arr.flatMap(x=>x.notes.map(n=>n.n)),lo=Math.min(...all),hi=Math.max(...all);let oc=clamp(12*Math.floor(lo/12),12,96);if(hi-oc>23)oc=clamp(lo,12,96);S.layers[l].syn={...S.layers[l].syn,pre,oct:oc}}aiWrite(l,arr,at,null,label,'drum machine');made.push(S.layers[l].name)};
   put(0,dr,null);
   put(1,notesTo(B.bass),/reese/.test(M.bass)?'reese':/pluck/.test(M.bass)?'pluck':'sub');
   put(3,notesTo(B.chords),{ep:'ep',piano:'keys',organ:'organ',clav:'pluck',juno:'pad',glass:'pad'}[M.pad]||'keys');
@@ -2247,7 +2267,7 @@ async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location
 async function boot(){foldInit();try{if(matchMedia('(max-width:600px)').matches)$('#gridDet').open=false}catch(e){}if(HOST){HOSTEL.classList.add('hosted');await HOST.ready;S=newState();S.bpm=HOST.bpm();const st=HOST.state();if(st&&st.layers){S=JSON.parse(JSON.stringify(st));S.bpm=HOST.bpm();await afterLoad(true)}}
  renderAll();renderFsKey();renderFind();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
  if(HOST){}else if(k&&k.state){try{S=JSON.parse(k.state);await afterLoad(true)}catch(e){S=newState()}}
- else{try{await demo();demoSong()}catch(e){console.error(e);S=newState()}renderAll();autosave()}
+ else{try{await demo();demoSong()}catch(e){console.error(e);S=newState()}renderAll();autosave();hello()}
  renderKits();renderCredits();prewarm();takeBeat()}
 boot();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()});window.addEventListener('pagehide',()=>autosave());
