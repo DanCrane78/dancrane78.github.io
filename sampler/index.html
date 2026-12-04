@@ -28,7 +28,7 @@ button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
 button[aria-pressed=true],button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-select,input[type=number],input[type=text],input[type=search]{background:var(--well);border:1px solid var(--edge);border-radius:0;padding:6px 8px;font-size:16px}
+select,input[type=number],input[type=text],input[type=search],input[type=password]{background:var(--well);border:1px solid var(--edge);border-radius:0;padding:6px 8px;font-size:16px}
 input[type=number]{width:4.6em}
 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:28px;width:100%}
 input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--edge);border-radius:0}
@@ -1346,10 +1346,10 @@ const ALIAS={kicks:'kick',bassdrum:'kick',snares:'snare',claps:'clap',hat:'hat',
 function packHits(q){const w=q.toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)return[];return pkIndex().map((x,i)=>({...x,i})).filter(x=>w.every(t=>(ALIAS[t]||t).split(' ').some(a=>x.hay.includes(a))||(t.length>3&&t.endsWith('s')&&x.hay.includes(t.slice(0,-1)))))}
 const fsUrl=x=>x.previews&&(x.previews['preview-hq-mp3']||x.previews['preview-hq-ogg']||x.previews['preview-lq-mp3']);
 const fRow=(key,name,meta)=>`<div class="li l4${AUD===key?' aud':''}" data-r="${key}" tabindex="0"><span class="nm" data-a title="tap to listen">${esc(name)}<small>${meta}</small></span><button data-a>play</button><button data-c title="Put it on the waveform to chop">chop</button><button data-p class="tgtb">→ pad ${S.sel+1}</button></div>`;
-function renderFsKey(){const q=$('#fsQ').value.trim();$('#fsKeyBox').hidden=!!FSK||!q;$('#fsKeyRow').hidden=!!FSK;
- $('#fsKeyHint').innerHTML=FSK?'':'to search freesound too, get a free key at <a href="https://freesound.org/apiv2/apply" target="_blank" rel="noopener">freesound.org/apiv2/apply</a> (sign in, then "create new api credential") and paste it here once. it stays in this browser.';
- $('#fsHelp').querySelector('#fsForget')?.remove();if(FSK)$('#fsHelp').insertAdjacentHTML('beforeend',' <button id="fsForget" style="padding:2px 8px;font-size:12px">forget freesound key</button>')}
-$('#fsHelp').addEventListener('click',e=>{if(e.target.id==='fsForget'){FSK='';FSR=[];fsCount=null;try{localStorage.removeItem('dc-fs-key')}catch(_){}renderFsKey();renderFind()}});
+function renderFsKey(){$('#fsKeyBox').hidden=!!FSK;$('#fsKeyRow').hidden=!!FSK;
+ $('#fsKeyHint').innerHTML=FSK?'':'<b>freesound:</b> to search its huge sound library too, get a free key at <a href="https://freesound.org/apiv2/apply" target="_blank" rel="noopener">freesound.org/apiv2/apply</a> (sign in, then "create new api credential"), copy its client secret / api key, paste it here and press save key. you only do this once; it stays in this browser.';
+ $('#fsHelp').querySelector('#fsForget')?.remove();if(FSK)$('#fsHelp').insertAdjacentHTML('beforeend',' <span id="fsForget"><b>freesound connected.</b> <button id="fsForgetB" style="padding:2px 8px;font-size:12px">forget key</button></span>')}
+$('#fsHelp').addEventListener('click',e=>{if(e.target.id==='fsForgetB'){FSK='';FSR=[];fsCount=null;try{localStorage.removeItem('dc-fs-key')}catch(_){}renderFsKey();renderFind()}});
 $('#fsKeySave').onclick=()=>{const k=$('#fsKey').value.trim();if(!k)return;FSK=k;try{localStorage.setItem('dc-fs-key',k)}catch(e){}$('#fsKey').value='';renderFsKey();toast('key saved');if($('#fsQ').value.trim())fsSearch()};
 $('#fsKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#fsKeySave').click()}});
 segH('fsKind',v=>{fsKind=v;seg('fsKind',v);if($('#fsQ').value.trim())fsSearch();else renderFind()});
