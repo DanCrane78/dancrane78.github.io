@@ -393,12 +393,20 @@ input[type=range]{height:24px}
 input[type=checkbox]{width:24px;height:24px;margin:0;flex:none}
 .dcnav a{display:inline-block;padding:3px 0}
 #swRes button{min-width:26px}
+/* one header across the three tools: same wordmark, nav, hairline and content width as the sampler and song maker */
+html,body{overflow-x:clip}
+.wrap{max-width:none;padding-top:0;padding-left:max(7vw,16px,calc((100% - 1240px)/2),env(safe-area-inset-left,0px));padding-right:max(7vw,16px,calc((100% - 1240px)/2),env(safe-area-inset-right,0px))}
+.brand{padding:16px 0;margin-bottom:0;border-bottom:0;position:relative;gap:8px 24px}
+.brand::after{content:'';position:absolute;left:50%;bottom:0;width:100vw;margin-left:-50vw;border-bottom:1px solid var(--hairline)}
+.brand .wm{height:44px}
+.tl{padding:16px 0 14px}.tl h1{font-size:20px;letter-spacing:-.02em;line-height:1.3}
+@media (max-width:600px){.brand{padding:12px 0;gap:6px 14px}.brand .wm{height:34px}.dcnav{margin-left:0}.tl{padding:0}.tl h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 </style>
 <script>try{var t=localStorage.getItem("dc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 
 <div class="wrap">
   <header class="top">
-    <div class="brand"><svg class="wm" role="img" aria-label="dan crane." xmlns="http://www.w3.org/2000/svg" viewBox="38 -48 561 284"><defs><mask id="wmCuts" maskUnits="userSpaceOnUse" x="0" y="-60" width="700" height="320"><rect x="0" y="-60" width="700" height="320" fill="#fff"/><rect x="216" y="168" width="36" height="18" fill="#000"/><rect x="392" y="120" width="18" height="34" fill="#000"/><rect x="338" y="46" width="36" height="18" fill="#000"/><rect x="514" y="-2" width="18" height="34" fill="#000"/></mask></defs><g mask="url(#wmCuts)"><g fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter"><g transform="translate(222 0)"><circle cx="57" cy="57" r="46"/><path d="M103 -48 V114"/></g><g transform="translate(344 0)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(466 0)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(38 122)"><path d="M92.2 27.4 A46 46 0 1 0 92.2 86.6"/></g><g transform="translate(145 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 80 17.2"/></g><g transform="translate(222 122)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(344 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(466 122)"><path d="M103 57 A46 46 0 1 0 92.2 86.6"/><path d="M11 57 H103"/></g></g></g><rect x="577" y="214" width="22" height="22" fill="currentColor"/></svg><nav class="dcnav" aria-label="tools"><a href="../drums/" aria-current="page">drum machine.</a><a href="../sampler/">sampler.</a><a href="../songmaker/">song maker.</a><button id="dcTheme" title="Switch between paper and ink">night.</button></nav></div>
+    <div class="brand"><svg class="wm" role="img" aria-label="dan crane." xmlns="http://www.w3.org/2000/svg" viewBox="38 -48 561 284"><defs><mask id="wmCuts" maskUnits="userSpaceOnUse" x="0" y="-60" width="700" height="320"><rect x="0" y="-60" width="700" height="320" fill="#fff"/><rect x="216" y="168" width="36" height="18" fill="#000"/><rect x="392" y="120" width="18" height="34" fill="#000"/><rect x="338" y="46" width="36" height="18" fill="#000"/><rect x="514" y="-2" width="18" height="34" fill="#000"/></mask></defs><g mask="url(#wmCuts)"><g fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter"><g transform="translate(222 0)"><circle cx="57" cy="57" r="46"/><path d="M103 -48 V114"/></g><g transform="translate(344 0)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(466 0)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(38 122)"><path d="M92.2 27.4 A46 46 0 1 0 92.2 86.6"/></g><g transform="translate(145 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 80 17.2"/></g><g transform="translate(222 122)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(344 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(466 122)"><path d="M103 57 A46 46 0 1 0 92.2 86.6"/><path d="M11 57 H103"/></g></g></g><rect x="577" y="214" width="22" height="22" fill="currentColor"/></svg><nav class="dcnav" aria-label="tools"><a href="../drums/" aria-current="page">drum machine.</a><a href="../sampler/">sampler.</a><a href="../songmaker/">song maker.</a><button id="dcKeys" title="Keyboard shortcuts (?)">keys.</button><button id="dcTheme" title="Switch between paper and ink">night.</button></nav></div>
     <div class="tl"><h1>drum machine.</h1></div>
   </header>
 
@@ -560,12 +568,12 @@ input[type=checkbox]{width:24px;height:24px;margin:0;flex:none}
 <div class="meter"><div class="mbar"><i id="mtrP"></i><b id="mtrK"></b></div></div><span class="hint" id="mtrT">Press play to see the output level.</span></div>
   </div>
   <div class="tabbar"><div id="tabs" role="tablist" aria-label="Sections"></div>
-    <div class="tbt"><button id="tbUndo" class="pb" title="Undo the last change anywhere (Ctrl+Z)" aria-label="Undo">↶</button><button id="play2" class="pb" aria-label="Play or stop (space)">▶ Play</button><button id="tbSong" class="pb" title="Open this beat in the song maker as patterns you can arrange and edit">→ Song maker</button><span class="tbb"><button id="tbDn" aria-label="Slower">−</button><span><b id="tbpm">120</b> BPM</span><button id="tbUp" aria-label="Faster">+</button></span></div></div>
+    <div class="tbt"><button id="tbUndo" class="pb" title="Undo the last change anywhere (Ctrl+Z)" aria-label="Undo">↶</button><button id="play2" class="pb" title="Play or stop (space)">▶ Play</button><button id="tbSong" class="pb" title="Open this beat in the song maker as patterns you can arrange and edit">→ Song maker</button><span class="tbb"><button id="tbDn" aria-label="Slower">−</button><span><b id="tbpm">120</b> BPM</span><button id="tbUp" aria-label="Faster">+</button></span></div></div>
   <nav class="modbar" aria-label="Modules"><span class="mt">Modules here</span><div id="modChips"></div><button id="modReset" class="mreset">Reset layout</button></nav>
   <p id="rackEmpty" class="rempty" hidden>Every module in this tab is hidden. Tap one above to bring it back.</p>
   <section class="machine" aria-label="Sequencer">
     <div class="trans">
-      <button id="play" aria-label="Play or stop (space)">▶ Play</button>
+      <button id="play" title="Play or stop (space)" aria-keyshortcuts="Space">▶ Play</button>
       <div class="grp"><span>Tempo (BPM)</span><div class="disp"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="40" max="300" step="0.01" inputmode="decimal" aria-label="Tempo in BPM"><button id="bpmUp" aria-label="Faster">+</button></div></div>
       <div class="grp" style="flex:1 1 270px"><span>Swing</span><div class="line"><input id="swing" type="range" min="50" max="75" step="1" aria-label="Swing amount"><output id="oSwing"></output><div class="seg" id="swRes"><button data-v="16">16th</button><button data-v="8">8th</button></div><select id="swMod" aria-label="Swing feel" title="Swing feel of a classic sequencer"></select></div></div>
       <div class="grp" style="flex:1 1 160px"><span>Master pitch</span><div class="line"><input id="pitch" type="range" min="-12" max="12" step="1" aria-label="Master pitch in semitones"><output id="oPitch"></output></div></div>
@@ -2244,7 +2252,7 @@ function renderGrid(){const n=S.steps;const g=$('#grid');g.style.setProperty('--
  for(const V of VOICES){const k=V.k,vx=S.vox[k],on=active(k);
   h+=`<div class="lab${S.sel==k?' sel':''}" data-row="${k}"><button class="vn" data-a="sel" data-k="${k}">${SAMPLES[k]?'<i class="smp"></i>':''}<span class="ln">${V.n}</span><span class="sn">${V.s}</span></button><button class="ms${vx.mute?' on':''}" data-a="mute" data-k="${k}" aria-label="Mute ${V.n}" aria-pressed="${vx.mute}">M</button><button class="ms s${vx.solo?' on':''}" data-a="solo" data-k="${k}" aria-label="Solo ${V.n}" aria-pressed="${vx.solo}">S</button></div>`;
   for(let i=0;i<n;i++){const v=S.pat[k][i],r=S.rat[k][i]||1,vl=S.vel[k][i],pr=S.prob[k][i],nd=S.nud[k][i],lab=v?cellLab(k,i):'';
-   h+=`<button class="cell g${(i>>2)%4}${i%4==0&&i?' b4':''}${v?' on':''}${v==2&&!vl?' acc':''}${on?'':' mute'}${i===cur&&curId===S.slot?' ph':''}${v&&S.flam[k][i]?' fl':''}${v&&vl?' vl':''}${v&&pr<100?' pr':''}" data-k="${k}" data-i="${i}"${v&&r>1&&!lab?` data-r="${r}"`:''}${v&&vl?` style="--lv:${vl/100}"`:''} aria-label="${V.n} step ${i+1}${v==2&&!vl?' accent':v?' on':''}${v&&S.flam[k][i]?' flam':''}${v&&vl?`, velocity ${vl}`:''}${v&&pr<100?`, chance ${pr}%`:''}${v&&nd?`, ${nd>0?'late':'early'} ${Math.abs(nudMs(nd))} ms`:''}">${v&&nd?`<i class="nd" style="--nd:${nd/100}"></i>`:''}${lab?`<span class="cv${lyDef(k,i)?' df':''}">${lab}</span>`:''}</button>`}}
+   h+=`<button class="cell g${(i>>2)%4}${i%4==0&&i?' b4':''}${v?' on':''}${v==2&&!vl?' acc':''}${on?'':' mute'}${i===cur&&curId===S.slot?' ph':''}${v&&S.flam[k][i]?' fl':''}${v&&vl?' vl':''}${v&&pr<100?' pr':''}" data-k="${k}" data-i="${i}" aria-pressed="${!!v}"${v&&r>1&&!lab?` data-r="${r}"`:''}${v&&vl?` style="--lv:${vl/100}"`:''} aria-label="${V.n} step ${i+1}${v==2&&!vl?' accent':v?' on':''}${v&&S.flam[k][i]?' flam':''}${v&&vl?`, velocity ${vl}`:''}${v&&pr<100?`, chance ${pr}%`:''}${v&&nd?`, ${nd>0?'late':'early'} ${Math.abs(nudMs(nd))} ms`:''}">${v&&nd?`<i class="nd" style="--nd:${nd/100}"></i>`:''}${lab?`<span class="cv${lyDef(k,i)?' df':''}">${lab}</span>`:''}</button>`}}
  g.innerHTML=h;painted=null;renderRoll()}
 const nudMs=nd=>Math.round(nd/100*sx()*1000);
 const lyDef=(k,i)=>{const L=S.mode;return LY[L]!=null&&(S[L][k][i]??LY[L])===LY[L]};
@@ -2996,7 +3004,7 @@ const FOLDSUM={track:'load a song to play along or sample',seq:'the step grid',s
  sound:'tune and shape the selected drum',gen:'make a pattern in a style',song:'chain patterns into a song',bass:'bassline that follows the chords',chords:'progression and pad',melody:'top line',
  synth:'fm synth sounds',texture:'vinyl, hiss, rain and a pad bed',mixer:'levels, mute and solo',space:'reverb and delay',master:'eq, glue and limiter',export:'wav, stems and midi',guide:'the classic machines'};
 function buildRack(){const units=$$('.units .unit'),src={chop:$('#chopU'),sampler:$('#smpU'),packs:$('#pkU'),track:$('#trkU'),seq:$('.machine'),bass:$('.bassu'),chords:units[0],melody:units[1],texture:units[2],space:units[3],synth:$('#synU'),players:$('#plU'),mixer:$('#mixU'),master:$('#mstU'),sound:$('#voiceP'),gen:$('#genP'),song:$('#songP'),export:$('#expP'),guide:$('.ref')};
- const rack=document.createElement('div');rack.id='rack';src.seq.before(rack);
+ const rack=document.createElement('div');rack.id='rack';rack.setAttribute('role','main');rack.setAttribute('aria-label','Modules');src.seq.before(rack);
  for(const [id,name,wide] of MODS){const w=document.createElement('div');w.className='mw'+(wide?' wide':'');w.dataset.id=id;
   w.innerHTML=`<div class="mlab"><button class="mname mfold" data-fold aria-expanded="true"><span class="fdi" aria-hidden="true">▾</span> ${name}</button><span class="fds">${FOLDSUM[id]||''}</span><span class="mbtn"><button data-mv="-1" aria-label="Move ${name} earlier" title="Move earlier">↑</button><button data-mv="1" aria-label="Move ${name} later" title="Move later">↓</button><button data-close aria-label="Hide ${name}" title="Hide">×</button></span></div>`;
   w.append(src[id]);MW[id]=w}
@@ -3094,7 +3102,7 @@ if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.ho
  const paint=()=>{tb.textContent=eff()==='dark'?'day.':'night.';const h=window.SMPL_HOSTEL;if(h){h.classList.toggle('dark',de.dataset.theme==='dark');h.classList.toggle('light',de.dataset.theme==='light')}
   try{wcols();if(typeof drawWave==='function')drawWave()}catch(e){}dispatchEvent(new Event('dc-theme'))};
  tb.onclick=()=>{const t=eff()==='dark'?'light':'dark';de.dataset.theme=t;try{localStorage.setItem('dc-theme',t)}catch(e){}paint()};
- mq.addEventListener&&mq.addEventListener('change',()=>{if(!de.dataset.theme)paint()});addEventListener('load',paint);paint()})();</script>
+ mq.addEventListener&&mq.addEventListener('change',()=>{if(!de.dataset.theme)paint()});const kb=document.getElementById('dcKeys');if(kb)kb.onclick=()=>{const p=document.getElementById('pKeys');if(p)p.click()};addEventListener('load',paint);paint()})();</script>
 <template id="smpTpl"><style>
 /* VOICE everyday instrument, quiet and tactile
    IDEA a hardware sampler faceplate: waveform window above, rubber pads below
@@ -3318,7 +3326,8 @@ a{color:inherit}
  body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))!important}
  .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
  /* the dock already has play, back to start and rec, and the nav shows the page */
- .top #play,.top #rec,.top #toStart,.top .brand{display:none}
+ .top #play,.top #rec,.top #toStart{display:none}
+ .top .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .lay .ms,.lay .ln{min-height:26px;min-width:26px}
  #chopDiv button,#pCh button{min-width:28px}
 }
@@ -3326,6 +3335,7 @@ a{color:inherit}
 input[type=range]{min-height:24px}
 .lay input{height:24px}
 .site nav a{display:inline-block;padding:3px 0}
+h1.brand{margin:0;line-height:inherit}
 
 :host(.hosted){background:var(--bg);padding:14px 15px 18px}
 @media (max-width:600px){:host(.hosted){padding:10px 8px 14px}}
@@ -3335,9 +3345,9 @@ input[type=range]{min-height:24px}
 :host(.hosted) .hostnote{display:inline}
 .hostnote{display:none;color:var(--dim);font-size:13px}
 </style><header class="top g"><div class="wrap">
- <div class="brand">sampler.</div>
+ <h1 class="brand">sampler.</h1>
  <div class="tp">
-  <button id="play" aria-label="Play or stop (space)">play</button>
+  <button id="play" title="Play or stop (space)" aria-keyshortcuts="Space">play</button>
   <button id="rec" aria-pressed="false" title="Record pads (z). While playing it records live; while stopped it writes one step per hit.">rec</button>
   <button id="undo" title="Undo (ctrl or cmd + z)" aria-label="Undo">↶</button>
  <button id="hMute" class="hm" aria-pressed="false" title="Mute the whole chop sampler">mute sampler</button><span class="hostnote">plays in time with the drum machine: same play button, tempo and swing.</span></div>
@@ -3363,7 +3373,7 @@ input[type=range]{min-height:24px}
    <span class="lbl">grid</span>
    <div class="seg" id="gridSeg"><button data-g="4">1/4</button><button data-g="8">1/8</button><button data-g="16">1/16</button><button data-g="32">1/32</button><button data-g="0">off</button></div>
   </div>
-  <div class="wbox" id="wbox"><canvas id="wcv"></canvas><canvas id="wph"></canvas><div class="wempty" id="wempty">drop a sample here, or tap load sample.<br>tap a slice to play it, drag a chop line to move it, double-tap to add one.</div></div>
+  <div class="wbox" id="wbox"><canvas id="wcv" role="img" aria-label="waveform"></canvas><canvas id="wph" aria-hidden="true"></canvas><div class="wempty" id="wempty">drop a sample here, or tap load sample.<br>tap a slice to play it, drag a chop line to move it, double-tap to add one.</div></div>
   <div class="wfoot">
    <span class="wname" id="wname">no sample</span>
    <label>sample bpm <input id="sbpm" type="number" min="30" max="300" step="0.01"></label>
@@ -4310,7 +4320,7 @@ function selUI(){if($('#fsTgt'))$('#fsTgt').textContent=`loads to pad ${S.sel+1}
 function renderSteps(){const L=lay(),row=L.pat[S.sel],armed=rec&&!playing;$('#seqPad').textContent=`pad ${S.sel+1} · ${padLabel(L,L.pads[S.sel],S.sel)}`;
  $('#steps').innerHTML=row.map((v,i)=>`<button class="st${i===uiStep?' now':''}${armed&&i===stepCur?' cur':''}" data-i="${i}" aria-label="Step ${i+1}${v?', velocity '+v:''}" aria-pressed="${!!v}" style="--v:${(v/127).toFixed(2)}"><i></i></button>`).join('')}
 $('#steps').addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;const i=+b.dataset.i,L=lay(),row=L.pat[S.sel];push();row[i]=row[i]===0?100:row[i]<127?127:0;if(row[i]&&!playing){ctx();trig(AC,FX,S.cur,S.sel,AC.currentTime,row[i]/127,0,true);flash(S.sel,row[i]/127)}if(rec&&!playing)stepCur=i;renderSteps();renderGrid();renderPadMeta();dirty(true)});
-function renderGrid(){const L=lay();let h='';for(let p=0;p<16;p++){h+=`<span class="gl${p===S.sel?' sel':''}" data-gp="${p}">${p+1}</span>`;for(let i=0;i<16;i++){const v=L.pat[p][i];h+=`<button class="gc${v?' on':''}${i%4===0?' b4':''}" data-p="${p}" data-i="${i}" style="--v:${(v/127).toFixed(2)}" aria-label="Pad ${p+1} step ${i+1}"></button>`}}$('#pgrid').innerHTML=h}
+function renderGrid(){const L=lay();let h='';for(let p=0;p<16;p++){h+=`<span class="gl${p===S.sel?' sel':''}" data-gp="${p}">${p+1}</span>`;for(let i=0;i<16;i++){const v=L.pat[p][i];h+=`<button class="gc${v?' on':''}${i%4===0?' b4':''}" data-p="${p}" data-i="${i}" style="--v:${(v/127).toFixed(2)}" aria-label="Pad ${p+1} step ${i+1}${v?`, on, velocity ${v}`:''}" aria-pressed="${!!v}"></button>`}}$('#pgrid').innerHTML=h}
 function renderGridSel(){$$('#pgrid .gl').forEach(el=>el.classList.toggle('sel',+el.dataset.gp===S.sel))}
 $('#pgrid').addEventListener('click',e=>{const g=e.target.closest('.gl');if(g){S.sel=+g.dataset.gp;selUI();return}const b=e.target.closest('.gc');if(!b)return;const L=lay(),p=+b.dataset.p,i=+b.dataset.i;push();L.pat[p][i]=L.pat[p][i]?0:100;b.classList.toggle('on',!!L.pat[p][i]);b.style.setProperty('--v',(L.pat[p][i]/127).toFixed(2));if(p===S.sel)renderSteps();renderPadMeta();dirty(true)});
 function renderPadMeta(){renderPads()}
@@ -4340,7 +4350,7 @@ segH('pCh',v=>{push();lay().pads[S.sel].ch=+v;renderEd();renderPads();dirty()});
 segH('pFt',v=>{push();lay().pads[S.sel].ft=v;renderEd();dirty()});
 segH('velSeg',v=>{S.velMode=v;seg('velSeg',v);dirty(true)});
 $('#moveBtn').onclick=()=>{moveMode=!moveMode;$('#moveBtn').setAttribute('aria-pressed',moveMode);renderPads();toast(moveMode?'drag a pad onto another to swap them. tap rearrange again to play.':'pads play again')};
-function renderWaveTools(){const L=lay();seg('sTime',L.src?L.src.tmul||1:1);$$('#sTime button').forEach(b=>b.disabled=!L.src||!L.src.stretch);const sk=$('#sKey');if(!sk.options.length)sk.innerHTML=KEYOPTS('none');sk.value=String(L.src&&L.src.key>=0?L.src.key:-1);sk.disabled=!L.src;const fk=$('#fitKey');{const why=!L.src?'Load a sample first':!(L.src.key>=0)?'Set the sample key first (the key list to the left)':!(S.key>=0)?'Pick a project key at the top first':'';fk.disabled=false;fk.setAttribute('aria-disabled',!!why);fk.title=why||'Pitch the sample to the project key, keeping its timing'}fk.setAttribute('aria-pressed',!!(L.src&&L.src.kfit&&L.src.key>=0));fk.textContent=L.src&&L.src.kfit&&L.src.kst?`fit to key ${L.src.kst>0?'+':''}${L.src.kst}`:'fit to key';seg('gridSeg',L.grid);$('#wname').textContent=L.src?L.src.name:'no sample';$('#sbpm').value=L.src?L.src.bpm:'';$('#sbpm').disabled=$('#sbpmGuess').disabled=$('#stretch').disabled=!L.src;$('#stretch').setAttribute('aria-pressed',!!(L.src&&L.src.stretch));$('#rmChop').setAttribute('aria-disabled',selMarker<=0);syncScroll()}
+function renderWaveTools(){{const L=lay();$('#wcv').setAttribute('aria-label',L.src?`waveform of ${L.src.name}, ${L.slices.length} slice${L.slices.length===1?'':'s'}`:'empty waveform')}const L=lay();seg('sTime',L.src?L.src.tmul||1:1);$$('#sTime button').forEach(b=>b.disabled=!L.src||!L.src.stretch);const sk=$('#sKey');if(!sk.options.length)sk.innerHTML=KEYOPTS('none');sk.value=String(L.src&&L.src.key>=0?L.src.key:-1);sk.disabled=!L.src;const fk=$('#fitKey');{const why=!L.src?'Load a sample first':!(L.src.key>=0)?'Set the sample key first (the key list to the left)':!(S.key>=0)?'Pick a project key at the top first':'';fk.disabled=false;fk.setAttribute('aria-disabled',!!why);fk.title=why||'Pitch the sample to the project key, keeping its timing'}fk.setAttribute('aria-pressed',!!(L.src&&L.src.kfit&&L.src.key>=0));fk.textContent=L.src&&L.src.kfit&&L.src.kst?`fit to key ${L.src.kst>0?'+':''}${L.src.kst}`:'fit to key';seg('gridSeg',L.grid);$('#wname').textContent=L.src?L.src.name:'no sample';$('#sbpm').value=L.src?L.src.bpm:'';$('#sbpm').disabled=$('#sbpmGuess').disabled=$('#stretch').disabled=!L.src;$('#stretch').setAttribute('aria-pressed',!!(L.src&&L.src.stretch));$('#rmChop').setAttribute('aria-disabled',selMarker<=0);syncScroll()}
 const MCTL={mFc:['fc',v=>v/1000,m=>m.ft==='off'?'off':fcHz(m.fc)>=1000?(fcHz(m.fc)/1000).toFixed(1)+'k':fcHz(m.fc)+' hz'],mFq:['fq',v=>v/100,m=>Math.round(m.fq*100)],mCr:['crush',v=>v/100,m=>m.crush?Math.round(16-m.crush*12.5)+' bit':'off'],mWa:['warm',v=>v/100,m=>Math.round(m.warm*100)],
  mDf:['dfb',v=>v/100,m=>Math.round(m.dfb*100)],mDr:['dret',v=>v/100,m=>Math.round(m.dret*100)],mRs:['rsize',v=>v/100,m=>(.6+m.rsize*4.2).toFixed(1)+' s'],mRr:['rret',v=>v/100,m=>Math.round(m.rret*100)],mVol:['vol',v=>v/100,m=>Math.round(m.vol*100)]};
 const MSCALE={fc:1000,crush:100,warm:100,dfb:100,dret:100,rsize:100,rret:100,vol:100,fq:100};
