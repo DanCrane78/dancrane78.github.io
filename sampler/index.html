@@ -139,6 +139,12 @@ footer{color:var(--mute);font-size:12px;padding-block:24px}
 .tabs{display:inline-flex;gap:4px;flex-wrap:wrap}
 .tabs button{padding:5px 10px}
 .li.l4{grid-template-columns:minmax(0,1fr) auto auto auto}
+.li.l5{grid-template-columns:auto minmax(0,1fr) auto auto auto;user-select:none;-webkit-user-select:none}
+.li .dg{cursor:grab;touch-action:none;padding:8px 4px;margin:-6px 0 -6px -4px;color:var(--mute);font-size:18px;line-height:1}
+.li.fsSrc{opacity:.5}
+.fsGhost{position:fixed;z-index:9999;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;font-size:13px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(12px,-50%)}
+.pad.fsTgt{outline:2px dashed var(--acc);outline-offset:-3px}
+.fsDrop{outline:2px dashed var(--acc);outline-offset:-6px}
 .lic{display:inline-block;font-size:11px;border:1px solid var(--edge);border-radius:0;padding:0 4px;margin-left:4px;color:var(--dim)}
 .lic.nc{color:var(--rec);border-color:var(--rec)}
 .hint a{color:inherit}
@@ -262,7 +268,7 @@ a{color:inherit}
   <div class="fopts"><div class="seg" id="fsKind"><button data-v="all">all</button><button data-v="one">one-shots</button><button data-v="loop">loops</button></div><button id="fsSafe" aria-pressed="true" title="Only show CC0 and CC-BY sounds, which you can use in a commercial release">release-safe only</button><select id="fsSort" aria-label="Sort"><option value="score">best match</option><option value="rating_desc">top rated</option><option value="downloads_desc">most downloaded</option><option value="created_desc">newest</option></select><span class="sp"></span><span class="lbl" id="fsTgt"></span></div>
   <div class="list flist" id="fsList" hidden></div>
   <div id="fsKeyBox" hidden><div class="row" id="fsKeyRow"><input id="fsKey" type="password" autocomplete="off" placeholder="paste your freesound api key" aria-label="Freesound API key" style="flex:1"><button id="fsKeySave">save key</button></div><p class="hint" id="fsKeyHint"></p></div>
-  <p class="hint" id="fsHelp">searches the free packs and freesound. tap a sound to hear it (↑ ↓ to step through), then chop it or put it on a pad. cc-by sounds need a credit; the export card lists them.</p>
+  <p class="hint" id="fsHelp">searches the free packs and freesound. tap a sound to hear it (↑ ↓ to step through), then drag it onto a pad (⠿ on a phone), drop it on the waveform to chop, or use the buttons. cc-by sounds need a credit; the export card lists them.</p>
  </section>
 
  <section class="padsec" aria-label="Pads">
@@ -1345,7 +1351,7 @@ let PKI=null;const pkIndex=()=>PKI||(PKI=BPK.flatMap(P=>P.keys.map(k=>({P,k,n:pk
 const ALIAS={kicks:'kick',bassdrum:'kick',snares:'snare',claps:'clap',hat:'hat',hats:'hat',hihat:'hat',hihats:'hat','hi-hat':'hat',toms:'tom',cymbal:'crash ride cymbal',cymbals:'crash ride cymbal',perc:'conga clave cowbell rim shaker tambourine maraca tom bongo agogo',percussion:'conga clave cowbell rim shaker tambourine maraca tom bongo agogo',drum:'kick snare tom',drums:'kick snare tom'};
 function packHits(q){const w=q.toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)return[];return pkIndex().map((x,i)=>({...x,i})).filter(x=>w.every(t=>(ALIAS[t]||t).split(' ').some(a=>x.hay.includes(a))||(t.length>3&&t.endsWith('s')&&x.hay.includes(t.slice(0,-1)))))}
 const fsUrl=x=>x.previews&&(x.previews['preview-hq-mp3']||x.previews['preview-hq-ogg']||x.previews['preview-lq-mp3']);
-const fRow=(key,name,meta)=>`<div class="li l4${AUD===key?' aud':''}" data-r="${key}" tabindex="0"><span class="nm" data-a title="tap to listen">${esc(name)}<small>${meta}</small></span><button data-a>play</button><button data-c title="Put it on the waveform to chop">chop</button><button data-p class="tgtb">→ pad ${S.sel+1}</button></div>`;
+const fRow=(key,name,meta)=>`<div class="li l5${AUD===key?' aud':''}" data-r="${key}" tabindex="0"><span class="dg" title="drag onto a pad, or onto the waveform to chop" aria-hidden="true">⠿</span><span class="nm" data-a title="tap to listen">${esc(name)}<small>${meta}</small></span><button data-a>play</button><button data-c title="Put it on the waveform to chop">chop</button><button data-p class="tgtb">→ pad ${S.sel+1}</button></div>`;
 function renderFsKey(){$('#fsKeyBox').hidden=!!FSK;$('#fsKeyRow').hidden=!!FSK;
  $('#fsKeyHint').innerHTML=FSK?'':'<b>freesound:</b> to search its huge sound library too, get a free key at <a href="https://freesound.org/apiv2/apply" target="_blank" rel="noopener">freesound.org/apiv2/apply</a> (sign in, then "create new api credential"), copy its client secret / api key, paste it here and press save key. you only do this once; it stays in this browser.';
  $('#fsHelp').querySelector('#fsForget')?.remove();if(FSK)$('#fsHelp').insertAdjacentHTML('beforeend',' <span id="fsForget"><b>freesound connected.</b> <button id="fsForgetB" style="padding:2px 8px;font-size:12px">forget key</button></span>')}
@@ -1386,15 +1392,34 @@ async function audition(key){if(AUD===key){audStop();return}audStop();AUD=key;ma
  try{if(key[0]==='k'){const x=pkIndex()[+key.slice(2)],ck=x.P.id+'/'+x.k;let b=PKB.get(ck);if(!b){b=await decode(await pkFetch(x.P.id,x.k));PKB.set(ck,b)}if(AUD!==key)return;preview(b,fin)}
   else{const x=FSR[+key.slice(2)],url=x&&fsUrl(x);if(!url)throw new Error('no preview');const a=new Audio(url);FSA=a;a.onended=fin;await a.play()}}
  catch(e){if(AUD===key){AUD=null;markAud()}toast("couldn't play that one")}}
-async function fsLoad(key,chop){
+async function fsLoad(key,chop,pad){if(pad==null)pad=S.sel;
  if(key[0]==='k'){const x=pkIndex()[+key.slice(2)];let d;try{d=await pkFetch(x.P.id,x.k)}catch(e){return toast("couldn't load that sound. check your connection.")}
-  if(chop)fileToLayer(x.n,d,S.cur,pkCredit(x.P,x.k));else await dataToPad(x.n,d,S.sel,pkCredit(x.P,x.k));return}
+  if(chop)fileToLayer(x.n,d,S.cur,pkCredit(x.P,x.k));else await dataToPad(x.n,d,pad,pkCredit(x.P,x.k));return}
  const x=FSR[+key.slice(2)],url=x&&fsUrl(x);if(!url)return toast('no preview for that one');
  const credit=`"${String(x.name)}" by ${x.username} (${x.lic}), freesound.org/s/${x.id}/`;let data;toast('downloading…');
  try{const r=await fetch(url);if(!r.ok)throw 0;data=await r.arrayBuffer()}catch(err){return toast("couldn't download that sound here. try the github pages version.")}
- if(chop)fileToLayer(String(x.name),data,S.cur,credit);else dataToPad(String(x.name),data,S.sel,credit)}
+ if(chop)fileToLayer(String(x.name),data,S.cur,credit);else dataToPad(String(x.name),data,pad,credit)}
 $('#fsList').addEventListener('click',e=>{if(e.target.id==='fsMore'){fsSearch(true);return}const r=e.target.closest('[data-r]');if(!r)return;const k=r.dataset.r;
  if(e.target.closest('[data-c]'))fsLoad(k,true);else if(e.target.closest('[data-p]'))fsLoad(k,false);else if(e.target.closest('[data-a]'))audition(k)});
+let FD=null;
+function fsDragEnd(drop){if(!FD)return;const d=FD;FD=null;cancelAnimationFrame(d.raf);if(d.g)d.g.remove();$$('.pad.fsTgt').forEach(x=>x.classList.remove('fsTgt'));wbox.classList.remove('fsDrop');if(d.row)d.row.classList.remove('fsSrc');
+ if(!d.on||!drop)return;d.done=Date.now();FDLAST=d.done;if(d.pad!=null){S.sel=d.pad;fsLoad(d.k,false,d.pad)}else if(d.wave)fsLoad(d.k,true)}
+let FDLAST=0;
+$('#fsList').addEventListener('pointerdown',e=>{if(e.button>0)return;const r=e.target.closest('.li[data-r]');if(!r)return;const h=e.target.closest('.dg');
+ if(!h&&(e.pointerType!=='mouse'||e.target.closest('button')))return;if(h)e.preventDefault();
+ const nm=r.querySelector('.nm');FD={k:r.dataset.r,row:r,id:e.pointerId,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,on:false,name:nm?nm.firstChild.textContent:'sound',pad:null,wave:false}});
+document.addEventListener('pointermove',e=>{if(!FD||e.pointerId!==FD.id)return;FD.cx=e.clientX;FD.cy=e.clientY;
+ if(!FD.on){if(Math.hypot(e.clientX-FD.x,e.clientY-FD.y)<6)return;FD.on=true;FD.row.classList.add('fsSrc');const g=document.createElement('div');g.className='fsGhost';g.textContent=FD.name+' → drop on a pad';(ROOT===document?document.body:ROOT).append(g);FD.g=g;
+  const tick=()=>{if(!FD)return;const m=70,v=FD.cy<m?-(m-FD.cy)/4:FD.cy>innerHeight-m?(FD.cy-(innerHeight-m))/4:0;if(v)scrollBy(0,v);FD.raf=requestAnimationFrame(tick)};FD.raf=requestAnimationFrame(tick)}
+ e.preventDefault();FD.g.style.left=e.clientX+'px';FD.g.style.top=e.clientY+'px';
+ const t=(ROOT.elementFromPoint?ROOT:document).elementFromPoint(e.clientX,e.clientY),pd=t&&t.closest('#pads .pad'),wv=!pd&&t&&wbox.contains(t);
+ $$('.pad.fsTgt').forEach(x=>x.classList.remove('fsTgt'));wbox.classList.toggle('fsDrop',!!wv);if(pd)pd.classList.add('fsTgt');
+ FD.pad=pd?+pd.dataset.p:null;FD.wave=!!wv;FD.g.textContent=FD.name+(pd?` → pad ${FD.pad+1}`:wv?' → waveform, to chop':' → drop on a pad')},{passive:false});
+document.addEventListener('pointerup',e=>{if(FD&&e.pointerId===FD.id)fsDragEnd(true)});
+document.addEventListener('pointercancel',e=>{if(FD&&e.pointerId===FD.id)fsDragEnd(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FD&&FD.on)fsDragEnd(false)});
+$('#fsList').addEventListener('click',e=>{if(Date.now()-FDLAST<400){e.stopImmediatePropagation();e.preventDefault()}},true);
+$('#fsList').addEventListener('dragstart',e=>e.preventDefault());
 $('#fsList').addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('.li');if(!r)return;
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();const all=$$('#fsList .li'),i=all.indexOf(r),n=all[i+(e.key==='ArrowDown'?1:-1)];if(n){n.focus();audition(n.dataset.r)}else if(e.key==='ArrowUp')$('#fsQ').focus()}
  else if(e.key==='Enter'&&e.target===r){e.preventDefault();fsLoad(r.dataset.r,false)}});
