@@ -3168,6 +3168,21 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .wave{margin-top:12px;background:var(--well);border:1px solid var(--edge);border-radius:0;overflow:hidden}
 .wtool{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border-bottom:1px solid var(--edge)}
 .wtool .sp{flex:1}
+.vox{display:grid;gap:8px;padding:10px 8px;border-bottom:1px solid var(--edge)}
+.vox .vrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.vox .sp{flex:1}
+.vox .vrec{min-width:112px;min-height:34px;font-weight:500}
+.vox .vrec.on,#micBtn.on{background:var(--rec);border-color:var(--rec);color:#fff}
+#vMeter{width:160px;height:8px;border:1px solid var(--edge);color:var(--ink)}
+.vox .vtime{font-variant-numeric:tabular-nums;min-width:11ch;color:var(--dim)}
+.vox .vck{display:inline-flex;align-items:center;gap:6px;min-height:28px}
+.vox .vck input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--ink)}
+.vox .vl{color:var(--dim);display:inline-flex;align-items:center;gap:6px}
+.vox .vl input{width:90px}
+.vox .hint{margin:0}
+.vox{position:relative}.vox .vrow:first-child{padding-right:40px}
+.vox .hx{position:absolute;top:6px;right:4px;background:none;border:0;font-size:20px;min-width:36px;min-height:36px;color:var(--dim)}
+
 .seg{display:inline-flex;border:1px solid var(--edge);border-radius:0;overflow:hidden}
 .seg button{border:0;border-radius:0;padding:6px 9px;background:var(--face)}
 .seg button+button{border-left:1px solid var(--edge)}
@@ -3364,6 +3379,7 @@ h1.brand{margin:0;line-height:inherit}
  <section class="wave" aria-label="Sample and chops">
   <div class="wtool">
    <label class="pb"><button id="loadBtn" type="button">load sample</button><input id="file" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.ogg,.flac" hidden></label>
+   <button id="micBtn" type="button" aria-expanded="false" aria-controls="vox" title="Record from your microphone, with pitch correction">● record audio</button>
    <span class="lbl">chop</span>
    <div class="seg" id="chopDiv"><button data-n="2">2</button><button data-n="4">4</button><button data-n="8">8</button><button data-n="16">16</button></div>
    <button id="chopTr" title="Chop at the hits (transients)">by hits</button>
@@ -3373,7 +3389,14 @@ h1.brand{margin:0;line-height:inherit}
    <span class="lbl">grid</span>
    <div class="seg" id="gridSeg"><button data-g="4">1/4</button><button data-g="8">1/8</button><button data-g="16">1/16</button><button data-g="32">1/32</button><button data-g="0">off</button></div>
   </div>
-  <div class="wbox" id="wbox"><canvas id="wcv" role="img" aria-label="waveform"></canvas><canvas id="wph" aria-hidden="true"></canvas><div class="wempty" id="wempty">drop a sample here, or tap load sample.<br>tap a slice to play it, drag a chop line to move it, double-tap to add one.</div></div>
+  <div class="vox" id="vox" role="region" aria-label="Record audio" hidden>
+   <div class="vrow"><button id="vRec" class="vrec" type="button">● record</button><canvas id="vMeter" width="160" height="8" aria-hidden="true"></canvas><span id="vTime" class="vtime"></span><span class="sp"></span><button id="vClose" class="hx" type="button" aria-label="Close" title="Close">×</button></div>
+   <div class="vrow"><label class="vck"><input type="checkbox" id="vCount"> count in one bar</label><label class="vck" id="vBeatL"><input type="checkbox" id="vBeat"> play the beat while recording</label></div>
+   <div class="vrow"><span class="vl">pitch correction</span><div class="seg" id="vTune"><button type="button" data-v="off">off</button><button type="button" data-v="soft">natural</button><button type="button" data-v="hard">hard</button></div><label class="vl" id="vAmtL">amount <input id="vAmt" type="range" min="0" max="100" value="80"></label><button id="vTuneNow" type="button" title="Pitch correct the sample on this layer">tune this sample</button></div>
+   <p class="hint" id="vKey"></p>
+   <p class="hint">use headphones so the beat doesn't leak into the take. it all happens in your browser: nothing is uploaded.</p>
+  </div>
+  <div class="wbox" id="wbox"><canvas id="wcv" role="img" aria-label="waveform"></canvas><canvas id="wph" aria-hidden="true"></canvas><div class="wempty" id="wempty">drop a sample here, tap load sample, or record one.<br>tap a slice to play it, drag a chop line to move it, double-tap to add one.</div></div>
   <div class="wfoot">
    <span class="wname" id="wname">no sample</span>
    <label>sample bpm <input id="sbpm" type="number" min="30" max="300" step="0.01"></label>
@@ -4165,6 +4188,111 @@ async function fileToLayer(name,data,l=S.cur,credit=''){toast('loading…');let 
 async function fileToPad(f,p){dataToPad(f.name,await f.arrayBuffer(),p,'')}
 async function dataToPad(name,data,p,credit,quiet){let id;try{id=await addFile(name,data);await getBuf(id)}catch(e){toast("couldn't read that audio file");return false}if(!quiet)push();const P=lay().pads[p];Object.assign(P,{own:id,ownName:name.replace(/\.[a-z0-9]+$/i,''),credit:credit||'',sl:-1,a:0,b:1,st:0,ct:0,rev:false});const msg=applyFit(P,analyse(BUFS.get(id),name),true);
  if(!quiet){S.sel=p;renderPads();renderEd();drawWave();renderCredits();dirty();toast(`${P.ownName} on pad ${p+1} · ${msg}`)}return true}
+
+/* ---------- record from the microphone, with free automatic pitch correction ---------- */
+const VXO=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('dc-vox')||'{}')}catch(e){}return Object.assign({count:true,beat:true,tune:'soft',amt:80},o)})();
+const vxSave=()=>{try{localStorage.setItem('dc-vox',JSON.stringify(VXO))}catch(e){}};
+const VX={on:false};let WRECP=null;
+const WREC=URL.createObjectURL(new Blob([`class R extends AudioWorkletProcessor{constructor(){super();this.on=true;this.b=[];this.n=0;this.t=0;this.port.onmessage=()=>{this.flush();this.on=false}}
+flush(){if(!this.n)return;const d=new Float32Array(this.n);let o=0;for(const a of this.b){d.set(a,o);o+=a.length}this.port.postMessage({t:this.t,d},[d.buffer]);this.b=[];this.n=0}
+process(i){const c=i[0]&&i[0][0];if(c&&this.on){if(!this.n)this.t=currentTime;this.b.push(c.slice());this.n+=c.length;if(this.n>=4096)this.flush()}return this.on}}registerProcessor('dc-rec',R)`],{type:'text/javascript'}));
+const KEYSC=k=>(k>=12?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]).map(x=>(x+k)%12);
+/* pitch of each 8 ms frame (YIN), on an 11 kHz copy */
+function yinTrack(B){const M=mono11(B,900),x=M.x,sr=M.sr,W=Math.round(sr*.032),t0=Math.max(2,Math.floor(sr/1100)),t1=Math.ceil(sr/65),hop=Math.round(sr*.008),n=Math.max(0,Math.floor((x.length-W-t1)/hop)),f0=new Float32Array(n),d=new Float32Array(t1+2);
+ let mx=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>mx)mx=a}const gate=mx*.03;
+ for(let f=0;f<n;f++){const o=f*hop;let e=0;for(let j=0;j<W;j++)e+=x[o+j]*x[o+j];if(Math.sqrt(e/W)<gate)continue;
+  let run=0;d[0]=1;for(let t=1;t<=t1;t++){let s=0;for(let j=0;j<W;j++){const v=x[o+j]-x[o+j+t];s+=v*v}run+=s;d[t]=run>0?s*t/run:1}
+  let tau=-1;for(let t=t0;t<t1;t++)if(d[t]<.15){while(t+1<t1&&d[t+1]<d[t])t++;tau=t;break}
+  if(tau<0){let b=t0;for(let t=t0;t<t1;t++)if(d[t]<d[b])b=t;if(d[b]<.3)tau=b}
+  if(tau<0)continue;const a=d[tau-1],b=d[tau],c=d[tau+1],den=a-2*b+c,sh=den>0?.5*(a-c)/den:0;f0[f]=sr/(tau+clamp(sh,-.5,.5))}
+ return{f0,hop:hop/sr,ofs:W/2/sr}}
+/* how far to move each frame: to the nearest note of the key, eased in 'natural', instant in 'hard' */
+function tuneCurve(T,key,o){const sc=key>=0?KEYSC(key):[0,1,2,3,4,5,6,7,8,9,10,11],n=T.f0.length,m=new Float32Array(n),cor=new Float32Array(n),voiced=new Uint8Array(n);
+ for(let i=0;i<n;i++)if(T.f0[i])m[i]=69+12*Math.log2(T.f0[i]/440);
+ const k=o.tune==='hard'?1:1-Math.exp(-T.hop/.05),amt=clamp(o.amt,0,100)/100;let tgt=null,sm=0,pv=false;
+ for(let i=0;i<n;i++){if(!m[i]){pv=false;tgt=null;continue}
+  let v=m[i];const a=m[i-1],b=m[i+1];if(a&&b)v=Math.max(Math.min(a,b),Math.min(Math.max(a,b),v));
+  if(tgt==null||Math.abs(v-tgt)>.62){let best=null;for(let q=Math.floor(v)-2;q<=Math.ceil(v)+2;q++)if(sc.includes(((q%12)+12)%12)&&(best==null||Math.abs(q-v)<Math.abs(best-v)))best=q;tgt=best}
+  const want=(tgt-m[i])*amt;sm=pv?sm+(want-sm)*k:want;pv=true;cor[i]=sm;voiced[i]=1}
+ return{cor,voiced}}
+/* pitch-synchronous overlap-add: grains one period long, laid closer or further apart to move the pitch, keeping the length and the voice's tone */
+function psola(chs,sr,T,C){const len=chs[0].length,fr=t=>{const i=Math.round((t/sr-T.ofs)/T.hop);return i<0||i>=T.f0.length?-1:i},PU=Math.round(sr*.005);
+ const ta=[],pa=[],ra=[],va=[];let t=0;
+ while(t<len){const i=fr(t);if(i>=0&&C.voiced[i]){const P=Math.max(16,Math.round(sr/T.f0[i]));ta.push(t);pa.push(P);ra.push(Math.pow(2,C.cor[i]/12));va.push(1);t+=P}else{ta.push(t);pa.push(PU);ra.push(1);va.push(0);t+=PU}}
+ const out=chs.map(()=>new Float32Array(len));let ts=0,k=0;
+ while(ts<len){while(k+1<ta.length&&Math.abs(ta[k+1]-ts)<=Math.abs(ta[k]-ts))k++;
+  const o=Math.round(ts),c=va[k]?ta[k]:o,P=pa[k],r=ra[k],g=1/r;
+  for(let j=-P;j<P;j++){const s=c+j,q=o+j;if(s<0||s>=len||q<0||q>=len)continue;const w=(.5+.5*Math.cos(Math.PI*j/P))*g;for(let h=0;h<chs.length;h++)out[h][q]+=chs[h][s]*w}
+  ts+=va[k]?P/r:PU}
+ return out}
+async function autotune(B,o){const T=yinTrack(B);let key=S.key>=0?S.key:-1,heard=false;
+ if(key<0){const k=detectKey(mono11(B,45));if(k&&k.conf>=.5){key=k.key;heard=true}}
+ const C=tuneCurve(T,key,o);let nv=0;for(const v of C.voiced)nv+=v;
+ const chs=[];for(let c=0;c<B.numberOfChannels;c++)chs.push(B.getChannelData(c));
+ return{chs:nv>4?psola(chs,B.sampleRate,T,C):chs,key,heard,voiced:nv/Math.max(1,C.voiced.length)}}
+const tunedTo=R=>R.key>=0?keyName(R.key)+(R.heard?' (the key it heard)':''):'the nearest note';
+async function tuneLayer(){const L=lay(),B=L.src&&BUFS.get(L.src.id);if(!B)return toast('load or record a sample first');
+ if(VXO.tune==='off'){VXO.tune='soft';vxSave();vxUI()}
+ toast('tuning…');await new Promise(r=>setTimeout(r,40));const R=await autotune(B,VXO);
+ if(R.voiced<.04)return toast("couldn't hear a clear note to tune. pitch correction works on one voice or one instrument at a time.");
+ const nm=L.src.name.replace(/\.[a-z0-9]+$/i,'').replace(/ \(tuned\)$/,'')+' (tuned)';let id;
+ try{id=await addFile(nm+'.wav',wav(R.chs,B.sampleRate).buffer);await getBuf(id)}catch(e){return toast("couldn't keep the tuned sample in this browser")}
+ push();L.src.id=id;L.src.name=nm;renderAll();dirty();toast(`tuned to ${tunedTo(R)}. undo brings back the original.`)}
+async function takeToLayer(nm,chs,sr,bars,msg){const l=S.cur;let id;try{id=await addFile(nm+'.wav',wav(chs,sr).buffer);await getBuf(id)}catch(e){return toast("couldn't keep the take in this browser")}
+ const L=S.layers[l];push();L.src={id,name:nm,bpm:S.bpm,stretch:bars>0,credit:'',tmul:1,key:-1,kfit:false,kst:0};VIEW[l]={z:1,off:0};chopDiv(l,Math.max(1,bars),true);
+ let where='';if(bars&&typeof songTake==='function')where=songTake(l,bars,nm);else if(bars===1&&!L.pat[0].some(Boolean)){L.pat[0][0]=110;where=', playing on step 1'}
+ renderAll();renderCredits();dirty();toast(`${nm}: ${bars>1?`${bars} bars on pads 1–${bars}`:bars?'1 bar on pad 1':'on pad 1'}${where}${msg}`)}
+function vxUI(){$('#vCount').checked=VXO.count;$('#vBeat').checked=VXO.beat;$('#vBeatL').hidden=!!HOST;seg('vTune',VXO.tune);$('#vAmt').value=VXO.amt;$('#vAmtL').hidden=VXO.tune==='off';
+ $('#vKey').textContent=VXO.tune==='off'?'pitch correction is off. takes stay as you sang them.':S.key>=0?`snaps to the notes of ${keyName(S.key)}, the project key.`:'snaps to the key it hears. set a project key to choose one.'}
+function vxShow(o){$('#vox').hidden=!o;$('#micBtn').setAttribute('aria-expanded',String(o));if(o)vxUI()}
+async function vxStart(){if(VX.busy||VX.on)return;VX.busy=true;try{
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast("this browser can't record from a microphone.");
+ const c=ctx();if(c.state!=='running')try{await c.resume()}catch(e){}
+ let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){return toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'the microphone is blocked. allow it for this site in your browser settings, then try again.':'no microphone found.')}
+ if(playing)stop();
+ const src=c.createMediaStreamSource(st),an=c.createAnalyser(),sink=c.createGain();an.fftSize=1024;src.connect(an);sink.gain.value=0;sink.connect(c.destination);
+ Object.assign(VX,{st,src,an,sink,ch:[],sr:c.sampleRate,pk:0,ours:false});
+ let node=null;if(c.audioWorklet&&typeof AudioWorkletNode!=='undefined'){try{if(!WRECP)WRECP=c.audioWorklet.addModule(WREC);await WRECP;node=new AudioWorkletNode(c,'dc-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'});node.port.onmessage=e=>VX.ch.push(e.data)}catch(e){node=null;WRECP=null}}
+ if(!node){node=c.createScriptProcessor(2048,1,1);node.onaudioprocess=e=>{if(VX.on)VX.ch.push({t:c.currentTime-2048/c.sampleRate,d:e.inputBuffer.getChannelData(0).slice()})}}
+ src.connect(node);node.connect(sink);VX.node=node;
+ const beat=60/S.bpm,count=VXO.count,useBeat=VXO.beat&&!HOST,now=c.currentTime,t0=now+.15+(count?4*beat:0);
+ Object.assign(VX,{on:true,t0,bar:4*beat,aligned:count||useBeat,lat:(c.outputLatency||0)+(c.baseLatency||0)+.01});
+ if(count)for(let i=0;i<4;i++){const t=now+.15+i*beat,o=c.createOscillator(),g=c.createGain();o.frequency.value=i?1180:1760;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.08)}
+ if(useBeat)VX.bt=setTimeout(()=>{if(!VX.on)return;const t=c.currentTime;start();if(playing){VX.t0=t+.05;VX.ours=true}},Math.max(0,(t0-.05-c.currentTime)*1000));
+ $('#vRec').textContent='■ stop';$('#vRec').classList.add('on');$('#micBtn').classList.add('on');
+ toast(count?'recording after a one bar count in. press stop when you are done.':'recording. press stop when you are done.');vxMeter()}
+ finally{VX.busy=false}}
+function vxMeter(){if(!VX.on)return;const a=VX.an,b=new Float32Array(a.fftSize);a.getFloatTimeDomainData(b);let p=0;for(let i=0;i<b.length;i++){const v=Math.abs(b[i]);if(v>p)p=v}VX.pk=Math.max(p,VX.pk*.92);
+ const cv=$('#vMeter'),g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.fillStyle=VX.pk>.95?'#c0392b':getComputedStyle(cv).color;g.fillRect(0,0,cv.width*Math.min(1,VX.pk),cv.height);
+ const el=ctx().currentTime-VX.t0;$('#vTime').textContent=el<0?`count in ${Math.min(4,Math.ceil(-el/(60/S.bpm)))}`:`${VX.aligned?'bar '+(Math.floor(el/VX.bar)+1)+' · ':''}${Math.floor(el/60)}:${String(Math.floor(el%60)).padStart(2,'0')}`;
+ if(el>(VX.aligned?16*VX.bar:90)){vxStop();return}VX.raf=requestAnimationFrame(vxMeter)}
+async function vxStop(){if(!VX.on)return;const c=ctx(),tEnd=c.currentTime;VX.on=false;cancelAnimationFrame(VX.raf);clearTimeout(VX.bt);if(VX.ours&&playing)stop();
+ if(VX.node.port){VX.node.port.postMessage('stop');await new Promise(r=>setTimeout(r,150))}
+ try{VX.src.disconnect();VX.node.disconnect();VX.sink.disconnect()}catch(e){}VX.st.getTracks().forEach(t=>t.stop());
+ $('#vRec').textContent='● record';$('#vRec').classList.remove('on');$('#micBtn').classList.remove('on');$('#vTime').textContent='';
+ if(tEnd<VX.t0+.3)return toast('stopped before the take began.');
+ const ch=VX.ch,sr=VX.sr;if(!ch.length)return toast('nothing came through the microphone.');
+ let n=0;for(const k of ch)n+=k.d.length;const all=new Float32Array(n);{let o=0;for(const k of ch){all.set(k.d,o);o+=k.d.length}}
+ const s0=Math.round((VX.t0+(VX.aligned?VX.lat:0)-ch[0].t)*sr);let bars=0,N;
+ if(VX.aligned){bars=clamp(Math.ceil((tEnd-VX.t0)/VX.bar-.12),1,16);N=Math.round(bars*VX.bar*sr)}else N=Math.max(sr>>2,n-s0);
+ const x=new Float32Array(N);for(let i=0;i<N;i++){const q=s0+i;if(q>=0&&q<n)x[i]=all[q]}
+ let pk=0;for(let i=0;i<N;i++){const v=Math.abs(x[i]);if(v>pk)pk=v}if(pk<.002)return toast('the take is silent. check the microphone and its level, then try again.');
+ const fo=Math.min(N>>2,Math.round(sr*.005));for(let i=0;i<fo;i++){x[i]*=i/fo;x[N-1-i]*=i/fo}
+ const gn=Math.min(8,.89/pk);for(let i=0;i<N;i++)x[i]*=gn;
+ let chs=[x],msg='';
+ if(VXO.tune!=='off'){toast('tuning the take…');await new Promise(r=>setTimeout(r,30));const B=c.createBuffer(1,N,sr);B.getChannelData(0).set(x);const R=await autotune(B,VXO);
+  if(R.voiced>=.04){chs=R.chs;msg=` · tuned to ${tunedTo(R)}`}else msg=' · no clear notes to tune'}
+ let tn=1;try{tn=(+localStorage.getItem('dc-takes')||0)+1;localStorage.setItem('dc-takes',String(tn))}catch(e){}
+ await takeToLayer(`take ${tn}`,chs,sr,bars,msg)}
+$('#micBtn').onclick=()=>{const o=$('#vox').hidden;vxShow(o);if(o)$('#vRec').focus();else vxStop()};
+$('#vClose').onclick=()=>{vxStop();vxShow(false);$('#micBtn').focus()};
+$('#vRec').onclick=()=>VX.on?vxStop():vxStart();
+$('#vCount').onchange=e=>{VXO.count=e.target.checked;vxSave()};
+$('#vBeat').onchange=e=>{VXO.beat=e.target.checked;vxSave()};
+$('#vTune').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;VXO.tune=b.dataset.v;vxSave();vxUI()};
+$('#vAmt').oninput=e=>{VXO.amt=+e.target.value;vxSave()};
+$('#vTuneNow').onclick=tuneLayer;
 
 /* ---------- tempo and key detection ---------- */
 const KN=['c','c#','d','eb','e','f','f#','g','ab','a','bb','b'];
