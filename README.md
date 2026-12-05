@@ -43,4 +43,6 @@ cd /tmp/site && python3 -m http.server 8000   # open http://localhost:8000
 
 ## Visit counter
 
+The short link https://dancrane78.github.io/make goes to the music section (`make/index.html` redirects to `/#make`).
+
 `stats.js` loads [GoatCounter](https://www.goatcounter.com) on the home page and the three tools. It uses no cookies and stores nothing personal. The dashboard is at https://dancrane78.goatcounter.com. To use a different account name, change `CODE` in `stats.js`. The counter does not run on localhost.
