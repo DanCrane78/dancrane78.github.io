@@ -33,10 +33,14 @@ cd /tmp/site && python3 -m http.server 8000   # open http://localhost:8000
 
 ## The music tools
 
-`/drums/`, `/sampler/` and `/songmaker/` are single-file apps, linked from the "make music" section of the home page.
+`/drums/`, `/sampler/` and `/songmaker/` are single-file apps, linked from the "make music" section of the home page. The card previews are in `img/make/` (800×500 JPEG crops of each tool; retake them if a tool's look changes). `nav.js` highlights the section in view and folds the header links into a menu below 760 px.
 
 - **One app, offline.** `studio.webmanifest` and `studio-sw.js` make the three tools one installable app ("dan crane. studio"). The worker caches only the tool pages, their icons, the Jost font and drum kit sounds; the fan pages and `/epk/` go straight to the network. Bump `C` in `studio-sw.js` if a change must reach people faster than the background refresh.
 - **No AI.** The live song maker has no auto compose, auto mix or auto master; the version with them is kept on the `with-ai` branch.
 - **Between tools.** The drum machine and the sampler both hand off to the song maker through IndexedDB `dc-handoff` (key `beat`), then open `/songmaker/?from=drums` or `?from=sampler`.
 - **Sharing.** The drum machine's "Share link" puts the beat after `#b=` in the address: only what differs from a fresh beat, compressed (about 500 characters). Own samples are left out. It relies on `defaults()`, so changing a default changes how older links open. The song maker's "share it" sends a 16-bit WAV of the mix to the device's share sheet, or downloads it.
 - **MIDI.** `studio-midi.js` is shared by all three. Notes 36–51 play pads 1–16; the drum machine maps general MIDI drum notes to its rows, and synth layers or the synth tab take every note.
+
+## Visit counter
+
+`stats.js` loads [GoatCounter](https://www.goatcounter.com) on the home page and the three tools. It uses no cookies and stores nothing personal. The dashboard is at https://dancrane78.goatcounter.com. To use a different account name, change `CODE` in `stats.js`. The counter does not run on localhost.

@@ -25,6 +25,8 @@
   <script src="/epk/content.js" defer></script>
   <script src="fan.js" defer></script>
   <script src="site.js" defer></script>
+  <script src="nav.js" defer></script>
+  <script src="/stats.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -32,7 +34,8 @@
   <header class="bar">
     <a href="#top" class="bar__logo"><img src="/epk/assets/brand/logo.svg" alt="dan crane. back to top" width="92" height="47"></a>
     <nav aria-label="Sections">
-      <ul>
+      <button type="button" class="bar__menu" aria-expanded="false" aria-controls="nav-list" hidden><span class="bar__burger" aria-hidden="true"></span>menu</button>
+      <ul id="nav-list">
         <li><a href="#listen">listen</a></li>
         <li class="bar__free"><a href="#free-song">free song</a></li>
         <li><a href="#videos">videos</a></li>
@@ -48,7 +51,7 @@
     <!-- HERO: the new album -->
     <section class="hero" id="top" aria-labelledby="hero-h">
       <div class="hero__text">
-        <p class="kicker">new album · out <span data-k="release.dateLong"></span></p>
+        <p class="kicker">new album · out&nbsp;<span data-k="release.dateLong"></span></p>
         <h1 id="hero-h"><img class="hero__title" src="/epk/assets/brand/stay-home-title.svg" alt="stay home." width="1144" height="257"></h1>
         <p class="hero__tag" data-fan="tagline"></p>
         <p class="countdown" id="countdown" hidden><b id="countdown-n"></b> <span id="countdown-w"></span></p>
@@ -112,11 +115,24 @@
       <p class="kicker">free · in your browser</p>
       <h2 id="make-h">make music.</h2>
       <p class="lede">a drum machine, a sampler and a song maker. nothing to install, they keep working offline once opened, and a midi keyboard or pad controller plugs straight in.</p>
-      <ul class="shop" id="tools">
-        <li><a class="shop__item" href="/drums/"><b>drum machine</b><span class="soft">build a beat in seconds, then send it to a friend as a link.</span><span class="shop__go" aria-hidden="true">→</span></a></li>
-        <li><a class="shop__item" href="/sampler/"><b>sampler</b><span class="soft">chop any sound onto sixteen pads and play it.</span><span class="shop__go" aria-hidden="true">→</span></a></li>
-        <li><a class="shop__item" href="/songmaker/"><b>song maker</b><span class="soft">arrange it all into a song and share the mix.</span><span class="shop__go" aria-hidden="true">→</span></a></li>
+      <ul class="tools" id="tools">
+        <li><a class="tool" href="/drums/">
+          <img class="tool__img" src="/img/make/drum-machine.jpg" width="800" height="500" loading="lazy" alt="The drum machine's step grid: rows for kick, snare, clap and hats, with lit steps across the first beats of a bar.">
+          <span class="tool__body"><span class="tool__tag">start here</span><h3 class="tool__name">drum machine</h3><span class="soft">build a beat in seconds, then send it to a friend as a link.</span><span class="tool__out">you leave with a shareable link.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/sampler/">
+          <img class="tool__img" src="/img/make/sampler.jpg" width="800" height="500" loading="lazy" alt="The sampler's waveform: a drum break chopped at each hit into slices marked pad 1, pad 2, pad 3 and on.">
+          <span class="tool__body"><h3 class="tool__name">sampler</h3><span class="soft">chop any sound onto sixteen pads and play it.</span><span class="tool__out">you leave with a chopped sample.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/songmaker/">
+          <img class="tool__img" src="/img/make/song-maker.jpg" width="800" height="500" loading="lazy" alt="The song maker's timeline: drums, bass, melody, texture and vocals lanes with pattern blocks arranged across the bars.">
+          <span class="tool__body"><h3 class="tool__name">song maker</h3><span class="soft">arrange it all into a song and share the mix.</span><span class="tool__out">you leave with an exported mix.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
       </ul>
+      <div class="make__notes">
+        <p><b>how it works.</b> everything you make saves itself in this browser as you go, on this device only. to send it to someone, share a drum machine beat as a link, or share a song maker mix as a file.</p>
+        <p><b>midi and offline.</b> plug a midi keyboard or pad controller into your computer, press <b>midi</b> in the tool and allow access when the browser asks. pads start at note 36 (c1); chrome or edge work best. once a tool has opened, it works offline too.</p>
+      </div>
     </section>
 
     <!-- ABOUT -->

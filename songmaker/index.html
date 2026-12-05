@@ -1,7 +1,7 @@
 <!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="song maker">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/studio-midi.js"></script>
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -316,7 +316,7 @@ h1.brand{margin:0;line-height:inherit}
  </div>
  <div class="tp bpm"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="40" max="220" step="0.1" aria-label="Tempo in bpm"><button id="bpmUp" aria-label="Faster">+</button><button id="tap">tap</button></div>
  <label class="swl"><span class="lbl">swing</span><input id="swing" type="range" min="50" max="75" step="1"><output id="oSwing" class="lbl"></output></label>
- <button id="click" aria-pressed="false" title="Metronome click">click</button><button id="midiBtn" aria-pressed="false" title="Play with a midi keyboard or pad controller">midi</button>
+ <button id="click" aria-pressed="false" title="Metronome click">click</button><button id="midiBtn" aria-pressed="false" title="Play with a midi keyboard or pad controller">midi</button><button id="shareTop" title="Render the song and send it through your device's share sheet, or download it">share mix</button>
  <label class="swl" title="The project key. Samples with a clear key are pitched to fit it, keeping their timing."><span class="lbl">key</span><select id="pKey" aria-label="Project key"></select></label>
 </div></header>
 
@@ -442,12 +442,12 @@ h1.brand{margin:0;line-height:inherit}
  </section>
 
  <section class="two">
-  <div class="card" aria-label="Export">
-   <h2>export.</h2>
+  <div class="card" aria-label="Share and export">
+   <h2>share and export.</h2>
+   <div class="row"><button id="xShare">share your mix</button><span class="lbl">sends the mix to messages, socials or anywhere your device can share to. on a computer it downloads, ready to send.</span></div>
    <p class="lbl" id="xRange" style="margin:0"></p>
    <div class="row" id="xLenRow"><span class="lbl">loop length</span><div class="seg" id="xLen"><button data-v="1">1 bar</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button></div></div>
    <div class="row"><button id="xMix">mix · wav</button><button id="xMaster">mastered · wav</button><button id="xTracks">tracks · dry wav each</button><button id="xStems">stems · by layer</button><button id="xSlices">slices · wav each</button></div>
-   <div class="row"><button id="xShare">share it</button><span class="lbl">sends the mix to messages, socials or anywhere your device can share to. on a computer it downloads.</span></div>
    <details id="credDet" hidden><summary>credits for the sounds you used</summary><div id="cred"></div><button id="credCopy">copy credits</button></details>
    <p class="hint" id="xMsg">mix has the mix, effects and master chain. mastered adds the master section and its limiter. tracks are one dry wav per layer; stems are a folder per layer with one dry wav per sound. all start at bar 1. slices are the raw chops.</p>
   </div>
@@ -1425,7 +1425,7 @@ async function renderPat(opts){const bars=S.xLen,len=bars*16*sd(),tail=opts.tail
  if(opts.dry){dry=c.createGain();dry.connect(c.destination)}else{let cn=null;if(c.audioWorklet&&S.master.crush>0){try{await c.audioWorklet.addModule(WURL);cn=new AudioWorkletNode(c,'dc-crush',{outputChannelCount:[2]})}catch(e){cn=null}}F=buildFX(c,cn,false);F.noiseG.gain.setValueAtTime(S.master.warm*S.master.warm*.06,0)}
  for(let b=0;b<bars*16;b++){const i=b%16,t=b*sd()+swOff(i);for(const [l,p] of opts.list){const v=S.layers[l].pat[p][i];if(!v)continue;trig(c,F||{L:[]},l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false,dry)}}
  const out=await c.startRendering();return[out.getChannelData(0),out.getChannelData(1)]}
-async function busy(btn,fn){const all=['#xMix','#xMaster','#xTracks','#xStems','#xSlices','#xShare'].map(s=>$(s)).filter(Boolean);all.forEach(b=>b.disabled=true);try{await fn()}catch(err){console.error(err);$('#xMsg').textContent='export failed: '+(err&&err.message||err)}finally{all.forEach(b=>b.disabled=false)}}
+async function busy(btn,fn){const all=['#xMix','#xMaster','#xTracks','#xStems','#xSlices','#xShare','#shareTop'].map(s=>$(s)).filter(Boolean);all.forEach(b=>b.disabled=true);try{await fn()}catch(err){console.error(err);$('#xMsg').textContent='export failed: '+(err&&err.message||err)}finally{all.forEach(b=>b.disabled=false)}}
 $('#xLen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.xLen=+b.dataset.v;seg('xLen',S.xLen);dirty(true)};
 /* the song exports live in the song section below */
 $('#xSlices').onclick=()=>busy($('#xSlices'),async()=>{const files=[],base=`${slug(S.name)}_slices`;S.layers.forEach((L,l)=>L.pads.forEach((P,p)=>{const r=padRange(l,p);if(!r)return;const b=cut(r.B,r.t0,r.t1,P.rev),ch=[b.getChannelData(0),b.getChannelData(b.numberOfChannels>1?1:0)];files.push({name:`${base}/${l+1}-${slug(L.name)}/${String(p+1).padStart(2,'0')}-${slug(padLabel(L,P,p))}.wav`,data:wav(ch,b.sampleRate)})}));
@@ -1578,7 +1578,7 @@ function hello(){const song=!!$('#arr'),key='dc-hello-'+(song?'song':'smp');try{
 /* ---------- the advanced cards fold behind their headings ---------- */
 const FOLDS=[['Mix','levels, pan, eq and compression per layer',()=>$('#mixOn')&&($('#mixOn').getAttribute('aria-pressed')==='true'?'mix on':'mix off')],
  ['Master effects','reverb, tape and loudness',()=>$('#mstOn')&&($('#mstOn').getAttribute('aria-pressed')==='true'?'master on':'master off')],
- ['Export','wav, mastered, tracks, stems and midi'],['Sounds','drum packs to load and credits']];
+ ['Share and export','share your mix, wav, mastered, tracks and stems'],['Sounds','drum packs to load and credits']];
 let FOLD={};try{FOLD=JSON.parse(localStorage.getItem('dc-fold')||'{}')||{}}catch(e){}
 function foldSet(c,lab,f,keep){c.classList.toggle('fold',f);const b=c.querySelector('.fdb');b.setAttribute('aria-expanded',!f);b.querySelector('.fdi').textContent=f?'▸':'▾';b.title=f?'Open':'Fold away';
  if(!keep){FOLD[lab]=f;try{localStorage.setItem('dc-fold',JSON.stringify(FOLD))}catch(e){}}}
@@ -1786,6 +1786,7 @@ $('#xMaster').onclick=()=>busy($('#xMaster'),async()=>{if(![...Array(NL).keys()]
 function wav16(chs,sr){const n=chs[0].length,ab=new ArrayBuffer(44+n*4),v=new DataView(ab),W=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
  W(0,'RIFF');v.setUint32(4,36+n*4,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*4,true);
  const L=chs[0],R=chs[1]||L;let o=44;for(let i=0;i<n;i++){v.setInt16(o,Math.round(Math.max(-1,Math.min(1,L[i]))*32767),true);v.setInt16(o+2,Math.round(Math.max(-1,Math.min(1,R[i]))*32767),true);o+=4}return new Uint8Array(ab)}
+$('#shareTop').onclick=()=>{const c=$('[aria-label="Share and export"]');if(c){if(c.classList.contains('fold'))c.querySelector('.fdb').click();c.scrollIntoView({behavior:'smooth',block:'start'})}$('#xShare').click()};
 $('#xShare').onclick=()=>busy($('#xShare'),async()=>{if(![...Array(NL).keys()].some(hasContent))return xMsg('nothing to share yet: add some steps or notes first.');xMsg('rendering the mix to share…');
  let ch;if(S.mst.on){const pre=await renderRange({master:true,noLim:true,tail:3});ch=await masterChain(pre,S.mst)}else ch=await renderRange({master:false,tail:3});
  const name=`${slug(S.name)}_${S.bpm}bpm.wav`,file=new File([wav16(ch,SR)],name,{type:'audio/wav'}),cr=credits().length?' some sounds need credit: see the list above.':'';

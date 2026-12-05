@@ -3,7 +3,7 @@
 <title>drum machine · dan crane.</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23231a15'/%3E%3Csvg x='5' y='5' width='54' height='54' viewBox='170 46 919.2 800'%3E%3Cg fill='%23e8e2d8' fill-rule='evenodd' transform='translate%28364.5 528.5%29'%3E%3Cpath d='M-190.8 -37.8A194.5 194.5 0 0 1 119 -153.8V-358.5H194.5V194.5H119V153.8A194.5 194.5 0 0 1 -190.8 37.8L-112.9 37.8A119 119 0 1 0 -112.9 -37.8Z'/%3E%3Cpath d='M612 -126.8A194.5 194.5 0 1 0 612 126.8L554.7 77.6A119 119 0 1 1 554.7 -77.6Z'/%3E%3Cpath d='M649.7 119.5h75v75h-75Z'/%3E%3C/g%3E%3C/svg%3E%3C/svg%3E">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/studio-midi.js"></script>
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -73,6 +73,7 @@ input[type=checkbox]{accent-color:var(--c0);width:18px;height:18px;margin:0}
 .cell.mute{opacity:.4}
 .bassu,.atmo{margin-top:12px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dmhello{position:relative;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 14px;padding:10px 56px 10px 12px;border:1px solid var(--edge)}.dmhello #dmhX{position:absolute;top:8px;right:8px;min-width:40px;justify-content:center}.dmhello[hidden]{display:none}.dmhello p{margin:0;flex:1 1 260px;font-size:14px}
 .projbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 14px;padding:10px 12px;background:var(--case);border-radius:0;color:var(--ink)}
 .pnm{flex:1 1 220px;min-width:0}
 #pName{font:inherit;font-weight:500;font-size:18px;background:transparent;border:1px solid transparent;border-radius:0;padding:5px 8px;color:var(--ink);width:100%;min-width:0}
@@ -416,8 +417,9 @@ html,body{overflow-x:clip}
   <div class="projbar" role="region" aria-label="Project">
     <label class="pnm"><span class="vh">Project name</span><input id="pName" maxlength="60" spellcheck="false" autocomplete="off"></label>
     <span class="psaved" id="pSaved" aria-live="polite">All changes saved</span>
-    <span class="pbtns"><button id="pNew" class="pb pri" title="New project (N)">+ New beat</button><button id="pOpen" class="pb" aria-haspopup="dialog" title="Projects (O)">Projects</button><button id="pShare" class="pb" title="Copy a link that opens this beat for anyone">Share link</button><button id="pMidi" class="pb" aria-pressed="false" title="Play with a midi keyboard or pad controller">MIDI</button><button id="pKeys" class="pb" aria-haspopup="dialog" title="Keyboard shortcuts (?)">Shortcuts</button></span>
+    <span class="pbtns"><button id="pNew" class="pb pri" title="New project (N)">+ New beat</button><button id="pOpen" class="pb" aria-haspopup="dialog" title="Projects (O)">Projects</button><button id="pShare" class="pb" title="Copy a link that opens this beat for anyone">Share as link</button><button id="pMidi" class="pb" aria-pressed="false" title="Play with a midi keyboard or pad controller">MIDI</button><button id="pKeys" class="pb" aria-haspopup="dialog" title="Keyboard shortcuts (?)">Shortcuts</button></span>
   </div>
+  <div class="dmhello" id="dmHello" role="region" aria-label="Start here" hidden><button type="button" class="pb pri" id="dmhPlay">▶ Play the demo beat</button><p>This demo beat is ready to play. Change any step, press + New beat to start your own, or Share as link to send it to someone.</p><button type="button" class="pb" id="dmhX" aria-label="Close" title="Close">×</button></div>
   <dialog id="dStart" class="dlg" aria-labelledby="dsT"><form method="dialog" class="dlgf">
     <div class="dlgh"><h2 id="dsT">Start a new beat</h2><button value="cancel" class="x" aria-label="Close">×</button></div>
     <div class="dsDemo" id="dsDemo" hidden><button type="button" id="dsPlay" class="big">▶ Play the demo beat</button><span class="hint">Hear it first. This window comes back with + New beat.</span></div>
@@ -3026,6 +3028,7 @@ function makeBeat(empty){const st=emptyState(),G=GENRES[dsG],name=$('#dsName').v
  if(empty){S.bpm=+$('#dsBpm').value;S.kit=G.kit;renderAll();save();toast(`New empty project “${S.name}”`);return}
  push();S.players={dr:$('#dsDr').value,bs:$('#dsBs').value,ky:$('#dsKy').value,feel:true};const sd=Date.now()%2147483000;generate(sd,true);S.bpm=+$('#dsBpm').value;genBass(sd+1,true);genMel(sd+2,true);applyPlayerSounds();
  H.length=0;renderAll();layout();save();projWrite();if(!playing)start();toast(`“${S.name}” is playing, drums only. Press M on bass, chords, melody or synth to hear them.`)}
+$('#dmhPlay').onclick=()=>{$('#dmHello').hidden=true;if(!playing)start();toast('Playing the demo beat. Press space to stop.')};$('#dmhX').onclick=()=>{$('#dmHello').hidden=true};
 $('#dsPlay').onclick=()=>{$('#dStart').close();if(!playing)start();toast('Playing the demo beat. Press space to stop, or + New beat to make your own.')};$('#dsGo').onclick=()=>makeBeat(false);$('#dsEmpty').onclick=()=>makeBeat(true);
 
 /* ---------- module rack ---------- */
@@ -3115,7 +3118,7 @@ function boot(d){buildRack();buildTabs();load(d||{});fix();restoreAudio();loadUP
  if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,vel:a.vel,prob:a.prob,nud:a.nud,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync();S.vox.bs.mute=false}
  {const all=projAll();if(!CUR||!all[CUR]){if(!S.name||S.name==='Untitled beat')S.name=uniqName(firstRun?'Demo beat':'My beat');const id=newId();setCur(id);all[id]={name:S.name,updated:Date.now(),state:projSnap()};projPut(all)}}
  layout();renderAll();save();renderProj();
- let w=null;try{w=localStorage.getItem('dm-welcomed')}catch(e){}if(!w){try{localStorage.setItem('dm-welcomed','1')}catch(e){}setTimeout(()=>{openStart();$('#dsDemo').hidden=false;$('#dsPlay').focus()},400)}}
+ let w=null;try{w=localStorage.getItem('dm-welcomed')}catch(e){}if(!w){try{localStorage.setItem('dm-welcomed','1')}catch(e){}const h=$('#dmHello');if(h)h.hidden=false}}
 /* ---------- midi: drum notes (general midi: 36 kick, 38 snare, 42 closed hat…) play the drum rows with their velocity, and with "record pad taps" on they are written into the pattern while it plays.
    on the synth tab every note plays the synth; on the sampler tab notes 36–51 play its pads */
 const GMX={35:'bd',40:'sd',44:'ch',43:'lt',47:'mt',50:'ht',57:'cy',59:'rd',53:'rd',52:'cy',55:'cy',54:'cb'};
