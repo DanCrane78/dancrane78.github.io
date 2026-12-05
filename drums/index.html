@@ -2985,14 +2985,26 @@ const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharC
  dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}};
 async function squeeze(txt){const u=new TextEncoder().encode(txt);if(typeof CompressionStream==='undefined')return'j'+b64u.enc(u);return'z'+b64u.enc(new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()))}
 async function unsqueeze(t){const u=b64u.dec(t.slice(1));if(t[0]==='j')return new TextDecoder().decode(u);if(t[0]!=='z'||typeof DecompressionStream==='undefined')throw new Error('this browser cannot open the link');return new TextDecoder().decode(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
-function shareSnap(){const st=projSnap(),own=!!(st.cs||Object.keys(st.rows||{}).length||(st.smp&&st.smp.pads.some(p=>p.src)));delete st.cs;st.rows={};if(st.smp)st.smp.pads=st.smp.pads.map(p=>Object.assign(p,{src:null,name:''}));return{st,own}}
-$('#pShare').onclick=async()=>{try{projWrite();const {st,own}=shareSnap(),url=location.origin+location.pathname+'#b='+await squeeze(JSON.stringify({v:1,name:S.name,state:st}));
+function shareSnap(){sync();const st=projSnap(),own=!!(st.cs||Object.keys(st.rows||{}).length||(st.smp&&st.smp.pads.some(p=>p.src)));delete st.cs;st.rows={};if(st.smp)st.smp.pads=st.smp.pads.map(p=>Object.assign(p,{src:null,name:''}));return{st,own}}
+/* short links: only what differs from a fresh beat travels. the playing pattern is already in its slot, so its copy is dropped; changed pattern rows go as [step, value…] pairs */
+const SLOTF=['pat','rat','flam','vel','prob','nud','bl','ml','sn','sp','steps'];
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+function shDiff(a,d){if(JSON.stringify(a)===JSON.stringify(d))return undefined;
+ if(isObj(a)&&isObj(d)){const o={};for(const k of Object.keys(a)){const v=shDiff(a[k],d[k]);if(v!==undefined)o[k]=v}return o}
+ if(Array.isArray(a)&&Array.isArray(d)&&a.length===d.length){if(a.every(x=>!x||typeof x!=='object')){const ch=[];a.forEach((x,i)=>{if(x!==d[i])ch.push(i,x)});if(ch.length<a.length)return{'~':ch}}
+  else{const ch={};a.forEach((x,i)=>{const v=shDiff(x,d[i]);if(v!==undefined)ch[i]=v});return{'~o':ch}}}
+ return a}
+function shMerge(d,p){if(p===undefined)return d;if(isObj(p)&&Array.isArray(d)){const r=d.slice();if(p['~']){const c=p['~'];for(let i=0;i<c.length;i+=2)r[c[i]]=c[i+1]}else if(p['~o'])for(const i in p['~o'])r[i]=shMerge(d[i],p['~o'][i]);return r}
+ if(isObj(p)&&isObj(d)){const r=Object.assign({},d);for(const k of Object.keys(p))r[k]=shMerge(d[k],p[k]);return r}return p}
+function shPack(st){st=JSON.parse(JSON.stringify(st));for(const k of SLOTF)delete st[k];const D=defaults();delete D.layout;for(const k of SLOTF)delete D[k];return shDiff(st,D)||{}}
+function shUnpack(p){const D=defaults();delete D.layout;const st=shMerge(D,p);const P=st.slots[st.slot]||st.slots.A;for(const k of SLOTF)if(P[k]!==undefined)st[k]=JSON.parse(JSON.stringify(P[k]));return st}
+$('#pShare').onclick=async()=>{try{projWrite();const {st,own}=shareSnap(),url=location.origin+location.pathname+'#b='+await squeeze(JSON.stringify({v:2,n:S.name,s:shPack(st)}));
  const note=own?' Your own samples stay on this device, so they are left out.':'';
  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:S.name,text:'A beat I made on the dan crane. drum machine',url});toast('Shared.'+note);return}catch(e){if(e&&e.name==='AbortError')return}}
  await navigator.clipboard.writeText(url);toast('Link copied. Anyone who opens it gets this beat as a new project.'+note)}
  catch(e){console.error(e);toast("Couldn't make the link: "+(e&&e.message||e))}};
 async function takeShared(){const m=/^#b=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
- try{const o=JSON.parse(await unsqueeze(m[1])),st=o&&o.state;if(!st||!st.pat)throw new Error('the link is incomplete');if(playing)stop();projCreate((o.name||st.name||'Shared beat')+' (shared)',st);try{localStorage.setItem('dm-welcomed','1')}catch(e){}const ds=$('#dStart');if(ds&&ds.open)ds.close();toast(`Opened “${S.name}” from a link. It's saved in your projects.`)}
+ try{const o=JSON.parse(await unsqueeze(m[1])),st=o&&(o.v===2?shUnpack(o.s||{}):o.state);if(!st||!st.pat)throw new Error('the link is incomplete');if(playing)stop();projCreate((o.n||o.name||st.name||'Shared beat')+' (shared)',st);try{localStorage.setItem('dm-welcomed','1')}catch(e){}const ds=$('#dStart');if(ds&&ds.open)ds.close();toast(`Opened “${S.name}” from a link. It's saved in your projects.`)}
  catch(e){console.error(e);toast("Couldn't open that beat link: "+(e&&e.message||e))}}
 addEventListener('hashchange',takeShared);
 $('#pImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text()),st=o&&(o.state||o.S||o);if(!st||!st.pat)throw 0;projCreate(o.name||st.name||f.name.replace(/\.json$/i,''),st);$('#dProj').close();toast(`Imported “${S.name}”`)}catch(err){toast(`${f.name} isn't a project file from this app.`)}};
