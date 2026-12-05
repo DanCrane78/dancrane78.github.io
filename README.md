@@ -33,7 +33,7 @@ cd /tmp/site && python3 -m http.server 8000   # open http://localhost:8000
 
 ## The music tools
 
-`/drums/`, `/sampler/` and `/songmaker/` are single-file apps, linked from the "make music" section of the home page.
+`/drums/`, `/sampler/` and `/songmaker/` are single-file apps, linked from the "make music" section of the home page. The card previews are in `img/make/` (800×500 JPEG crops of each tool; retake them if a tool's look changes). `nav.js` highlights the section in view and folds the header links into a menu below 760 px.
 
 - **One app, offline.** `studio.webmanifest` and `studio-sw.js` make the three tools one installable app ("dan crane. studio"). The worker caches only the tool pages, their icons, the Jost font and drum kit sounds; the fan pages and `/epk/` go straight to the network. Bump `C` in `studio-sw.js` if a change must reach people faster than the background refresh.
 - **No AI.** The live song maker has no auto compose, auto mix or auto master; the version with them is kept on the `with-ai` branch.
