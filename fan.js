@@ -12,7 +12,12 @@
 */
 window.FAN = {
   // Line under the album title at the top of the page.
-  tagline: "Music for the quiet parts of the day. The new album is out on Tuesday 2 February.",
+  tagline: "Music for the quiet parts of the day. The new album is coming in spring 2027.",
+
+  // When the album is out, in your words. While this has text, it replaces the press kit's
+  // release date at the top of the page and the countdown is hidden.
+  // Set it to "" to go back to the press kit's date and countdown once there's a firm date.
+  release: "coming spring 2027",
 
   // Show the free-song sign-up? Set to false once the 250 are gone.
   // (Its text and the Kit form number come from the press kit's content.js → giveaway.)

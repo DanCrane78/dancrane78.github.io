@@ -27,10 +27,12 @@
   // ── Hero
   var R = C.release || {};
   if (R.cover) { $("hero-cover").src = asset(R.cover); $("hero-cover").alt = R.coverAlt || ""; }
-  var release = new Date("2027-02-02T00:00:00");
-  if (R.date) { var d = /^(\d{1,2})\.(\d{1,2})\.(\d{2})$/.exec(R.date); if (d) release = new Date(2000 + +d[3], +d[2] - 1, +d[1]); }
+  if (F.release) $("hero-kicker").textContent = "new album · " + F.release;
+  else if (R.dateLong) $("hero-kicker").textContent = "new album · out\u00a0" + R.dateLong;
+  var release = F.release ? null : new Date("2027-02-02T00:00:00");
+  if (release && R.date) { var d = /^(\d{1,2})\.(\d{1,2})\.(\d{2})$/.exec(R.date); if (d) release = new Date(2000 + +d[3], +d[2] - 1, +d[1]); }
   var today = new Date(); today.setHours(0, 0, 0, 0);
-  var days = Math.round((release - today) / 86400000);
+  var days = release ? Math.round((release - today) / 86400000) : -1;
   if (days > 0) { $("countdown-n").textContent = days; $("countdown-w").textContent = days === 1 ? "day to go" : "days to go"; $("countdown").hidden = false; }
   else if (days === 0) { $("countdown-n").textContent = "out today"; $("countdown").hidden = false; }
   if (R.presaveUrl) $("hero-cta").prepend(ext(R.presaveUrl, R.presaveLabel || "pre-save", "btn btn--brick"));

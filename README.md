@@ -11,6 +11,7 @@ The few things only this site needs are in **`fan.js`**:
 | Setting | What it does |
 |---|---|
 | `tagline` | Line under the album title at the top |
+| `release` | When the album is out, in your words (now "coming spring 2027"). While it has text it replaces the press kit's date and hides the countdown; set it to `""` to use the press kit's date and countdown again |
 | `freeSong` | `true` shows the free-song sign-up; set `false` once the 250 are gone |
 | `shop` | The shop cards (leave a `url` empty to hide one) |
 | `pressLine` | The line in "about" that links to the press kit |
