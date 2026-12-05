@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>drum machine · dan crane.</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23231a15'/%3E%3Csvg x='5' y='5' width='54' height='54' viewBox='170 46 919.2 800'%3E%3Cg fill='%23e8e2d8' fill-rule='evenodd' transform='translate%28364.5 528.5%29'%3E%3Cpath d='M-190.8 -37.8A194.5 194.5 0 0 1 119 -153.8V-358.5H194.5V194.5H119V153.8A194.5 194.5 0 0 1 -190.8 37.8L-112.9 37.8A119 119 0 1 0 -112.9 -37.8Z'/%3E%3Cpath d='M612 -126.8A194.5 194.5 0 1 0 612 126.8L554.7 77.6A119 119 0 1 1 554.7 -77.6Z'/%3E%3Cpath d='M649.7 119.5h75v75h-75Z'/%3E%3C/g%3E%3C/svg%3E%3C/svg%3E">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/studio-midi.js"></script>
+<script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -413,7 +416,7 @@ html,body{overflow-x:clip}
   <div class="projbar" role="region" aria-label="Project">
     <label class="pnm"><span class="vh">Project name</span><input id="pName" maxlength="60" spellcheck="false" autocomplete="off"></label>
     <span class="psaved" id="pSaved" aria-live="polite">All changes saved</span>
-    <span class="pbtns"><button id="pNew" class="pb pri" title="New project (N)">+ New beat</button><button id="pOpen" class="pb" aria-haspopup="dialog" title="Projects (O)">Projects</button><button id="pKeys" class="pb" aria-haspopup="dialog" title="Keyboard shortcuts (?)">Shortcuts</button></span>
+    <span class="pbtns"><button id="pNew" class="pb pri" title="New project (N)">+ New beat</button><button id="pOpen" class="pb" aria-haspopup="dialog" title="Projects (O)">Projects</button><button id="pShare" class="pb" title="Copy a link that opens this beat for anyone">Share link</button><button id="pMidi" class="pb" aria-pressed="false" title="Play with a midi keyboard or pad controller">MIDI</button><button id="pKeys" class="pb" aria-haspopup="dialog" title="Keyboard shortcuts (?)">Shortcuts</button></span>
   </div>
   <dialog id="dStart" class="dlg" aria-labelledby="dsT"><form method="dialog" class="dlgf">
     <div class="dlgh"><h2 id="dsT">Start a new beat</h2><button value="cancel" class="x" aria-label="Close">×</button></div>
@@ -488,7 +491,7 @@ html,body{overflow-x:clip}
 <div class="row"><button id="spAud">Play pad</button><label class="pb tkload">Load file…<input type="file" id="spFile" accept="audio/*,.wav,.aif,.aiff,.mp3,.ogg,.flac,.m4a" hidden></label><label class="chk" style="margin:0"><input type="checkbox" id="spRev"> Reverse</label><button id="spClr">Empty pad</button></div>
 <label class="ctl">Level<input type="range" id="spLvl" min="0" max="100"><output id="ospLvl"></output></label>
 <label class="ctl">Pitch<input type="range" id="spPit" min="-24" max="24" step="1"><output id="ospPit"></output></label></div>
-<div class="row"><span class="hint">Choke</span><div class="seg" id="spChoke"><button data-v="all">Any pad cuts the last</button><button data-v="pad">Same pad only</button><button data-v="off">Off</button></div><label class="chk" style="margin:0"><input type="checkbox" id="spRec"> Record pad taps while playing</label><label class="chk" style="margin:0" id="spKeysL" title="Q to I play pads 1 to 8, A to K play pads 9 to 16. Hold Shift for an accent. Shortcut: \"><input type="checkbox" id="spKeys"> Laptop keys play pads</label></div>
+<div class="row"><span class="hint">Choke</span><div class="seg" id="spChoke"><button data-v="all">Any pad cuts the last</button><button data-v="pad">Same pad only</button><button data-v="off">Off</button></div><label class="chk" style="margin:0"><input type="checkbox" id="spRec"> Record pad taps and MIDI while playing</label><label class="chk" style="margin:0" id="spKeysL" title="Q to I play pads 1 to 8, A to K play pads 9 to 16. Hold Shift for an accent. Shortcut: \"><input type="checkbox" id="spKeys"> Laptop keys play pads</label></div>
 <div class="well"><div class="grid broll spg" id="spGrid"></div></div><p class="hint" id="spMsg" aria-live="polite"></p></div>
 <div class="unit" id="pkU"><div class="uh"><h3>Sample packs</h3></div>
 <p class="hint">Real recorded drums, or your own packs. Packs you save stay in this browser.</p>
@@ -2977,6 +2980,21 @@ $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if
  else if(b.dataset.a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Really delete?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Delete'}},4000);return}
   delete all[id];projPut(all);if(id===CUR){const rest=Object.keys(all).sort((a,b)=>all[b].updated-all[a].updated);if(rest.length){setCur(rest[0]);useState(all[rest[0]].state)}else{setCur(null);projCreate('Untitled beat',emptyState())}}renderProj();toast(`Deleted “${P.name}”`)}});
 $('#pExport').onclick=async()=>{projWrite();const blob=new Blob([JSON.stringify({app:'drum-machine',version:1,name:S.name,state:projSnap()})],{type:'application/json'});toast(await saveFile(`${slug(S.name)||'beat'}.json`,blob))};
+/* ---------- share link: the whole beat, squeezed into the address after #b=. sounds are synthesised or come from the built-in kits, so the link is enough; your own samples stay on this device */
+const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+ dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}};
+async function squeeze(txt){const u=new TextEncoder().encode(txt);if(typeof CompressionStream==='undefined')return'j'+b64u.enc(u);return'z'+b64u.enc(new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()))}
+async function unsqueeze(t){const u=b64u.dec(t.slice(1));if(t[0]==='j')return new TextDecoder().decode(u);if(t[0]!=='z'||typeof DecompressionStream==='undefined')throw new Error('this browser cannot open the link');return new TextDecoder().decode(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+function shareSnap(){const st=projSnap(),own=!!(st.cs||Object.keys(st.rows||{}).length||(st.smp&&st.smp.pads.some(p=>p.src)));delete st.cs;st.rows={};if(st.smp)st.smp.pads=st.smp.pads.map(p=>Object.assign(p,{src:null,name:''}));return{st,own}}
+$('#pShare').onclick=async()=>{try{projWrite();const {st,own}=shareSnap(),url=location.origin+location.pathname+'#b='+await squeeze(JSON.stringify({v:1,name:S.name,state:st}));
+ const note=own?' Your own samples stay on this device, so they are left out.':'';
+ if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:S.name,text:'A beat I made on the dan crane. drum machine',url});toast('Shared.'+note);return}catch(e){if(e&&e.name==='AbortError')return}}
+ await navigator.clipboard.writeText(url);toast('Link copied. Anyone who opens it gets this beat as a new project.'+note)}
+ catch(e){console.error(e);toast("Couldn't make the link: "+(e&&e.message||e))}};
+async function takeShared(){const m=/^#b=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ try{const o=JSON.parse(await unsqueeze(m[1])),st=o&&o.state;if(!st||!st.pat)throw new Error('the link is incomplete');if(playing)stop();projCreate((o.name||st.name||'Shared beat')+' (shared)',st);try{localStorage.setItem('dm-welcomed','1')}catch(e){}const ds=$('#dStart');if(ds&&ds.open)ds.close();toast(`Opened “${S.name}” from a link. It's saved in your projects.`)}
+ catch(e){console.error(e);toast("Couldn't open that beat link: "+(e&&e.message||e))}}
+addEventListener('hashchange',takeShared);
 $('#pImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text()),st=o&&(o.state||o.S||o);if(!st||!st.pat)throw 0;projCreate(o.name||st.name||f.name.replace(/\.json$/i,''),st);$('#dProj').close();toast(`Imported “${S.name}”`)}catch(err){toast(`${f.name} isn't a project file from this app.`)}};
 for(const d of $$('dialog'))d.addEventListener('click',e=>{if(e.target===d)d.close()});
 function emptyState(){const D=defaults();delete D.layout;return D}
@@ -3086,12 +3104,21 @@ function boot(d){buildRack();buildTabs();load(d||{});fix();restoreAudio();loadUP
  {const all=projAll();if(!CUR||!all[CUR]){if(!S.name||S.name==='Untitled beat')S.name=uniqName(firstRun?'Demo beat':'My beat');const id=newId();setCur(id);all[id]={name:S.name,updated:Date.now(),state:projSnap()};projPut(all)}}
  layout();renderAll();save();renderProj();
  let w=null;try{w=localStorage.getItem('dm-welcomed')}catch(e){}if(!w){try{localStorage.setItem('dm-welcomed','1')}catch(e){}setTimeout(()=>{openStart();$('#dsDemo').hidden=false;$('#dsPlay').focus()},400)}}
+/* ---------- midi: drum notes (general midi: 36 kick, 38 snare, 42 closed hat…) play the drum rows with their velocity, and with "record pad taps" on they are written into the pattern while it plays.
+   on the synth tab every note plays the synth; on the sampler tab notes 36–51 play its pads */
+const GMX={35:'bd',40:'sd',44:'ch',43:'lt',47:'mt',50:'ht',57:'cy',59:'rd',53:'rd',52:'cy',55:'cy',54:'cb'};
+function dmMidi(n,v,on){const tab=S.layout&&S.layout.tab;
+ if(tab==='chop'&&window.SMPL&&window.SMPL.midi)return window.SMPL.midi(n,v,on);
+ if(tab==='syn'){if(on)kbPress('m'+n,Math.max(.05,v));else kbRelease('m'+n);return}
+ if(!on)return;const V=VOICES.find(x=>x.m===n),k=V?V.k:GMX[n];if(!k)return;audition(k,Math.max(.05,v));
+ if(S.smp.rec&&playing&&cur>=0&&curId===S.slot){push();S.pat[k][cur]=Math.max(S.pat[k][cur]||0,v>.85?2:1);changed()}}
+if(window.dcMidi)dcMidi.attach(dmMidi,{buttons:[$('#pMidi')],toast});
 /* ---------- chop sampler host (the sampler lives in the Sampler tab, sharing this clock and audio) ---------- */
 let SMPL_RES;const SMPL_READY=new Promise(r=>SMPL_RES=r);
 ['drums','bass','melody','texture'].forEach((n,i)=>{NAME['cs'+i]='Sampler '+n;STEM['cs'+i]=21+i});
 window.SMPL_HOST={lat:sr=>busLat(sr),ctx:()=>{ensureCtx();return AC},out:()=>MASTER,swing:i=>swingOff(i),active:()=>!!(S.layout&&S.layout.tab==='chop'),state:()=>S.cs||null,bpm:()=>S.bpm,ready:SMPL_READY,
  changed:st=>{S.cs=st;try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}projAuto()}};
-{const _b=boot;boot=function(d){_b(d);SMPL_RES()}}
+{const _b=boot;boot=function(d){if(/^#b=/.test(location.hash))try{localStorage.setItem('dm-welcomed','1')}catch(e){}_b(d);SMPL_RES();takeShared()}}
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 (window.claude&&window.claude.hot&&window.claude.hot.ready)?window.claude.hot.ready(boot):boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }
@@ -4641,6 +4668,9 @@ if(HOST){let tT=0;window.SMPL={
   const lo=await latOff(c.sampleRate).catch(()=>0);
   for(const k of steps){const i=k.n%16,t=Math.max(0,k.t+swOff(i)-lo);for(const [l,p] of list){const v=S.layers[l].pat[p][i];if(v)trig(c,F,l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false)}}},
  ownsKey(e){if(!HOST.active())return false;if(typing(e.composedPath?e.composedPath()[0]:e.target))return true;if(e.altKey)return false;if(e.metaKey||e.ctrlKey)return e.code==='KeyZ';return PADK.includes(e.code)||/^Digit[1-4]$/.test(e.code)||e.code==='KeyZ'}};}
+/* ---------- midi, when this sampler is open in the drum machine: notes 36–51 play pads 1–16 */
+function midiIn(n,v,on){const k='midi'+n,p=n-36;if(!on)return release(k);if(p<0||p>15)return;hit(p,Math.max(.05,v),k);const el=padEl(p);if(el)el.classList.add('down')}
+if(HOST&&window.SMPL)window.SMPL.midi=midiIn;
 window.__s={fileToLayer,dataToPad,padRatio,refit,wav,analyse,nameInfo,detectKey,detectTempo,mono11,keyShift,get S(){return S},ssOK,credits,BPK,VOX:()=>VOX,padBuf,RC,PEND,BUFS,used,renderPat,readyAll,hit,start,stop,wsola,chopTr,chopDiv,FX:()=>FX,AC:()=>AC,HIST,setBpm,zip,unzip,undo};
 })();
 </script>

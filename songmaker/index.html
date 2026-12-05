@@ -1,5 +1,8 @@
 <!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="song maker">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/studio-midi.js"></script>
+<script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -313,7 +316,7 @@ h1.brand{margin:0;line-height:inherit}
  </div>
  <div class="tp bpm"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="40" max="220" step="0.1" aria-label="Tempo in bpm"><button id="bpmUp" aria-label="Faster">+</button><button id="tap">tap</button></div>
  <label class="swl"><span class="lbl">swing</span><input id="swing" type="range" min="50" max="75" step="1"><output id="oSwing" class="lbl"></output></label>
- <button id="click" aria-pressed="false" title="Metronome click">click</button>
+ <button id="click" aria-pressed="false" title="Metronome click">click</button><button id="midiBtn" aria-pressed="false" title="Play with a midi keyboard or pad controller">midi</button>
  <label class="swl" title="The project key. Samples with a clear key are pitched to fit it, keeping their timing."><span class="lbl">key</span><select id="pKey" aria-label="Project key"></select></label>
 </div></header>
 
@@ -453,6 +456,7 @@ h1.brand{margin:0;line-height:inherit}
    <p class="lbl" id="xRange" style="margin:0"></p>
    <div class="row" id="xLenRow"><span class="lbl">loop length</span><div class="seg" id="xLen"><button data-v="1">1 bar</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button></div></div>
    <div class="row"><button id="xMix">mix · wav</button><button id="xMaster">mastered · wav</button><button id="xTracks">tracks · dry wav each</button><button id="xStems">stems · by layer</button><button id="xSlices">slices · wav each</button></div>
+   <div class="row"><button id="xShare">share it</button><span class="lbl">sends the mix to messages, socials or anywhere your device can share to. on a computer it downloads.</span></div>
    <details id="credDet" hidden><summary>credits for the sounds you used</summary><div id="cred"></div><button id="credCopy">copy credits</button></details>
    <p class="hint" id="xMsg">mix has the mix, effects and master chain. mastered adds the auto master and a limiter. tracks are one dry wav per layer; stems are a folder per layer with one dry wav per sound. all start at bar 1. slices are the raw chops.</p>
   </div>
@@ -1430,7 +1434,7 @@ async function renderPat(opts){const bars=S.xLen,len=bars*16*sd(),tail=opts.tail
  if(opts.dry){dry=c.createGain();dry.connect(c.destination)}else{let cn=null;if(c.audioWorklet&&S.master.crush>0){try{await c.audioWorklet.addModule(WURL);cn=new AudioWorkletNode(c,'dc-crush',{outputChannelCount:[2]})}catch(e){cn=null}}F=buildFX(c,cn,false);F.noiseG.gain.setValueAtTime(S.master.warm*S.master.warm*.06,0)}
  for(let b=0;b<bars*16;b++){const i=b%16,t=b*sd()+swOff(i);for(const [l,p] of opts.list){const v=S.layers[l].pat[p][i];if(!v)continue;trig(c,F||{L:[]},l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false,dry)}}
  const out=await c.startRendering();return[out.getChannelData(0),out.getChannelData(1)]}
-async function busy(btn,fn){const all=['#xMix','#xMaster','#xTracks','#xStems','#xSlices','#aiMix','#aiMaster'].map(s=>$(s));all.forEach(b=>b.disabled=true);try{await fn()}catch(err){console.error(err);$('#xMsg').textContent='export failed: '+(err&&err.message||err)}finally{all.forEach(b=>b.disabled=false)}}
+async function busy(btn,fn){const all=['#xMix','#xMaster','#xTracks','#xStems','#xSlices','#xShare','#aiMix','#aiMaster'].map(s=>$(s));all.forEach(b=>b.disabled=true);try{await fn()}catch(err){console.error(err);$('#xMsg').textContent='export failed: '+(err&&err.message||err)}finally{all.forEach(b=>b.disabled=false)}}
 $('#xLen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.xLen=+b.dataset.v;seg('xLen',S.xLen);dirty(true)};
 /* the song exports live in the song section below */
 $('#xSlices').onclick=()=>busy($('#xSlices'),async()=>{const files=[],base=`${slug(S.name)}_slices`;S.layers.forEach((L,l)=>L.pads.forEach((P,p)=>{const r=padRange(l,p);if(!r)return;const b=cut(r.B,r.t0,r.t1,P.rev),ch=[b.getChannelData(0),b.getChannelData(b.numberOfChannels>1?1:0)];files.push({name:`${base}/${l+1}-${slug(L.name)}/${String(p+1).padStart(2,'0')}-${slug(padLabel(L,P,p))}.wav`,data:wav(ch,b.sampleRate)})}));
@@ -1683,11 +1687,11 @@ function synthNote(c,F,l,t,m,vel,dur,dry){const L=S.layers[l],Y=L.syn,P=SYNP[Y.p
  if(dur)v.stop(t+dur);return v}
 const SYNK={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15,Semicolon:16};
 const HELDN=new Map();
-function synDown(key,m){const c=ctx(),now=c.currentTime,v=synthNote(c,FX,S.cur,now,m,.85,null,null);const h={v,m,t0:now};HELDN.set(key,h);flashKey(m,true);
+function synDown(key,m,vel){const c=ctx(),now=c.currentTime,v=synthNote(c,FX,S.cur,now,m,vel||.85,null,null);const h={v,m,t0:now,vv:vel?Math.round(vel*127):100};HELDN.set(key,h);flashKey(m,true);
  if(rec){const pt=lay().pats[lay().pi];if(playing){const cands=HIST.concat([{i:step,t:nextT+swOff(step)}]);let best=cands[0];for(const x of cands)if(Math.abs(x.t-now)<Math.abs(best.t-now))best=x;h.rs=best.i;h.rt=best.t}
-  else{push();pt.notes.push({s:stepCur,n:m,l:1,v:100});stepCur=(stepCur+1)%16;renderRoll();renderSteps();dirty(true)}}}
+  else{push();pt.notes.push({s:stepCur,n:m,l:1,v:h.vv});stepCur=(stepCur+1)%16;renderRoll();renderSteps();dirty(true)}}}
 function synUp(key){const h=HELDN.get(key);if(!h)return;HELDN.delete(key);const now=AC?AC.currentTime:0;h.v.stop(now);flashKey(h.m,false);
- if(h.rs!=null){const pt=lay().pats[lay().pi],len=clamp(Math.round((now-h.rt)/sd()),1,16);push();pt.notes.push({s:h.rs,n:h.m,l:len,v:100});renderRoll();dirty(true)}}
+ if(h.rs!=null){const pt=lay().pats[lay().pi],len=clamp(Math.round((now-h.rt)/sd()),1,16);push();pt.notes.push({s:h.rs,n:h.m,l:len,v:h.vv});renderRoll();dirty(true)}}
 window.addEventListener('blur',()=>{for(const k of [...HELDN.keys()])synUp(k)});
 function flashKey(m,on){const el=$(`#roll .rk[data-km="${m}"]`);if(el)el.style.background=on?'var(--acc)':''}
 
@@ -1818,6 +1822,15 @@ $('#xMix').onclick=()=>busy($('#xMix'),async()=>{if(![...Array(NL).keys()].some(
 $('#xMaster').onclick=()=>busy($('#xMaster'),async()=>{if(![...Array(NL).keys()].some(hasContent))return xMsg('nothing to export: add some steps or notes first.');
  if(!S.mst.on||S.mst.lufs==null){xMsg('running auto master first…');await aiMaster()}xMsg('rendering the master…');const pre=await renderRange({master:true,noLim:true,tail:3}),ch=await masterChain(pre,S.mst),lv=lufs(ch,SR);
  let pk=0;for(const c of ch)for(let i=0;i<c.length;i++){const a=Math.abs(c[i]);if(a>pk)pk=a}xMsg(await saveFile(xName('master.wav'),new Blob([wav(ch,SR)],{type:'audio/wav'}))+` · ${lv.toFixed(1)} lufs, peak ${(20*Math.log10(pk)).toFixed(1)} db`)});
+/* share: a 16-bit wav of the mix (mastered when auto master is on) through the device's share sheet, or a download */
+function wav16(chs,sr){const n=chs[0].length,ab=new ArrayBuffer(44+n*4),v=new DataView(ab),W=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ W(0,'RIFF');v.setUint32(4,36+n*4,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*4,true);
+ const L=chs[0],R=chs[1]||L;let o=44;for(let i=0;i<n;i++){v.setInt16(o,Math.round(Math.max(-1,Math.min(1,L[i]))*32767),true);v.setInt16(o+2,Math.round(Math.max(-1,Math.min(1,R[i]))*32767),true);o+=4}return new Uint8Array(ab)}
+$('#xShare').onclick=()=>busy($('#xShare'),async()=>{if(![...Array(NL).keys()].some(hasContent))return xMsg('nothing to share yet: add some steps or notes first.');xMsg('rendering the mix to share…');
+ let ch;if(S.mst.on&&S.mst.lufs!=null){const pre=await renderRange({master:true,noLim:true,tail:3});ch=await masterChain(pre,S.mst)}else ch=await renderRange({master:false,tail:3});
+ const name=`${slug(S.name)}_${S.bpm}bpm.wav`,file=new File([wav16(ch,SR)],name,{type:'audio/wav'}),cr=credits().length?' some sounds need credit: see the list above.':'';
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:S.name,text:'made on the dan crane. song maker'});return xMsg('shared '+name+'.'+cr)}catch(e){if(e&&e.name==='AbortError')return xMsg('share cancelled.')}}
+ xMsg(await saveFile(name,file)+'. this device has no share sheet for files, so send it from your downloads.'+cr)});
 $('#xTracks').onclick=()=>busy($('#xTracks'),async()=>{const ls=[...Array(NL).keys()].filter(hasContent);if(!ls.length)return xMsg('nothing to export yet.');const files=[],base=xName('tracks');let n=0;
  for(const l of ls){xMsg(`rendering track ${++n} of ${ls.length}…`);const ch=await renderRange({layers:[l],dry:true,tail:3});files.push({name:`${base}/${l+1}-${slug(S.layers[l].name)}.wav`,data:wav(ch,SR)})}
  files.push(...credFile().map(f=>({name:base+'/'+f.name,data:f.data})));xMsg(await saveFile(base+'.zip',zip(files)))});
@@ -1979,7 +1992,7 @@ const DRUMS={
 const ROLE_RE={K:/kick|\bbd\b|bass ?drum|boom/,S:/snare|\bsd\b|clap|\bcp\b/,H:/closed|\bch\b|hi-?hat|hat\b|\bhh\b/,O:/open|\boh\b/,P:/shaker|tamb|conga|bongo|perc|cowbell|clave|rim|maraca|block/,R:/ride|\brd\b/,C:/crash|\bcy\b|splash|china/,T:/tom/};
 function drumRoles(){const D=S.layers[0],r={};D.pads.forEach((P,i)=>{if(!padRange(0,i)&&!(P.own||P.sl>=0))return;const n=padLabel(D,P,i).toLowerCase();
  for(const k of ['O','H','K','S','R','C','T','P'])if(r[k]==null&&ROLE_RE[k].test(n)&&!(k==='H'&&/open/.test(n))){r[k]=i;break}});return r}
-const freePads=()=>{const D=S.layers[0],used=new Set();D.pats.forEach(pt=>pt.pat.forEach((row,p)=>{if(row.some(Boolean))used.add(p)}));
+const freePads=(l=0)=>{const D=S.layers[l],used=new Set();D.pats.forEach(pt=>pt.pat.forEach((row,p)=>{if(row.some(Boolean))used.add(p)}));
  const empty=[],unused=[];D.pads.forEach((P,i)=>{if(!P.own&&!(P.sl>=0&&D.src&&P.sl<D.slices.length))empty.push(i);else if(!used.has(i))unused.push(i)});return empty.concat(unused)};
 /* load the sounds the beat needs onto free drum pads, from the free packs that ship with the site */
 async function aiEnsureKit(o,need){let roles=drumRoles();const miss=need.filter(k=>roles[k]==null);if(!miss.length&&!o.kitNamed)return{roles,msg:''};
@@ -2226,29 +2239,30 @@ window.__ai={aiRun,aiParse,aiRefine,aiState,drumRoles,aiInferKey,get AI(){return
 /* ---------- a beat sent from the drum machine: its drum sounds go on free pads, every part becomes patterns after the song's last bar ---------- */
 function hoDB(fn){return new Promise((res,rej)=>{let r;try{r=indexedDB.open('dc-handoff',1)}catch(e){return res(null)}r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>res(null);
  r.onsuccess=()=>{try{const t=r.result.transaction('x','readwrite'),q=fn(t.objectStore('x'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}}})}
-async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location.search).get('from');if(from!=='drums')return;
+async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location.search).get('from');if(from!=='drums'&&from!=='sampler')return;const SRC=from==='sampler'?'sampler':'drum machine';
  try{history.replaceState(null,'',location.pathname)}catch(e){}
- const B=await hoDB(o=>o.get('beat'));await hoDB(o=>o.delete('beat'));if(!B||!B.steps)return toast('no beat was waiting from the drum machine');
+ const B=await hoDB(o=>o.get('beat'));await hoDB(o=>o.delete('beat'));if(!B||!B.steps)return toast('nothing was waiting from the '+SRC);
  push();const msgs=[];try{
   if(B.bpm)setBpm(B.bpm);if(B.swing)S.swing=clamp(Math.round(B.swing),50,75);
-  const bars=Math.min(16,Math.ceil(B.steps/16)),at=songEnd(),label='from the drum machine';
+  const bars=Math.min(16,Math.ceil(B.steps/16)),at=songEnd(),label='from the '+SRC;
   // drum sounds onto free pads of the drums layer
-  const free=freePads(),pad={},cur=S.cur;S.cur=0;
+  let DL=0;if(freePads(0).length<B.drums.length){let best=freePads(0).length;for(let l=1;l<NL;l++){const n=freePads(l).length;if(n>best){best=n;DL=l}}}
+  const free=freePads(DL),pad={},cur=S.cur;S.cur=DL;
   for(const d of B.drums){if(!free.length){msgs.push('some drum sounds were left out: no free pads');break}const p=free.shift();
-   if(await dataToPad(d.name+' · drum machine',d.wav.buffer.slice(d.wav.byteOffset,d.wav.byteOffset+d.wav.byteLength),p,'rendered from the drum machine on this site',true))pad[d.k]=p}
+   if(await dataToPad(d.name+' · '+SRC,d.wav.buffer.slice(d.wav.byteOffset,d.wav.byteOffset+d.wav.byteLength),p,'rendered from the '+SRC+' on this site',true))pad[d.k]=p}
   S.cur=cur;
   const dr=Array.from({length:bars},emptyBar);for(const h of B.hits){const p=pad[h.k],b=Math.floor(h.s/16);if(p==null||b>=bars||h.s<0)continue;const row=dr[b].pat[p],i=h.s%16;row[i]=Math.max(row[i],clamp(h.v,1,127))}
   const notesTo=list=>{const out=Array.from({length:bars},emptyBar);for(const e of list||[]){let s=e.s;const end=e.e;while(s<end){const b=Math.floor(s/16);if(b>=bars||b<0)break;const st=s%16,l=Math.min(16-st,end-s);if(s===e.s||st===0)for(const m of e.ms)out[b].notes.push({s:st,n:clamp(Math.round(m),12,108),l,v:clamp(e.v,1,127)});s+=l}}return out};
   const has=a=>a.some(x=>x.notes.length||x.pat.some(r=>r.some(Boolean))),M=B.models||{},made=[];
-  const put=(l,arr,pre)=>{if(!has(arr))return;if(pre){const all=arr.flatMap(x=>x.notes.map(n=>n.n)),lo=Math.min(...all),hi=Math.max(...all);let oc=clamp(12*Math.floor(lo/12),12,96);if(hi-oc>23)oc=clamp(lo,12,96);S.layers[l].syn={...S.layers[l].syn,pre,oct:oc}}aiWrite(l,arr,at,null,label,'drum machine');made.push(S.layers[l].name)};
-  put(0,dr,null);
+  const put=(l,arr,pre)=>{if(!has(arr))return;if(pre){const all=arr.flatMap(x=>x.notes.map(n=>n.n)),lo=Math.min(...all),hi=Math.max(...all);let oc=clamp(12*Math.floor(lo/12),12,96);if(hi-oc>23)oc=clamp(lo,12,96);S.layers[l].syn={...S.layers[l].syn,pre,oct:oc}}aiWrite(l,arr,at,null,label,SRC);made.push(!pre&&l!==0?`the pads (on the ${S.layers[l].name} layer: the drums layer was full)`:S.layers[l].name)};
+  put(DL,dr,null);
   put(1,notesTo(B.bass),/reese/.test(M.bass)?'reese':/pluck/.test(M.bass)?'pluck':'sub');
   put(3,notesTo(B.chords),{ep:'ep',piano:'keys',organ:'organ',clav:'pluck',juno:'pad',glass:'pad'}[M.pad]||'keys');
   put(2,notesTo(B.melody),M.mel==='bell'?'bell':M.mel==='vibes'?'ep':'pluck');
   put(4,notesTo(B.synth),'lead');
-  if(!made.length){H.pop();return toast('the beat from the drum machine was empty')}
+  if(!made.length){H.pop();return toast('what came from the '+SRC+' was empty')}
   S.mode='song';S.song.loop={a:at,b:at+bars,on:true};S.song.start=at;S.cur=0;selClip=-1;renderAll();dirty();
-  toast(`${B.name?B.name.toLowerCase()+': ':''}${made.join(', ')} from the drum machine at bar ${at+1}, ${bars} bar${bars>1?'s':''} at ${S.bpm} bpm${msgs.length?'. '+msgs[0]:''}. undo takes it out.`);
+  toast(`${B.name?B.name.toLowerCase()+': ':''}${made.join(', ')} from the ${SRC} at bar ${at+1}, ${bars} bar${bars>1?'s':''} at ${S.bpm} bpm${msgs.length?'. '+msgs[0]:''}. undo takes it out.`);
   const sec=document.querySelector('section[aria-label="Song"]');if(sec)sec.scrollIntoView({block:'start'})}
  catch(e){console.error(e);toast(e.message||"couldn't add the beat");if(H.length){S=JSON.parse(H.pop());afterLoad(false)}}}
 
@@ -2301,6 +2315,10 @@ if(HOST){let tT=0;window.SMPL={
   const lo=await latOff(c.sampleRate).catch(()=>0);
   for(const k of steps){const i=k.n%16,t=Math.max(0,k.t+swOff(i)-lo);for(const [l,p] of list){const v=S.layers[l].pat[p][i];if(v)trig(c,F,l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false)}}},
  ownsKey(e){if(!HOST.active())return false;if(typing(e.composedPath?e.composedPath()[0]:e.target))return true;if(e.altKey)return false;if(e.metaKey||e.ctrlKey)return e.code==='KeyZ';return PADK.includes(e.code)||/^Digit[1-4]$/.test(e.code)||e.code==='KeyZ'}};}
+/* ---------- midi: on the drums layer notes 36–51 (the usual pad controller layout) play pads 1–16; every other note, and every note on the other layers, plays the layer's synth. rec records both */
+function midiIn(n,v,on){const k='midi'+n;if(!on){release(k);synUp(k);return}const p=n-36;
+ if(S.cur===0&&p>=0&&p<16){hit(p,Math.max(.05,v),k);const el=padEl(p);if(el)el.classList.add('down')}else{synUp(k);synDown(k,n,Math.max(.05,v))}}
+if(!HOST&&window.dcMidi)dcMidi.attach(midiIn,{buttons:[$('#midiBtn')],toast});
 window.__s={renderRange,lufs,aiMix,aiMaster,jsLimit,songEnd,patAt,synthNote,bandsOf,expRange,get AB(){return AB},fileToLayer,dataToPad,padRatio,refit,wav,analyse,nameInfo,detectKey,detectTempo,mono11,keyShift,get S(){return S},ssOK,credits,BPK,VOX:()=>VOX,padBuf,RC,PEND,BUFS,used,renderPat,readyAll,hit,start,stop,wsola,chopTr,chopDiv,FX:()=>FX,AC:()=>AC,HIST,setBpm,zip,unzip,undo};
 })();
 </script>
