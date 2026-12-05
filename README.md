@@ -46,3 +46,7 @@ cd /tmp/site && python3 -m http.server 8000   # open http://localhost:8000
 The short link https://dancrane78.github.io/make goes to the music section (`make/index.html` redirects to `/#make`).
 
 `stats.js` loads [GoatCounter](https://www.goatcounter.com) on the home page and the three tools. It uses no cookies and stores nothing personal. Besides page opens it counts what people do in the tools, as events: `share-link` (made a beat link), `open-shared-beat` (someone opened one), `share-mix`, `export-wav`, `to-song-maker` and `save-file`, each with the tool's name (for example `export-wav/songmaker`). The button ids are listed in `ACTIONS` in `stats.js`; other code can call `dcCount(name, title)`. In the drum machine `stats.js` loads without `defer` so it sees a shared link before the page tidies it away. The dashboard is at https://dancrane78.goatcounter.com. To use a different account name, change `CODE` in `stats.js`. The counter does not run on localhost.
+
+## Share previews
+
+Each tool has its own preview card for WhatsApp, Instagram and other apps (`og:` tags in its head, images in `img/og/`, 1200×630). The drum machine's card says "someone sent you a beat." because most links to it are shared beats. A beat lives in the `#b=` part of the link, which preview apps never read, so every shared beat shows the same card.
