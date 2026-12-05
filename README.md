@@ -30,3 +30,12 @@ cd /tmp/site && python3 -m http.server 8000   # open http://localhost:8000
 
 - Free song sign-up: https://dancrane78.github.io/#free-song (for Instagram, Linktree and stories)
 - Press kit: https://dancrane78.github.io/epk/
+
+## The music tools
+
+`/drums/`, `/sampler/` and `/songmaker/` are single-file apps, linked from the "make music" section of the home page.
+
+- **One app, offline.** `studio.webmanifest` and `studio-sw.js` make the three tools one installable app ("dan crane. studio"). The worker caches only the tool pages, their icons, the Jost font and drum kit sounds; the fan pages and `/epk/` go straight to the network. Bump `C` in `studio-sw.js` if a change must reach people faster than the background refresh.
+- **Between tools.** The drum machine and the sampler both hand off to the song maker through IndexedDB `dc-handoff` (key `beat`), then open `/songmaker/?from=drums` or `?from=sampler`.
+- **Sharing.** The drum machine's "Share link" puts the beat after `#b=` in the address: only what differs from a fresh beat, compressed (about 500 characters). Own samples are left out. It relies on `defaults()`, so changing a default changes how older links open. The song maker's "share it" sends a 16-bit WAV of the mix to the device's share sheet, or downloads it.
+- **MIDI.** `studio-midi.js` is shared by all three. Notes 36–51 play pads 1–16; the drum machine maps general MIDI drum notes to its rows, and synth layers or the synth tab take every note.

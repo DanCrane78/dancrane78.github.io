@@ -1,6 +1,8 @@
-<!doctype html><html lang="en" data-sw="1" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="sampler">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/studio-midi.js"></script>
+<script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -254,8 +256,9 @@ h1.brand{margin:0;line-height:inherit}
  </div>
  <div class="tp bpm"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="40" max="220" step="0.1" aria-label="Tempo in bpm"><button id="bpmUp" aria-label="Faster">+</button><button id="tap">tap</button></div>
  <label class="swl"><span class="lbl">swing</span><input id="swing" type="range" min="50" max="75" step="1"><output id="oSwing" class="lbl"></output></label>
- <button id="click" aria-pressed="false" title="Metronome click">click</button>
+ <button id="click" aria-pressed="false" title="Metronome click">click</button><button id="midiBtn" aria-pressed="false" title="Play with a midi keyboard or pad controller">midi</button>
  <label class="swl" title="The project key. Samples with a clear key are pitched to fit it, keeping their timing."><span class="lbl">key</span><select id="pKey" aria-label="Project key"></select></label>
+ <button id="toSong" title="Open these pads and patterns in the song maker, ready to arrange into a song">→ song maker</button>
 </div></header>
 
 <main class="g"><div class="wrap">
@@ -1316,6 +1319,21 @@ $('#xStems').onclick=()=>busy($('#xStems'),async()=>{const list=used();if(!list.
 $('#xSlices').onclick=()=>busy($('#xSlices'),async()=>{const files=[],base=`${slug(S.name)}_slices`;S.layers.forEach((L,l)=>L.pads.forEach((P,p)=>{const r=padRange(l,p);if(!r)return;const b=cut(r.B,r.t0,r.t1,P.rev),ch=[b.getChannelData(0),b.getChannelData(b.numberOfChannels>1?1:0)];files.push({name:`${base}/${l+1}-${slug(L.name)}/${String(p+1).padStart(2,'0')}-${slug(padLabel(L,P,p))}.wav`,data:wav(ch,b.sampleRate)})}));
  if(!files.length){$('#xMsg').textContent='no slices yet: load and chop a sample first.';return}files.push(...credFile().map(f=>({name:base+'/'+f.name,data:f.data})));$('#xMsg').textContent=await saveFile(base+'.zip',zip(files))});
 $('#kExp').onclick=async()=>{const files=[{name:'kit.json',data:new TextEncoder().encode(snap())}];for(const id of usedFiles(S)){const f=FILES.get(id)||await IDB.get('files',id).catch(()=>null);if(f)files.push({name:`audio/${id}`,data:new Uint8Array(f.data)})}toast(await saveFile(`${slug(S.name)}.kit.zip`,zip(files)))};
+/* ---------- send to the song maker: each pad that plays is rendered once as a wav, every layer's pattern becomes hits, and it waits in this site's storage */
+async function sendToSong(btn){const list=used();if(!list.length)return toast('nothing to send yet: add some steps first.');btn.disabled=true;toast('getting the kit ready…');
+ try{await readyAll(list);const drums=[],hits=[];
+  for(const [l,p] of list){const pb=padBuf(l,p);if(!pb)continue;const P=S.layers[l].pads[p],gate=P.mode==='hold'?sd()*.92:0,len=Math.min(6,(gate||pb.buf.duration/pb.rate))+.4;
+   const c=new OfflineAudioContext(2,Math.ceil(len*SR),SR),dry=c.createGain();dry.connect(c.destination);trig(c,{L:[]},l,p,.002,1,gate,false,dry);
+   const b=await c.startRendering(),L=b.getChannelData(0),R=b.getChannelData(1);let end=L.length;while(end>2000&&Math.abs(L[end-1])<2e-4&&Math.abs(R[end-1])<2e-4)end--;end=Math.min(L.length,end+400);
+   const k=l+'-'+p;drums.push({k,name:padLabel(S.layers[l],P,p).toLowerCase(),wav:wav([L.slice(0,end),R.slice(0,end)],SR)});
+   S.layers[l].pat[p].forEach((v,i)=>{if(v)hits.push({k,s:i,v})})}
+  if(!drums.length)return toast('nothing to send yet: the pads with steps have no sound.');
+  const beat={v:1,from:'sampler',name:S.name||'kit',bpm:S.bpm,swing:S.swing,steps:16,drums,hits,bass:[],chords:[],melody:[],synth:[]};
+  await new Promise((res,rej)=>{const r=indexedDB.open('dc-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>rej(r.error);
+   r.onsuccess=()=>{const t=r.result.transaction('x','readwrite');t.objectStore('x').put(beat,'beat');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}});
+  await autosave();location.href='../songmaker/?from=sampler'}
+ catch(e){console.error(e);toast("couldn't send the kit: "+(e&&e.message||e))}finally{btn.disabled=false}}
+if(HOST){const r=$('#toSong');if(r)r.hidden=true}else $('#toSong').onclick=e=>sendToSong(e.currentTarget);
 $('#kImpBtn').onclick=()=>$('#kImp').click();
 $('#kImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const items=await unzip(await f.arrayBuffer()),kj=items.find(x=>x.name==='kit.json');if(!kj)throw new Error('no kit.json');const st=JSON.parse(new TextDecoder().decode(kj.data));if(!st.layers)throw new Error('not a kit');
  for(const it of items)if(it.name.startsWith('audio/')){const id=it.name.slice(6);FILES.set(id,{name:id,data:it.data});BUFS.delete(id);try{await IDB.put('files',id,{name:id,data:it.data})}catch(_){}}
@@ -1541,6 +1559,9 @@ if(HOST){let tT=0;window.SMPL={
   const lo=await latOff(c.sampleRate).catch(()=>0);
   for(const k of steps){const i=k.n%16,t=Math.max(0,k.t+swOff(i)-lo);for(const [l,p] of list){const v=S.layers[l].pat[p][i];if(v)trig(c,F,l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false)}}},
  ownsKey(e){if(!HOST.active())return false;if(typing(e.composedPath?e.composedPath()[0]:e.target))return true;if(e.altKey)return false;if(e.metaKey||e.ctrlKey)return e.code==='KeyZ';return PADK.includes(e.code)||/^Digit[1-4]$/.test(e.code)||e.code==='KeyZ'}};}
+/* ---------- midi: notes 36–51 (the usual pad controller layout) play pads 1–16 with their velocity. rec records them like taps */
+function midiIn(n,v,on){const k='midi'+n,p=n-36;if(!on)return release(k);if(p<0||p>15)return;hit(p,Math.max(.05,v),k);const el=padEl(p);if(el)el.classList.add('down')}
+if(HOST){if(window.SMPL)window.SMPL.midi=midiIn}else if(window.dcMidi)dcMidi.attach(midiIn,{buttons:[$('#midiBtn')],toast});
 window.__s={fileToLayer,dataToPad,padRatio,refit,wav,analyse,nameInfo,detectKey,detectTempo,mono11,keyShift,get S(){return S},ssOK,credits,BPK,VOX:()=>VOX,padBuf,RC,PEND,BUFS,used,renderPat,readyAll,hit,start,stop,wsola,chopTr,chopDiv,FX:()=>FX,AC:()=>AC,HIST,setBpm,zip,unzip,undo};
 })();
 </script>
