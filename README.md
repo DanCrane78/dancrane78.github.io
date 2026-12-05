@@ -50,3 +50,11 @@ The short link https://dancrane78.github.io/make goes to the music section (`mak
 ## Share previews
 
 Each tool has its own preview card for WhatsApp, Instagram and other apps (`og:` tags in its head, images in `img/og/`, 1200×630). The drum machine's card says "someone sent you a beat." because most links to it are shared beats. A beat lives in the `#b=` part of the link, which preview apps never read, so every shared beat shows the same card.
+
+## Mini drum machine
+
+`mini.js` runs the small 4 × 8 grid at the top of the make section (`#mini`). Its 808-style sounds are made in the browser, so nothing downloads. "keep going in the drum machine" opens `/drums/#b=…`, a normal beat link in the drum machine's v2 share format, with each mini step on every other drum machine step, the `808` kit and 90 bpm. It counts `mini-play/home` and `mini-open/home`.
+
+## Site basics
+
+`robots.txt`, `sitemap.xml` and `404.html` (GitHub Pages serves it for any missing page). The homepage carries schema.org `MusicGroup` data for search engines. The tools load Jost from `/epk/assets/fonts/` like the homepage (not Google Fonts), and the offline cache keeps those font files.
