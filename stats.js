@@ -1,11 +1,53 @@
-// Visit counter: GoatCounter. No cookies and nothing personal is stored; it counts page opens only.
+// Visit counter: GoatCounter. No cookies and nothing personal is stored.
+// It counts page opens, plus a few things people do in the music tools (see ACTIONS).
 // Dashboard: https://dancrane78.goatcounter.com. If the account uses another name, change CODE.
 (function () {
   var CODE = 'dancrane78';
-  if (location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname)) return;
+  var off = location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname);
+  var queue = [];
+  function send(name, title) {
+    if (off) return;
+    var gc = window.goatcounter;
+    if (gc && gc.count) gc.count({ path: name, title: title, event: true });
+    else queue.push([name, title]);
+  }
+  window.dcCount = send;
+  if (off) return;
+
   var s = document.createElement('script');
   s.async = true;
   s.src = 'https://gc.zgo.at/count.js';
   s.setAttribute('data-goatcounter', 'https://' + CODE + '.goatcounter.com/count');
+  s.onload = function () { var q = queue; queue = []; q.forEach(function (e) { send(e[0], e[1]); }); };
   document.head.appendChild(s);
+
+  // Which tool this page is, from its address.
+  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker)\//) || [])[1];
+  if (!tool) return;
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker' }[tool];
+
+  // Button id -> [event, label]. One event per kind of thing someone made.
+  var ACTIONS = {
+    pShare:  ['share-link', 'made a share link'],
+    xShare:  ['share-mix', 'shared a mix'],
+    eGo:     ['export-wav', 'exported a wav'],
+    xMix:    ['export-wav', 'exported a wav'],
+    xMaster: ['export-wav', 'exported a wav'],
+    xTracks: ['export-wav', 'exported a wav'],
+    xStems:  ['export-wav', 'exported a wav'],
+    xSlices: ['export-wav', 'exported a wav'],
+    tbSong:  ['to-song-maker', 'sent a beat to the song maker'],
+    eSong:   ['to-song-maker', 'sent a beat to the song maker'],
+    toSong:  ['to-song-maker', 'sent a beat to the song maker'],
+    pExport: ['save-file', 'saved a project file'],
+    kExp:    ['save-file', 'saved a project file']
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[id]');
+    var a = b && ACTIONS[b.id];
+    if (a) send(a[0] + '/' + tool, NAME + ': ' + a[1]);
+  }, true);
+
+  // Someone opened a beat that was shared with them.
+  if (tool === 'drums' && /^#b=/.test(location.hash)) send('open-shared-beat', 'drum machine: opened a shared beat');
 })();
