@@ -1,8 +1,8 @@
 // one offline cache for the music tools (drum machine, sampler, song maker).
 // the tool pages, icons and the Jost font are kept up front; drum kit sounds are kept the first time they play.
 // anything else on the site (the fan pages, the press kit) goes straight to the network, untouched.
-const C='dc-studio-v1';
-const CORE=['/drums/','/sampler/','/songmaker/','/studio.webmanifest','/studio-midi.js','/favicon.svg','/favicon-32.png','/apple-touch-icon.png'];
+const C='dc-studio-v2';
+const CORE=['/drums/','/sampler/','/songmaker/','/studio.webmanifest','/studio-midi.js','/favicon.svg','/favicon-32.png','/apple-touch-icon.png','/stats.js','/epk/assets/fonts/jost-latin.woff2','/epk/assets/fonts/jost-latin-ext.woff2'];
 const TOOL=/^\/(drums|sampler|songmaker)(\/|$)/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k.startsWith('dc-studio-')&&k!==C)||k.startsWith('dc-sampler-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -10,7 +10,7 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
  const mine=u.origin===location.origin&&(TOOL.test(u.pathname)||CORE.includes(u.pathname)),font=/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
  if(!mine&&!font)return;
  // drum kit sounds and fonts never change: cache first. pages: answer from the cache at once, refresh it in the background.
- const still=font||/\/packs\//.test(u.pathname);
+ const still=font||/\/(packs|fonts)\//.test(u.pathname);
  e.respondWith(caches.open(C).then(async c=>{const hit=await c.match(r,{ignoreSearch:u.origin===location.origin&&r.mode==='navigate'});
   if(hit&&still)return hit;
   const net=fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res}).catch(()=>hit||Response.error());

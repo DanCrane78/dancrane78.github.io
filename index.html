@@ -27,6 +27,8 @@
   <script src="site.js" defer></script>
   <script src="nav.js" defer></script>
   <script src="/stats.js" defer></script>
+  <script src="/mini.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "MusicGroup", "name": "Dan Crane", "alternateName": "Massive Cranes", "description": "Songwriter and rapper from the South of England.", "url": "https://dancrane78.github.io/", "image": "https://dancrane78.github.io/epk/assets/og/og-image.jpg", "sameAs": ["https://open.spotify.com/artist/31H2LvdE3eArkCFj9dWu1Y", "https://music.apple.com/gb/artist/massive-cranes/1708582738", "https://massive-cranes.bandcamp.com", "https://soundcloud.com/massive_cranes", "https://www.instagram.com/massive_cranes/"]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -115,17 +117,35 @@
       <p class="kicker">free · in your browser</p>
       <h2 id="make-h">make music.</h2>
       <p class="lede">a drum machine, a sampler and a song maker. nothing to install, they keep working offline once opened, and a midi keyboard or pad controller plugs straight in.</p>
+      <div class="mini" id="mini">
+        <div class="mini__head"><h3 class="mini__title">try it here.</h3><p class="soft">tap the squares, then press play.</p></div>
+        <div class="mini__grid" role="group" aria-label="mini drum machine: kick, snare, hat and clap, eight steps each">
+          <span class="mini__lab" aria-hidden="true">kick</span>
+          <button type="button" class="mini__cell" data-k="bd" aria-pressed="true" aria-label="kick step 1"></button><button type="button" class="mini__cell" data-k="bd" aria-pressed="false" aria-label="kick step 2"></button><button type="button" class="mini__cell" data-k="bd" aria-pressed="false" aria-label="kick step 3"></button><button type="button" class="mini__cell" data-k="bd" aria-pressed="true" aria-label="kick step 4"></button><button type="button" class="mini__cell" data-k="bd" aria-pressed="true" aria-label="kick step 5"></button><button type="button" class="mini__cell" data-k="bd" aria-pressed="false" aria-label="kick step 6"></button><button type="button" class="mini__cell" data-k="bd" aria-pressed="false" aria-label="kick step 7"></button><button type="button" class="mini__cell" data-k="bd" aria-pressed="false" aria-label="kick step 8"></button>
+          <span class="mini__lab" aria-hidden="true">snare</span>
+          <button type="button" class="mini__cell" data-k="sd" aria-pressed="false" aria-label="snare step 1"></button><button type="button" class="mini__cell" data-k="sd" aria-pressed="false" aria-label="snare step 2"></button><button type="button" class="mini__cell" data-k="sd" aria-pressed="true" aria-label="snare step 3"></button><button type="button" class="mini__cell" data-k="sd" aria-pressed="false" aria-label="snare step 4"></button><button type="button" class="mini__cell" data-k="sd" aria-pressed="false" aria-label="snare step 5"></button><button type="button" class="mini__cell" data-k="sd" aria-pressed="false" aria-label="snare step 6"></button><button type="button" class="mini__cell" data-k="sd" aria-pressed="true" aria-label="snare step 7"></button><button type="button" class="mini__cell" data-k="sd" aria-pressed="false" aria-label="snare step 8"></button>
+          <span class="mini__lab" aria-hidden="true">hat</span>
+          <button type="button" class="mini__cell" data-k="ch" aria-pressed="true" aria-label="hat step 1"></button><button type="button" class="mini__cell" data-k="ch" aria-pressed="true" aria-label="hat step 2"></button><button type="button" class="mini__cell" data-k="ch" aria-pressed="true" aria-label="hat step 3"></button><button type="button" class="mini__cell" data-k="ch" aria-pressed="true" aria-label="hat step 4"></button><button type="button" class="mini__cell" data-k="ch" aria-pressed="true" aria-label="hat step 5"></button><button type="button" class="mini__cell" data-k="ch" aria-pressed="true" aria-label="hat step 6"></button><button type="button" class="mini__cell" data-k="ch" aria-pressed="true" aria-label="hat step 7"></button><button type="button" class="mini__cell" data-k="ch" aria-pressed="true" aria-label="hat step 8"></button>
+          <span class="mini__lab" aria-hidden="true">clap</span>
+          <button type="button" class="mini__cell" data-k="cp" aria-pressed="false" aria-label="clap step 1"></button><button type="button" class="mini__cell" data-k="cp" aria-pressed="false" aria-label="clap step 2"></button><button type="button" class="mini__cell" data-k="cp" aria-pressed="false" aria-label="clap step 3"></button><button type="button" class="mini__cell" data-k="cp" aria-pressed="false" aria-label="clap step 4"></button><button type="button" class="mini__cell" data-k="cp" aria-pressed="false" aria-label="clap step 5"></button><button type="button" class="mini__cell" data-k="cp" aria-pressed="false" aria-label="clap step 6"></button><button type="button" class="mini__cell" data-k="cp" aria-pressed="true" aria-label="clap step 7"></button><button type="button" class="mini__cell" data-k="cp" aria-pressed="false" aria-label="clap step 8"></button>
+        </div>
+        <div class="mini__bar">
+          <button type="button" class="btn btn--ink" id="miniPlay" aria-pressed="false">▶ play</button>
+          <button type="button" class="btn btn--line" id="miniClear">clear</button>
+          <a class="btn btn--line" id="miniOpen" href="/drums/">keep going in the drum machine →</a>
+        </div>
+      </div>
       <ul class="tools" id="tools">
         <li><a class="tool" href="/drums/">
-          <img class="tool__img" src="/img/make/drum-machine.jpg" width="800" height="500" loading="lazy" alt="The drum machine's step grid: rows for kick, snare, clap and hats, with lit steps across the first beats of a bar.">
+          <img class="tool__img" src="/img/make/drum-machine.jpg" srcset="/img/make/drum-machine-480.jpg 480w, /img/make/drum-machine.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The drum machine's step grid: rows for kick, snare, clap and hats, with lit steps across the first beats of a bar.">
           <span class="tool__body"><span class="tool__tag">start here</span><h3 class="tool__name">drum machine</h3><span class="soft">build a beat in seconds, then send it to a friend as a link.</span><span class="tool__out">you leave with a shareable link.</span></span>
           <span class="tool__go" aria-hidden="true">→</span></a></li>
         <li><a class="tool" href="/sampler/">
-          <img class="tool__img" src="/img/make/sampler.jpg" width="800" height="500" loading="lazy" alt="The sampler's waveform: a drum break chopped at each hit into slices marked pad 1, pad 2, pad 3 and on.">
+          <img class="tool__img" src="/img/make/sampler.jpg" srcset="/img/make/sampler-480.jpg 480w, /img/make/sampler.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The sampler's waveform: a drum break chopped at each hit into slices marked pad 1, pad 2, pad 3 and on.">
           <span class="tool__body"><h3 class="tool__name">sampler</h3><span class="soft">chop any sound onto sixteen pads and play it.</span><span class="tool__out">you leave with a chopped sample.</span></span>
           <span class="tool__go" aria-hidden="true">→</span></a></li>
         <li><a class="tool" href="/songmaker/">
-          <img class="tool__img" src="/img/make/song-maker.jpg" width="800" height="500" loading="lazy" alt="The song maker's timeline: drums, bass, melody, texture and vocals lanes with pattern blocks arranged across the bars.">
+          <img class="tool__img" src="/img/make/song-maker.jpg" srcset="/img/make/song-maker-480.jpg 480w, /img/make/song-maker.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The song maker's timeline: drums, bass, melody, texture and vocals lanes with pattern blocks arranged across the bars.">
           <span class="tool__body"><h3 class="tool__name">song maker</h3><span class="soft">arrange it all into a song and share the mix.</span><span class="tool__out">you leave with an exported mix.</span></span>
           <span class="tool__go" aria-hidden="true">→</span></a></li>
       </ul>
