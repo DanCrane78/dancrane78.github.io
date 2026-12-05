@@ -178,6 +178,34 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
 .make__notes p { font-size: 15px; line-height: 1.55; color: var(--muted); max-width: 56ch; }
 .make__notes b { font-weight: 500; color: var(--ink); }
 
+/* Discography page */
+.disc__more { margin-top: clamp(28px, 4vw, 40px); }
+.disc__top { padding-top: clamp(28px, 6vw, 72px); }
+.disc__h1 { font-size: clamp(44px, 8vw, 88px); line-height: 1; letter-spacing: -.03em; margin-bottom: 18px; }
+.disc__next { display: inline-flex; align-items: center; gap: 16px; margin-top: 8px; padding: 10px 22px 10px 10px; border: 1px solid var(--ink); text-decoration: none; }
+.disc__next:hover { background: var(--ink); color: var(--paper); }
+.disc__next:hover .soft, .disc__next:hover .kicker { color: var(--paper); }
+.disc__next img { width: 72px; height: 72px; object-fit: cover; }
+.disc__next > span { display: grid; gap: 2px; }
+.disc__next .kicker { margin: 0; font-size: 12px; }
+.disc__next b { font-weight: 500; font-size: 20px; line-height: 1.1; }
+.disc__next .soft { font-size: 14px; }
+.disc { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(32px, 4vw, 48px); }
+.disc__item { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: start; padding-top: clamp(32px, 4vw, 48px); border-top: 1px solid var(--rule); }
+.disc__item:first-child { padding-top: 0; border-top: 0; }
+.disc__art { display: block; aspect-ratio: 1; overflow: hidden; background: var(--paper-2); }
+.disc__art img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.disc__art:hover img { transform: scale(1.04); }
+.disc__item h3 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.01em; }
+.disc__item .soft { margin: 4px 0 10px; font-size: 15px; }
+.disc__links { font-size: 15px; margin: 0 0 12px; }
+.disc__tracks summary { cursor: pointer; font-weight: 500; min-height: 44px; display: inline-flex; align-items: center; }
+.disc__tracks ol { margin: 4px 0 0; padding-left: 1.6em; max-width: 520px; }
+.disc__tracks li { padding: 5px 0; border-bottom: 1px solid var(--rule); }
+.disc__tracks li span:first-child { display: inline-block; width: calc(100% - 4em); }
+.disc__dur { float: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .disc__item { grid-template-columns: minmax(0, 1fr); } .disc__art { max-width: 320px; } }
+
 /* Footer */
 .foot { background: var(--ink); color: var(--paper); margin-top: var(--gap); padding: clamp(48px, 7vw, 88px) var(--gutter) 28px; }
 .foot__inner { max-width: var(--max); margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px; }
