@@ -47,7 +47,7 @@ h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0
 .lbl{color:var(--dim);font-size:14px}
 main{padding-top:18px;padding-bottom:48px}
 main .wrap{display:flex;flex-direction:column}
-@media (max-width:640px){.brand{flex-basis:100%}.play{order:2;margin:0 0 18px}.grid{order:3}.presets{order:1}h2.first{order:0}}
+@media (max-width:640px){.top .wrap{gap:8px 5px}.top button{padding:8px 7px}.brand{flex-basis:100%}.play{order:2;margin:0 0 18px}.grid{order:3}.presets{order:1}h2.first{order:0}}
 
 /* presets */
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
@@ -110,6 +110,17 @@ main .wrap{display:flex;flex-direction:column}
 .hint{font-size:14px;color:var(--dim);padding:0 10px 10px;margin:0}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;font-size:15px;z-index:40;max-width:90vw;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
+.rec{display:inline-flex;align-items:center;gap:7px}
+.rec i{width:10px;height:10px;border-radius:50%;background:var(--brick);flex:none}
+.rec.on{background:var(--brick);border-color:var(--brick);color:var(--onb)}.rec.on i{background:var(--onb)}
+.rec.wait i{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.rec.wait i{animation:none}}
+.daw{border-top:1px solid var(--edge);padding:10px;font-size:14px;color:var(--dim)}
+.daw summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32px;display:flex;align-items:center}
+.daw p{margin:6px 0 0;max-width:72ch}.daw b{font-weight:500;color:var(--ink)}
+.daw label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.daw select{font:inherit;font-size:15px;text-transform:none;color:var(--ink);background:var(--face);border:1px solid var(--edge);border-radius:0;min-height:40px;padding:4px 8px;max-width:100%}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style></head><body>
 
@@ -118,6 +129,7 @@ main .wrap{display:flex;flex-direction:column}
  <button id="hold" aria-pressed="false" title="Notes keep playing until you tap them again (space bar)">hold</button>
  <button id="chords" aria-pressed="false" title="Each key plays three notes that go together (z)">chords</button>
  <button id="stop" title="Stop every note (esc)">stop all</button>
+ <button id="rec" class="rec" aria-pressed="false" title="Record what you play as a wav file, to drag into pro tools or any music app (r)"><i aria-hidden="true"></i><span>record</span></button>
  <button id="midiBtn" aria-pressed="false">midi</button>
 </div></header>
 
@@ -177,6 +189,12 @@ main .wrap{display:flex;flex-direction:column}
   <canvas class="scope" id="scope" aria-hidden="true"></canvas>
   <div class="keys" id="keys" role="group" aria-label="Keys"></div>
   <p class="hint" id="hint">press and hold a key. slide your finger across for more. on a computer, use the letters a to ;.</p>
+  <details class="daw" id="daw">
+   <summary>into pro tools (or any music app)</summary>
+   <p><b>record it:</b> press record (or r), play, then press it again. a wav file saves to your downloads, ready to drag onto an audio track. it starts at your first note and keeps the echo as it fades.</p>
+   <p><b>play it live:</b> on a mac, install blackhole (free), then in audio midi setup make an aggregate device of your interface and blackhole and pick it as pro tools' playback engine. send the pads to blackhole below, and record an audio track with blackhole as its input. to play the pads from a pro tools midi track, turn on the iac driver in audio midi setup, set the track's output to it, and tap midi here.</p>
+   <label id="outWrap" hidden><span>sound out to</span><select id="outDev"></select></label>
+  </details>
  </section>
 </div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -258,7 +276,7 @@ function audio(){
  dly=ctx.createDelay(2);dly.delayTime.value=.42;dlyFb=ctx.createGain();dlyG=ctx.createGain();
  const dlf=ctx.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=3200;
  filt.connect(dlyG);dlyG.connect(dly);dly.connect(dlf);dlf.connect(dlyFb);dlyFb.connect(dly);dlf.connect(wet);dlf.connect(master);
- applyFx(true);
+ applyFx(true);firstSink();
  return ctx}
 function applyFx(now){if(!ctx)return;const t=ctx.currentTime,k=now?0:.08;
  filt.frequency.setTargetAtTime(cutoff(),t,k);
@@ -441,6 +459,81 @@ addEventListener('blur',()=>{if(!S.hold){for(const i of [...sounding.keys()])key
 $('#hold').onclick=()=>{S.hold=!S.hold;if(!S.hold){stopAll()}else toast('hold is on: tap keys to start them, tap again to stop.');paintAll();save()};
 $('#chords').onclick=()=>{S.chords=!S.chords;stopAll();paintAll();save();if(S.chords)toast('chords on: every key plays three notes.')};
 $('#stop').onclick=stopAll;
+
+/* ---------- record: a 24-bit wav of exactly what you hear ---------- */
+const recBtn=$('#rec'),REC_MAX=300,QUIET=1e-4;
+let tap=null,rec=null,recTick=0;
+const TAP=`registerProcessor('dc-tap',class extends AudioWorkletProcessor{constructor(){super();this.on=false;this.L=new Float32Array(4096);this.R=new Float32Array(4096);this.n=0;this.port.onmessage=e=>{this.on=e.data;this.n=0}}
+ process(i){const c=i[0];if(!this.on||!c||!c.length)return true;const l=c[0],r=c[1]||l;
+  for(let k=0;k<l.length;k++){this.L[this.n]=l[k];this.R[this.n]=r[k];if(++this.n===4096){this.port.postMessage([this.L.slice(),this.R.slice()]);this.n=0}}return true}})`;
+async function ensureTap(){if(tap)return tap;audio();
+ const sink=ctx.createGain();sink.gain.value=0;sink.connect(ctx.destination);
+ if(ctx.audioWorklet&&window.AudioWorkletNode){try{
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP],{type:'text/javascript'})));
+  const n=new AudioWorkletNode(ctx,'dc-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
+  n.port.onmessage=e=>gotChunk(e.data[0],e.data[1]);ana.connect(n);n.connect(sink);
+  return tap={on:v=>n.port.postMessage(v)}}catch(e){}}
+ const sp=ctx.createScriptProcessor(4096,2,2);let live=false;
+ sp.onaudioprocess=e=>{if(live)gotChunk(e.inputBuffer.getChannelData(0).slice(),e.inputBuffer.getChannelData(1).slice())};
+ ana.connect(sp);sp.connect(sink);return tap={on:v=>{live=v}}}
+const peak=(L,R)=>{let m=0;for(let i=0;i<L.length;i++){const a=Math.abs(L[i]),b=Math.abs(R[i]);if(a>m)m=a;if(b>m)m=b}return m};
+function gotChunk(L,R){if(!rec)return;
+ if(!rec.n){let i=0;for(;i<L.length;i++)if(Math.abs(L[i])>QUIET||Math.abs(R[i])>QUIET)break;
+  if(i===L.length)return; /* still waiting for the first note */
+  i=Math.max(0,i-Math.round(ctx.sampleRate*.005));L=L.slice(i);R=R.slice(i);paintRec()}
+ rec.L.push(L);rec.R.push(R);rec.n+=L.length;
+ if(peak(L,R)>QUIET){rec.lastLoud=rec.n;rec.quiet=0}else rec.quiet+=L.length;
+ if(rec.tail){if(rec.quiet>ctx.sampleRate*.4||rec.n-rec.tailAt>ctx.sampleRate*15)finishRec()}
+ else if(rec.n>ctx.sampleRate*REC_MAX){toast('that is five minutes, so the take is saved now.');stopRec()}}
+async function startRec(){unmuteIOS();const t=await ensureTap();
+ rec={L:[],R:[],n:0,lastLoud:0,quiet:0,tail:false};t.on(true);paintRec();
+ clearInterval(recTick);recTick=setInterval(paintRec,250);
+}
+function stopRec(){if(!rec)return;if(rec.tail)return finishRec();
+ if(!rec.n){tap.on(false);rec=null;clearInterval(recTick);paintRec();toast('nothing was played, so nothing was saved.');return}
+ rec.tail=true;rec.tailAt=rec.n;paintRec()}
+function finishRec(){const r=rec;rec=null;tap.on(false);clearInterval(recTick);paintRec();if(!r||!r.n)return;
+ const sr=ctx.sampleRate,len=Math.min(r.n,r.lastLoud+Math.round(sr*.05));
+ const blob=wav24(r.L,r.R,len,sr),a=document.createElement('a');
+ const kn=NOTE[S.root]+' '+(MINOR_MOODS.includes(S.mood)?'minor':'major');
+ const d=new Date(),pad=v=>String(v).padStart(2,'0');
+ a.download=('pad maker - '+(S.preset||'my sound')+' - '+kn+' - '+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.wav').replace(/[\/\\:*?"<>|]/g,'');
+ a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ toast('saved '+fmt(len/sr)+' as a wav. drag it onto a track.')}
+function wav24(Ls,Rs,len,sr){const b=new ArrayBuffer(44+len*6),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+len*6,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);
+ v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,len*6,true);
+ let o=44,k=0;const put=x=>{let q=Math.round(clamp(x,-1,1)*8388607);if(q<0)q+=16777216;v.setUint8(o,q&255);v.setUint8(o+1,(q>>8)&255);v.setUint8(o+2,q>>16);o+=3};
+ for(let c=0;c<Ls.length&&k<len;c++){const L=Ls[c],R=Rs[c];for(let i=0;i<L.length&&k<len;i++,k++){put(L[i]);put(R[i])}}
+ return new Blob([b],{type:'audio/wav'})}
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function paintRec(){const on=!!rec,lab=recBtn.querySelector('span');
+ recBtn.classList.toggle('on',on&&!!rec.n);recBtn.classList.toggle('wait',on&&!rec.n);recBtn.setAttribute('aria-pressed',String(on));
+ lab.textContent=!on?'record':!rec.n?'play now':rec.tail?'finishing…':'stop '+fmt(rec.n/ctx.sampleRate)}
+recBtn.onclick=()=>rec?stopRec():startRec();
+addEventListener('keydown',e=>{if(e.key!=='r'||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'&&e.target.type!=='range'||tag==='select')return;recBtn.click()});
+
+/* ---------- sound out to: pick an output (e.g. blackhole into pro tools). chrome and edge on a computer ---------- */
+const OUTK='dc-pads-out',outSel=$('#outDev');
+let outPick=null;try{outPick=JSON.parse(localStorage.getItem(OUTK)||'null')}catch(e){}
+const canSink=!!((window.AudioContext||{}).prototype||{}).setSinkId&&navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices;
+async function fillOut(){const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput'&&d.deviceId!=='default'&&d.deviceId!=='communications');
+ const named=ds.some(d=>d.label);outSel.innerHTML='';
+ const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;outSel.append(o);return o};
+ opt('','the usual speakers');
+ if(named)for(const d of ds)opt(d.deviceId,d.label||'output');
+ if(outPick&&outPick.id&&!named)opt(outPick.id,outPick.label||'your last choice');
+ if(!named)opt('?','show all outputs… (your browser asks about the mic; nothing is recorded)');
+ const m=outPick&&([...outSel.options].find(o=>o.value===outPick.id)||[...outSel.options].find(o=>outPick.label&&o.textContent===outPick.label));
+ outSel.value=m?m.value:''}
+async function setOut(id){if(ctx&&ctx.setSinkId)try{await ctx.setSinkId(id||'')}catch(e){toast("couldn't send the sound there. pick another output.");return false}return true}
+if(canSink){$('#outWrap').hidden=false;fillOut().catch(()=>{});navigator.mediaDevices.addEventListener('devicechange',()=>fillOut().catch(()=>{}));
+ outSel.onchange=async()=>{let v=outSel.value;
+  if(v==='?'){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch(e){toast('without that, the browser only shows the usual speakers.')}
+   await fillOut();return}
+  const label=outSel.selectedOptions[0]?outSel.selectedOptions[0].textContent:'';
+  if(await setOut(v)){outPick=v?{id:v,label}:null;try{outPick?localStorage.setItem(OUTK,JSON.stringify(outPick)):localStorage.removeItem(OUTK)}catch(e){}if(v)toast('the pads now play through '+label+'.')}}}
+function firstSink(){if(canSink&&outPick&&outPick.id)setOut(outPick.id)}
 
 /* midi: any note, played as it comes */
 const midiOn=new Map();
