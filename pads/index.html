@@ -231,13 +231,24 @@ const cutoff=()=>180*Math.pow(2,S.bright*6.5); /* 180 Hz to about 16 kHz */
 let ctx=null,out,filt,lfo,lfoG,dry,wet,conv,dly,dlyFb,dlyG,ana,master;
 function impulse(sec){const n=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,n,ctx.sampleRate);
  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}return b}
+/* iPhones mute web audio when the ring/silent switch is on silent. Asking for 'playback' (newer iOS),
+   and playing a silent looping track (older iOS), lets the pads be heard either way, as in the other tools. */
+let silentEl=null;
+function unmuteIOS(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(silentEl||!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)||!('ontouchend' in document))return;
+ const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ silentEl=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.play().catch(()=>{silentEl=null})}
 function audio(){
+ unmuteIOS();
  if(ctx){if(ctx.state!=='running')ctx.resume();return ctx}
  const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});
  master=ctx.createGain();
- const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.01;comp.release.value=.3;
+ /* a gentle squeeze, then a limiter so a big held chord gets louder without ever distorting */
+ const comp=ctx.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;comp.knee.value=12;comp.attack.value=.02;comp.release.value=.3;
+ const lim=ctx.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;
  ana=ctx.createAnalyser();ana.fftSize=2048;
- master.connect(comp);comp.connect(ana);ana.connect(ctx.destination);
+ master.connect(comp);comp.connect(lim);lim.connect(ana);ana.connect(ctx.destination);
  out=ctx.createGain();out.gain.value=1;
  filt=ctx.createBiquadFilter();filt.type='lowpass';filt.Q.value=0.8;
  lfo=ctx.createOscillator();lfo.frequency.value=.25;lfoG=ctx.createGain();lfo.connect(lfoG);lfoG.connect(filt.detune);lfo.start();
@@ -254,7 +265,7 @@ function applyFx(now){if(!ctx)return;const t=ctx.currentTime,k=now?0:.08;
  lfoG.gain.setTargetAtTime(S.wig*2400,t,k);lfo.frequency.setTargetAtTime(.08+S.wig*.9,t,k);
  wet.gain.setTargetAtTime(S.space*1.1,t,k);dry.gain.setTargetAtTime(1-S.space*.35,t,k);
  dlyG.gain.setTargetAtTime(S.echo*.55,t,k);dlyFb.gain.setTargetAtTime(S.echo*.55,t,k);
- master.gain.setTargetAtTime(S.vol*S.vol*0.9,t,k)}
+ master.gain.setTargetAtTime(S.vol*S.vol*2.6,t,k)}
 
 const voices=new Map(); /* note -> voice */
 const mtof=m=>440*Math.pow(2,(m-69)/12);
@@ -263,7 +274,7 @@ function noteOn(m,vel){
  if(voices.size>=14){const first=voices.values().next().value;release(first)}
  const t=ctx.currentTime,f=mtof(m),g=ctx.createGain(),v={m,g,osc:[],t0:t,rel:0};
  g.gain.value=0;g.connect(out);
- const lv=(vel==null?.85:vel)*0.16;
+ const lv=(vel==null?.85:vel)*0.4;
  const mk=(type,fr,det,level)=>{if(level<=0.001)return;const o=ctx.createOscillator(),og=ctx.createGain();o.type=type;o.frequency.value=fr;o.detune.value=det;og.gain.value=level*lv*(type==='sawtooth'||type==='square'?.55:1);o.connect(og);og.connect(g);o.start(t);v.osc.push({o,og,type,level,which:0})};
  mk(S.w1,f*Math.pow(2,S.o1),0,S.lv1);v.osc[v.osc.length-1]&&(v.osc[v.osc.length-1].which=1);
  const spread=S.det*22;
@@ -289,7 +300,7 @@ function stopAll(){for(const v of [...voices.values()])release(v);litAll(false);
 function liveVoices(){if(!ctx)return;const t=ctx.currentTime;for(const v of voices.values())for(const o of v.osc){
  const type=o.which===1?S.w1:S.w2,level=o.which===1?S.lv1:S.lv2*.7;
  if(o.o.type!==type)o.o.type=type;
- o.og.gain.setTargetAtTime(level*.16*(type==='sawtooth'||type==='square'?.55:1),t,.05);
+ o.og.gain.setTargetAtTime(level*.4*(type==='sawtooth'||type==='square'?.55:1),t,.05);
  const f=mtof(v.m)*Math.pow(2,o.which===1?S.o1:S.o2);o.o.frequency.setTargetAtTime(f,t,.03);
  if(o.which===2)o.o.detune.setTargetAtTime(Math.sign(o.o.detune.value||-1)*S.det*22,t,.05)}}
 
