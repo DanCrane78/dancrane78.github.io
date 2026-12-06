@@ -432,6 +432,8 @@ function frame(){requestAnimationFrame(frame);
  cx.stroke();
  const b=ballPos(),ball=$('#eBall');if(b){ball.setAttribute('cx',b[0]);ball.setAttribute('cy',b[1])}else ball.setAttribute('cx',-20)}
 
+/* /pads/?match comes from the warning in the other tools: turn matching on */
+if(/[?&]match\b/.test(location.search)){S.follow=true;history.replaceState(null,'',location.pathname);setTimeout(()=>{const v=window.dcKey&&dcKey.get();if(v)toast('matched your song: '+keyLabel(v.k)+'.')},300)}
 {const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v))matchStudio(v,true)}
 buildKeys();paintAll();requestAnimationFrame(frame);
 })();
