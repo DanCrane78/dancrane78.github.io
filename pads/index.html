@@ -1,0 +1,461 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="pad maker">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>pad maker · dan crane.</title>
+<meta name="description" content="dan crane's pad maker. pick two waves, draw a shape, play big soft synth pads. easy enough for kids. free, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dan crane.">
+<meta property="og:title" content="make a cloud of sound. · dan crane.">
+<meta property="og:description" content="dan crane's pad maker. pick two waves, draw a shape, play big soft synth pads. easy enough for kids. free, in your browser.">
+<meta property="og:url" content="https://dancrane78.github.io/pads/">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* VOICE warm, playful, never babyish: every control is a picture or one plain word
+   IDEA a toy synth on paper: two sound blocks, a shape you draw with your finger, big keys that can't play a wrong note
+   COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding
+   TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--brick:#8a5240;--onb:#e8e2d8}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--brick:#8a5240;--onb:#e8e2d8}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:36px;width:100%;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--edge)}
+input[type=range]::-moz-range-track{height:4px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);margin-top:-11px;border:0}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:0}
+.g{padding-left:max(6vw,16px,env(safe-area-inset-left,0px));padding-right:max(6vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none;color:var(--dim);font-weight:400}
+.brand a:hover{color:var(--acc)}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0 0 10px}
+.lbl{color:var(--dim);font-size:14px}
+main{padding-top:18px;padding-bottom:48px}
+main .wrap{display:flex;flex-direction:column}
+@media (max-width:640px){.brand{flex-basis:100%}.play{order:2;margin:0 0 18px}.grid{order:3}.presets{order:1}h2.first{order:0}}
+
+/* presets */
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.presets button{font-weight:500}
+.presets .dice{border-color:var(--ink)}
+.presets .tasty{flex-basis:100%;margin-top:4px}
+.presets .more{display:none}
+/* phones: the food row folds behind 'more sounds' so the keys stay near the top */
+@media (max-width:640px){.presets .more{display:inline-flex;align-items:center}.presets:not(.open) .food,.presets:not(.open) .tasty{display:none}}
+
+/* the panels */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{border:1px solid var(--edge);padding:14px}
+.card.shape{grid-column:span 2}
+@media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card.shape{grid-column:1/-1}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+.waves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.waves button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;font-size:13px}
+.waves svg{width:100%;max-width:46px;height:24px;overflow:visible}
+.waves path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.row .lbl{width:5.2em;flex:none}
+.oct{display:flex;align-items:center;gap:6px;margin-top:6px}
+.oct button{width:44px;padding:0;font-size:20px;line-height:1}
+.oct output{flex:1;text-align:center;font-size:14px;color:var(--dim)}
+
+/* the shape (envelope) */
+.env{position:relative;border:1px solid var(--edge);background:var(--face)}
+.env svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.env .fill{fill:var(--face2)}
+.env .line{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.env .grid-l{stroke:var(--edge);stroke-width:1}
+.env .h{cursor:grab}
+.env .h circle.hit{fill:transparent}
+.env .h circle.dot{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.env .h:focus{outline:none}
+.env .h:focus circle.dot,.env .h.drag circle.dot{fill:var(--acc);stroke:var(--acc)}
+.env .h text{paint-order:stroke;stroke:var(--face);stroke-width:5px;stroke-linejoin:round;fill:var(--dim);font:13px Jost,Futura,system-ui,sans-serif;text-anchor:middle}
+.env .ball{fill:var(--acc)}
+.envtips{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px;color:var(--dim);flex-wrap:wrap}
+.envtips b{font-weight:500;color:var(--ink)}
+
+/* see it + keys */
+.play{margin-top:18px;border:1px solid var(--edge)}
+.bar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--edge)}
+.bar2 .sp{flex:1}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--edge)}
+#mood{display:flex}#mood button{flex:1 1 50%;padding:8px 8px;font-size:15px}
+#kOut{font-size:20px;font-weight:500;color:var(--ink)}
+.follow{width:100%;margin-top:10px;text-align:left;font-size:15px}
+.seg button{border:0}
+.seg button+button{border-left:1px solid var(--edge)}
+.scope{display:block;width:100%;height:clamp(70px,12vw,110px);border-bottom:1px solid var(--edge)}
+.keys{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;padding:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+@media (max-width:640px){.keys{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.key{height:clamp(110px,18vw,180px);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:8px;text-align:left;touch-action:none;transition:background-color .35s ease-out,color .35s}
+.key b{font-weight:500;font-size:18px}
+.key kbd{font:inherit;font-size:12px;border:1px solid currentColor;padding:0 5px;opacity:.6;text-transform:lowercase}
+.key.lit{background:var(--brick);border-color:var(--brick);color:var(--onb);transition:none}
+.hint{font-size:14px;color:var(--dim);padding:0 10px 10px;margin:0}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;font-size:15px;z-index:40;max-width:90vw;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style></head><body>
+
+<header class="top g"><div class="wrap">
+ <h1 class="brand">pad maker. <a href="/#make">dan crane</a></h1>
+ <button id="hold" aria-pressed="false" title="Notes keep playing until you tap them again (space bar)">hold</button>
+ <button id="chords" aria-pressed="false" title="Each key plays three notes that go together (z)">chords</button>
+ <button id="stop" title="Stop every note (esc)">stop all</button>
+ <button id="midiBtn" aria-pressed="false">midi</button>
+</div></header>
+
+<main class="g"><div class="wrap">
+ <h2 class="first">start with a sound</h2>
+ <div class="presets" id="presets" role="group" aria-label="Ready-made sounds"></div>
+
+ <div class="grid">
+  <section class="card" aria-labelledby="o1h">
+   <h2 id="o1h">sound one</h2>
+   <div class="waves" id="w1" role="group" aria-label="Sound one wave"></div>
+   <div class="row"><span class="lbl">loud</span><input type="range" id="lv1" min="0" max="1" step="0.01" aria-label="Sound one loudness"></div>
+   <div class="oct"><button id="o1d" aria-label="Sound one lower">−</button><output id="o1o">middle</output><button id="o1u" aria-label="Sound one higher">+</button></div>
+  </section>
+
+  <section class="card" aria-labelledby="o2h">
+   <h2 id="o2h">sound two</h2>
+   <div class="waves" id="w2" role="group" aria-label="Sound two wave"></div>
+   <div class="row"><span class="lbl">loud</span><input type="range" id="lv2" min="0" max="1" step="0.01" aria-label="Sound two loudness"></div>
+   <div class="row"><span class="lbl">shimmer</span><input type="range" id="det" min="0" max="1" step="0.01" aria-label="Sound two shimmer: pulls its notes slightly apart"></div>
+   <div class="oct"><button id="o2d" aria-label="Sound two lower">−</button><output id="o2o">middle</output><button id="o2u" aria-label="Sound two higher">+</button></div>
+  </section>
+
+  <section class="card shape" aria-labelledby="eh">
+   <h2 id="eh">the shape: drag the dots</h2>
+   <div class="env"><svg id="env" viewBox="0 0 400 150" role="group" aria-label="The shape of each note over time"></svg></div>
+   <div class="envtips"><span><b>fade in</b> how slowly it arrives</span><span><b>stay</b> how loud it stays</span><span><b>fade out</b> how long it lingers</span></div>
+  </section>
+
+  <section class="card" aria-labelledby="ch">
+   <h2 id="ch">colour</h2>
+   <div class="row"><span class="lbl">dark</span><input type="range" id="bright" min="0" max="1" step="0.01" aria-label="Brightness, from dark to bright"><span class="lbl" style="width:auto">bright</span></div>
+   <div class="row"><span class="lbl">wiggle</span><input type="range" id="wig" min="0" max="1" step="0.01" aria-label="Wiggle: the sound slowly opens and closes"></div>
+  </section>
+
+  <section class="card" aria-labelledby="sh">
+   <h2 id="sh">space</h2>
+   <div class="row"><span class="lbl">room</span><input type="range" id="space" min="0" max="1" step="0.01" aria-label="Room: from a small room to a huge hall"></div>
+   <div class="row"><span class="lbl">echo</span><input type="range" id="echo" min="0" max="1" step="0.01" aria-label="Echo"></div>
+  </section>
+
+  <section class="card" aria-labelledby="mh">
+   <h2 id="mh">key and mood</h2>
+   <div class="oct" style="margin:0 0 10px"><button id="kDn" aria-label="Key down">−</button><output id="kOut" aria-live="polite">c</output><button id="kUp" aria-label="Key up">+</button></div>
+   <div class="seg" id="mood" role="group" aria-label="Mood: which notes the keys play"></div>
+   <button id="follow" class="follow" aria-pressed="false" hidden></button>
+   <p class="lbl" style="margin:10px 0 0">every key fits the mood, so nothing sounds wrong.</p>
+  </section>
+
+  <section class="card" aria-labelledby="vh">
+   <h2 id="vh">volume</h2>
+   <div class="row"><span class="lbl">all</span><input type="range" id="vol" min="0" max="1" step="0.01" aria-label="Volume"></div>
+  </section>
+ </div>
+
+ <section class="play" aria-label="Play">
+  <canvas class="scope" id="scope" aria-hidden="true"></canvas>
+  <div class="keys" id="keys" role="group" aria-label="Keys"></div>
+  <p class="hint" id="hint">press and hold a key. slide your finger across for more. on a computer, use the letters a to ;.</p>
+ </section>
+</div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const toastEl=$('#toast');let tt=0;
+function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)}
+
+/* ---------- the sound settings ---------- */
+const WAVES=[
+ {id:'sine',name:'smooth',d:'M2 12 C8 -2 14 -2 20 12 S32 26 38 12 S44 -2 46 4'},
+ {id:'triangle',name:'soft',d:'M2 12 L9 2 L23 22 L37 2 L46 14'},
+ {id:'sawtooth',name:'buzzy',d:'M2 22 L14 2 L14 22 L26 2 L26 22 L38 2 L38 22 L46 10'},
+ {id:'square',name:'hollow',d:'M2 22 L2 2 L13 2 L13 22 L24 22 L24 2 L35 2 L35 22 L46 22'}];
+const MOODS={happy:[0,2,4,7,9],dreamy:[0,2,4,7,11],sad:[0,3,5,7,10],mysterious:[0,2,3,7,8]};
+const MINOR_MOODS=['sad','mysterious'];
+const OCT_NAMES={'-2':'very low','-1':'low','0':'middle','1':'high','2':'very high'};
+const PRESETS={
+ 'cloud':      {w1:'sine',w2:'triangle',lv1:.7,lv2:.5,o1:0,o2:1,det:.35,a:.55,d:.4,s:.8,r:.6,bright:.45,wig:.15,space:.7,echo:.15},
+ 'sunrise':    {w1:'sawtooth',w2:'sawtooth',lv1:.6,lv2:.55,o1:0,o2:0,det:.6,a:.75,d:.5,s:.85,r:.65,bright:.55,wig:.3,space:.6,echo:.2},
+ 'space whale':{w1:'sawtooth',w2:'sine',lv1:.55,lv2:.8,o1:-1,o2:-1,det:.5,a:.8,d:.6,s:.7,r:.85,bright:.3,wig:.55,space:.9,echo:.35},
+ 'underwater': {w1:'triangle',w2:'square',lv1:.7,lv2:.35,o1:0,o2:0,det:.4,a:.45,d:.5,s:.7,r:.55,bright:.25,wig:.8,space:.55,echo:.3},
+ 'glass':      {w1:'sine',w2:'sine',lv1:.6,lv2:.6,o1:1,o2:2,det:.15,a:.15,d:.55,s:.35,r:.7,bright:.75,wig:.1,space:.75,echo:.45},
+ 'robot choir':{w1:'square',w2:'sawtooth',lv1:.5,lv2:.5,o1:0,o2:1,det:.75,a:.4,d:.4,s:.8,r:.45,bright:.4,wig:.45,space:.5,echo:.1}};
+/* the food ones: each one tries to sound a little like its name */
+const FOODS={
+ 'honey':        {w1:'triangle',w2:'sine',lv1:.7,lv2:.6,o1:0,o2:-1,det:.3,a:.7,d:.6,s:.85,r:.75,bright:.35,wig:.1,space:.65,echo:.1},     /* slow, golden, drips away */
+ 'marshmallow':  {w1:'sine',w2:'sine',lv1:.75,lv2:.45,o1:0,o2:1,det:.2,a:.6,d:.5,s:.9,r:.6,bright:.2,wig:.05,space:.5,echo:0},         /* soft all over */
+ 'lemon fizz':   {w1:'sawtooth',w2:'square',lv1:.45,lv2:.4,o1:1,o2:1,det:.85,a:.05,d:.35,s:.55,r:.4,bright:.8,wig:.35,space:.45,echo:.4}, /* bright and sharp, with bubbles */
+ 'jelly':        {w1:'triangle',w2:'sine',lv1:.65,lv2:.55,o1:0,o2:0,det:.55,a:.3,d:.4,s:.75,r:.5,bright:.4,wig:.95,space:.4,echo:.15},    /* wobbles */
+ 'hot chocolate':{w1:'sawtooth',w2:'triangle',lv1:.55,lv2:.7,o1:-1,o2:0,det:.4,a:.55,d:.6,s:.8,r:.7,bright:.22,wig:.2,space:.7,echo:.1}, /* deep, dark and warm */
+ 'popcorn':      {w1:'square',w2:'sine',lv1:.45,lv2:.6,o1:1,o2:2,det:.2,a:0,d:.25,s:.05,r:.35,bright:.65,wig:0,space:.35,echo:.55},    /* short pops that bounce */
+ 'bubblegum':    {w1:'square',w2:'triangle',lv1:.5,lv2:.55,o1:0,o2:1,det:.7,a:.2,d:.45,s:.7,r:.45,bright:.55,wig:.6,space:.5,echo:.2},  /* stretchy and pink */
+ 'ice cream':    {w1:'sine',w2:'triangle',lv1:.55,lv2:.5,o1:1,o2:2,det:.25,a:.25,d:.6,s:.5,r:.8,bright:.7,wig:.15,space:.85,echo:.35}, /* cold and sparkly */
+ 'spaghetti':    {w1:'sawtooth',w2:'sawtooth',lv1:.5,lv2:.5,o1:0,o2:-1,det:.95,a:.45,d:.5,s:.8,r:.6,bright:.45,wig:.4,space:.55,echo:.25}}; /* long tangly strands */
+Object.assign(PRESETS,FOODS);
+const DEFAULT={...PRESETS.cloud,mood:'happy',root:0,follow:true,vol:.75,hold:false,chords:false};
+const KEY='dc-pads';
+let S={...DEFAULT};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S={...DEFAULT,...o}}catch(e){}
+let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+
+/* envelope in seconds from the 0..1 dots */
+const atk=()=>0.005+5*S.a*S.a, dec=()=>0.05+3*S.d*S.d, sus=()=>Math.max(.001,S.s), rel=()=>0.06+8*S.r*S.r;
+const cutoff=()=>180*Math.pow(2,S.bright*6.5); /* 180 Hz to about 16 kHz */
+
+/* ---------- audio ---------- */
+let ctx=null,out,filt,lfo,lfoG,dry,wet,conv,dly,dlyFb,dlyG,ana,master;
+function impulse(sec){const n=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,n,ctx.sampleRate);
+ for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}return b}
+function audio(){
+ if(ctx){if(ctx.state!=='running')ctx.resume();return ctx}
+ const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});
+ master=ctx.createGain();
+ const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.01;comp.release.value=.3;
+ ana=ctx.createAnalyser();ana.fftSize=2048;
+ master.connect(comp);comp.connect(ana);ana.connect(ctx.destination);
+ out=ctx.createGain();out.gain.value=1;
+ filt=ctx.createBiquadFilter();filt.type='lowpass';filt.Q.value=0.8;
+ lfo=ctx.createOscillator();lfo.frequency.value=.25;lfoG=ctx.createGain();lfo.connect(lfoG);lfoG.connect(filt.detune);lfo.start();
+ out.connect(filt);
+ dry=ctx.createGain();filt.connect(dry);dry.connect(master);
+ conv=ctx.createConvolver();conv.buffer=impulse(4.5);wet=ctx.createGain();filt.connect(conv);conv.connect(wet);wet.connect(master);
+ dly=ctx.createDelay(2);dly.delayTime.value=.42;dlyFb=ctx.createGain();dlyG=ctx.createGain();
+ const dlf=ctx.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=3200;
+ filt.connect(dlyG);dlyG.connect(dly);dly.connect(dlf);dlf.connect(dlyFb);dlyFb.connect(dly);dlf.connect(wet);dlf.connect(master);
+ applyFx(true);
+ return ctx}
+function applyFx(now){if(!ctx)return;const t=ctx.currentTime,k=now?0:.08;
+ filt.frequency.setTargetAtTime(cutoff(),t,k);
+ lfoG.gain.setTargetAtTime(S.wig*2400,t,k);lfo.frequency.setTargetAtTime(.08+S.wig*.9,t,k);
+ wet.gain.setTargetAtTime(S.space*1.1,t,k);dry.gain.setTargetAtTime(1-S.space*.35,t,k);
+ dlyG.gain.setTargetAtTime(S.echo*.55,t,k);dlyFb.gain.setTargetAtTime(S.echo*.55,t,k);
+ master.gain.setTargetAtTime(S.vol*S.vol*0.9,t,k)}
+
+const voices=new Map(); /* note -> voice */
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function noteOn(m,vel){
+ audio();if(voices.has(m))kill(voices.get(m),.04);
+ if(voices.size>=14){const first=voices.values().next().value;release(first)}
+ const t=ctx.currentTime,f=mtof(m),g=ctx.createGain(),v={m,g,osc:[],t0:t,rel:0};
+ g.gain.value=0;g.connect(out);
+ const lv=(vel==null?.85:vel)*0.16;
+ const mk=(type,fr,det,level)=>{if(level<=0.001)return;const o=ctx.createOscillator(),og=ctx.createGain();o.type=type;o.frequency.value=fr;o.detune.value=det;og.gain.value=level*lv*(type==='sawtooth'||type==='square'?.55:1);o.connect(og);og.connect(g);o.start(t);v.osc.push({o,og,type,level,which:0})};
+ mk(S.w1,f*Math.pow(2,S.o1),0,S.lv1);v.osc[v.osc.length-1]&&(v.osc[v.osc.length-1].which=1);
+ const spread=S.det*22;
+ const n0=v.osc.length;
+ mk(S.w2,f*Math.pow(2,S.o2),-spread,S.lv2*.7);mk(S.w2,f*Math.pow(2,S.o2),spread,S.lv2*.7);
+ for(let i=n0;i<v.osc.length;i++)v.osc[i].which=2;
+ const a=atk(),d=dec(),s=sus();
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+a);g.gain.setTargetAtTime(s,t+a,d/3);
+ voices.set(m,v);lastStart=performance.now();lastRelease=0;held++;
+ return v}
+function release(v){if(!v||v.rel)return;const t=ctx.currentTime,r=rel();v.rel=t;
+ const g=v.g.gain;
+ if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{const cur=g.value;g.cancelScheduledValues(t);g.setValueAtTime(cur,t)}
+ g.setTargetAtTime(0,t,r/4.5);
+ for(const o of v.osc)o.o.stop(t+r+.1);
+ setTimeout(()=>{try{v.g.disconnect()}catch(e){}},(r+.3)*1000);
+ if(voices.get(v.m)===v)voices.delete(v.m);
+ held=Math.max(0,held-1);if(!held)lastRelease=performance.now()}
+function kill(v,fade){const t=ctx.currentTime;v.rel=v.rel||t;const g=v.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+fade);for(const o of v.osc)o.o.stop(t+fade+.02);voices.delete(v.m);held=Math.max(0,held-1)}
+function noteOff(m){const v=voices.get(m);if(v)release(v)}
+function stopAll(){for(const v of [...voices.values()])release(v);litAll(false);holding.clear()}
+/* live changes reach notes already playing */
+function liveVoices(){if(!ctx)return;const t=ctx.currentTime;for(const v of voices.values())for(const o of v.osc){
+ const type=o.which===1?S.w1:S.w2,level=o.which===1?S.lv1:S.lv2*.7;
+ if(o.o.type!==type)o.o.type=type;
+ o.og.gain.setTargetAtTime(level*.16*(type==='sawtooth'||type==='square'?.55:1),t,.05);
+ const f=mtof(v.m)*Math.pow(2,o.which===1?S.o1:S.o2);o.o.frequency.setTargetAtTime(f,t,.03);
+ if(o.which===2)o.o.detune.setTargetAtTime(Math.sign(o.o.detune.value||-1)*S.det*22,t,.05)}}
+
+/* ---------- presets, waves, sliders ---------- */
+const presetsEl=$('#presets');
+for(const name of Object.keys(PRESETS)){if(name===Object.keys(FOODS)[0]){const l=document.createElement('span');l.className='lbl tasty';l.textContent='or something tasty';presetsEl.append(l)}const b=document.createElement('button');if(name in FOODS)b.className='food';b.textContent=name;b.dataset.p=name;b.setAttribute('aria-pressed','false');b.onclick=()=>{load(PRESETS[name],name);demo()};presetsEl.append(b)}
+const more=document.createElement('button');more.className='more';more.id='more';more.setAttribute('aria-expanded','false');more.textContent='more sounds';
+more.onclick=()=>{const open=!presetsEl.classList.contains('open');presetsEl.classList.toggle('open',open);more.setAttribute('aria-expanded',String(open));more.textContent=open?'fewer sounds':'more sounds';if(open){const f=presetsEl.querySelector('.food');f&&f.focus()}};
+presetsEl.append(more);
+const dice=document.createElement('button');dice.className='dice';dice.textContent='⚄ surprise me';dice.onclick=()=>{surprise();demo()};presetsEl.append(dice);
+function load(p,name){Object.assign(S,p);S.preset=name||'';paintAll();applyFx();liveVoices();save()}
+function surprise(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],ids=WAVES.map(w=>w.id);
+ load({w1:pick(ids),w2:pick(ids),lv1:.45+r()*.4,lv2:.3+r()*.5,o1:pick([-1,0,0,1]),o2:pick([-1,0,1,1,2]),det:r()*.8,a:.2+r()*.7,d:.2+r()*.6,s:.4+r()*.55,r:.3+r()*.6,bright:.2+r()*.6,wig:r()*.8,space:.3+r()*.65,echo:r()*.5},'');toast('a brand new sound. like it? it saves itself.')}
+function waveButtons(el,key){for(const w of WAVES){const b=document.createElement('button');b.dataset.w=w.id;b.setAttribute('aria-pressed','false');
+ b.innerHTML='<svg viewBox="0 0 48 24" aria-hidden="true"><path d="'+w.d+'"/></svg>'+w.name;
+ b.onclick=()=>{S[key]=w.id;S.preset='';paintAll();liveVoices();save();demo()};el.append(b)}}
+waveButtons($('#w1'),'w1');waveButtons($('#w2'),'w2');
+for(const id of ['lv1','lv2','det','bright','wig','space','echo','vol']){const el=$('#'+id);el.addEventListener('input',()=>{S[id]=+el.value;if(id!=='vol')S.preset='';paintPresets();applyFx();liveVoices();save()})}
+function octBtns(n){const k='o'+n;$('#'+k+'d').onclick=()=>{S[k]=clamp(S[k]-1,-2,2);S.preset='';paintAll();liveVoices();save();demo()};$('#'+k+'u').onclick=()=>{S[k]=clamp(S[k]+1,-2,2);S.preset='';paintAll();liveVoices();save();demo()}}
+octBtns(1);octBtns(2);
+const moodEl=$('#mood');for(const m of Object.keys(MOODS)){const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;byHand();paintAll();buildKeys();save();demo()};moodEl.append(b)}
+$('#kDn').onclick=()=>{S.root=(S.root+11)%12;byHand();paintAll();buildKeys();save();demo()};
+$('#kUp').onclick=()=>{S.root=(S.root+1)%12;byHand();paintAll();buildKeys();save();demo()};
+/* the studio key: follow the key of the song in the sampler, drum machine or song maker */
+function studioMatches(v){return v&&S.root===v.k%12&&isMinor()===(v.k>=12)}
+function byHand(){const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v)){S.follow=false;toast('your own key now. tap match to follow your song again.')}}
+function matchStudio(v,quiet){if(!v)return;const minor=v.k>=12;S.root=v.k%12;if(minor!==isMinor())S.mood=minor?'sad':'happy';paintAll();buildKeys();save();if(!quiet)toast('matched your song: '+keyLabel(v.k)+'.')}
+$('#follow').onclick=()=>{const v=window.dcKey&&dcKey.get();S.follow=!S.follow;if(S.follow)matchStudio(v);paintAll();save()};
+if(window.dcKey)dcKey.on(v=>{if(S.follow&&v&&!studioMatches(v))matchStudio(v);else paintAll()});
+function paintPresets(){for(const b of presetsEl.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',String(b.dataset.p===S.preset))}
+function paintAll(){
+ for(const [el,k] of [[$('#w1'),'w1'],[$('#w2'),'w2']])for(const b of el.children)b.setAttribute('aria-pressed',String(b.dataset.w===S[k]));
+ for(const id of ['lv1','lv2','det','bright','wig','space','echo','vol'])$('#'+id).value=S[id];
+ $('#o1o').textContent=OCT_NAMES[S.o1];$('#o2o').textContent=OCT_NAMES[S.o2];
+ for(const b of moodEl.children)b.setAttribute('aria-pressed',String(b.dataset.m===S.mood));
+ $('#kOut').textContent=NOTE[S.root];$('#kOut').setAttribute('aria-label','key: '+NOTE[S.root]);
+ {const v=window.dcKey&&dcKey.get(),f=$('#follow');f.hidden=!v;if(v){const on=S.follow&&studioMatches(v);f.setAttribute('aria-pressed',String(on));f.textContent=(on?'✓ matching your song: ':'match your song: ')+keyLabel(v.k)+(v.from?' (from the '+v.from+')':'')}}
+ $('#hold').setAttribute('aria-pressed',String(S.hold));$('#chords').setAttribute('aria-pressed',String(S.chords));
+ paintPresets();drawEnv()}
+
+/* a short taste of the sound after a change, unless something is already playing */
+let demoT=0;function demo(){if(voices.size)return;clearTimeout(demoT);const sc=scaleNotes(),notes=S.chords?chordOf(sc,2):[sc[2]];
+ for(const n of notes)noteOn(n,.7);demoT=setTimeout(()=>{for(const n of notes)noteOff(n)},Math.max(500,Math.min(1600,atk()*1000+400)))}
+
+/* ---------- the shape you drag ---------- */
+const envSvg=$('#env'),NS='http://www.w3.org/2000/svg';
+const X0=14,Y0=128,TOP=18,W_A=110,W_D=80,W_S=50,W_R=120;
+const yOf=s=>Y0-s*(Y0-TOP);
+function pts(){const ax=X0+S.a*W_A,dx=ax+12+S.d*W_D,sx=dx+W_S,rx=sx+12+S.r*W_R,sy=yOf(S.s);return {ax,dx,sx,rx,sy}}
+envSvg.innerHTML='<line class="grid-l" x1="'+X0+'" y1="'+Y0+'" x2="392" y2="'+Y0+'"/><path class="fill" id="eFill"/><path class="line" id="eLine"/><circle class="ball" id="eBall" r="6" cx="-20" cy="-20"/>';
+const HANDLES=[
+ {id:'a',label:'fade in',tip:'fade in',keys:{x:'a'}},
+ {id:'d',label:'stay',tip:'stay',keys:{x:'d',y:'s'}},
+ {id:'r',label:'fade out',tip:'fade out',keys:{x:'r'}}];
+for(const h of HANDLES){const g=document.createElementNS(NS,'g');g.setAttribute('class','h');g.setAttribute('tabindex','0');g.setAttribute('role','slider');g.setAttribute('aria-label',h.label+(h.keys.y?'. left and right: how fast it settles. up and down: how loud it stays':''));
+ g.innerHTML='<circle class="hit" r="24"/><circle class="dot" r="9"/><text dy="-16">'+h.tip+'</text>';h.g=g;envSvg.append(g);
+ g.addEventListener('pointerdown',e=>{e.preventDefault();g.setPointerCapture(e.pointerId);g.classList.add('drag');g.focus();const mv=ev=>dragTo(h,ev),up=()=>{g.classList.remove('drag');g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);demo()};g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)});
+ g.addEventListener('keydown',e=>{const st=e.shiftKey?.1:.03;let used=true;
+  if(e.key==='ArrowRight')S[h.keys.x]=clamp(S[h.keys.x]+st,0,1);else if(e.key==='ArrowLeft')S[h.keys.x]=clamp(S[h.keys.x]-st,0,1);
+  else if(h.keys.y&&e.key==='ArrowUp')S.s=clamp(S.s+st,0,1);else if(h.keys.y&&e.key==='ArrowDown')S.s=clamp(S.s-st,0,1);else used=false;
+  if(used){e.preventDefault();S.preset='';paintPresets();drawEnv();save()}})}
+function svgPoint(ev){const r=envSvg.getBoundingClientRect();return {x:(ev.clientX-r.left)/r.width*400,y:(ev.clientY-r.top)/r.height*150}}
+function dragTo(h,ev){const p=svgPoint(ev),P=pts();
+ if(h.id==='a')S.a=clamp((p.x-X0)/W_A,0,1);
+ if(h.id==='d'){S.d=clamp((p.x-P.ax-12)/W_D,0,1);S.s=clamp((Y0-p.y)/(Y0-TOP),0,1)}
+ if(h.id==='r')S.r=clamp((p.x-P.sx-12)/W_R,0,1);
+ S.preset='';paintPresets();drawEnv();save()}
+const secs=t=>t<1?Math.round(t*10)/10+' s':(Math.round(t*10)/10)+' s';
+function drawEnv(){const P=pts();
+ const d='M'+X0+' '+Y0+' L'+P.ax+' '+TOP+' L'+P.dx+' '+P.sy+' L'+P.sx+' '+P.sy+' L'+P.rx+' '+Y0;
+ $('#eLine').setAttribute('d',d);$('#eFill').setAttribute('d',d+' Z');
+ const pos={a:[P.ax,TOP],d:[P.dx,P.sy],r:[P.rx,Y0]};
+ for(const h of HANDLES){const [x,y]=pos[h.id];h.g.setAttribute('transform','translate('+x+' '+y+')');
+  const txt=h.g.querySelector('text');txt.setAttribute('dy',h.id==='r'?'-16':(y<TOP+30?'30':'-16'));
+  const val=h.id==='a'?secs(atk()):h.id==='r'?secs(rel()):Math.round(S.s*100)+'% loud';
+  h.g.setAttribute('aria-valuenow',String(Math.round(S[h.keys.y||h.keys.x]*100)));h.g.setAttribute('aria-valuemin','0');h.g.setAttribute('aria-valuemax','100');h.g.setAttribute('aria-valuetext',val);
+  h.g.querySelector('text').textContent=h.tip}}
+
+/* the ball rides the shape while you play */
+let lastStart=0,lastRelease=0,held=0;
+function ballPos(){const P=pts(),now=performance.now();if(!lastStart)return null;
+ const a=atk()*1000,d=dec()*1000,r=rel()*1000,el=now-lastStart;
+ if(lastRelease){const k=(now-lastRelease)/r;if(k>=1)return null;return [P.sx+(P.rx-P.sx)*k,P.sy+(Y0-P.sy)*k]}
+ if(el<a){const k=el/a;return [X0+(P.ax-X0)*k,Y0+(TOP-Y0)*k]}
+ if(el<a+d){const k=(el-a)/d;return [P.ax+(P.dx-P.ax)*k,TOP+(P.sy-TOP)*k]}
+ const k=((el-a-d)/1500)%1;return [P.dx+(P.sx-P.dx)*k,P.sy]}
+
+/* ---------- keys ---------- */
+const KB='asdfghjkl;';
+const keysEl=$('#keys');let keyEls=[];
+/* keys start between f#2 and f3, so every key sits in the same comfortable range */
+const base=()=>48+(S.root>5?S.root-12:S.root);
+function scaleNotes(){const sc=MOODS[S.mood]||MOODS.happy,root=base(),out=[];for(let i=0;i<10;i++)out.push(root+12*Math.floor(i/5)+sc[i%5]);return out}
+function chordOf(sc,i){const all=[];const sc5=MOODS[S.mood]||MOODS.happy;for(let k=0;k<20;k++)all.push(base()+12*Math.floor(k/5)+sc5[k%5]);return [all[i],all[i+2],all[i+4]]}
+const SHARP=['c','c#','d','d#','e','f','f#','g','g#','a','a#','b'],FLAT=['c','d♭','d','e♭','e','f','g♭','g','a♭','a','b♭','b'];
+/* flat keys get flat names (b♭, not a#) */
+const isMinor=()=>MINOR_MOODS.includes(S.mood);
+const usesFlats=()=>isMinor()?[0,2,3,5,7,10].includes(S.root):[1,3,5,8,10].includes(S.root);
+const NOTE=new Proxy([],{get:(t,i)=>(usesFlats()?FLAT:SHARP)[i]});
+const keyLabel=k=>((k>=12?[0,2,3,5,7,10]:[1,3,5,8,10]).includes(k%12)?FLAT:SHARP)[k%12]+(k>=12?' minor':' major');
+function buildKeys(){stopAll();keysEl.textContent='';keyEls=[];const sc=scaleNotes();
+ sc.forEach((n,i)=>{const b=document.createElement('button');b.className='key';b.dataset.i=i;b.innerHTML='<b>'+NOTE[n%12]+'</b><kbd>'+KB[i]+'</kbd>';b.setAttribute('aria-label','key '+(i+1)+', '+NOTE[n%12]);keysEl.append(b);keyEls.push(b)})}
+function notesFor(i){const sc=scaleNotes();return S.chords?chordOf(sc,i):[sc[i]]}
+const sounding=new Map(); /* key index -> notes */
+const holding=new Set();
+function keyDown(i,vel){if(i==null||i<0||i>=keyEls.length)return;
+ if(S.hold){if(holding.has(i)){holding.delete(i);keyUpRaw(i);return}holding.add(i)}
+ if(sounding.has(i))keyUpRaw(i);
+ const ns=notesFor(i);for(const n of ns)noteOn(n,vel);sounding.set(i,ns);keyEls[i].classList.add('lit');hideHint()}
+function keyUpRaw(i){const ns=sounding.get(i);if(!ns)return;for(const n of ns)noteOff(n);sounding.delete(i);keyEls[i]&&keyEls[i].classList.remove('lit')}
+function keyUp(i){if(S.hold)return;keyUpRaw(i)}
+function litAll(on){if(!on){for(const b of keyEls)b.classList.remove('lit');sounding.clear()}}
+let hinted=false;function hideHint(){if(hinted)return;hinted=true;setTimeout(()=>$('#hint').textContent='tip: try hold, then tap a few keys to build a big chord. tap them again to let go.',1500)}
+
+/* pointer: press, hold, slide across */
+const ptr=new Map();
+const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y);const k=el&&el.closest&&el.closest('.key');return k&&keysEl.contains(k)?+k.dataset.i:null};
+keysEl.addEventListener('pointerdown',e=>{const i=keyAt(e.clientX,e.clientY);if(i==null)return;e.preventDefault();try{keysEl.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,i);keyDown(i,e.pointerType==='pen'&&e.pressure?clamp(e.pressure*1.2,.3,1):.85)});
+keysEl.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId)||S.hold)return;const i=keyAt(e.clientX,e.clientY),was=ptr.get(e.pointerId);if(i===was)return;if(was!=null)keyUp(was);ptr.set(e.pointerId,i);if(i!=null)keyDown(i,.8)});
+const ptrEnd=e=>{if(!ptr.has(e.pointerId))return;const i=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(i!=null)keyUp(i)};
+keysEl.addEventListener('pointerup',ptrEnd);keysEl.addEventListener('pointercancel',ptrEnd);
+keysEl.addEventListener('contextmenu',e=>e.preventDefault());
+/* keys still work for keyboard users who tab to them */
+keysEl.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('key')&&!e.repeat){e.preventDefault();keyDown(+e.target.dataset.i)}});
+keysEl.addEventListener('keyup',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('key'))keyUp(+e.target.dataset.i)});
+
+/* computer keyboard */
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const tag=(e.target.tagName||'').toLowerCase();
+ if(e.key==='Escape'){stopAll();return}
+ if(tag==='input'&&e.target.type!=='range')return;
+ const i=KB.indexOf(e.key.toLowerCase());
+ if(i>=0){e.preventDefault();if(!e.repeat)keyDown(i);return}
+ if(e.repeat)return;
+ if(e.key===' '&&!e.target.closest('button,[role=slider],input')){e.preventDefault();$('#hold').click()}else if(e.key==='z'){$('#chords').click()}});
+addEventListener('keyup',e=>{const i=KB.indexOf(e.key.toLowerCase());if(i>=0)keyUp(i)});
+addEventListener('blur',()=>{if(!S.hold){for(const i of [...sounding.keys()])keyUpRaw(i)}});
+
+$('#hold').onclick=()=>{S.hold=!S.hold;if(!S.hold){stopAll()}else toast('hold is on: tap keys to start them, tap again to stop.');paintAll();save()};
+$('#chords').onclick=()=>{S.chords=!S.chords;stopAll();paintAll();save();if(S.chords)toast('chords on: every key plays three notes.')};
+$('#stop').onclick=stopAll;
+
+/* midi: any note, played as it comes */
+const midiOn=new Map();
+if(window.dcMidi)dcMidi.attach((n,vel,on)=>{if(on){noteOn(n,.3+vel*.7);midiOn.set(n,1)}else{noteOff(n);midiOn.delete(n)}},{buttons:[$('#midiBtn')],toast});
+
+/* ---------- drawing: the moving line and the ball ---------- */
+const cv=$('#scope'),cx=cv.getContext('2d');let buf=null;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function frame(){requestAnimationFrame(frame);
+ const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
+ cx.lineWidth=2;cx.strokeStyle=voices.size?css('--acc'):css('--edge');cx.beginPath();
+ if(ctx&&ana){if(!buf)buf=new Float32Array(ana.fftSize);ana.getFloatTimeDomainData(buf);
+  /* start at a rising zero so the wave stands still */
+  let s=0;for(let i=1;i<buf.length/2;i++){if(buf[i-1]<0&&buf[i]>=0){s=i;break}}
+  const n=Math.min(1024,buf.length-s);for(let i=0;i<n;i++){const x=i/(n-1)*w,y=h/2-buf[s+i]*h*.9;i?cx.lineTo(x,y):cx.moveTo(x,y)}}
+ else{cx.moveTo(0,h/2);cx.lineTo(w,h/2)}
+ cx.stroke();
+ const b=ballPos(),ball=$('#eBall');if(b){ball.setAttribute('cx',b[0]);ball.setAttribute('cy',b[1])}else ball.setAttribute('cx',-20)}
+
+/* /pads/?match comes from the warning in the other tools: turn matching on */
+if(/[?&]match\b/.test(location.search)){S.follow=true;history.replaceState(null,'',location.pathname);setTimeout(()=>{const v=window.dcKey&&dcKey.get();if(v)toast('matched your song: '+keyLabel(v.k)+'.')},300)}
+{const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v))matchStudio(v,true)}
+if(S.preset&&S.preset in FOODS)more.click();
+buildKeys();paintAll();requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
