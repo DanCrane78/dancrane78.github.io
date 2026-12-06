@@ -53,6 +53,7 @@ main .wrap{display:flex;flex-direction:column}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .presets button{font-weight:500}
 .presets .dice{border-color:var(--ink)}
+.presets .tasty{flex-basis:100%;margin-top:4px}
 
 /* the panels */
 .grid{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -201,6 +202,18 @@ const PRESETS={
  'underwater': {w1:'triangle',w2:'square',lv1:.7,lv2:.35,o1:0,o2:0,det:.4,a:.45,d:.5,s:.7,r:.55,bright:.25,wig:.8,space:.55,echo:.3},
  'glass':      {w1:'sine',w2:'sine',lv1:.6,lv2:.6,o1:1,o2:2,det:.15,a:.15,d:.55,s:.35,r:.7,bright:.75,wig:.1,space:.75,echo:.45},
  'robot choir':{w1:'square',w2:'sawtooth',lv1:.5,lv2:.5,o1:0,o2:1,det:.75,a:.4,d:.4,s:.8,r:.45,bright:.4,wig:.45,space:.5,echo:.1}};
+/* the food ones: each one tries to sound a little like its name */
+const FOODS={
+ 'honey':        {w1:'triangle',w2:'sine',lv1:.7,lv2:.6,o1:0,o2:-1,det:.3,a:.7,d:.6,s:.85,r:.75,bright:.35,wig:.1,space:.65,echo:.1},     /* slow, golden, drips away */
+ 'marshmallow':  {w1:'sine',w2:'sine',lv1:.75,lv2:.45,o1:0,o2:1,det:.2,a:.6,d:.5,s:.9,r:.6,bright:.2,wig:.05,space:.5,echo:0},         /* soft all over */
+ 'lemon fizz':   {w1:'sawtooth',w2:'square',lv1:.45,lv2:.4,o1:1,o2:1,det:.85,a:.05,d:.35,s:.55,r:.4,bright:.8,wig:.35,space:.45,echo:.4}, /* bright and sharp, with bubbles */
+ 'jelly':        {w1:'triangle',w2:'sine',lv1:.65,lv2:.55,o1:0,o2:0,det:.55,a:.3,d:.4,s:.75,r:.5,bright:.4,wig:.95,space:.4,echo:.15},    /* wobbles */
+ 'hot chocolate':{w1:'sawtooth',w2:'triangle',lv1:.55,lv2:.7,o1:-1,o2:0,det:.4,a:.55,d:.6,s:.8,r:.7,bright:.22,wig:.2,space:.7,echo:.1}, /* deep, dark and warm */
+ 'popcorn':      {w1:'square',w2:'sine',lv1:.45,lv2:.6,o1:1,o2:2,det:.2,a:0,d:.25,s:.05,r:.35,bright:.65,wig:0,space:.35,echo:.55},    /* short pops that bounce */
+ 'bubblegum':    {w1:'square',w2:'triangle',lv1:.5,lv2:.55,o1:0,o2:1,det:.7,a:.2,d:.45,s:.7,r:.45,bright:.55,wig:.6,space:.5,echo:.2},  /* stretchy and pink */
+ 'ice cream':    {w1:'sine',w2:'triangle',lv1:.55,lv2:.5,o1:1,o2:2,det:.25,a:.25,d:.6,s:.5,r:.8,bright:.7,wig:.15,space:.85,echo:.35}, /* cold and sparkly */
+ 'spaghetti':    {w1:'sawtooth',w2:'sawtooth',lv1:.5,lv2:.5,o1:0,o2:-1,det:.95,a:.45,d:.5,s:.8,r:.6,bright:.45,wig:.4,space:.55,echo:.25}}; /* long tangly strands */
+Object.assign(PRESETS,FOODS);
 const DEFAULT={...PRESETS.cloud,mood:'happy',root:0,follow:true,vol:.75,hold:false,chords:false};
 const KEY='dc-pads';
 let S={...DEFAULT};
@@ -279,7 +292,7 @@ function liveVoices(){if(!ctx)return;const t=ctx.currentTime;for(const v of voic
 
 /* ---------- presets, waves, sliders ---------- */
 const presetsEl=$('#presets');
-for(const name of Object.keys(PRESETS)){const b=document.createElement('button');b.textContent=name;b.dataset.p=name;b.setAttribute('aria-pressed','false');b.onclick=()=>{load(PRESETS[name],name);demo()};presetsEl.append(b)}
+for(const name of Object.keys(PRESETS)){if(name===Object.keys(FOODS)[0]){const l=document.createElement('span');l.className='lbl tasty';l.textContent='or something tasty';presetsEl.append(l)}const b=document.createElement('button');b.textContent=name;b.dataset.p=name;b.setAttribute('aria-pressed','false');b.onclick=()=>{load(PRESETS[name],name);demo()};presetsEl.append(b)}
 const dice=document.createElement('button');dice.className='dice';dice.textContent='⚄ surprise me';dice.onclick=()=>{surprise();demo()};presetsEl.append(dice);
 function load(p,name){Object.assign(S,p);S.preset=name||'';paintAll();applyFx();liveVoices();save()}
 function surprise(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],ids=WAVES.map(w=>w.id);
