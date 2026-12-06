@@ -24,7 +24,7 @@
    x.style.cssText='flex:none;min-width:36px;min-height:36px;padding:0;font:inherit;font-size:18px;line-height:1;background:transparent;color:inherit;border:1px solid var(--edge,var(--hairline,#231a1533));border-radius:0;cursor:pointer';
    x.onclick=()=>{try{sessionStorage.setItem(SEEN,box.dataset.pair)}catch(e){}hide()};box.append(x);document.body.append(box)}
   box.dataset.pair=pair;
-  box.firstChild.innerHTML='<b style="font-weight:500">the pad maker isn\'t in key.</b> it\'s set to '+name(p.k)+', and this '+(tool==='drum machine'?'beat':'song')+' is in '+name(here)+', so pads made there will clash. <a href="/pads/?match" style="color:inherit;text-underline-offset:3px">match it in the pad maker</a>'}
+  box.firstChild.innerHTML='<b style="font-weight:500">the pad maker isn\'t in key.</b> it\'s set to '+name(p.k)+', and this '+(tool==='drum machine'?'beat':tool==='bass maker'?'bass line':'song')+' is in '+name(here)+', so pads made there will clash. <a href="/pads/?match" style="color:inherit;text-underline-offset:3px">match it in the pad maker</a>'}
  /* the pad maker may change in another tab: look again when this page comes back into view */
  addEventListener('storage',e=>{if(e.key===PADS)check()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  let t=0;

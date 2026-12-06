@@ -642,6 +642,7 @@ html,body{overflow-x:clip}
     <div class="tools">
       <div class="seg" id="bMode"><button data-v="note">Note</button><button data-v="hold">Hold</button><button data-v="slide">Slide</button><button data-v="acc">Accent</button></div>
             <button id="bClear">Clear bass</button>
+      <button id="bOpen" title="Open this bass line in the bass maker, to work on it on its own. Send it back from there.">Open in bass maker</button>
       <button id="bTune">Tune drums to key</button>
       <label class="chk"><input type="checkbox" id="bFollow"> Re-fit bass and melody when I generate drums</label>
       <span class="msg" id="bMsg">Lighter cells are notes of the current chord. The generator reads the kick to place notes.</span>
@@ -3028,6 +3029,20 @@ async function takeShared(){const m=/^#b=([A-Za-z0-9_-]+)$/.exec(location.hash);
  try{const o=JSON.parse(await unsqueeze(m[1])),st=o&&(o.v===2?shUnpack(o.s||{}):o.state);if(!st||!st.pat)throw new Error('the link is incomplete');if(playing)stop();projCreate((o.n||o.name||st.name||'Shared beat')+' (shared)',st);try{localStorage.setItem('dm-welcomed','1')}catch(e){}const ds=$('#dStart');if(ds&&ds.open)ds.close();toast(`Opened “${S.name}” from a link. It's saved in your projects.`)}
  catch(e){console.error(e);toast("Couldn't open that beat link: "+(e&&e.message||e))}}
 addEventListener('hashchange',takeShared);
+/* ---------- the bass maker (/bass/): the same bass voices, as a tool of its own ----------
+   open in bass maker hands over the line, key, sound and tempo; send to drum machine brings a line back here */
+$('#bOpen').onclick=()=>{const B=S.bass;try{localStorage.setItem('dc-bass-from-drums',JSON.stringify({v:1,at:Date.now(),bl:S.bl,steps:S.steps,bpm:S.bpm,key:B.key,scale:B.scale,oct:B.oct,model:B.model,cut:B.cut,res:B.res,rel:B.rel,drive:B.drive,glide:B.glide}))}catch(e){return toast("Couldn't open the bass maker: the browser's storage is full.")}
+ if(playing)stop();save();location.href='../bass/?from=drums'};
+function takeBass(){if(!/[?&]bass\b/.test(location.search))return;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+ let o=null;try{o=JSON.parse(localStorage.getItem('dc-bass-to-drums')||'null');localStorage.removeItem('dc-bass-to-drums')}catch(e){}
+ if(!o||!Array.isArray(o.bl))return toast('Nothing was waiting from the bass maker.');
+ push();const n=S.steps,src=o.steps===32?32:16;
+ for(let i=0;i<32;i++){const x=i<n?o.bl[i%src]:null;S.bl[i]=x&&isFinite(x.d)?{d:Math.round(x.d),len:Math.max(1,x.len|0),sl:x.sl?1:0,ac:x.ac?1:0}:null}
+ const B=S.bass;for(const k of ['key','scale','oct','model','cut','res','rel','drive','glide'])if(o[k]!=null)B[k]=o[k];
+ if(!SCALES[B.scale])B.scale='minor';
+ pubKey();renderAll();setTab('inst');save();
+ const notes=[];if(src>n)notes.push('only its first bar fits this 16-step beat');if(o.bpm&&Math.abs(o.bpm-S.bpm)>.5)notes.push(`it was at ${+(+o.bpm).toFixed(1)} bpm there; the beat stays at ${S.bpm}`);
+ toast(`Bass line from the bass maker, in ${NN[B.key]} ${SCALES[B.scale].n.toLowerCase()}${notes.length?' ('+notes.join('; ')+')':''}. Undo takes it out.`)}
 $('#pImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text()),st=o&&(o.state||o.S||o);if(!st||!st.pat)throw 0;projCreate(o.name||st.name||f.name.replace(/\.json$/i,''),st);$('#dProj').close();toast(`Imported “${S.name}”`)}catch(err){toast(`${f.name} isn't a project file from this app.`)}};
 for(const d of $$('dialog'))d.addEventListener('click',e=>{if(e.target===d)d.close()});
 function emptyState(){const D=defaults();delete D.layout;return D}
@@ -3152,7 +3167,7 @@ let SMPL_RES;const SMPL_READY=new Promise(r=>SMPL_RES=r);
 ['drums','bass','melody','texture'].forEach((n,i)=>{NAME['cs'+i]='Sampler '+n;STEM['cs'+i]=21+i});
 window.SMPL_HOST={lat:sr=>busLat(sr),ctx:()=>{ensureCtx();return AC},out:()=>MASTER,swing:i=>swingOff(i),active:()=>!!(S.layout&&S.layout.tab==='chop'),state:()=>S.cs||null,bpm:()=>S.bpm,ready:SMPL_READY,
  changed:st=>{S.cs=st;try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}projAuto()}};
-{const _b=boot;boot=function(d){if(/^#b=/.test(location.hash))try{localStorage.setItem('dm-welcomed','1')}catch(e){}_b(d);SMPL_RES();takeShared()}}
+{const _b=boot;boot=function(d){if(/^#b=/.test(location.hash))try{localStorage.setItem('dm-welcomed','1')}catch(e){}_b(d);SMPL_RES();takeShared();takeBass()}}
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S}));
 (window.claude&&window.claude.hot&&window.claude.hot.ready)?window.claude.hot.ready(boot):boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 }

@@ -22,9 +22,9 @@
   document.head.appendChild(s);
 
   // Which tool this page is, from its address.
-  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads)\//) || [])[1];
+  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass)\//) || [])[1];
   if (!tool) return;
-  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker' }[tool];
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker' }[tool];
 
   // Button id -> [event, label]. One event per kind of thing someone made.
   var ACTIONS = {
@@ -40,7 +40,11 @@
     eSong:   ['to-song-maker', 'sent a beat to the song maker'],
     toSong:  ['to-song-maker', 'sent a beat to the song maker'],
     pExport: ['save-file', 'saved a project file'],
-    kExp:    ['save-file', 'saved a project file']
+    kExp:    ['save-file', 'saved a project file'],
+    saveLoop: ['export-wav', 'exported a wav'],
+    saveMidi: ['export-midi', 'saved a midi file'],
+    toDrums: ['to-drum-machine', 'sent a bass line to the drum machine'],
+    bOpen:   ['to-bass-maker', 'opened the bass in the bass maker']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');

@@ -1849,7 +1849,7 @@ const freePads=(l=0)=>{const D=S.layers[l],used=new Set();D.pats.forEach(pt=>pt.
 /* ---------- a beat sent from the drum machine: its drum sounds go on free pads, every part becomes patterns after the song's last bar ---------- */
 function hoDB(fn){return new Promise((res,rej)=>{let r;try{r=indexedDB.open('dc-handoff',1)}catch(e){return res(null)}r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>res(null);
  r.onsuccess=()=>{try{const t=r.result.transaction('x','readwrite'),q=fn(t.objectStore('x'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}}})}
-async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location.search).get('from');if(from!=='drums'&&from!=='sampler')return;const SRC=from==='sampler'?'sampler':'drum machine';
+async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location.search).get('from');if(!['drums','sampler','bass'].includes(from))return;const SRC={sampler:'sampler',bass:'bass maker'}[from]||'drum machine';
  try{history.replaceState(null,'',location.pathname)}catch(e){}
  const B=await hoDB(o=>o.get('beat'));await hoDB(o=>o.delete('beat'));if(!B||!B.steps)return toast('nothing was waiting from the '+SRC);
  push();const msgs=[];try{

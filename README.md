@@ -34,7 +34,7 @@ cd /tmp/site && python3 -m http.server 8000   # open http://localhost:8000
 
 ## The music tools
 
-`/drums/`, `/sampler/`, `/songmaker/` and `/pads/` are single-file apps, linked from the "make music" section of the home page. The card previews are in `img/make/` (800×500 JPEG crops of each tool; retake them if a tool's look changes). `nav.js` highlights the section in view and folds the header links into a menu below 760 px.
+`/drums/`, `/sampler/`, `/songmaker/`, `/pads/` and `/bass/` are single-file apps, linked from the "make music" section of the home page. The card previews are in `img/make/` (800×500 JPEG crops of each tool; retake them if a tool's look changes). `nav.js` highlights the section in view and folds the header links into a menu below 760 px.
 
 - **One app, offline.** `studio.webmanifest` and `studio-sw.js` make the three tools one installable app ("dan crane. studio"). The worker caches only the tool pages, their icons, the Jost font and drum kit sounds; the fan pages and `/epk/` go straight to the network. Bump `C` in `studio-sw.js` if a change must reach people faster than the background refresh.
 - **No AI.** The live song maker has no auto compose, auto mix or auto master; the version with them is kept on the `with-ai` branch.
@@ -70,3 +70,9 @@ Each tool has its own preview card for WhatsApp, Instagram and other apps (`og:`
 ## Site basics
 
 `robots.txt`, `sitemap.xml` and `404.html` (GitHub Pages serves it for any missing page). The homepage carries schema.org `MusicGroup` data for search engines. The tools load Jost from `/epk/assets/fonts/` like the homepage (not Google Fonts), and the offline cache keeps those font files.
+
+- **Bass maker.** `/bass/` is a step-grid bass synth made for kids too. Every row is a note in the key; a tap places a note, and the longer, slide and loud modes stretch it, glide into it or accent it. It uses the drum machine's bass voices (sine sub, 808, analog, reese, pluck and the simple FM bass) and the same line format (`{d, len, sl, ac}` per step, scale degrees, 16 or 32 steps), so a line sounds the same in both.
+  - Other features: animal sound presets, grooves, a tempo-synced wobble filter, tempo with tap and swing, live play from laptop keys and MIDI, and MIDI clock (start and stop run the loop).
+  - Export: record to WAV, "save loop" (an exact-length 24-bit loop, rendered twice so the tails wrap) and "save midi".
+  - Handoffs: "send to drum machine" goes through `localStorage` `dc-bass-to-drums` to `/drums/?bass`, which replaces the bass line, key, scale and sound (undo takes it back; the drums keep their tempo). The drum machine's "open in bass maker" goes back the other way through `dc-bass-from-drums` to `/bass/?from=drums`. "send to song maker" uses the same `dc-handoff` IndexedDB entry as the drum machine (`/songmaker/?from=bass`).
+  - It sets the studio key like the sampler and song maker, and can follow it ("match your song"). Settings save in `localStorage` (`dc-bass`). It isn't on the home page yet (no card image).
