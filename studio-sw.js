@@ -1,7 +1,7 @@
 // one offline cache for the music tools (drum machine, sampler, song maker, pad maker).
 // the tool pages, icons and the Jost font are kept up front; drum kit sounds are kept the first time they play.
 // anything else on the site (the fan pages, the press kit) goes straight to the network, untouched.
-const C='dc-studio-v5';
+const C='dc-studio-v6';
 const CORE=['/drums/','/sampler/','/songmaker/','/pads/','/bass/','/studio.webmanifest','/studio-midi.js','/studio-key.js','/favicon.svg','/favicon-32.png','/apple-touch-icon.png','/stats.js','/epk/assets/fonts/jost-latin.woff2','/epk/assets/fonts/jost-latin-ext.woff2'];
 const TOOL=/^\/(drums|sampler|songmaker|pads|bass)(\/|$)/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
