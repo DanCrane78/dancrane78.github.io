@@ -54,6 +54,9 @@ main .wrap{display:flex;flex-direction:column}
 .presets button{font-weight:500}
 .presets .dice{border-color:var(--ink)}
 .presets .tasty{flex-basis:100%;margin-top:4px}
+.presets .more{display:none}
+/* phones: the food row folds behind 'more sounds' so the keys stay near the top */
+@media (max-width:640px){.presets .more{display:inline-flex;align-items:center}.presets:not(.open) .food,.presets:not(.open) .tasty{display:none}}
 
 /* the panels */
 .grid{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -292,7 +295,10 @@ function liveVoices(){if(!ctx)return;const t=ctx.currentTime;for(const v of voic
 
 /* ---------- presets, waves, sliders ---------- */
 const presetsEl=$('#presets');
-for(const name of Object.keys(PRESETS)){if(name===Object.keys(FOODS)[0]){const l=document.createElement('span');l.className='lbl tasty';l.textContent='or something tasty';presetsEl.append(l)}const b=document.createElement('button');b.textContent=name;b.dataset.p=name;b.setAttribute('aria-pressed','false');b.onclick=()=>{load(PRESETS[name],name);demo()};presetsEl.append(b)}
+for(const name of Object.keys(PRESETS)){if(name===Object.keys(FOODS)[0]){const l=document.createElement('span');l.className='lbl tasty';l.textContent='or something tasty';presetsEl.append(l)}const b=document.createElement('button');if(name in FOODS)b.className='food';b.textContent=name;b.dataset.p=name;b.setAttribute('aria-pressed','false');b.onclick=()=>{load(PRESETS[name],name);demo()};presetsEl.append(b)}
+const more=document.createElement('button');more.className='more';more.id='more';more.setAttribute('aria-expanded','false');more.textContent='more sounds';
+more.onclick=()=>{const open=!presetsEl.classList.contains('open');presetsEl.classList.toggle('open',open);more.setAttribute('aria-expanded',String(open));more.textContent=open?'fewer sounds':'more sounds';if(open){const f=presetsEl.querySelector('.food');f&&f.focus()}};
+presetsEl.append(more);
 const dice=document.createElement('button');dice.className='dice';dice.textContent='⚄ surprise me';dice.onclick=()=>{surprise();demo()};presetsEl.append(dice);
 function load(p,name){Object.assign(S,p);S.preset=name||'';paintAll();applyFx();liveVoices();save()}
 function surprise(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],ids=WAVES.map(w=>w.id);
@@ -448,6 +454,7 @@ function frame(){requestAnimationFrame(frame);
 /* /pads/?match comes from the warning in the other tools: turn matching on */
 if(/[?&]match\b/.test(location.search)){S.follow=true;history.replaceState(null,'',location.pathname);setTimeout(()=>{const v=window.dcKey&&dcKey.get();if(v)toast('matched your song: '+keyLabel(v.k)+'.')},300)}
 {const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v))matchStudio(v,true)}
+if(S.preset&&S.preset in FOODS)more.click();
 buildKeys();paintAll();requestAnimationFrame(frame);
 })();
 </script>
