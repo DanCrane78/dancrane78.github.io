@@ -1,0 +1,555 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="bass maker">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>bass maker · dan crane.</title>
+<meta name="description" content="dan crane's bass maker. tap notes on a grid that always fits the key, add slides and wobble, and send the line to the drum machine or pro tools. easy enough for kids. free, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dan crane.">
+<meta property="og:title" content="make the floor shake. · dan crane.">
+<meta property="og:description" content="dan crane's bass maker. tap notes on a grid that always fits the key, add slides and wobble, and send the line to the drum machine or pro tools. easy enough for kids. free, in your browser.">
+<meta property="og:url" content="https://dancrane78.github.io/bass/">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* VOICE warm, playful, never babyish: every control is a picture or one plain word
+   IDEA the low notes on paper: a grid you tap, where every row is a note that fits the key
+   COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding
+   TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--brick:#8a5240;--soft:#d39a83;--onb:#e8e2d8}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--brick:#8a5240;--soft:#8a5240;--onb:#e8e2d8}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:36px;width:100%;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--edge)}
+input[type=range]::-moz-range-track{height:4px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);margin-top:-11px;border:0}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:0}
+select{font:inherit;font-size:15px;text-transform:lowercase;color:var(--ink);background:var(--face);border:1px solid var(--edge);border-radius:0;min-height:44px;padding:4px 8px;max-width:100%}
+.g{padding-left:max(6vw,16px,env(safe-area-inset-left,0px));padding-right:max(6vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none;color:var(--dim);font-weight:400}
+.brand a:hover{color:var(--acc)}
+#play{min-width:96px;font-weight:500;border-color:var(--ink)}
+#play.on{background:var(--brick);border-color:var(--brick);color:var(--onb)}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0 0 10px}
+.lbl{color:var(--dim);font-size:14px}
+main{padding-top:18px;padding-bottom:48px}
+@media (max-width:640px){.brand{flex-basis:100%}.top .wrap{gap:8px 5px}.top button{padding:8px 8px}}
+
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.presets button{font-weight:500}
+.presets .dice{border-color:var(--ink)}
+
+/* the grid */
+.roll{border:1px solid var(--edge);margin-bottom:18px}
+.bar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--edge)}
+.bar2 .sp{flex:1}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--edge)}
+.seg button{border:0;flex:1 0 auto}
+.seg button+button{border-left:1px solid var(--edge)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.cells{display:grid;grid-template-columns:3.2em repeat(var(--n),minmax(30px,1fr));min-width:calc(3.2em + var(--n) * 30px);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.cells .nm{font-size:13px;color:var(--dim);display:flex;align-items:center;padding-left:8px;border-bottom:1px solid var(--edge);position:sticky;left:0;background:var(--bg);z-index:1}
+.cells .nm.root{color:var(--ink);font-weight:500}
+.cells .c{min-height:30px;height:clamp(30px,4.2vw,40px);border:0;border-left:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:0;background:transparent;position:relative}
+.cells .c.beat{border-left-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.cells .c.rt{background:color-mix(in srgb,var(--face2) 70%,transparent)}
+.cells .c.ph{background:color-mix(in srgb,var(--soft) 30%,transparent)}
+.cells .c.on::after,.cells .c.tie::after{content:"";position:absolute;inset:5px 0 5px 3px;background:var(--brick)}
+.cells .c.tie::after{left:0}
+.cells .c.on.ac::after{inset:3px 0 3px 3px;background:var(--ink)}
+.cells .c.on.sl::before{content:"";position:absolute;left:-12px;top:50%;width:16px;border-top:2px solid var(--brick);transform:rotate(-20deg);z-index:2}
+.cells .c.hit::after{background:var(--soft)}
+.cells .stp{font-size:11px;color:var(--dim);text-align:center;padding:4px 0;border-left:1px solid transparent}
+.cells .stp.beat{color:var(--ink)}
+.hint{font-size:14px;color:var(--dim);padding:8px 10px 10px;margin:0}
+
+/* the panels */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{border:1px solid var(--edge);padding:14px}
+.card.w2{grid-column:span 2}
+@media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}.card.w2{grid-column:1/-1}}
+.row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.row .lbl{width:5.2em;flex:none}
+.row .seg{flex:1;display:flex}.row .seg button{padding:8px 8px;font-size:14px}
+.models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.models button{font-size:14px;padding:8px 4px}
+.oct{display:flex;align-items:center;gap:6px}
+.oct button{width:44px;padding:0;font-size:20px;line-height:1}
+.oct output{flex:1;text-align:center;font-size:20px;font-weight:500}
+.tempo{display:flex;align-items:center;gap:6px}
+.tempo button{width:44px;padding:0;font-size:20px;line-height:1}
+.tempo input{font:inherit;font-size:20px;font-weight:500;color:var(--ink);background:var(--face);border:1px solid var(--edge);border-radius:0;width:4.2em;min-height:44px;text-align:center;-moz-appearance:textfield;appearance:textfield}
+.tempo input::-webkit-inner-spin-button,.tempo input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tempo .tap{width:auto;padding:0 14px;font-size:15px;margin-left:auto}
+.follow{width:100%;margin-top:10px;text-align:left;font-size:15px}
+.card select{width:100%;margin-top:10px}
+.note{margin:10px 0 0;font-size:14px;color:var(--dim)}
+.sends{display:flex;flex-wrap:wrap;gap:8px}
+.sends button{font-weight:500}
+.scope{display:block;width:100%;height:56px;border-bottom:1px solid var(--edge)}
+
+.rec{display:inline-flex;align-items:center;gap:7px}
+.rec i{width:10px;height:10px;border-radius:50%;background:var(--brick);flex:none}
+.rec.on{background:var(--brick);border-color:var(--brick);color:var(--onb)}.rec.on i{background:var(--onb)}
+.rec.wait i{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.rec.wait i{animation:none}}
+.daw{border:1px solid var(--edge);padding:10px 14px;font-size:14px;color:var(--dim);margin-top:12px}
+.daw summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32px;display:flex;align-items:center}
+.daw p{margin:6px 0 0;max-width:72ch}.daw b{font-weight:500;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;font-size:15px;z-index:40;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style></head><body>
+
+<header class="top g"><div class="wrap">
+ <h1 class="brand">bass maker. <a href="/#make">dan crane</a></h1>
+ <button id="play" aria-pressed="false" title="Play the loop (space bar)">▶ play</button>
+ <button id="rec" class="rec" aria-pressed="false" title="Record what you hear as a wav file (r)"><i aria-hidden="true"></i><span>record</span></button>
+ <button id="midiBtn" aria-pressed="false">midi</button>
+</div></header>
+
+<main class="g"><div class="wrap">
+ <h2>start with a sound</h2>
+ <div class="presets" id="sounds" role="group" aria-label="Ready-made bass sounds"></div>
+ <h2>pick a groove</h2>
+ <div class="presets" id="grooves" role="group" aria-label="Ready-made bass lines"></div>
+
+ <section class="roll" aria-label="The bass line">
+  <canvas class="scope" id="scope" aria-hidden="true"></canvas>
+  <div class="bar2">
+   <div class="seg" id="mode" role="group" aria-label="What a tap does"></div>
+   <span class="sp"></span>
+   <div class="seg" id="len" role="group" aria-label="Length of the loop"></div>
+   <button id="clear">clear</button>
+  </div>
+  <div class="scroll"><div class="cells" id="cells" role="grid" aria-label="Notes: rows are notes in the key, columns are steps"></div></div>
+  <p class="hint" id="hint">tap a square to put a note there. every row fits the key, so nothing sounds wrong. on a computer, a to ; play notes too.</p>
+ </section>
+
+ <div class="grid">
+  <section class="card w2" aria-labelledby="sh">
+   <h2 id="sh">sound</h2>
+   <div class="models" id="models" role="group" aria-label="Bass sound"></div>
+  </section>
+  <section class="card" aria-labelledby="ch">
+   <h2 id="ch">colour</h2>
+   <div class="row"><span class="lbl">bright</span><input type="range" id="cut" min="0" max="100" step="1" aria-label="Brightness"></div>
+   <div class="row"><span class="lbl">squelch</span><input type="range" id="res" min="0" max="100" step="1" aria-label="Squelch: a sharper, wetter filter"></div>
+   <div class="row"><span class="lbl">growl</span><input type="range" id="drive" min="0" max="100" step="1" aria-label="Growl: adds dirt"></div>
+  </section>
+  <section class="card" aria-labelledby="lh">
+   <h2 id="lh">length</h2>
+   <div class="row"><span class="lbl">ring</span><input type="range" id="rel" min="0" max="100" step="1" aria-label="Ring: how long each note lingers"></div>
+   <div class="row"><span class="lbl">slide</span><input type="range" id="glide" min="10" max="400" step="1" aria-label="Slide time: how slowly slides glide"></div>
+   <p class="note">tap “slide” above the grid, then a note, to glide into it.</p>
+  </section>
+
+  <section class="card" aria-labelledby="kh">
+   <h2 id="kh">key</h2>
+   <div class="oct"><button id="kDn" aria-label="Key down">−</button><output id="kOut" aria-live="polite">c</output><button id="kUp" aria-label="Key up">+</button></div>
+   <select id="scale" aria-label="Scale"></select>
+   <button id="follow" class="follow" aria-pressed="false" hidden></button>
+  </section>
+  <section class="card" aria-labelledby="oh">
+   <h2 id="oh">how low</h2>
+   <div class="seg" id="oct" role="group" aria-label="How low the bass plays" style="display:flex"></div>
+   <p class="note">bass usually sits low. try lower for a rumble you feel.</p>
+  </section>
+  <section class="card" aria-labelledby="wh">
+   <h2 id="wh">wobble</h2>
+   <div class="seg" id="wob" role="group" aria-label="Wobble speed, in time with the tempo" style="display:flex"></div>
+   <div class="row"><span class="lbl">deep</span><input type="range" id="wdep" min="0" max="1" step="0.01" aria-label="Wobble depth"></div>
+  </section>
+  <section class="card" aria-labelledby="th">
+   <h2 id="th">tempo</h2>
+   <div class="tempo"><button id="bDn" aria-label="Slower (shift for 10)">−</button><input id="bpm" type="number" min="40" max="240" step="1" inputmode="decimal" aria-label="Tempo in beats per minute"><button id="bUp" aria-label="Faster (shift for 10)">+</button><button id="tap" class="tap" title="Tap along to set the tempo">tap</button></div>
+   <div class="row"><span class="lbl">swing</span><input type="range" id="swing" min="50" max="75" step="1" aria-label="Swing: pushes every other step a little late"></div>
+   <div class="row"><span class="lbl">volume</span><input type="range" id="vol" min="0" max="1" step="0.01" aria-label="Volume"></div>
+  </section>
+
+  <section class="card w2" aria-labelledby="xh">
+   <h2 id="xh">take it further</h2>
+   <div class="sends">
+    <button id="toDrums" title="Put this line in the drum machine's bass, in this key">send to drum machine</button>
+    <button id="toSong" title="Add this line to the song maker as a bass part">send to song maker</button>
+    <button id="saveLoop" title="An exact loop at this tempo, ready to drop on the grid in pro tools">save loop (wav)</button>
+    <button id="saveMidi" title="The notes as a midi file, for any music app">save midi</button>
+   </div>
+   <p class="note" id="fromNote">the drum machine plays this line with the same sounds, so it sounds the same there.</p>
+  </section>
+ </div>
+
+ <details class="daw" id="daw">
+  <summary>into pro tools (or any music app)</summary>
+  <p><b>save loop (wav):</b> an exact loop at this tempo. set pro tools to the same tempo, drop it on a track at the start of a bar, and it lines up.</p>
+  <p><b>save midi:</b> the notes on their own, to play with any bass in pro tools.</p>
+  <p><b>record:</b> press record (or r), play or jam, then press it again for a wav of exactly what you heard.</p>
+  <p><b>in sync:</b> turn on the iac driver in audio midi setup, send midi clock to it from pro tools, and tap midi here. the tempo follows, and play and stop in pro tools start and stop the loop. notes from a pro tools midi track play the bass too.</p>
+ </details>
+</div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const toastEl=$('#toast');let tt=0;
+function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2800)}
+
+/* ---------- settings: the same names and ranges as the drum machine's bass, so a line moves between them unchanged ---------- */
+const SCALES={major:{n:'major (happy)',s:[0,2,4,5,7,9,11]},minor:{n:'minor (sad)',s:[0,2,3,5,7,8,10]},dorian:{n:'dorian (cool)',s:[0,2,3,5,7,9,10]},mixo:{n:'mixolydian (bluesy)',s:[0,2,4,5,7,9,10]},lydian:{n:'lydian (dreamy)',s:[0,2,4,6,7,9,11]},phrygian:{n:'phrygian (spooky)',s:[0,1,3,5,7,8,10]},harm:{n:'harmonic minor (mysterious)',s:[0,2,3,5,7,8,11]}};
+const MINORISH=/^(minor|dorian|phrygian|harm)$/;
+const MODELS=[['sub','smooth sub'],['b808','808 boom'],['analog','buzzy'],['reese','reese'],['pluck','pluck'],['fm','fm bell']];
+const OCTS=[['0','lowest'],['1','low'],['2','higher']];
+const WOBS=[['0','off'],['0.5','slow'],['1','medium'],['2','fast'],['3','triplet']];
+const MODES=[['note','notes','tap to place a note. tap it again to take it away.'],['hold','longer','tap a later step to stretch the note before it.'],['slide','slide','tap a note to glide into it from the note before.'],['acc','loud','tap a note to play it harder and brighter.']];
+/* sounds, named after animals */
+const SOUNDS={
+ 'elephant': {model:'sub',cut:40,res:0,rel:40,drive:10,glide:60,wob:0},
+ 'bear':     {model:'b808',cut:50,res:10,rel:55,drive:30,glide:90,wob:0},
+ 'bumblebee':{model:'reese',cut:45,res:25,rel:30,drive:25,glide:80,wob:0},
+ 'robot':    {model:'analog',cut:30,res:72,rel:20,drive:20,glide:60,wob:0},
+ 'frog':     {model:'pluck',cut:55,res:35,rel:30,drive:5,glide:50,wob:0},
+ 'jellyfish':{model:'fm',cut:45,res:40,rel:35,drive:0,glide:80,wob:0},
+ 'tiger':    {model:'analog',cut:60,res:30,rel:35,drive:65,glide:70,wob:0},
+ 'dolphin':  {model:'b808',cut:40,res:0,rel:65,drive:15,glide:180,wob:0},
+ 'dragon':   {model:'reese',cut:40,res:30,rel:45,drive:45,glide:90,wob:1,wdep:.7}};
+/* grooves for one bar: [step, degree, length, slide, loud] */
+const GROOVES={
+ 'steady':[[0,0,2],[4,0,2],[8,0,2],[12,0,2]],
+ 'bounce':[[0,0,1,0,1],[2,7,1],[4,0,1],[6,7,1],[8,0,1,0,1],[10,7,1],[12,0,1],[14,7,1]],
+ 'walk':[[0,0,3],[4,2,3],[8,4,3],[12,5,3]],
+ 'gallop':[[0,0,1,0,1],[3,0,1],[4,0,1],[6,0,1],[8,4,1,0,1],[11,4,1],[12,3,1],[14,2,1]],
+ 'funky':[[0,0,1,0,1],[3,0,1],[6,7,1],[7,4,1,1],[10,0,1],[11,2,1],[14,4,1,1]],
+ '808 glide':[[0,0,6],[6,4,4,1],[10,3,2,1],[12,0,4,1]],
+ 'acid':[[0,0,1,0,1],[1,0,1],[2,7,1,1],[3,0,1],[5,2,1,1,1],[6,0,1],[8,4,1,0,1],[9,3,1,1],[10,0,1],[12,-2,1,0,1],[13,0,1,1],[14,7,1,1]],
+ 'drone':[[0,0,16]]};
+const DEFAULT={key:0,scale:'minor',oct:1,model:'sub',cut:40,res:0,rel:40,drive:10,glide:60,wob:0,wdep:.6,bpm:100,swing:50,vol:.8,steps:16,mode:'note',follow:true,sound:'elephant',bl:null};
+const KEY='dc-bass';
+let S={...DEFAULT};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S={...DEFAULT,...o}}catch(e){}
+const emptyLine=()=>Array(32).fill(null);
+function groove(name){const out=emptyLine();for(const [i,d,len,sl,ac] of GROOVES[name]){out[i]={d,len,sl:sl?1:0,ac:ac?1:0};out[i+16]={d,len,sl:sl?1:0,ac:ac?1:0}}return out}
+if(!Array.isArray(S.bl)||S.bl.length!==32)S.bl=groove('funky');
+let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+
+const NN_S=['c','c#','d','d#','e','f','f#','g','g#','a','a#','b'],NN_F=['c','d♭','d','e♭','e','f','g♭','g','a♭','a','b♭','b'];
+const flats=()=>MINORISH.test(S.scale)?[0,2,3,5,7,10].includes(S.key):[1,3,5,8,10].includes(S.key);
+const nn=pc=>(flats()?NN_F:NN_S)[((pc%12)+12)%12];
+const deg2semi=d=>{const sc=SCALES[S.scale].s,o=Math.floor(d/7);return sc[((d%7)+7)%7]+12*o};
+const bMidi=d=>24+12*S.oct+S.key+deg2semi(d);
+const nName=m=>nn(m)+(Math.floor(m/12)-1);
+const keyLabel=k=>((k>=12?[0,2,3,5,7,10]:[1,3,5,8,10]).includes(k%12)?NN_F:NN_S)[k%12]+(k>=12?' minor':' major');
+const studioK=()=>S.key+(MINORISH.test(S.scale)?12:0);
+
+/* ---------- audio ---------- */
+let ctx=null,bus,wobF,wobL=null,wobG,master,ana;
+let silentEl=null;
+function unmuteIOS(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(silentEl||!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)||!('ontouchend' in document))return;
+ const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ silentEl=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.play().catch(()=>{silentEl=null})}
+/* the chain: voices -> wobble filter -> volume -> squeeze -> limiter. built the same way for live play and for saving a loop */
+function chain(c,dest){const bus=c.createGain(),wobF=c.createBiquadFilter(),wobG=c.createGain(),master=c.createGain();
+ wobF.type='lowpass';wobF.Q.value=4;wobF.frequency.value=20000;wobG.gain.value=0;wobG.connect(wobF.detune);
+ const comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;comp.knee.value=10;comp.attack.value=.01;comp.release.value=.2;
+ const lim=c.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.1;
+ bus.connect(wobF);wobF.connect(master);master.connect(comp);comp.connect(lim);lim.connect(dest);
+ master.gain.value=S.vol*S.vol*.9;return {bus,wobF,wobG,master}}
+function audio(){unmuteIOS();
+ if(ctx){if(ctx.state!=='running')ctx.resume();return ctx}
+ const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});
+ ana=ctx.createAnalyser();ana.fftSize=2048;ana.connect(ctx.destination);
+ ({bus,wobF,wobG,master}=chain(ctx,ana));wobL=wobStart(ctx,wobG,ctx.currentTime);applyFx(true);return ctx}
+const wobRate=()=>S.bpm/60*(S.wob==3?3:S.wob); /* cycles per second: slow = every 2 beats, medium = every beat, fast = 2 a beat, triplet = 3 a beat */
+function setWob(c,f,g,t){if(S.wob>0){f.frequency.setTargetAtTime(160+S.cut*6,t,.02);g.gain.setTargetAtTime(S.wdep*3000,t,.02)}else{f.frequency.setTargetAtTime(20000,t,.02);g.gain.setTargetAtTime(0,t,.02)}}
+/* the wobble starts fresh at each play, so it lines up with the beat */
+function wobStart(c,g,t){const o=c.createOscillator();o.type='sine';o.frequency.value=wobRate()||1;
+ /* start from the closed side: a cosine shifted half a turn */
+ const w=c.createPeriodicWave(new Float32Array([0,-1]),new Float32Array([0,0]),{disableNormalization:true});o.setPeriodicWave(w);o.connect(g);o.start(t);return o}
+function applyFx(now){if(!ctx)return;const t=ctx.currentTime;master.gain.setTargetAtTime(S.vol*S.vol*.9,t,now?0:.05);setWob(ctx,wobF,wobG,t);if(wobL)wobL.frequency.setTargetAtTime(wobRate()||1,t,.02)}
+
+function F(c,type,f,q){const b=c.createBiquadFilter();b.type=type;b.frequency.value=Math.min(f,c.sampleRate*.45);b.Q.value=q==null?.7:q;return b}
+function shaper(c,amt){const k=amt*60,n=1024,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;cv[i]=(1+k)*x/(1+k*Math.abs(x))}const w=c.createWaveShaper();w.curve=cv;w.oversample='2x';return w}
+/* one bass note: the drum machine's bass voices, note for note. end = null holds the note until off() */
+function bassNote(c,out,t,end,m,vel,from,leg){const B=S,hz=x=>440*2**((x-69)/12),f=hz(m),f0=from!=null?hz(from):0,gl=Math.max(.005,B.glide/1000);
+ const rel=leg?.012:.02+(B.rel/100)**2*1.6,oscs=[];
+ const vg=c.createGain();vg.gain.value=.85;vg.connect(out);
+ let tail=vg;if(B.drive>0){const w=shaper(c,B.drive/100*.8),g=c.createGain();g.gain.value=1/(1+B.drive/150);w.connect(g).connect(vg);tail=w}
+ const amp=c.createGain(),atk=f0?.003:({sub:.012,reese:.03}[B.model]||.004);amp.connect(tail);
+ amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(vel,t+atk);
+ const dec={b808:.25+(B.rel/100)*1.4,pluck:.1+(B.rel/100)*.5}[B.model];if(dec)amp.gain.setTargetAtTime(0,t+atk,dec);
+ const setF=(p,mul)=>{if(f0){p.setValueAtTime(f0*mul,t);p.exponentialRampToValueAtTime(f*mul,t+gl)}else p.setValueAtTime(f*mul,t)};
+ const osc=(type,mul,det,g,dest)=>{const o=c.createOscillator();o.type=type;o.detune.value=det||0;setF(o.frequency,mul);const gg=c.createGain();gg.gain.value=g;o.connect(gg).connect(dest);o.start(t);oscs.push(o);return o};
+ const fc=50+(B.cut/100)**2*6000,q=.5+B.res/100*14;
+ const lp=k=>{const a=[];for(let i=0;i<k;i++){const b=F(c,'lowpass',fc,i?q*.6:q);if(a.length)a[a.length-1].connect(b);a.push(b)}a[a.length-1].connect(amp);return a};
+ const envF=(a,d)=>{for(const b of a){b.frequency.setValueAtTime(Math.min(fc*(vel>.9?6:3.5),16000),t);b.frequency.setTargetAtTime(fc,t+.002,d)}};
+ if(B.model==='sub'){osc('sine',1,0,1,amp);osc('sine',2,0,.15*B.cut/100,amp)}
+ else if(B.model==='b808'){const o=osc('sine',1,0,1,amp);if(!f0){o.frequency.cancelScheduledValues(t);o.frequency.setValueAtTime(f*1.8,t);o.frequency.exponentialRampToValueAtTime(f,t+.045)}}
+ else if(B.model==='analog'){const a=lp(2);osc('sawtooth',1,-6,.33,a[0]);osc('sawtooth',1,6,.33,a[0]);osc('square',.5,0,.3,a[0]);envF(a,.18)}
+ else if(B.model==='reese'){const a=lp(2);osc('sawtooth',1,-16,.38,a[0]);osc('sawtooth',1,16,.38,a[0]);osc('sine',.5,0,.45,amp)}
+ else if(B.model==='pluck'){const a=lp(1);osc('triangle',1,0,.75,a[0]);osc('sawtooth',1,0,.22,a[0]);envF(a,.07)}
+ else{const car=c.createOscillator(),mod=c.createOscillator(),ig=c.createGain();car.type=mod.type='sine';setF(car.frequency,1);setF(mod.frequency,1);
+  ig.gain.setValueAtTime(f*(.5+B.cut/100*4),t);ig.gain.setTargetAtTime(f*.25,t,.06+B.res/100*.35);mod.connect(ig).connect(car.frequency);car.connect(amp);car.start(t);mod.start(t);oscs.push(car,mod)}
+ const off=e=>{e=Math.max(e,t+atk+.001);amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);for(const o of oscs)try{o.stop(e+rel*5+.05)}catch(x){}};
+ if(end!=null)off(end);
+ return {off,glideTo(m2,at){const f2=hz(m2);for(const o of oscs){const r=o.frequency.value/f||1;o.frequency.cancelScheduledValues(at);o.frequency.setValueAtTime(o.frequency.value,at);o.frequency.exponentialRampToValueAtTime(Math.max(1,f2*Math.round(r*2)/2),at+gl)}}}}
+
+/* ---------- the loop ---------- */
+const sw=i=>i%2?(2*S.swing/100-1):0; /* swing on every other sixteenth, like the drum machine */
+function stepEvents(i,n){const bl=S.bl,nt=bl[i];if(!nt)return null;let dE=nt.len,leg=false;
+ for(let d=1;d<nt.len;d++){const q=bl[(i+d)%n];if(q){dE=d;leg=!!q.sl;break}}
+ dE=Math.min(dE,n);let from=null;if(nt.sl)for(let d=1;d<=n;d++){const q=bl[((i-d)%n+n)%n];if(q){from=bMidi(q.d);break}}
+ return {m:bMidi(nt.d),from,leg,dE,vel:nt.ac?1:.75}}
+function playStep(c,out,i,gT,s){const n=S.steps,e=stepEvents(i,n);if(!e)return;
+ bassNote(c,out,gT+sw(i)*s,gT+(e.dE+sw(i+e.dE))*s-.004,e.m,e.vel,e.from,e.leg)}
+let playing=false,nextT=0,stepN=0,timer=0,phQ=[];
+const stepDur=()=>15/S.bpm;
+function start(at){if(playing)return;audio();playing=true;nextT=Math.max(ctx.currentTime+.06,at||0);stepN=0;
+ {const old=wobL;wobL=wobStart(ctx,wobG,nextT);if(old)try{old.stop(nextT)}catch(e){}}
+ timer=setInterval(sched,25);sched();paintPlay()}
+function stop(){if(!playing)return;playing=false;clearInterval(timer);phQ=[];setPh(-1);paintPlay()}
+function sched(){const ahead=ctx.currentTime+.12,s=stepDur();while(nextT<ahead){const i=stepN%S.steps;playStep(ctx,bus,i,nextT,s);phQ.push([nextT,i]);nextT+=s;stepN++}}
+function paintPlay(){const b=$('#play');b.classList.toggle('on',playing);b.setAttribute('aria-pressed',String(playing));b.textContent=playing?'■ stop':'▶ play'}
+$('#play').onclick=()=>playing?stop():start();
+
+/* ---------- the grid ---------- */
+const TOP=8,BOT=-3; /* the same rows as the drum machine's bass */
+const cellsEl=$('#cells');let cellAt=[]; /* [row][step] */
+function buildGrid(){const n=S.steps;cellsEl.style.setProperty('--n',n);let h='<div></div>';
+ for(let i=0;i<n;i++)h+=`<div class="stp${i%4===0?' beat':''}">${i%4===0?(i/4+1):''}</div>`;
+ for(let d=TOP;d>=BOT;d--){const rt=((d%7)+7)%7===0;h+=`<div class="nm${rt?' root':''}" data-d="${d}"></div>`;
+  for(let i=0;i<n;i++)h+=`<button class="c${i%4===0?' beat':''}${rt?' rt':''}" data-i="${i}" data-d="${d}" tabindex="-1"></button>`}
+ cellsEl.innerHTML=h;cellAt=[];for(const b of cellsEl.querySelectorAll('.c')){const r=TOP-(+b.dataset.d);(cellAt[r]=cellAt[r]||[])[+b.dataset.i]=b}
+ const first=cellsEl.querySelector('.c');if(first)first.tabIndex=0;paintGrid()}
+function paintGrid(){const n=S.steps,bl=S.bl,hold=Array(n).fill(null);
+ for(let i=0;i<n;i++)if(bl[i])for(let j=i;j<Math.min(n,i+bl[i].len);j++){if(j>i&&bl[j])break;hold[j]={s:i,d:bl[i].d}}
+ for(const nm of cellsEl.querySelectorAll('.nm'))nm.textContent=nName(bMidi(+nm.dataset.d));
+ for(let r=0;r<cellAt.length;r++){const d=TOP-r;for(let i=0;i<n;i++){const b=cellAt[r][i],H=hold[i],on=!!(H&&H.s===i&&H.d===d),tie=!!(H&&H.s!==i&&H.d===d),nt=on?bl[i]:null;
+  b.classList.toggle('on',on);b.classList.toggle('tie',tie);b.classList.toggle('sl',!!(nt&&nt.sl));b.classList.toggle('ac',!!(nt&&nt.ac));
+  b.setAttribute('aria-label',nName(bMidi(d))+', step '+(i+1)+(on?', on'+(nt.len>1?', '+nt.len+' steps long':'')+(nt.sl?', slides in':'')+(nt.ac?', loud':''):tie?', held':''))}}}
+function tapCell(i,d){const bl=S.bl,n=S.steps;const owner=j=>{for(let x=j;x>=0;x--)if(bl[x])return x+bl[x].len>j?x:-1;return -1};
+ if(S.mode==='note'){if(bl[i]&&bl[i].d===d)bl[i]=null;else if(bl[i])bl[i].d=d;else{const p=owner(i);if(p>=0)bl[p].len=i-p;bl[i]={d,len:1,sl:0,ac:0}}if(bl[i]&&!playing)hear(d)}
+ else if(S.mode==='hold'){let p=-1;for(let x=i;x>=0;x--)if(bl[x]){p=x;break}if(p<0){toast('put a note down first, then tap a later step to stretch it.');return}let nx=n;for(let x=p+1;x<n;x++)if(bl[x]){nx=x;break}if(i<nx)bl[p].len=i-p+1}
+ else{const t=bl[i]?i:owner(i);if(t<0)return;if(S.mode==='slide')bl[t].sl=bl[t].sl?0:1;else bl[t].ac=bl[t].ac?0:1}
+ S.groove='';paintGrid();paintSel();save()}
+cellsEl.addEventListener('click',e=>{const b=e.target.closest('.c');if(!b)return;tapCell(+b.dataset.i,+b.dataset.d)});
+/* arrow keys move around the grid, enter or space taps */
+cellsEl.addEventListener('keydown',e=>{const b=e.target.closest('.c');if(!b)return;let i=+b.dataset.i,d=+b.dataset.d;
+ if(e.key==='ArrowRight')i=Math.min(S.steps-1,i+1);else if(e.key==='ArrowLeft')i=Math.max(0,i-1);else if(e.key==='ArrowUp')d=Math.min(TOP,d+1);else if(e.key==='ArrowDown')d=Math.max(BOT,d-1);
+ else if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();tapCell(i,d);return}else return;
+ e.preventDefault();e.stopPropagation();const nb=cellAt[TOP-d][i];b.tabIndex=-1;nb.tabIndex=0;nb.focus()});
+function hear(d){audio();const t=ctx.currentTime+.01;bassNote(ctx,bus,t,t+.35,bMidi(d),.8,null,false)}
+let phCol=-1;function setPh(i){if(i===phCol)return;if(phCol>=0)for(const r of cellAt)r[phCol]&&r[phCol].classList.remove('ph');phCol=i;if(i>=0)for(const r of cellAt)r[i]&&r[i].classList.add('ph')}
+
+/* ---------- controls ---------- */
+function btnRow(el,list,on){for(const [v,name,tip] of list){const b=document.createElement('button');b.dataset.v=v;b.textContent=name;if(tip)b.title=tip;b.setAttribute('aria-pressed','false');b.onclick=()=>on(v);el.append(b)}}
+const soundsEl=$('#sounds'),groovesEl=$('#grooves');
+btnRow(soundsEl,Object.keys(SOUNDS).map(k=>[k,k]),k=>{Object.assign(S,{wob:0,wdep:.6},SOUNDS[k]);S.sound=k;applyFx();paintAll();save();if(!playing)hear(0)});
+{const d=document.createElement('button');d.className='dice';d.textContent='⚄ surprise me';d.onclick=()=>{const r=Math.random,pick=a=>a[Math.floor(r()*a.length)];
+ Object.assign(S,{model:pick(MODELS)[0],cut:Math.round(20+r()*60),res:Math.round(r()*60),rel:Math.round(15+r()*55),drive:Math.round(r()*50),glide:Math.round(40+r()*160),wob:pick([0,0,0,1,2]),wdep:.4+r()*.5});S.sound='';applyFx();paintAll();save();if(!playing)hear(0);toast('a brand new sound. like it? it saves itself.')};soundsEl.append(d)}
+btnRow(groovesEl,Object.keys(GROOVES).map(k=>[k,k]),k=>{S.bl=groove(k);S.groove=k;paintGrid();paintSel();save();if(!playing)start()});
+{const d=document.createElement('button');d.className='dice';d.textContent='⚄ new groove';d.onclick=()=>{S.bl=randomLine();S.groove='';paintGrid();paintSel();save();if(!playing)start()};groovesEl.append(d)}
+/* a random line that still sounds like a bass line: roots on the strong beats, steps and fifths in between */
+function randomLine(){const r=Math.random,out=emptyLine(),pool=[0,0,0,4,7,2,3,5,-3,6];let last=0;
+ for(let i=0;i<16;i++){const strong=i%8===0,p=strong?.95:i%4===0?.6:i%2?.3:.45;if(r()>p)continue;
+  const d=strong?0:pool[Math.floor(r()*pool.length)];out[i]={d,len:r()<.25?2:1,sl:!strong&&r()<.18&&d!==last?1:0,ac:strong||r()<.15?1:0};last=d}
+ for(let i=0;i<16;i++)out[i+16]=out[i]?{...out[i]}:null;return out}
+btnRow($('#mode'),MODES,v=>{S.mode=v;paintSel();save();$('#hint').textContent=MODES.find(m=>m[0]===v)[2]});
+btnRow($('#len'),[['16','1 bar'],['32','2 bars']],v=>{const n=+v;if(n===S.steps)return;if(n===32)for(let i=0;i<16;i++)S.bl[i+16]=S.bl[i]?{...S.bl[i]}:null;S.steps=n;if(playing)stepN=stepN%16;buildGrid();paintSel();save()});
+$('#clear').onclick=()=>{S.bl=emptyLine();S.groove='';paintGrid();paintSel();save();toast('cleared. tap the grid to start a new line.')};
+btnRow($('#models'),MODELS,v=>{S.model=v;S.sound='';paintAll();save();if(!playing)hear(0)});
+btnRow($('#oct'),OCTS,v=>{S.oct=+v;paintAll();save();if(!playing)hear(0)});
+btnRow($('#wob'),WOBS,v=>{S.wob=+v;S.sound='';applyFx();paintSel();save();if(S.wob&&!playing)toast('wobble moves with the tempo. press play to hear it.')});
+for(const k of ['cut','res','drive','rel','glide','swing','vol','wdep']){const el=$('#'+k);el.addEventListener('input',()=>{S[k]=+el.value;if(!['swing','vol'].includes(k))S.sound='';applyFx();paintSel();save()});
+ if(['cut','res','drive','rel'].includes(k))el.addEventListener('change',()=>{if(!playing)hear(0)})}
+$('#scale').innerHTML=Object.entries(SCALES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+$('#scale').onchange=e=>{S.scale=e.target.value;byHand();pubKey();paintAll();save();if(!playing)hear(0)};
+$('#kDn').onclick=()=>{S.key=(S.key+11)%12;byHand();pubKey();paintAll();save();if(!playing)hear(0)};
+$('#kUp').onclick=()=>{S.key=(S.key+1)%12;byHand();pubKey();paintAll();save();if(!playing)hear(0)};
+function setBpm(b){S.bpm=clamp(Math.round(b*10)/10,40,240);applyFx();paintAll();save()}
+$('#bDn').onclick=e=>setBpm(Math.round(S.bpm)-(e.shiftKey?10:1));$('#bUp').onclick=e=>setBpm(Math.round(S.bpm)+(e.shiftKey?10:1));
+$('#bpm').addEventListener('change',()=>{const v=parseFloat($('#bpm').value);if(isFinite(v))setBpm(v);else paintAll()});
+let taps=[];$('#tap').onclick=()=>{const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);if(taps.length>5)taps.shift();
+ if(taps.length>=2)setBpm(Math.round(60000/((taps[taps.length-1]-taps[0])/(taps.length-1))))};
+
+/* the studio key: this tool sets it like the sampler and song maker do, and can follow it too */
+function pubKey(){if(window.dcKey)dcKey.set(studioK(),'bass maker')}
+const studioMatches=v=>v&&S.key===v.k%12&&MINORISH.test(S.scale)===(v.k>=12);
+function byHand(){const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='bass maker'&&!studioMatches(v))S.follow=false}
+function matchStudio(v,quiet){if(!v)return;S.key=v.k%12;const minor=v.k>=12;if(minor!==MINORISH.test(S.scale))S.scale=minor?'minor':'major';paintAll();save();if(!quiet)toast('matched your song: '+keyLabel(v.k)+'.')}
+$('#follow').onclick=()=>{const v=window.dcKey&&dcKey.get();S.follow=!S.follow;if(S.follow)matchStudio(v);paintAll();save()};
+if(window.dcKey)dcKey.on(v=>{if(S.follow&&v&&v.from!=='bass maker'&&!studioMatches(v))matchStudio(v);else paintAll()});
+
+function paintSel(){
+ for(const [id,k] of [['#sounds','sound'],['#grooves','groove'],['#mode','mode'],['#len','steps'],['#models','model'],['#oct','oct'],['#wob','wob']])
+  for(const b of $(id).querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',String(b.dataset.v===String(S[k])));
+ for(const k of ['cut','res','drive','rel','glide','swing','vol','wdep'])$('#'+k).value=S[k];
+ $('#wdep').disabled=!S.wob}
+function paintAll(){paintSel();
+ $('#kOut').textContent=nn(S.key);$('#kOut').setAttribute('aria-label','key: '+nn(S.key));$('#scale').value=S.scale;
+ if(document.activeElement!==$('#bpm'))$('#bpm').value=String(+S.bpm.toFixed(1));
+ {const v=window.dcKey&&dcKey.get(),f=$('#follow');f.hidden=!v||v.from==='bass maker'&&!S.follow;if(v&&!f.hidden){const on=S.follow&&studioMatches(v);f.setAttribute('aria-pressed',String(on));f.textContent=(on?'✓ matching your song: ':'match your song: ')+keyLabel(v.k)+(v.from?' (from the '+v.from+')':'')}}
+ paintGrid()}
+
+/* ---------- play it live: laptop keys and midi ---------- */
+const KB='asdfghjkl;';
+let live=null,liveKeys=[];
+function liveOn(m,vel){audio();const t=ctx.currentTime+.005;
+ if(live&&S.glide>10&&liveKeys.length>1){live.glideTo(m,t);return}
+ if(live)live.off(t);live=bassNote(ctx,bus,t,null,m,vel,null,false)}
+function liveOff(){if(live){live.off(ctx.currentTime);live=null}}
+function keyPress(id,m,vel){liveKeys=liveKeys.filter(x=>x.id!==id);liveKeys.push({id,m});liveOn(m,vel)}
+function keyRelease(id){const was=liveKeys.length&&liveKeys[liveKeys.length-1].id===id;liveKeys=liveKeys.filter(x=>x.id!==id);
+ if(!liveKeys.length)liveOff();else if(was){const k=liveKeys[liveKeys.length-1];if(live)live.glideTo(k.m,ctx.currentTime+.005)}}
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const tag=(e.target.tagName||'').toLowerCase();
+ if(e.key==='Escape'){stop();liveKeys=[];liveOff();return}
+ if(tag==='input'&&e.target.type!=='range'||tag==='select')return;
+ const i=KB.indexOf(e.key.toLowerCase());
+ if(i>=0){e.preventDefault();if(!e.repeat)keyPress('k'+i,bMidi(i),.85);return}
+ if(e.repeat)return;
+ if(e.key===' '&&!e.target.closest('button,input,select,.cells')){e.preventDefault();playing?stop():start()}
+ else if(e.key==='r'){$('#rec').click()}});
+addEventListener('keyup',e=>{const i=KB.indexOf(e.key.toLowerCase());if(i>=0)keyRelease('k'+i)});
+addEventListener('blur',()=>{liveKeys=[];liveOff()});
+
+/* midi: notes play the bass, the mod wheel opens the colour, midi clock sets the tempo and starts and stops the loop */
+let clk=[],clkSeen=false,clkStart=false;
+if(window.dcMidi)dcMidi.attach((n,vel,on)=>{if(on)keyPress('m'+n,n,.4+vel*.6);else keyRelease('m'+n)},{buttons:[$('#midiBtn')],toast,
+ cc:(c,v)=>{if(c===1){S.cut=Math.round(v*100);applyFx();paintSel();save()}else if(c===123||c===120){liveKeys=[];liveOff()}},
+ clock:(k,ms)=>{if(k==='start'){clk=[];clkStart=true;stop();start();return}if(k==='continue'){clk=[];if(!playing)start();return}if(k==='stop'){clk=[];if(clkStart)stop();return}
+  clk.push(ms);if(clk.length>97)clk.shift();if(clk.length<97)return;
+  const b=Math.round(60000*4/(clk[96]-clk[0])*10)/10;
+  if(b>=30&&b<=300&&Math.abs(b-S.bpm)>.3){setBpm(b);if(!clkSeen){clkSeen=true;toast('tempo follows the midi clock: '+(+b.toFixed(1))+' bpm.')}}}});
+
+/* ---------- record: a 24-bit wav of exactly what you hear ---------- */
+const recBtn=$('#rec'),REC_MAX=300,QUIET=1e-4;
+let tap=null,rec=null,recTick=0;
+const TAP=`registerProcessor('dc-tap',class extends AudioWorkletProcessor{constructor(){super();this.on=false;this.L=new Float32Array(4096);this.R=new Float32Array(4096);this.n=0;this.port.onmessage=e=>{this.on=e.data;this.n=0}}
+ process(i){const c=i[0];if(!this.on||!c||!c.length)return true;const l=c[0],r=c[1]||l;
+  for(let k=0;k<l.length;k++){this.L[this.n]=l[k];this.R[this.n]=r[k];if(++this.n===4096){this.port.postMessage([this.L.slice(),this.R.slice()]);this.n=0}}return true}})`;
+async function ensureTap(){if(tap)return tap;audio();
+ const sink=ctx.createGain();sink.gain.value=0;sink.connect(ctx.destination);
+ if(ctx.audioWorklet&&window.AudioWorkletNode){try{
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP],{type:'text/javascript'})));
+  const n=new AudioWorkletNode(ctx,'dc-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
+  n.port.onmessage=e=>gotChunk(e.data[0],e.data[1]);ana.connect(n);n.connect(sink);
+  return tap={on:v=>n.port.postMessage(v)}}catch(e){}}
+ const sp=ctx.createScriptProcessor(4096,2,2);let on=false;
+ sp.onaudioprocess=e=>{if(on)gotChunk(e.inputBuffer.getChannelData(0).slice(),e.inputBuffer.getChannelData(1).slice())};
+ ana.connect(sp);sp.connect(sink);return tap={on:v=>{on=v}}}
+const peak=(L,R)=>{let m=0;for(let i=0;i<L.length;i++){const a=Math.abs(L[i]),b=Math.abs(R[i]);if(a>m)m=a;if(b>m)m=b}return m};
+function gotChunk(L,R){if(!rec)return;
+ if(!rec.n){let i=0;for(;i<L.length;i++)if(Math.abs(L[i])>QUIET||Math.abs(R[i])>QUIET)break;
+  if(i===L.length)return;i=Math.max(0,i-Math.round(ctx.sampleRate*.005));L=L.slice(i);R=R.slice(i);paintRec()}
+ rec.L.push(L);rec.R.push(R);rec.n+=L.length;
+ if(peak(L,R)>QUIET){rec.lastLoud=rec.n;rec.quiet=0}else rec.quiet+=L.length;
+ if(rec.tail){if(rec.quiet>ctx.sampleRate*.4||rec.n-rec.tailAt>ctx.sampleRate*10)finishRec()}
+ else if(rec.n>ctx.sampleRate*REC_MAX){toast('that is five minutes, so the take is saved now.');stopRec()}}
+async function startRec(){unmuteIOS();const t=await ensureTap();rec={L:[],R:[],n:0,lastLoud:0,quiet:0,tail:false};t.on(true);paintRec();clearInterval(recTick);recTick=setInterval(paintRec,250)}
+function stopRec(){if(!rec)return;if(rec.tail)return finishRec();
+ if(!rec.n){tap.on(false);rec=null;clearInterval(recTick);paintRec();toast('nothing was played, so nothing was saved.');return}
+ rec.tail=true;rec.tailAt=rec.n;if(playing)stop();paintRec()}
+function finishRec(){const r=rec;rec=null;tap.on(false);clearInterval(recTick);paintRec();if(!r||!r.n)return;
+ const sr=ctx.sampleRate,len=Math.min(r.n,r.lastLoud+Math.round(sr*.05));
+ download(wav24(r.L,r.R,len,sr),fileName('take')+'.wav');toast('saved '+fmt(len/sr)+' as a wav. drag it onto a track.')}
+function wav24(Ls,Rs,len,sr){const b=new ArrayBuffer(44+len*6),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+len*6,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);
+ v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,len*6,true);
+ let o=44,k=0;const put=x=>{let q=Math.round(clamp(x,-1,1)*8388607);if(q<0)q+=16777216;v.setUint8(o,q&255);v.setUint8(o+1,(q>>8)&255);v.setUint8(o+2,q>>16);o+=3};
+ for(let c=0;c<Ls.length&&k<len;c++){const L=Ls[c],R=Rs[c];for(let i=0;i<L.length&&k<len;i++,k++){put(L[i]);put(R[i])}}
+ return new Blob([b],{type:'audio/wav'})}
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function fileName(what){const d=new Date(),p=v=>String(v).padStart(2,'0');
+ return ('bass maker - '+(S.sound||'my bass')+' - '+nn(S.key)+' '+(MINORISH.test(S.scale)?'minor':'major')+' - '+(+S.bpm.toFixed(1))+' bpm - '+what+' '+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())).replace(/[\/\\:*?"<>|]/g,'')}
+function download(blob,name){const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function paintRec(){const on=!!rec,lab=recBtn.querySelector('span');
+ recBtn.classList.toggle('on',on&&!!rec.n);recBtn.classList.toggle('wait',on&&!rec.n);recBtn.setAttribute('aria-pressed',String(on));
+ lab.textContent=!on?'record':!rec.n?'play now':rec.tail?'finishing…':'stop '+fmt(rec.n/ctx.sampleRate)}
+recBtn.onclick=()=>rec?stopRec():startRec();
+
+/* ---------- save an exact loop: played twice, keep the second time round, so the ring of the last notes wraps to the start ---------- */
+const hasNotes=()=>S.bl.slice(0,S.steps).some(Boolean);
+$('#saveLoop').onclick=async()=>{if(!hasNotes())return toast('put some notes in the grid first.');const btn=$('#saveLoop');btn.disabled=true;
+ try{const sr=48000,s=stepDur(),L=Math.round(S.steps*s*sr),oc=new OfflineAudioContext(2,L*2,sr),ch=chain(oc,oc.destination);setWob(oc,ch.wobF,ch.wobG,0);
+  if(S.wob){const o=oc.createOscillator();o.frequency.value=wobRate();o.setPeriodicWave(oc.createPeriodicWave(new Float32Array([0,-1]),new Float32Array([0,0]),{disableNormalization:true}));o.connect(ch.wobG);o.start(0)}
+  for(let r=0;r<2;r++)for(let i=0;i<S.steps;i++)playStep(oc,ch.bus,i,(r*S.steps+i)*s,s);
+  const b=await oc.startRendering();download(wav24([b.getChannelData(0).slice(L)],[b.getChannelData(1).slice(L)],L,sr),fileName((S.steps/16)+' bar loop')+'.wav');
+  toast('saved a '+(S.steps/16)+'-bar loop at '+(+S.bpm.toFixed(1))+' bpm. set pro tools to the same tempo and drop it on a bar.')}
+ catch(e){console.error(e);toast("couldn't save the loop: "+(e&&e.message||e))}finally{btn.disabled=false}};
+
+/* ---------- save midi: one track, 96 ticks a beat ---------- */
+$('#saveMidi').onclick=()=>{if(!hasNotes())return toast('put some notes in the grid first.');
+ const T=24,ev=[],n=S.steps;for(let i=0;i<n;i++){const e=stepEvents(i,n);if(!e)continue;const on=Math.round((i+sw(i))*T),off=Math.round((i+e.dE+sw(i+e.dE))*T)-(e.leg?0:2);
+  ev.push([on,1,0x90,e.m,Math.round(e.vel*110)]);ev.push([Math.max(on+1,off),0,0x80,e.m,0])}
+ ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const vlq=x=>{const o=[x&127];while(x>>=7)o.unshift((x&127)|128);return o};
+ const us=Math.round(60000000/S.bpm),name=[...new TextEncoder().encode('bass')];
+ let tr=[0,0xFF,0x51,3,us>>16&255,us>>8&255,us&255, 0,0xFF,0x58,4,4,2,24,8, 0,0xFF,0x03,name.length,...name];let last=0;
+ for(const [t,,st,m,v] of ev){tr.push(...vlq(t-last),st,m,v);last=t}
+ const end=n*T;tr.push(...vlq(Math.max(0,end-last)),0xFF,0x2F,0);
+ const hd=[0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0,96],len=tr.length,tk=[0x4D,0x54,0x72,0x6B,len>>>24&255,len>>16&255,len>>8&255,len&255];
+ download(new Blob([new Uint8Array([...hd,...tk,...tr])],{type:'audio/midi'}),fileName('midi')+'.mid');toast('saved the notes as a midi file.')};
+
+/* ---------- send to the drum machine and the song maker ---------- */
+$('#toDrums').onclick=()=>{if(!hasNotes())return toast('put some notes in the grid first.');
+ try{localStorage.setItem('dc-bass-to-drums',JSON.stringify({v:1,at:Date.now(),bl:S.bl,steps:S.steps,key:S.key,scale:S.scale,oct:S.oct,model:S.model,cut:S.cut,res:S.res,rel:S.rel,drive:S.drive,glide:S.glide}))}catch(e){return toast("couldn't send it: the browser's storage is full.")}
+ save();location.href='../drums/?bass'};
+$('#toSong').onclick=async()=>{if(!hasNotes())return toast('put some notes in the grid first.');const n=S.steps,bass=[];
+ for(let i=0;i<n;i++){const e=stepEvents(i,n);if(e)bass.push({s:i,e:i+e.dE,ms:[e.m],v:Math.round(e.vel*127)})}
+ const beat={v:1,from:'bass maker',name:'',bpm:S.bpm,swing:S.swing,steps:n,drums:[],hits:[],bass,chords:[],melody:[],synth:[],models:{bass:S.model}};
+ try{await new Promise((res,rej)=>{const r=indexedDB.open('dc-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const t=r.result.transaction('x','readwrite');t.objectStore('x').put(beat,'beat');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}});
+  save();location.href='../songmaker/?from=bass'}catch(e){toast("couldn't send it: "+(e&&e.message||e))}};
+
+/* /bass/?from=drums: the drum machine's bass line, key and tempo */
+function takeFromDrums(){if(!/[?&]from=drums\b/.test(location.search))return;try{history.replaceState(null,'',location.pathname)}catch(e){}
+ let o=null;try{o=JSON.parse(localStorage.getItem('dc-bass-from-drums')||'null');localStorage.removeItem('dc-bass-from-drums')}catch(e){}
+ if(!o||!Array.isArray(o.bl))return toast('nothing was waiting from the drum machine.');
+ const fm=String(o.model).startsWith('fm:');
+ const bl=emptyLine();o.bl.slice(0,32).forEach((x,i)=>{if(x&&isFinite(x.d))bl[i]={d:clamp(Math.round(x.d),BOT,TOP),len:clamp(x.len|0||1,1,32),sl:x.sl?1:0,ac:x.ac?1:0}});
+ Object.assign(S,{bl,steps:o.steps===32?32:16,key:clamp(o.key|0,0,11),scale:SCALES[o.scale]?o.scale:'minor',oct:clamp(o.oct|0,0,2),model:fm?'fm':(MODELS.some(m=>m[0]===o.model)?o.model:'sub'),
+  cut:o.cut??S.cut,res:o.res??S.res,rel:o.rel??S.rel,drive:o.drive??S.drive,glide:o.glide??S.glide,bpm:o.bpm||S.bpm,sound:'',groove:'',follow:true});
+ pubKey();save();toast('the bass line from the drum machine, in '+nn(S.key)+' '+(MINORISH.test(S.scale)?'minor':'major')+' at '+(+S.bpm.toFixed(1))+' bpm.'+(fm?' its fm library sound plays as the fm bell here.':''));
+ $('#fromNote').textContent='this line came from the drum machine. send it back when you like it.'}
+
+/* ---------- the moving line ---------- */
+const cv=$('#scope'),cx=cv.getContext('2d');let buf=null;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function frame(){requestAnimationFrame(frame);
+ if(playing&&ctx){const now=ctx.currentTime;while(phQ.length>1&&phQ[1][0]<=now)phQ.shift();if(phQ.length&&phQ[0][0]<=now)setPh(phQ[0][1])}
+ const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);cx.lineWidth=2;cx.strokeStyle=playing||live?css('--acc'):css('--edge');cx.beginPath();
+ if(ctx&&ana){if(!buf)buf=new Float32Array(ana.fftSize);ana.getFloatTimeDomainData(buf);
+  let s=0;for(let i=1;i<buf.length/2;i++){if(buf[i-1]<0&&buf[i]>=0){s=i;break}}
+  const n=Math.min(1024,buf.length-s);for(let i=0;i<n;i++){const x=i/(n-1)*w,y=h/2-buf[s+i]*h*.9;i?cx.lineTo(x,y):cx.moveTo(x,y)}}
+ else{cx.moveTo(0,h/2);cx.lineTo(w,h/2)}cx.stroke()}
+
+takeFromDrums();
+{const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='bass maker'&&!studioMatches(v))matchStudio(v,true)}
+buildGrid();paintAll();paintPlay();requestAnimationFrame(frame);
+$('#hint').textContent=MODES.find(m=>m[0]===S.mode)[2]+' every row fits the key. on a computer, a to ; play notes too, and space plays the loop.';
+})();
+</script>
+</body></html>
