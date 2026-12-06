@@ -43,7 +43,15 @@ cd /tmp/site && python3 -m http.server 8000   # open http://localhost:8000
 - **Studio key.** `studio-key.js` keeps one shared key in `localStorage` (`dc-key`): the sampler's and song maker's project key, or the drum machine's bass key and scale, whichever was set or opened last. The pad maker's "match your song" follows it, live across tabs. It's one-way: the pad maker's own key picker doesn't change the other tools. When the pad maker isn't matching and its key won't fit (a minor key and its relative major count as fitting), the other three tools show a dismissible warning with a link to `/pads/?match`, which turns matching on. Dismissing it hides it for that pair of keys until the browser tab closes.
 - **MIDI.** `studio-midi.js` is shared by all three. Notes 36–51 play pads 1–16; the drum machine maps general MIDI drum notes to its rows, and synth layers or the synth tab take every note.
 
-- **Pad maker.** `/pads/` is a simple synth pad maker made for kids too: two oscillators drawn as wave pictures, an envelope you drag (fade in, stay, fade out), colour, space, a mood that keeps every key in a pentatonic scale, plus hold and chords. Its settings save in `localStorage` (`dc-pads`). **Record** (or r) captures exactly what you hear, from the first note to the end of the echo, and saves a 24-bit stereo WAV for Pro Tools or any DAW. Takes stop on their own at five minutes. In Chrome and Edge on a computer, **sound out to** sends the pads to any output, such as BlackHole into Pro Tools. It's saved in `dc-pads-out`. MIDI in plays any note, so a DAW MIDI track can play it through the IAC driver. It isn't on the home page yet (no card image).
+- **Pad maker.** `/pads/` is a simple synth pad maker made for kids too: two oscillators drawn as wave pictures, an envelope you drag (fade in, stay, fade out), colour, space, a mood that keeps every key in a pentatonic scale, plus hold and chords. Its settings save in `localStorage` (`dc-pads`). **Record** (or r) captures exactly what you hear, from the first note to the end of the echo, and saves a 24-bit stereo WAV for Pro Tools or any DAW. Takes stop on their own at five minutes. In Chrome and Edge on a computer, **sound out to** sends the pads to any output, such as BlackHole into Pro Tools. It's saved in `dc-pads-out`. MIDI in plays any note, so a DAW MIDI track can play it through the IAC driver. The mod wheel sets the colour, the sustain pedal holds notes, pitch bend is ±2 semitones, and MIDI clock sets the tempo (start/continue re-aligns the arp and pulse). `studio-midi.js` passes CC, bend and clock to any tool that asks for them.
+
+  It also has the usual pad-synth extras:
+  - a keys octave control (x/c)
+  - an optional tempo with tap, an arp (up, down, bounce, random) and a pulse (trance gate) at quarter, eighth or sixteenth notes
+  - a switch that locks the echo (dotted eighth) and wiggle to the tempo
+  - sub, air (noise), wide (stereo spread), slide (glide) and bloom (a filter envelope per note)
+
+  Some presets set the extras; the arp, pulse and tempo stay put when you change sound. It isn't on the home page yet (no card image).
 
 ## Visit counter
 
