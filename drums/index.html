@@ -15,7 +15,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-drum-machine.jpg">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23231a15'/%3E%3Csvg x='5' y='5' width='54' height='54' viewBox='170 46 919.2 800'%3E%3Cg fill='%23e8e2d8' fill-rule='evenodd' transform='translate%28364.5 528.5%29'%3E%3Cpath d='M-190.8 -37.8A194.5 194.5 0 0 1 119 -153.8V-358.5H194.5V194.5H119V153.8A194.5 194.5 0 0 1 -190.8 37.8L-112.9 37.8A119 119 0 1 0 -112.9 -37.8Z'/%3E%3Cpath d='M612 -126.8A194.5 194.5 0 1 0 612 126.8L554.7 77.6A119 119 0 1 1 554.7 -77.6Z'/%3E%3Cpath d='M649.7 119.5h75v75h-75Z'/%3E%3C/g%3E%3C/svg%3E%3C/svg%3E">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js"></script><script src="/studio-midi.js"></script>
+<script src="/stats.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -2305,7 +2305,7 @@ function renderRoll(){const n=S.steps,bl=S.bl,g=$('#broll');g.style.setProperty(
   for(let i=0;i<n;i++){const H=hold[i],on=!!(H&&H.s===i&&H.d===d),tie=!!(H&&H.s!==i&&H.d===d),ct=[0,2,4].includes((((d-cAt[i])%7)+7)%7),nt=on?bl[i]:null;
    h+=`<button class="bc${i%4==0&&i?' b4':''}${ct?' ct':''}${on?' on':''}${tie?' tie':''}${nt&&nt.ac?' acc':''}${nt&&nt.sl?' sl':''}${i===cur&&curId===S.slot?' ph':''}" data-i="${i}" data-d="${d}" aria-label="${nName(m)} step ${i+1}${on?' note':tie?' held':''}"></button>`}}
  g.innerHTML=h}
-function renderBass(){const B=S.bass;if(!BMFM||String(B.model).startsWith('fm:')&&!$('#bModel').querySelector(`option[value="${CSS.escape(B.model)}"]`))bModelOpts();$('#bModel').value=B.model;$('#dM').classList.toggle('on',!!S.dmute);$('#dM').setAttribute('aria-pressed',!!S.dmute);$('#bKey').value=B.key;$('#bScale').value=B.scale;$('#bProg').value=B.prog;$('#bRate').value=B.crate;$('#bStyle').value=B.style;seg('bOct',B.oct);seg('bMode',S.bmode);$('#bFollow').checked=B.follow;
+function renderBass(){const B=S.bass;if(!BMFM||String(B.model).startsWith('fm:')&&!$('#bModel').querySelector(`option[value="${CSS.escape(B.model)}"]`))bModelOpts();$('#bModel').value=B.model;$('#dM').classList.toggle('on',!!S.dmute);$('#dM').setAttribute('aria-pressed',!!S.dmute);$('#bKey').value=B.key;$('#bScale').value=B.scale;pubKey();$('#bProg').value=B.prog;$('#bRate').value=B.crate;$('#bStyle').value=B.style;seg('bOct',B.oct);seg('bMode',S.bmode);$('#bFollow').checked=B.follow;
  for(const [id,key,fmt] of BCTL){$('#'+id).value=key==='lvl'?S.vox.bs.lvl:B[key];$('#o'+id).textContent=fmt(key==='lvl'?S.vox.bs.lvl:B[key])}
  $('#bM').classList.toggle('on',S.vox.bs.mute);$('#bS').classList.toggle('on',S.vox.bs.solo);bFmDis();renderRoll()}
 function bFmDis(){const fm=String(S.bass.model).startsWith('fm:');for(const id of ['bCut','bRes','bDrv','bGl']){const e=$('#'+id);if(!e)continue;e.disabled=fm;const p=e.closest('label')||e.parentElement;p.classList.toggle('dis',fm);p.title=fm?'Shapes the analog bass sounds only. FM sounds have their own tone.':''}}
@@ -2450,11 +2450,13 @@ const BCTL=[['bCut','cut',v=>v+'%'],['bRes','res',v=>v+'%'],['bRel','rel',v=>v+'
 const hx=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));let BMFM=0;
 function bModelOpts(){let fm=[];try{fm=window.FMC?fmAll().filter(x=>x.p&&(x.c==='bass'||x.uc==='bass')):[]}catch(e){}BMFM=fm.length;$('#bModel').innerHTML='<optgroup label="Bass synth">'+Object.entries(BMODELS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</optgroup>'+(fm.length?`<optgroup label="FM bass sounds from the synth (${fm.length})">`+fm.map(x=>`<option value="fm:${x.k}">${hx(x.n)} · ${hx(x.bank)}</option>`).join('')+'</optgroup>':'');try{if(S&&S.bass)$('#bModel').value=S.bass.model}catch(e){}}
 bModelOpts();
+/* the studio key: the pad maker can follow the beat's key (minor-type scales count as minor) */
+function pubKey(){const B=S.bass;if(window.dcKey&&B&&B.key>=0)dcKey.set(+B.key+(/^(minor|dorian|phrygian|harm)$/.test(B.scale)?12:0),'drum machine')}
 $('#bKey').innerHTML=NN.map((x,i)=>`<option value="${i}">${x}</option>`).join('');
 $('#bScale').innerHTML=Object.entries(SCALES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
 $('#bProg').innerHTML=Object.entries(PROGS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
 $('#bStyle').innerHTML=Object.entries(BSTYLES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
-const bset=(id,key,num)=>{$(id).onchange=e=>{S.bass[key]=num?+e.target.value:e.target.value;renderRoll();renderAtmo();save();if(!playing)audBass(0)}};
+const bset=(id,key,num)=>{$(id).onchange=e=>{S.bass[key]=num?+e.target.value:e.target.value;if(key==='key'||key==='scale')pubKey();renderRoll();renderAtmo();save();if(!playing)audBass(0)}};
 bset('#bModel','model');$('#bModel').addEventListener('change',()=>{FMB.warm();const o=$('#bModel').selectedOptions[0];if(String(S.bass.model).startsWith('fm:'))toast('Bass now plays '+o.textContent.split(' · ')[0]+' from the FM synth. Cutoff, resonance, drive and glide shape the analog sounds only.')});bset('#bKey','key',1);bset('#bScale','scale');bset('#bProg','prog');bset('#bRate','crate');bset('#bStyle','style');
 for(const [id,key,fmt] of BCTL){$('#'+id).oninput=e=>{const v=+e.target.value;if(key==='lvl')S.vox.bs.lvl=v;else S.bass[key]=v;$('#o'+id).textContent=fmt(v);save()};if(!['den','var'].includes(key))$('#'+id).onchange=()=>{if(!playing)audBass(0)}}
 $('#bOct').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.bass.oct=+b.dataset.v;seg('bOct',S.bass.oct);renderRoll();save();if(!playing)audBass(0)};

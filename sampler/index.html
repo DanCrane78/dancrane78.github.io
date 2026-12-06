@@ -1,7 +1,7 @@
 <!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="sampler">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -1235,7 +1235,7 @@ $('#zIn').onclick=()=>zoom(2);$('#zOut').onclick=()=>zoom(.5);
 $('#wscroll').oninput=e=>{const V=VIEW[S.cur],v=vw();if(!v)return;V.off=(v.dur-v.span)*e.target.value/1000;drawWave()};
 
 /* ---------- rendering ---------- */
-function renderTop(){const pk=$('#pKey');if(!pk.options.length)pk.innerHTML=KEYOPTS('auto');pk.value=String(S.key>=0?S.key:-1);$('#bpm').value=S.bpm;$('#swing').value=S.swing;$('#oSwing').textContent=S.swing+'%';$('#click').setAttribute('aria-pressed',S.click);$('#rec').classList.toggle('on',rec);$('#rec').setAttribute('aria-pressed',rec);$('#kName').value=S.name}
+function renderTop(){const pk=$('#pKey');if(!pk.options.length)pk.innerHTML=KEYOPTS('auto');pk.value=String(S.key>=0?S.key:-1);if(S.key>=0&&window.dcKey)dcKey.set(S.key,'sampler');$('#bpm').value=S.bpm;$('#swing').value=S.swing;$('#oSwing').textContent=S.swing+'%';$('#click').setAttribute('aria-pressed',S.click);$('#rec').classList.toggle('on',rec);$('#rec').setAttribute('aria-pressed',rec);$('#kName').value=S.name}
 function renderLayers(){const any=S.layers.some(L=>L.solo);$('#layers').innerHTML=S.layers.map((L,i)=>`<div class="lay${i===S.cur?' cur':''}"><button class="ln" data-l="${i}" aria-pressed="${i===S.cur}"><span class="act"></span>${i+1} ${esc(L.name)}</button><button class="ms m" data-m="${i}" aria-pressed="${L.mute}" aria-label="Mute ${esc(L.name)}">m</button><button class="ms s" data-s="${i}" aria-pressed="${L.solo}" aria-label="Solo ${esc(L.name)}">s</button><input type="range" min="0" max="100" value="${Math.round(L.vol*100)}" data-v="${i}" aria-label="${esc(L.name)} volume"></div>`).join('')}
 $('#layers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l!=null)setLayer(+b.dataset.l);else if(b.dataset.m!=null){const L=S.layers[+b.dataset.m];L.mute=!L.mute;b.setAttribute('aria-pressed',L.mute);dirty()}else if(b.dataset.s!=null){const L=S.layers[+b.dataset.s];L.solo=!L.solo;b.setAttribute('aria-pressed',L.solo);dirty()}});
 $('#layers').addEventListener('input',e=>{if(e.target.dataset.v==null)return;S.layers[+e.target.dataset.v].vol=e.target.value/100;dirty()});

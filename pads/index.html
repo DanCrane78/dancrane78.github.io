@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="pad maker">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -91,7 +91,9 @@ main .wrap{display:flex;flex-direction:column}
 .bar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--edge)}
 .bar2 .sp{flex:1}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--edge)}
-#mood{display:flex}#mood button{flex:1 1 auto;padding:8px 8px;font-size:15px}
+#mood{display:flex}#mood button{flex:1 1 50%;padding:8px 8px;font-size:15px}
+#kOut{font-size:20px;font-weight:500;color:var(--ink)}
+.follow{width:100%;margin-top:10px;text-align:left;font-size:15px}
 .seg button{border:0}
 .seg button+button{border-left:1px solid var(--edge)}
 .scope{display:block;width:100%;height:clamp(70px,12vw,110px);border-bottom:1px solid var(--edge)}
@@ -154,8 +156,10 @@ main .wrap{display:flex;flex-direction:column}
   </section>
 
   <section class="card" aria-labelledby="mh">
-   <h2 id="mh">mood</h2>
+   <h2 id="mh">key and mood</h2>
+   <div class="oct" style="margin:0 0 10px"><button id="kDn" aria-label="Key down">−</button><output id="kOut" aria-live="polite">c</output><button id="kUp" aria-label="Key up">+</button></div>
    <div class="seg" id="mood" role="group" aria-label="Mood: which notes the keys play"></div>
+   <button id="follow" class="follow" aria-pressed="false" hidden></button>
    <p class="lbl" style="margin:10px 0 0">every key fits the mood, so nothing sounds wrong.</p>
   </section>
 
@@ -187,7 +191,8 @@ const WAVES=[
  {id:'triangle',name:'soft',d:'M2 12 L9 2 L23 22 L37 2 L46 14'},
  {id:'sawtooth',name:'buzzy',d:'M2 22 L14 2 L14 22 L26 2 L26 22 L38 2 L38 22 L46 10'},
  {id:'square',name:'hollow',d:'M2 22 L2 2 L13 2 L13 22 L24 22 L24 2 L35 2 L35 22 L46 22'}];
-const MOODS={happy:[0,2,4,7,9],dreamy:[0,2,4,7,11],mysterious:[0,2,3,7,8]};
+const MOODS={happy:[0,2,4,7,9],dreamy:[0,2,4,7,11],sad:[0,3,5,7,10],mysterious:[0,2,3,7,8]};
+const MINOR_MOODS=['sad','mysterious'];
 const OCT_NAMES={'-2':'very low','-1':'low','0':'middle','1':'high','2':'very high'};
 const PRESETS={
  'cloud':      {w1:'sine',w2:'triangle',lv1:.7,lv2:.5,o1:0,o2:1,det:.35,a:.55,d:.4,s:.8,r:.6,bright:.45,wig:.15,space:.7,echo:.15},
@@ -196,7 +201,7 @@ const PRESETS={
  'underwater': {w1:'triangle',w2:'square',lv1:.7,lv2:.35,o1:0,o2:0,det:.4,a:.45,d:.5,s:.7,r:.55,bright:.25,wig:.8,space:.55,echo:.3},
  'glass':      {w1:'sine',w2:'sine',lv1:.6,lv2:.6,o1:1,o2:2,det:.15,a:.15,d:.55,s:.35,r:.7,bright:.75,wig:.1,space:.75,echo:.45},
  'robot choir':{w1:'square',w2:'sawtooth',lv1:.5,lv2:.5,o1:0,o2:1,det:.75,a:.4,d:.4,s:.8,r:.45,bright:.4,wig:.45,space:.5,echo:.1}};
-const DEFAULT={...PRESETS.cloud,mood:'happy',vol:.75,hold:false,chords:false};
+const DEFAULT={...PRESETS.cloud,mood:'happy',root:0,follow:true,vol:.75,hold:false,chords:false};
 const KEY='dc-pads';
 let S={...DEFAULT};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S={...DEFAULT,...o}}catch(e){}
@@ -286,13 +291,23 @@ waveButtons($('#w1'),'w1');waveButtons($('#w2'),'w2');
 for(const id of ['lv1','lv2','det','bright','wig','space','echo','vol']){const el=$('#'+id);el.addEventListener('input',()=>{S[id]=+el.value;if(id!=='vol')S.preset='';paintPresets();applyFx();liveVoices();save()})}
 function octBtns(n){const k='o'+n;$('#'+k+'d').onclick=()=>{S[k]=clamp(S[k]-1,-2,2);S.preset='';paintAll();liveVoices();save();demo()};$('#'+k+'u').onclick=()=>{S[k]=clamp(S[k]+1,-2,2);S.preset='';paintAll();liveVoices();save();demo()}}
 octBtns(1);octBtns(2);
-const moodEl=$('#mood');for(const m of Object.keys(MOODS)){const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;paintAll();buildKeys();save();demo()};moodEl.append(b)}
+const moodEl=$('#mood');for(const m of Object.keys(MOODS)){const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;byHand();paintAll();buildKeys();save();demo()};moodEl.append(b)}
+$('#kDn').onclick=()=>{S.root=(S.root+11)%12;byHand();paintAll();buildKeys();save();demo()};
+$('#kUp').onclick=()=>{S.root=(S.root+1)%12;byHand();paintAll();buildKeys();save();demo()};
+/* the studio key: follow the key of the song in the sampler, drum machine or song maker */
+function studioMatches(v){return v&&S.root===v.k%12&&isMinor()===(v.k>=12)}
+function byHand(){const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v)){S.follow=false;toast('your own key now. tap match to follow your song again.')}}
+function matchStudio(v,quiet){if(!v)return;const minor=v.k>=12;S.root=v.k%12;if(minor!==isMinor())S.mood=minor?'sad':'happy';paintAll();buildKeys();save();if(!quiet)toast('matched your song: '+keyLabel(v.k)+'.')}
+$('#follow').onclick=()=>{const v=window.dcKey&&dcKey.get();S.follow=!S.follow;if(S.follow)matchStudio(v);paintAll();save()};
+if(window.dcKey)dcKey.on(v=>{if(S.follow&&v&&!studioMatches(v))matchStudio(v);else paintAll()});
 function paintPresets(){for(const b of presetsEl.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',String(b.dataset.p===S.preset))}
 function paintAll(){
  for(const [el,k] of [[$('#w1'),'w1'],[$('#w2'),'w2']])for(const b of el.children)b.setAttribute('aria-pressed',String(b.dataset.w===S[k]));
  for(const id of ['lv1','lv2','det','bright','wig','space','echo','vol'])$('#'+id).value=S[id];
  $('#o1o').textContent=OCT_NAMES[S.o1];$('#o2o').textContent=OCT_NAMES[S.o2];
  for(const b of moodEl.children)b.setAttribute('aria-pressed',String(b.dataset.m===S.mood));
+ $('#kOut').textContent=NOTE[S.root];$('#kOut').setAttribute('aria-label','key: '+NOTE[S.root]);
+ {const v=window.dcKey&&dcKey.get(),f=$('#follow');f.hidden=!v;if(v){const on=S.follow&&studioMatches(v);f.setAttribute('aria-pressed',String(on));f.textContent=(on?'✓ matching your song: ':'match your song: ')+keyLabel(v.k)+(v.from?' (from the '+v.from+')':'')}}
  $('#hold').setAttribute('aria-pressed',String(S.hold));$('#chords').setAttribute('aria-pressed',String(S.chords));
  paintPresets();drawEnv()}
 
@@ -346,9 +361,16 @@ function ballPos(){const P=pts(),now=performance.now();if(!lastStart)return null
 /* ---------- keys ---------- */
 const KB='asdfghjkl;';
 const keysEl=$('#keys');let keyEls=[];
-function scaleNotes(){const sc=MOODS[S.mood]||MOODS.happy,root=48,out=[];for(let i=0;i<10;i++)out.push(root+12*Math.floor(i/5)+sc[i%5]);return out}
-function chordOf(sc,i){const all=[];const sc5=MOODS[S.mood];for(let k=0;k<20;k++)all.push(48+12*Math.floor(k/5)+sc5[k%5]);return [all[i],all[i+2],all[i+4]]}
-const NOTE=['c','c#','d','d#','e','f','f#','g','g#','a','a#','b'];
+/* keys start between f#2 and f3, so every key sits in the same comfortable range */
+const base=()=>48+(S.root>5?S.root-12:S.root);
+function scaleNotes(){const sc=MOODS[S.mood]||MOODS.happy,root=base(),out=[];for(let i=0;i<10;i++)out.push(root+12*Math.floor(i/5)+sc[i%5]);return out}
+function chordOf(sc,i){const all=[];const sc5=MOODS[S.mood]||MOODS.happy;for(let k=0;k<20;k++)all.push(base()+12*Math.floor(k/5)+sc5[k%5]);return [all[i],all[i+2],all[i+4]]}
+const SHARP=['c','c#','d','d#','e','f','f#','g','g#','a','a#','b'],FLAT=['c','d♭','d','e♭','e','f','g♭','g','a♭','a','b♭','b'];
+/* flat keys get flat names (b♭, not a#) */
+const isMinor=()=>MINOR_MOODS.includes(S.mood);
+const usesFlats=()=>isMinor()?[0,2,3,5,7,10].includes(S.root):[1,3,5,8,10].includes(S.root);
+const NOTE=new Proxy([],{get:(t,i)=>(usesFlats()?FLAT:SHARP)[i]});
+const keyLabel=k=>((k>=12?[0,2,3,5,7,10]:[1,3,5,8,10]).includes(k%12)?FLAT:SHARP)[k%12]+(k>=12?' minor':' major');
 function buildKeys(){stopAll();keysEl.textContent='';keyEls=[];const sc=scaleNotes();
  sc.forEach((n,i)=>{const b=document.createElement('button');b.className='key';b.dataset.i=i;b.innerHTML='<b>'+NOTE[n%12]+'</b><kbd>'+KB[i]+'</kbd>';b.setAttribute('aria-label','key '+(i+1)+', '+NOTE[n%12]);keysEl.append(b);keyEls.push(b)})}
 function notesFor(i){const sc=scaleNotes();return S.chords?chordOf(sc,i):[sc[i]]}
@@ -410,6 +432,7 @@ function frame(){requestAnimationFrame(frame);
  cx.stroke();
  const b=ballPos(),ball=$('#eBall');if(b){ball.setAttribute('cx',b[0]);ball.setAttribute('cy',b[1])}else ball.setAttribute('cx',-20)}
 
+{const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v))matchStudio(v,true)}
 buildKeys();paintAll();requestAnimationFrame(frame);
 })();
 </script>
