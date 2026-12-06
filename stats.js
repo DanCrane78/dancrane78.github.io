@@ -44,7 +44,9 @@
     saveLoop: ['export-wav', 'exported a wav'],
     saveMidi: ['export-midi', 'saved a midi file'],
     toDrums: ['to-drum-machine', 'sent a bass line to the drum machine'],
-    bOpen:   ['to-bass-maker', 'opened the bass in the bass maker']
+    bOpen:   ['to-bass-maker', 'opened the bass in the bass maker'],
+    ezWav:   ['export-wav', 'exported a wav'],
+    ezAll:   ['drums-everything', 'opened the full drum machine']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');
