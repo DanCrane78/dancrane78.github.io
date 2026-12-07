@@ -3180,7 +3180,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .vox .vl{color:var(--dim);display:inline-flex;align-items:center;gap:6px}
 .vox .vl input{width:90px}
 .vox .hint{margin:0}
-.vox{position:relative}.vox .vrow:first-child{padding-right:40px}
+.vox{position:relative}.vox .vtop{padding-right:40px}
 .vox .hx{position:absolute;top:6px;right:4px;background:none;border:0;font-size:20px;min-width:36px;min-height:36px;color:var(--dim)}
 
 .seg{display:inline-flex;border:1px solid var(--edge);border-radius:0;overflow:hidden}
@@ -3390,9 +3390,11 @@ h1.brand{margin:0;line-height:inherit}
    <div class="seg" id="gridSeg"><button data-g="4">1/4</button><button data-g="8">1/8</button><button data-g="16">1/16</button><button data-g="32">1/32</button><button data-g="0">off</button></div>
   </div>
   <div class="vox" id="vox" role="region" aria-label="Record audio" hidden>
-   <div class="vrow"><button id="vRec" class="vrec" type="button">● record</button><canvas id="vMeter" width="160" height="8" aria-hidden="true"></canvas><span id="vTime" class="vtime"></span><span class="sp"></span><button id="vClose" class="hx" type="button" aria-label="Close" title="Close">×</button></div>
-   <div class="vrow"><label class="vck"><input type="checkbox" id="vCount"> count in one bar</label><label class="vck" id="vBeatL"><input type="checkbox" id="vBeat"> play the beat while recording</label></div>
+   <div class="vrow vtop"><button id="vRec" class="vrec" type="button">● record</button><canvas id="vMeter" width="160" height="8" aria-hidden="true"></canvas><span id="vTime" class="vtime"></span><span class="sp"></span><button id="vClose" class="hx" type="button" aria-label="Close" title="Close">×</button></div>
+   <div class="vrow" id="vModeRow" hidden><span class="vl">turn it into</span><div class="seg" id="vMode"><button type="button" data-v="take">audio</button><button type="button" data-v="hum">hum → melody</button><button type="button" data-v="beat">beatbox → drums</button></div></div>
+   <div class="vrow"><label class="vck"><input type="checkbox" id="vCount"> count in one bar</label><label class="vck" id="vBeatL"><input type="checkbox" id="vBeat"> play the beat while recording</label><label class="vck" id="vMonL"><input type="checkbox" id="vMon"> hear yourself, tuned</label></div>
    <div class="vrow"><span class="vl">pitch correction</span><div class="seg" id="vTune"><button type="button" data-v="off">off</button><button type="button" data-v="soft">natural</button><button type="button" data-v="hard">hard</button></div><label class="vl" id="vAmtL">amount <input id="vAmt" type="range" min="0" max="100" value="80"></label><button id="vTuneNow" type="button" title="Pitch correct the sample on this layer">tune this sample</button></div>
+   <div class="vrow" id="vFxRow"><span class="vl">voice effects</span><div class="seg" id="vFx"><button type="button" data-v="double">double</button><button type="button" data-v="harmony">harmony</button><button type="button" data-v="phone">phone</button><button type="button" data-v="deep">deeper</button></div></div>
    <p class="hint" id="vKey"></p>
    <p class="hint">use headphones so the beat doesn't leak into the take. it all happens in your browser: nothing is uploaded.</p>
   </div>
@@ -4115,7 +4117,7 @@ function stopV(v,t){if(v.end<=t)return;try{v.g.gain.cancelScheduledValues(t);v.g
 /* ---------- transport ---------- */
 let playing=false,nextT=0,step=0,timer=null,uiStep=-1,stepCur=0;const HIST=[],UIQ=[],SKIP=new Map();
 const sd=()=>60/S.bpm/4,swOff=i=>HOST?HOST.swing(i)*sd():i%2?(S.swing-50)/50*sd():0;
-function start(){const c=ctx();playing=true;step=0;nextT=c.currentTime+.05;HIST.length=0;timer=setInterval(sched,20);sched();FX.update();$('#play').textContent='stop';$('#play').classList.add('on')}
+function start(){const c=ctx();playing=true;step=0;nextT=Math.max(c.currentTime+.05,START_AT);START_AT=0;HIST.length=0;timer=setInterval(sched,20);sched();FX.update();$('#play').textContent='stop';$('#play').classList.add('on')}
 function stop(){playing=false;clearInterval(timer);const t=AC?AC.currentTime:0;for(const v of VOX)stopV(v,t);UIQ.length=0;uiStep=-1;if(FX)FX.update();$('#play').textContent='play';$('#play').classList.remove('on');renderSteps()}
 function sched(){const c=AC;while(nextT<c.currentTime+.11){const t=nextT+swOff(step);playStep(step,t);HIST.push({i:step,t});if(HIST.length>6)HIST.shift();UIQ.push({i:step,t});nextT+=sd();step=(step+1)%16}}
 function playStep(i,t){for(let l=0;l<4;l++){const L=S.layers[l];for(let p=0;p<16;p++){const v=L.pat[p][i];if(!v)continue;const k=l+':'+p+':'+i,sk=SKIP.get(k);if(sk&&Math.abs(sk-t)<.25){SKIP.delete(k);continue}trig(AC,FX,l,p,t,v/127,L.pads[p].mode==='hold'?sd()*.92:0,true);if(l===S.cur)flashAt(p,v/127,t)}}
@@ -4190,12 +4192,34 @@ async function dataToPad(name,data,p,credit,quiet){let id;try{id=await addFile(n
  if(!quiet){S.sel=p;renderPads();renderEd();drawWave();renderCredits();dirty();toast(`${P.ownName} on pad ${p+1} · ${msg}`)}return true}
 
 /* ---------- record from the microphone, with free automatic pitch correction ---------- */
-const VXO=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('dc-vox')||'{}')}catch(e){}return Object.assign({count:true,beat:true,tune:'soft',amt:80},o)})();
+const VXO=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('dc-vox')||'{}')}catch(e){}return Object.assign({count:true,beat:true,tune:'soft',amt:80,mon:false,mode:'take'},o)})();
 const vxSave=()=>{try{localStorage.setItem('dc-vox',JSON.stringify(VXO))}catch(e){}};
-const VX={on:false};let WRECP=null;
+const VX={on:false};let WRECP=null,START_AT=0;
 const WREC=URL.createObjectURL(new Blob([`class R extends AudioWorkletProcessor{constructor(){super();this.on=true;this.b=[];this.n=0;this.t=0;this.port.onmessage=()=>{this.flush();this.on=false}}
 flush(){if(!this.n)return;const d=new Float32Array(this.n);let o=0;for(const a of this.b){d.set(a,o);o+=a.length}this.port.postMessage({t:this.t,d},[d.buffer]);this.b=[];this.n=0}
-process(i){const c=i[0]&&i[0][0];if(c&&this.on){if(!this.n)this.t=currentTime;this.b.push(c.slice());this.n+=c.length;if(this.n>=4096)this.flush()}return this.on}}registerProcessor('dc-rec',R)`],{type:'text/javascript'}));
+process(i){const c=i[0]&&i[0][0];if(c&&this.on){if(!this.n)this.t=currentTime;this.b.push(c.slice());this.n+=c.length;if(this.n>=4096)this.flush()}return this.on}}registerProcessor('dc-rec',R)
+class T extends AudioWorkletProcessor{constructor(){super();this.N=4096;this.buf=new Float32Array(this.N);this.w=0;this.dl=new Float32Array(8192);this.dw=0;this.p=0;this.r=1;this.tr=1;this.sc=null;this.amt=.8;this.hard=false;this.cnt=0;this.on=true;this.tgt=null;
+ this.port.onmessage=e=>{const d=e.data;if(d==='stop'){this.on=false;return}Object.assign(this,d)}}
+ detect(){const sr=sampleRate,D=4,W=Math.round(sr*.03/D),t0=Math.max(2,Math.floor(sr/D/1000)),t1=Math.ceil(sr/D/70),L=W+t1,need=L*D,x=new Float32Array(L),N=this.N;
+  for(let i=0;i<L;i++){let v=0;for(let j=0;j<D;j++)v+=this.buf[(this.w-need+i*D+j+N*4)%N];x[i]=v/D}
+  let e=0;for(let j=0;j<W;j++)e+=x[j]*x[j];if(Math.sqrt(e/W)<.008)return 0;
+  const d=new Float32Array(t1+1);let run=0,tau=-1;
+  for(let t=1;t<=t1;t++){let s=0;for(let j=0;j<W;j++){const v=x[j]-x[j+t];s+=v*v}run+=s;d[t]=run>0?s*t/run:1}
+  for(let t=t0;t<t1;t++)if(d[t]<.15){while(t+1<t1&&d[t+1]<d[t])t++;tau=t;break}
+  return tau<0?0:sr/D/tau}
+ process(ins,outs){const i=ins[0]&&ins[0][0],o=outs[0]&&outs[0][0];if(!i||!o)return this.on;const n=i.length,N=this.N,M=this.dl.length,Wn=Math.round(sampleRate*.03);
+  for(let k=0;k<n;k++){this.buf[this.w]=i[k];this.w=(this.w+1)%N}
+  this.cnt+=n;if(this.cnt>=256){this.cnt=0;const f=this.detect();let want=1;
+   if(f>0&&this.sc){const m=69+12*Math.log2(f/440);if(this.tgt==null||Math.abs(m-this.tgt)>.62){let b=null;for(let q=Math.floor(m)-2;q<=Math.ceil(m)+2;q++)if(this.sc.includes(((q%12)+12)%12)&&(b==null||Math.abs(q-m)<Math.abs(b-m)))b=q;this.tgt=b}want=Math.pow(2,(this.tgt-m)*this.amt/12)}else this.tgt=null;
+   this.tr=want}
+  const sm=this.hard?.05:.0006;
+  for(let k=0;k<n;k++){this.r+=(this.tr-this.r)*sm;this.dl[this.dw]=i[k];this.p+=(1-this.r)/Wn;this.p-=Math.floor(this.p);
+   const p2=(this.p+.5)%1,d1=this.p*Wn+32,d2=p2*Wn+32,g1=1-Math.abs(2*this.p-1),g2=1-Math.abs(2*p2-1);
+   let pos=this.dw-d1,ip=Math.floor(pos),fr=pos-ip,a0=this.dl[(ip+M)%M],a1=this.dl[(ip+1+M)%M],v=(a0+(a1-a0)*fr)*g1;
+   pos=this.dw-d2;ip=Math.floor(pos);fr=pos-ip;a0=this.dl[(ip+M)%M];a1=this.dl[(ip+1+M)%M];v+=(a0+(a1-a0)*fr)*g2;
+   o[k]=v;this.dw=(this.dw+1)%M}
+  return this.on}}
+registerProcessor('dc-tune',T)`],{type:'text/javascript'}));
 const KEYSC=k=>(k>=12?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]).map(x=>(x+k)%12);
 /* pitch of each 8 ms frame (YIN), on an 11 kHz copy */
 function yinTrack(B){const M=mono11(B,900),x=M.x,sr=M.sr,W=Math.round(sr*.032),t0=Math.max(2,Math.floor(sr/1100)),t1=Math.ceil(sr/65),hop=Math.round(sr*.008),n=Math.max(0,Math.floor((x.length-W-t1)/hop)),f0=new Float32Array(n),d=new Float32Array(t1+2);
@@ -4231,6 +4255,36 @@ async function autotune(B,o){const T=yinTrack(B);let key=S.key>=0?S.key:-1,heard
  const chs=[];for(let c=0;c<B.numberOfChannels;c++)chs.push(B.getChannelData(c));
  return{chs:nv>4?psola(chs,B.sampleRate,T,C):chs,key,heard,voiced:nv/Math.max(1,C.voiced.length)}}
 const tunedTo=R=>R.key>=0?keyName(R.key)+(R.heard?' (the key it heard)':''):'the nearest note';
+/* voice effects on the layer's sample: a double, a harmony a third up in key, a phone voice, a deeper voice */
+async function swapSample(L,nm,chs,sr,msg){let id;try{id=await addFile(nm+'.wav',wav(chs,sr).buffer);await getBuf(id)}catch(e){return toast("couldn't keep the new sample in this browser")}
+ push();L.src.id=id;L.src.name=nm;renderAll();dirty();toast(msg)}
+const normPk=chs=>{let p=0;for(const c of chs)for(let i=0;i<c.length;i++){const v=Math.abs(c[i]);if(v>p)p=v}const g=p>0?.89/p:1;for(const c of chs)for(let i=0;i<c.length;i++)c[i]*=g;return chs};
+function snapCurve(T,sc,fn){const n=T.f0.length,cor=new Float32Array(n),voiced=new Uint8Array(n);let tgt=null;
+ for(let i=0;i<n;i++){if(!T.f0[i]){tgt=null;continue}const m=69+12*Math.log2(T.f0[i]/440);
+  if(tgt==null||Math.abs(m-tgt)>.62){let b=null;for(let q=Math.floor(m)-2;q<=Math.ceil(m)+2;q++)if(sc.includes(((q%12)+12)%12)&&(b==null||Math.abs(q-m)<Math.abs(b-m)))b=q;tgt=b}
+  cor[i]=fn(m,tgt);voiced[i]=1}
+ return{cor,voiced}}
+async function voiceFx(kind){const L=lay(),B=L.src&&BUFS.get(L.src.id);if(!B)return toast('load or record a sample first');
+ toast('working…');await new Promise(r=>setTimeout(r,40));
+ const sr=B.sampleRate,n=B.length,chs=[];for(let c=0;c<B.numberOfChannels;c++)chs.push(B.getChannelData(c));
+ const mono=new Float32Array(n);for(const c of chs)for(let i=0;i<n;i++)mono[i]+=c[i]/chs.length;
+ const base=L.src.name.replace(/\.[a-z0-9]+$/i,'').replace(/ \((tuned|doubled|harmony|phone|deeper)\)$/,'');let out,msg;
+ if(kind==='phone'){const c=new OfflineAudioContext(2,n,sr),s=c.createBufferSource();s.buffer=B;const hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),pk=c.createBiquadFilter(),ws=c.createWaveShaper(),g=c.createGain();
+  hp.type='highpass';hp.frequency.value=450;hp.Q.value=.9;lp.type='lowpass';lp.frequency.value=3000;lp.Q.value=.9;pk.type='peaking';pk.frequency.value=1600;pk.gain.value=7;
+  const cu=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cu[i]=Math.tanh(3*x)/Math.tanh(3)}ws.curve=cu;g.gain.value=.8;
+  s.connect(hp).connect(lp).connect(pk).connect(ws).connect(g).connect(c.destination);s.start();const r=await c.startRendering();out=[r.getChannelData(0).slice(),r.getChannelData(1).slice()];msg='phone voice: small, crunchy and mid-range.'}
+ else{const MB=ctx().createBuffer(1,n,sr);MB.getChannelData(0).set(mono);const T=yinTrack(MB);let nv=0;for(const f of T.f0)if(f)nv++;
+  if(nv<5)return toast("couldn't hear a clear voice or note. voice effects work on one voice or instrument at a time.");
+  const shift=(semis)=>psola([mono],sr,T,snapCurve(T,[0,1,2,3,4,5,6,7,8,9,10,11],()=>semis))[0];
+  const delay=(a,ms)=>{const d=Math.round(sr*ms/1000),o=new Float32Array(n);for(let i=d;i<n;i++)o[i]=a[i-d];return o};
+  if(kind==='double'){const a=delay(shift(.11),17),b=delay(shift(-.09),29);out=[new Float32Array(n),new Float32Array(n)];for(let i=0;i<n;i++){out[0][i]=mono[i]*.8+a[i]*.62;out[1][i]=mono[i]*.8+b[i]*.62}msg='doubled: two slightly different takes, one each side.'}
+  else if(kind==='deep'){out=[shift(-5)];msg='deeper: five semitones down, same length.'}
+  else{let key=S.key>=0?S.key:-1,heard=false;if(key<0){const k=detectKey(mono11(MB,45));if(k&&k.conf>=.5){key=k.key;heard=true}}if(key<0)key=0;const sc=KEYSC(key);
+   const up2=q=>{let k=q,c=0;while(c<2){k++;if(sc.includes(((k%12)+12)%12))c++}return k};
+   const h=psola([mono],sr,T,snapCurve(T,sc,(m,t)=>up2(t)-m))[0];out=[new Float32Array(n),new Float32Array(n)];for(let i=0;i<n;i++){out[0][i]=mono[i]+h[i]*.55;out[1][i]=mono[i]*.85+h[i]*.7}
+   msg=`harmony a third above, in ${keyName(key)}${heard?' (the key it heard)':''}.`}}
+ const nm=base+' ('+{double:'doubled',harmony:'harmony',phone:'phone',deep:'deeper'}[kind]+')';
+ await swapSample(L,nm,normPk(out),sr,msg+' undo brings back the original.')}
 async function tuneLayer(){const L=lay(),B=L.src&&BUFS.get(L.src.id);if(!B)return toast('load or record a sample first');
  if(VXO.tune==='off'){VXO.tune='soft';vxSave();vxUI()}
  toast('tuning…');await new Promise(r=>setTimeout(r,40));const R=await autotune(B,VXO);
@@ -4242,8 +4296,9 @@ async function takeToLayer(nm,chs,sr,bars,msg){const l=S.cur;let id;try{id=await
  const L=S.layers[l];push();L.src={id,name:nm,bpm:S.bpm,stretch:bars>0,credit:'',tmul:1,key:-1,kfit:false,kst:0};VIEW[l]={z:1,off:0};chopDiv(l,Math.max(1,bars),true);
  let where='';if(bars&&typeof songTake==='function')where=songTake(l,bars,nm);else if(bars===1&&!L.pat[0].some(Boolean)){L.pat[0][0]=110;where=', playing on step 1'}
  renderAll();renderCredits();dirty();toast(`${nm}: ${bars>1?`${bars} bars on pads 1–${bars}`:bars?'1 bar on pad 1':'on pad 1'}${where}${msg}`)}
-function vxUI(){$('#vCount').checked=VXO.count;$('#vBeat').checked=VXO.beat;$('#vBeatL').hidden=!!HOST;seg('vTune',VXO.tune);$('#vAmt').value=VXO.amt;$('#vAmtL').hidden=VXO.tune==='off';
- $('#vKey').textContent=VXO.tune==='off'?'pitch correction is off. takes stay as you sang them.':S.key>=0?`snaps to the notes of ${keyName(S.key)}, the project key.`:'snaps to the key it hears. set a project key to choose one.'}
+const vxModes=()=>typeof humWrite==='function';const vxMode=()=>vxModes()?VXO.mode:'take';
+function vxUI(){const md=vxMode();$('#vModeRow').hidden=!vxModes();seg('vMode',md);$('#vRec').textContent=VX.on?'■ stop':{take:'● record',hum:'● hum',beat:'● beatbox'}[md];$('#vMon').checked=VXO.mon;$('#vMonL').hidden=!(typeof AudioWorkletNode!=='undefined');$('#vFxRow').hidden=md!=='take';$('#vCount').checked=VXO.count;$('#vBeat').checked=VXO.beat;$('#vBeatL').hidden=!!HOST;seg('vTune',VXO.tune);$('#vAmt').value=VXO.amt;$('#vAmtL').hidden=VXO.tune==='off';
+ $('#vKey').textContent=md==='hum'?`hum or sing one note at a time. the notes go onto the melody layer${S.key>=0?', in '+keyName(S.key):', in the key it hears'}, from the start marker.`:md==='beat'?'boom for kicks, ka or psh for snares, ts for hats. the beat goes onto the drums layer, from the start marker.':VXO.tune==='off'?'pitch correction is off. takes stay as you sang them.':S.key>=0?`snaps to the notes of ${keyName(S.key)}, the project key.`:'snaps to the key it hears. set a project key to choose one.'}
 function vxShow(o){$('#vox').hidden=!o;$('#micBtn').setAttribute('aria-expanded',String(o));if(o)vxUI()}
 async function vxStart(){if(VX.busy||VX.on)return;VX.busy=true;try{
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast("this browser can't record from a microphone.");
@@ -4255,13 +4310,15 @@ async function vxStart(){if(VX.busy||VX.on)return;VX.busy=true;try{
  Object.assign(VX,{st,src,an,sink,ch:[],sr:c.sampleRate,pk:0,ours:false});
  let node=null;if(c.audioWorklet&&typeof AudioWorkletNode!=='undefined'){try{if(!WRECP)WRECP=c.audioWorklet.addModule(WREC);await WRECP;node=new AudioWorkletNode(c,'dc-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'});node.port.onmessage=e=>VX.ch.push(e.data)}catch(e){node=null;WRECP=null}}
  if(!node){node=c.createScriptProcessor(2048,1,1);node.onaudioprocess=e=>{if(VX.on)VX.ch.push({t:c.currentTime-2048/c.sampleRate,d:e.inputBuffer.getChannelData(0).slice()})}}
- src.connect(node);node.connect(sink);VX.node=node;
+ src.connect(node);node.connect(sink);VX.node=node;VX.mode=vxMode();VX.tn=null;
+ if(VXO.mon&&WRECP){try{const tn=new AudioWorkletNode(c,'dc-tune',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'}),mg=c.createGain();mg.gain.value=.9;
+  tn.port.postMessage({sc:S.key>=0?KEYSC(S.key):[0,1,2,3,4,5,6,7,8,9,10,11],amt:VXO.tune==='off'||VX.mode!=='take'?0:VXO.amt/100,hard:VXO.tune==='hard'});src.connect(tn);tn.connect(mg).connect(c.destination);VX.tn=tn;VX.mg=mg}catch(e){}}
  const beat=60/S.bpm,count=VXO.count,useBeat=VXO.beat&&!HOST,now=c.currentTime,t0=now+.15+(count?4*beat:0);
- Object.assign(VX,{on:true,t0,bar:4*beat,aligned:count||useBeat,lat:(c.outputLatency||0)+(c.baseLatency||0)+.01});
+ Object.assign(VX,{on:true,t0,bar:4*beat,aligned:count||useBeat||VX.mode!=='take',lat:(c.outputLatency||0)+(c.baseLatency||0)+.01});
  if(count)for(let i=0;i<4;i++){const t=now+.15+i*beat,o=c.createOscillator(),g=c.createGain();o.frequency.value=i?1180:1760;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.08)}
- if(useBeat)VX.bt=setTimeout(()=>{if(!VX.on)return;const t=c.currentTime;start();if(playing){VX.t0=t+.05;VX.ours=true}},Math.max(0,(t0-.05-c.currentTime)*1000));
+ if(useBeat){START_AT=t0;start();START_AT=0;if(playing)VX.ours=true}
  $('#vRec').textContent='■ stop';$('#vRec').classList.add('on');$('#micBtn').classList.add('on');
- toast(count?'recording after a one bar count in. press stop when you are done.':'recording. press stop when you are done.');vxMeter()}
+ toast((VX.mode==='hum'?'hum':VX.mode==='beat'?'beatbox':'recording')+(count?' after a one bar count in.':' now.')+' press stop when you are done.');vxMeter()}
  finally{VX.busy=false}}
 function vxMeter(){if(!VX.on)return;const a=VX.an,b=new Float32Array(a.fftSize);a.getFloatTimeDomainData(b);let p=0;for(let i=0;i<b.length;i++){const v=Math.abs(b[i]);if(v>p)p=v}VX.pk=Math.max(p,VX.pk*.92);
  const cv=$('#vMeter'),g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.fillStyle=VX.pk>.95?'#c0392b':getComputedStyle(cv).color;g.fillRect(0,0,cv.width*Math.min(1,VX.pk),cv.height);
@@ -4269,8 +4326,9 @@ function vxMeter(){if(!VX.on)return;const a=VX.an,b=new Float32Array(a.fftSize);
  if(el>(VX.aligned?16*VX.bar:90)){vxStop();return}VX.raf=requestAnimationFrame(vxMeter)}
 async function vxStop(){if(!VX.on)return;const c=ctx(),tEnd=c.currentTime;VX.on=false;cancelAnimationFrame(VX.raf);clearTimeout(VX.bt);if(VX.ours&&playing)stop();
  if(VX.node.port){VX.node.port.postMessage('stop');await new Promise(r=>setTimeout(r,150))}
+ if(VX.tn){try{VX.tn.port.postMessage('stop');VX.tn.disconnect();VX.mg.disconnect()}catch(e){}VX.tn=null}
  try{VX.src.disconnect();VX.node.disconnect();VX.sink.disconnect()}catch(e){}VX.st.getTracks().forEach(t=>t.stop());
- $('#vRec').textContent='● record';$('#vRec').classList.remove('on');$('#micBtn').classList.remove('on');$('#vTime').textContent='';
+ $('#vRec').classList.remove('on');vxUI();$('#micBtn').classList.remove('on');$('#vTime').textContent='';
  if(tEnd<VX.t0+.3)return toast('stopped before the take began.');
  const ch=VX.ch,sr=VX.sr;if(!ch.length)return toast('nothing came through the microphone.');
  let n=0;for(const k of ch)n+=k.d.length;const all=new Float32Array(n);{let o=0;for(const k of ch){all.set(k.d,o);o+=k.d.length}}
@@ -4280,6 +4338,8 @@ async function vxStop(){if(!VX.on)return;const c=ctx(),tEnd=c.currentTime;VX.on=
  let pk=0;for(let i=0;i<N;i++){const v=Math.abs(x[i]);if(v>pk)pk=v}if(pk<.002)return toast('the take is silent. check the microphone and its level, then try again.');
  const fo=Math.min(N>>2,Math.round(sr*.005));for(let i=0;i<fo;i++){x[i]*=i/fo;x[N-1-i]*=i/fo}
  const gn=Math.min(8,.89/pk);for(let i=0;i<N;i++)x[i]*=gn;
+ if(VX.mode==='hum'&&typeof humWrite==='function')return humWrite(x,sr,bars);
+ if(VX.mode==='beat'&&typeof beatWrite==='function')return beatWrite(x,sr,bars);
  let chs=[x],msg='';
  if(VXO.tune!=='off'){toast('tuning the take…');await new Promise(r=>setTimeout(r,30));const B=c.createBuffer(1,N,sr);B.getChannelData(0).set(x);const R=await autotune(B,VXO);
   if(R.voiced>=.04){chs=R.chs;msg=` · tuned to ${tunedTo(R)}`}else msg=' · no clear notes to tune'}
@@ -4293,6 +4353,9 @@ $('#vBeat').onchange=e=>{VXO.beat=e.target.checked;vxSave()};
 $('#vTune').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;VXO.tune=b.dataset.v;vxSave();vxUI()};
 $('#vAmt').oninput=e=>{VXO.amt=+e.target.value;vxSave()};
 $('#vTuneNow').onclick=tuneLayer;
+$('#vMon').onchange=e=>{VXO.mon=e.target.checked;vxSave();if(VXO.mon)toast('use headphones, or the speakers will feed back into the mic.')};
+$('#vMode').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||VX.on)return;VXO.mode=b.dataset.v;vxSave();vxUI()};
+$('#vFx').onclick=e=>{const b=e.target.closest('[data-v]');if(b)voiceFx(b.dataset.v)};
 
 /* ---------- tempo and key detection ---------- */
 const KN=['c','c#','d','eb','e','f','f#','g','ab','a','bb','b'];
