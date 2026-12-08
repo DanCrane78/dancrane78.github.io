@@ -7,11 +7,11 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>jam room · dan crane.</title>
-<meta name="description" content="dan crane's jam room. your drum beat, bass line and doodled tune play together as a band, in one key, with chords underneath. bring parts in and out, call a fill or a breakdown, and play along. free, in your browser.">
+<meta name="description" content="dan crane's jam room. your drum beat, bass line, pad sound and doodled tune play together as a band, in one key. bring parts in and out, call a fill or a breakdown, and play along. free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dan crane.">
 <meta property="og:title" content="start the band. · dan crane.">
-<meta property="og:description" content="dan crane's jam room. your drum beat, bass line and doodled tune play together as a band, in one key, with chords underneath. bring parts in and out, call a fill or a breakdown, and play along. free, in your browser.">
+<meta property="og:description" content="dan crane's jam room. your drum beat, bass line, pad sound and doodled tune play together as a band, in one key. bring parts in and out, call a fill or a breakdown, and play along. free, in your browser.">
 <meta property="og:url" content="https://dancrane78.github.io/jam/">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -169,6 +169,8 @@ main{padding-top:18px;padding-bottom:48px}
   </section><section class="part" id="p_chords" aria-labelledby="h_chords">
    <div class="ph"><span class="lamp" aria-hidden="true"></span><h2 id="h_chords">chords</h2><button class="tg" data-p="chords" aria-pressed="true" title="Bring the chords in or out (key 3)">on</button></div>
    <div class="chords" id="chordStrip" aria-live="off"></div>
+   <div class="seg full" id="chordSrc" role="group" aria-label="Which chord sound"></div>
+   <p class="src" id="chordTxt"></p>
    <div class="seg full" id="prog" role="group" aria-label="Chord pattern"></div>
    <div class="row"><span class="lbl">play them</span><div class="seg" id="style" role="group" aria-label="How the chords play"></div></div>
    <div class="row"><span class="lbl">level</span><input type="range" min="0" max="1" step="0.01" data-lvl="chords" aria-label="chords level"></div>
@@ -210,7 +212,7 @@ main{padding-top:18px;padding-bottom:48px}
     <button id="toSong" title="The four bars, with every part that's on, into the song maker">send to song maker</button>
     <button id="saveLoop" title="An exact four-bar loop of every part that's on">save loop (wav)</button>
    </div>
-   <p class="note">bring your own parts from the <a href="../drums/">drum machine</a>, <a href="../bass/">bass maker</a> and <a href="../doodle/">melody doodle</a>. the jam room picks them up by itself.</p>
+   <p class="note">bring your own parts from the <a href="../drums/">drum machine</a>, <a href="../bass/">bass maker</a>, <a href="../pads/">pad maker</a> and <a href="../doodle/">melody doodle</a>. the jam room picks them up by itself.</p>
   </section>
  </div>
 </div></main>
@@ -227,7 +229,7 @@ const esc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'
 
 /* ---------- settings ---------- */
 const PARTS=['drums','bass','chords','melody'];
-const DEFAULT={bpm:100,root:0,minor:false,follow:true,vol:.8,prog:0,style:'long',drums:'steady',bass:'simple',melody:'yours',lead:'musicbox',on:{drums:true,bass:true,chords:true,melody:true},lvl:{drums:.85,bass:.8,chords:.7,melody:.8}};
+const DEFAULT={bpm:100,root:0,minor:false,follow:true,vol:.8,prog:0,style:'long',chordSrc:'soft',drums:'steady',bass:'simple',melody:'yours',lead:'musicbox',on:{drums:true,bass:true,chords:true,melody:true},lvl:{drums:.85,bass:.8,chords:.7,melody:.8}};
 const KEY='dc-jam';let S=JSON.parse(JSON.stringify(DEFAULT));
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S={...S,...o,on:{...S.on,...(o.on||{})},lvl:{...S.lvl,...(o.lvl||{})}}}catch(e){}
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200)}
@@ -250,8 +252,9 @@ const chordAt=bar=>prog()[1][((bar%4)+4)%4];
 const lowRoot=d=>33+(((deg(d)-33)%12)+12)%12;
 
 /* ---------- the parts the other tools saved ---------- */
-let yourDrums=null,yourBass=null,yourDoodle=null;
-function readOthers(){yourDrums=SND.readDrums();yourBass=SND.readBass();yourDoodle=SND.readDoodle()}
+let yourDrums=null,yourBass=null,yourDoodle=null,yourPads=null;
+function readOthers(){yourDrums=SND.readDrums();yourBass=SND.readBass();yourDoodle=SND.readDoodle();yourPads=SND.readPads()}
+const usePads=()=>S.chordSrc==='yours'&&!!yourPads;
 readOthers();
 const GROOVES={
  steady:{bd:[1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0],sd:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],ch:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]},
@@ -285,9 +288,12 @@ function chain(c,dest){const master=c.createGain(),g={};master.connect(SND.finis
  for(const p of PARTS){g[p]=c.createGain();g[p].connect(master)}
  /* the chords and melody share a room; the chords also go through a filter that closes for a breakdown */
  const rv=SND.room(c,2.4),wet=c.createGain();wet.gain.value=.25;rv.connect(wet).connect(master);
- g.chordIn=c.createGain();g.lp=c.createBiquadFilter();g.lp.type='lowpass';g.lp.frequency.value=18000;g.chordIn.connect(g.lp).connect(g.chords);g.chords.connect(rv);
+ g.chordIn=c.createGain();g.lp=c.createBiquadFilter();g.lp.type='lowpass';g.lp.frequency.value=18000;g.chordIn.connect(g.lp).connect(g.chords);g.chRoom=c.createGain();g.chords.connect(g.chRoom).connect(rv);
+ g.padFx=SND.padFx(c,g.lp);
  g.melIn=c.createGain();g.melIn.connect(g.melody);g.melody.connect(rv);g.live=c.createGain();g.live.gain.value=.85;g.live.connect(master);g.live.connect(rv);
- for(const p of PARTS)g[p].gain.value=partGain(p);master.gain.value=S.vol*S.vol*.75;g.master=master;return g}
+ for(const p of PARTS)g[p].gain.value=partGain(p);master.gain.value=S.vol*S.vol*.75;g.master=master;applyPads(g,true);return g}
+/* your pad sound brings its own room and echo, so the shared room stays off it */
+function applyPads(g,now){if(!g||!g.padFx)return;if(yourPads)g.padFx.set(yourPads,S.bpm);const v=usePads()?0:1;if(now)g.chRoom.gain.value=v;else g.chRoom.gain.setTargetAtTime(v,g.chRoom.context.currentTime,.05)}
 const BASEG={drums:.9,bass:.85,chords:.8,melody:.75};
 const partGain=p=>S.on[p]?S.lvl[p]*S.lvl[p]*BASEG[p]:0;
 function audio(){SND.unmuteIOS();if(ctx){if(ctx.state!=='running')ctx.resume();return ctx}
@@ -295,6 +301,7 @@ function audio(){SND.unmuteIOS();if(ctx){if(ctx.state!=='running')ctx.resume();r
  G=chain(ctx,ana);master=G.master;return ctx}
 
 /* one step of every part. live = the moves (fills, breakdowns) apply; for the saved loop they don't */
+const PADV=1.8;
 const FILL={8:[['sd',.5],['bd',.8]],10:[['sd',.55]],11:[['sd',.5]],12:[['ht',.8]],13:[['ht',.7],['sd',.45]],14:[['mt',.85]],15:[['lt',.9],['sd',.6]]};
 function playStep(c,g,n,t,s,live,lamp){const bar=Math.floor(n/16),i=n%16,brk=live&&inBreak(bar),fill=live&&fillBar===bar&&i>=8;
  /* drums */
@@ -305,9 +312,11 @@ function playStep(c,g,n,t,s,live,lamp){const bar=Math.floor(n/16),i=n%16,brk=liv
  if(!brk){const b=bassNotes(n);if(b){SND.bass(c,g.bass,S.bass==='yours'&&yourBass?yourBass:BASS_SIMPLE,t,t+b[1]*s-.012,b[0],b[2],null,false);lamp('bass',t)}}
  /* chords */
  const d=chordAt(bar),ms=chordNotes(d),st=S.style;
- if(st==='long'&&i===0){SND.pad(c,g.chordIn,t,t+16*s-.05,ms,.75,.45);lamp('chords',t)}
- else if(st==='pulse'&&i%4===0){SND.pad(c,g.chordIn,t,t+3*s,ms,.8,.65);lamp('chords',t)}
- else if(st==='stab'&&i%4===2){SND.pad(c,g.chordIn,t,t+1.2*s,ms,.95,.85);lamp('chords',t)}
+ const on=st==='long'?i===0:st==='pulse'?i%4===0:i%4===2;
+ if(on){const len=st==='long'?16*s-.05:st==='pulse'?3*s:1.2*s;
+  if(usePads()){const P=yourPads,v=PADV/Math.sqrt(ms.length),o=st==='long'?{relMax:3,atkMax:len*.4}:st==='pulse'?{atkMax:.06,relMax:.5}:{atkMax:.01,relMax:.3};for(const m of ms)SND.padNote(c,g.padFx.in,P,t,t+len,m,v,o)}
+  else SND.pad(c,g.chordIn,t,t+len,ms,st==='long'?.75:st==='pulse'?.8:.95,st==='long'?.45:st==='pulse'?.65:.85);
+  lamp('chords',t)}
  /* melody */
  const m=melNote(n);if(m){SND.lead(c,g.melIn,S.lead,t,t+m[1]*s-.03,m[0],.8);lamp('melody',t)}}
 
@@ -362,6 +371,7 @@ for(const r of $$('[data-lvl]'))r.addEventListener('input',()=>{const p=r.datase
 btnRow($('#drumSrc'),[['steady','steady'],['four','dance'],['half','slow'],['yours','your beat']],v=>{readOthers();if(v==='yours'&&!yourDrums)return toast('make a beat in the drum machine first, then come back.');S.drums=v;paintAll();save()});
 btnRow($('#bassSrc'),[['simple','follow the chords'],['yours','your bass']],v=>{readOthers();if(v==='yours'&&!yourBass)return toast('make a bass line in the bass maker first, then come back.');S.bass=v;paintAll();save()});
 btnRow($('#melSrc'),[['yours','your doodle'],['off','just me']],v=>{readOthers();if(v==='yours'&&!yourDoodle)return toast('draw a tune in the melody doodle first, then come back.');S.melody=v;paintAll();save()});
+btnRow($('#chordSrc'),[['soft','soft pad'],['yours','your pad sound']],v=>{readOthers();if(v==='yours'&&!yourPads)return toast('make a sound in the pad maker first, then come back.');S.chordSrc=v;paintAll();save();applyPads(G)});
 btnRow($('#style'),[['long','long'],['pulse','pulse'],['stab','stab']],v=>{S.style=v;paintAll();save()});
 btnRow($('#mode'),[['maj','major'],['min','minor']],v=>{S.minor=v==='min';byHand();pubKey();paintAll();save()});
 btnRow($('#lead'),SND.LEADS.filter(l=>['musicbox','flute','marimba','synth'].includes(l[0])),v=>{S.lead=v;paintAll();save();audio();const t=ctx.currentTime+.01;SND.lead(ctx,G.live,S.lead,t,t+.25,padMidi(5),.7)});
@@ -383,13 +393,14 @@ if(window.dcKey)dcKey.on(v=>{if(S.follow&&v&&v.from!=='jam room'&&!studioMatches
 
 function paintStrip(now){const P=prog()[1];$('#chordStrip').innerHTML=P.map((d,i)=>'<span'+(i===now?' class="now"':'')+'>'+chordName(d)+'</span>').join('')}
 function paintAll(){readOthers();
- if(S.drums==='yours'&&!yourDrums)S.drums='steady';if(S.bass==='yours'&&!yourBass)S.bass='simple';if(S.melody==='yours'&&!yourDoodle)S.melody='off';
+ if(S.drums==='yours'&&!yourDrums)S.drums='steady';if(S.bass==='yours'&&!yourBass)S.bass='simple';if(S.melody==='yours'&&!yourDoodle)S.melody='off';if(S.chordSrc==='yours'&&!yourPads)S.chordSrc='soft';applyPads(G);
  paintProg();
- for(const [id,v] of [['#drumSrc',S.drums],['#bassSrc',S.bass],['#melSrc',S.melody],['#style',S.style],['#mode',S.minor?'min':'maj'],['#lead',S.lead],['#prog',String(S.prog)]])for(const b of $(id).querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',String(b.dataset.v===v));
+ for(const [id,v] of [['#drumSrc',S.drums],['#bassSrc',S.bass],['#melSrc',S.melody],['#style',S.style],['#chordSrc',S.chordSrc],['#mode',S.minor?'min':'maj'],['#lead',S.lead],['#prog',String(S.prog)]])for(const b of $(id).querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',String(b.dataset.v===v));
  for(const p of PARTS){const on=S.on[p],b=$('#p_'+p+' .tg');$('#p_'+p).classList.toggle('off',!on);b.textContent=on?'on':'off';b.setAttribute('aria-pressed',String(on));$('[data-lvl='+p+']').value=S.lvl[p]}
  $('#kOut').textContent=nn(S.root)+(S.minor?' minor':' major');$('#bpm').textContent=S.bpm;$('#vol').value=S.vol;
  $('#drumTxt').innerHTML=S.drums==='yours'?'your <a href="../drums/">drum machine</a> beat'+(yourDrums.name?' “'+esc(yourDrums.name)+'”':'')+'.':yourDrums?'“your beat” plays your <a href="../drums/">drum machine</a> pattern.':'make a beat in the <a href="../drums/">drum machine</a> to play it here.';
  $('#bassTxt').innerHTML=S.bass==='yours'?'your <a href="../bass/">bass maker</a> line, moved into this key.':yourBass?'“your bass” plays your <a href="../bass/">bass maker</a> line in this key.':'make a line in the <a href="../bass/">bass maker</a> to play it here.';
+ $('#chordTxt').innerHTML=S.chordSrc==='yours'?'your <a href="../pads/">pad maker</a> sound'+(yourPads.preset?' “'+esc(yourPads.preset)+'”':'')+', with its own room and echo. change it there and it changes here.':yourPads?'“your pad sound” plays the chords with your <a href="../pads/">pad maker</a> sound.':'make a sound in the <a href="../pads/">pad maker</a> to play the chords with it.';
  $('#melTxt').innerHTML=S.melody==='yours'?'your <a href="../doodle/">doodle</a>, in this key. play along over it too.':yourDoodle?'“just me” leaves room for you on the notes below.':'draw a tune in the <a href="../doodle/">melody doodle</a> to hear it here, or play your own below.';
  {const v=window.dcKey&&dcKey.get(),f=$('#follow');f.hidden=!v||v.from==='jam room'&&!S.follow;if(v&&!f.hidden){const on=S.follow&&studioMatches(v);f.setAttribute('aria-pressed',String(on));f.textContent=(on?'✓ matching your song: ':'match your song: ')+keyLabel(v.k)+(v.from?' (from the '+v.from+')':'')}}
  paintStrip(playing?curBar()%4:-1);paintKeys()}

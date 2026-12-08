@@ -5,7 +5,8 @@
      lead(c,out,model,t,end,midi,vel)        one melody note. models are in LEADS
      pad(c,out,t,end,midis,vel,bright)       a soft chord
      bass(c,out,B,t,end,m,vel,from,leg)      the bass maker's bass voice (B holds model, cut, res, rel, drive, glide)
-     readDrums() readBass() readDoodle()     what the drum machine, bass maker and doodle saved, or null
+     padNote(c,out,P,t,end,m,vel,opt)        one note in the pad maker's sound (P from readPads); padFx(c,dest) is its tone, room and echo
+     readDrums() readBass() readDoodle() readPads()  what the drum machine, bass maker, doodle and pad maker saved, or null
      tap(c,node,onChunk)                     listens to a node for recording; returns {on(bool)}
      wav24(Ls,Rs,len,sr) download(blob,name) save a take
    } */
@@ -83,6 +84,33 @@ function bass(c,out,B,t,end,m,vel,from,leg){const f=hz(m),f0=from!=null?hz(from)
  const off=e=>{e=Math.max(e,t+atk+.001);amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);for(const o of oscs)try{o.stop(e+rel*5+.05)}catch(x){}};
  if(end!=null)off(end);return {off}}
 
+/* ---------- the pad maker's sound, from its saved settings (dc-pads) ---------- */
+const PDEF={w1:'sine',w2:'triangle',lv1:.7,lv2:.5,o1:0,o2:1,det:.35,a:.55,d:.4,s:.8,r:.6,bright:.45,wig:.15,space:.7,echo:.15,sub:0,air:0,wide:.35,glide:0,bloom:0,lock:false};
+function readPads(){const p=js('dc-pads');if(!p||typeof p!=='object'||!p.w1)return null;return {...PDEF,...p}}
+/* one note of it. opt.atkMax and opt.relMax keep short chords short */
+function padNote(c,out,P,t,end,m,vel,opt){opt=opt||{};const f=hz(m),g=c.createGain(),vf=F(c,'lowpass',20000,.7+(P.bloom||0)*2);g.gain.value=0;g.connect(vf).connect(out);
+ const lv=(vel==null?.85:vel)*.4,srcs=[];
+ const mk=(type,fr,det,level,pan)=>{if(level<=.001)return;const o=c.createOscillator(),og=c.createGain();o.type=type;o.detune.value=det;o.frequency.setValueAtTime(fr,t);
+  og.gain.value=level*lv*(type==='sawtooth'||type==='square'?.55:1);o.connect(og);
+  if(pan!=null&&c.createStereoPanner){const pn=c.createStereoPanner();pn.pan.value=pan*(P.wide||0);og.connect(pn).connect(g)}else og.connect(g);o.start(t);srcs.push(o)};
+ mk(P.w1,f*2**P.o1,0,P.lv1,null);const sp=P.det*22;mk(P.w2,f*2**P.o2,-sp,P.lv2*.7,-1);mk(P.w2,f*2**P.o2,sp,P.lv2*.7,1);
+ mk('sine',f*2**(Math.min(P.o1,0)-1),0,(P.sub||0)*.9,null);
+ if(P.air>.01){const ns=c.createBufferSource();ns.buffer=noise(c);ns.loop=true;const bp=F(c,'bandpass',Math.min(12000,f*4),1.2),ng=c.createGain();ng.gain.value=P.air*lv*1.6;ns.connect(bp).connect(ng).connect(g);ns.start(t,Math.random());srcs.push(ns)}
+ let a=.005+5*P.a*P.a;if(opt.atkMax)a=Math.min(a,opt.atkMax);a=Math.min(a,Math.max(.005,(end-t)*.9));
+ const d=.05+3*P.d*P.d,su=Math.max(.001,P.s);let r=.06+8*P.r*P.r;if(opt.relMax)r=Math.min(r,opt.relMax);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+a);g.gain.setTargetAtTime(su,t+a,d/3);g.gain.setTargetAtTime(0,end,r/4.5);
+ const cut=180*2**(P.bright*6.5),open=Math.min(20000,cut*4+2000);
+ if(P.bloom>.01){vf.frequency.setValueAtTime(Math.max(90,open*2**(-P.bloom*7)),t);vf.frequency.exponentialRampToValueAtTime(open,t+Math.max(.12,(a+d)*(.4+P.bloom)))}else vf.frequency.setValueAtTime(open,t);
+ for(const o of srcs)o.stop(end+r+.1)}
+/* its effects: tone and wiggle, room and echo. set() takes new settings and the tempo */
+function padFx(c,dest){const inp=c.createGain(),filt=F(c,'lowpass',2000,.8),lfo=c.createOscillator(),lg=c.createGain();lfo.connect(lg).connect(filt.detune);lfo.start();inp.connect(filt);
+ const dry=c.createGain();filt.connect(dry).connect(dest);const cv=room(c,4.5),wet=c.createGain();filt.connect(cv).connect(wet).connect(dest);
+ const dl=c.createDelay(2),fb=c.createGain(),dg=c.createGain(),dlf=F(c,'lowpass',3200,.7);filt.connect(dg).connect(dl).connect(dlf);dlf.connect(fb).connect(dl);dlf.connect(wet);dlf.connect(dest);
+ function set(P,bpm){const t=c.currentTime,k=.05;filt.frequency.setTargetAtTime(180*2**(P.bright*6.5),t,k);lg.gain.setTargetAtTime(P.wig*2400,t,k);
+  lfo.frequency.setTargetAtTime(P.lock?(bpm/60)/[16,8,4,2,1][Math.round(P.wig*4)]:.08+P.wig*.9,t,k);dl.delayTime.setTargetAtTime(P.lock?Math.min(1.9,.75*60/bpm):.42,t,k);
+  wet.gain.setTargetAtTime(P.space*1.1,t,k);dry.gain.setTargetAtTime(1-P.space*.35,t,k);dg.gain.setTargetAtTime(P.echo*.55,t,k);fb.gain.setTargetAtTime(P.echo*.55,t,k)}
+ return {in:inp,set}}
+
 /* ---------- what the other tools saved ---------- */
 const DK=['bd','sd','cp','rs','ch','oh','lt','mt','ht','cb','cy','rd'];
 const js=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
@@ -133,5 +161,5 @@ function midiFile(notes,bpm,name){const T=24,ev=[];for(const n of notes){const o
  for(const [t,,st,m,v] of ev){tr.push(...vlq(t-last),st,m,v);last=t}tr.push(0,0xFF,0x2F,0);
  const len=tr.length;return new Blob([new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0,96,0x4D,0x54,0x72,0x6B,len>>>24&255,len>>16&255,len>>8&255,len&255,...tr])],{type:'audio/midi'})}
 
-window.dcSounds={drum,lead,pad,bass,LEADS,DK,readDrums,readBass,readDoodle,tap,wav24,download,handoff,unmuteIOS,room,finish,midiFile,hz,noise};
+window.dcSounds={drum,lead,pad,bass,padNote,padFx,readPads,LEADS,DK,readDrums,readBass,readDoodle,tap,wav24,download,handoff,unmuteIOS,room,finish,midiFile,hz,noise};
 })();
