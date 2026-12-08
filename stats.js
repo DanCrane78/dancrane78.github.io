@@ -22,9 +22,9 @@
   document.head.appendChild(s);
 
   // Which tool this page is, from its address.
-  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass)\//) || [])[1];
+  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam)\//) || [])[1];
   if (!tool) return;
-  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker' }[tool];
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room' }[tool];
 
   // Button id -> [event, label]. One event per kind of thing someone made.
   var ACTIONS = {
@@ -46,7 +46,12 @@
     toDrums: ['to-drum-machine', 'sent a bass line to the drum machine'],
     bOpen:   ['to-bass-maker', 'opened the bass in the bass maker'],
     ezWav:   ['export-wav', 'exported a wav'],
-    ezAll:   ['drums-everything', 'opened the full drum machine']
+    ezAll:   ['drums-everything', 'opened the full drum machine'],
+    mic:     ['voice-record', 'caught a sound with the mic'],
+    saveSnd: ['export-wav', 'exported a wav'],
+    dice:    ['doodle-surprise', 'asked for a surprise tune'],
+    fill:    ['jam-fill', 'called a fill'],
+    brk:     ['jam-breakdown', 'called a breakdown or drop']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');
