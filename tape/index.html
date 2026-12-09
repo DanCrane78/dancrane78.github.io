@@ -1,0 +1,401 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="tape machine">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>tape machine · dan crane.</title>
+<meta name="description" content="dan crane's tape machine. put any song or sample through a cassette, vinyl, a 78, a wax cylinder, am radio, a phone line, vhs, an old mp3 and more. free, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dan crane.">
+<meta property="og:title" content="make it sound like it's from somewhere. · dan crane.">
+<meta property="og:description" content="put any song or sample through a cassette, vinyl, a 78, a wax cylinder, am radio, a phone line, vhs, an old mp3 and more. free, in your browser.">
+<meta property="og:url" content="https://dancrane78.github.io/tape/">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* IDEA a shelf of old machines on paper: drop a sound in, pick the machine, wear it in
+   COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding
+   TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--onb:#e8e2d8}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#e8e2d8}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:36px;width:100%;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--edge)}
+input[type=range]::-moz-range-track{height:4px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);margin-top:-11px;border:0}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:0}
+.g{padding-left:max(6vw,16px,env(safe-area-inset-left,0px));padding-right:max(6vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none;color:var(--dim);font-weight:400}
+.brand a:hover{color:var(--acc)}
+.top .ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (max-width:640px){.brand{flex-basis:100%}.top .wrap{gap:6px}.top button{padding:8px 9px}}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0 0 10px}
+main{padding-top:18px;padding-bottom:56px}
+.lede{margin:0 0 18px;color:var(--dim);max-width:60ch}
+section.step{margin-bottom:26px}
+
+/* the sound */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--ink);padding:28px 16px;text-align:center;min-height:170px}
+.drop.over{background:var(--face2)}
+.drop p{margin:0;color:var(--dim)}
+.drop .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.deck{border:1px solid var(--edge)}
+.deck .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-bottom:1px solid var(--edge)}
+.deck .name{font-weight:500;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.deck .time{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+.stage{display:grid;grid-template-columns:150px 1fr;align-items:stretch}
+.pic{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--edge);padding:10px;color:var(--ink)}
+.pic svg{width:100%;max-width:128px;height:auto}
+.wave{position:relative;min-height:120px;cursor:pointer;touch-action:none}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.busy{position:absolute;right:8px;top:6px;font-size:13px;color:var(--acc)}
+@media (max-width:560px){.stage{grid-template-columns:1fr}.pic{border-right:0;border-bottom:1px solid var(--edge);padding:8px}.pic svg{max-width:96px}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-top:1px solid var(--edge)}
+.ctl .play{min-width:96px;font-weight:500}
+.ctl .ab{margin-left:auto}
+.ab button{min-width:92px}
+.seg{display:inline-flex;flex-wrap:wrap}
+.seg button+button{border-left:0}
+@media (max-width:560px){.ctl .ab{margin-left:0;flex-basis:100%;display:flex}.ctl .ab button{flex:1}}
+
+/* the machines */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fmt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 10px 9px;text-align:left;min-height:104px}
+.fmt svg{width:56px;height:36px;flex:none}
+.fmt b{font-weight:500}
+.fmt span{font-size:13px;color:var(--dim)}
+.fmt[aria-pressed=true] span{color:inherit;opacity:.8}
+@media (max-width:560px){.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.fmt{min-height:0;padding:8px 7px;gap:2px}.fmt svg{width:44px;height:28px}.fmt b{font-size:15px;line-height:1.2}.fmt span{font-size:12px;line-height:1.25}}
+@media (max-width:560px){.choice .seg{flex:1;flex-wrap:nowrap}.choice .seg button{flex:1;padding:8px 4px;font-size:14px}.choice .lbl{width:auto;flex-basis:100%}}
+svg .l{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+svg .f{fill:currentColor;stroke:none}
+svg .sp{transform-box:fill-box;transform-origin:center}
+body.on .pic .sp{animation:spin var(--spd,2s) linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){body.on .pic .sp{animation:none}}
+
+/* wear */
+.wear{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;border:1px solid var(--edge);padding:12px 14px}
+@media (max-width:700px){.wear{grid-template-columns:1fr}}
+.knob{display:grid;grid-template-columns:6.5em 1fr 3.2em;align-items:center;gap:10px}
+.knob label{color:var(--dim);font-size:15px}
+.knob output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.choice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:44px}
+.choice .lbl{color:var(--dim);font-size:15px;width:6.5em}
+.about{grid-column:1/-1;margin:2px 0 6px;color:var(--dim);font-size:15px;max-width:80ch}
+.about b{color:var(--ink);font-weight:500}
+.wear .foot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+.help{border-top:1px solid var(--edge);padding-top:12px;font-size:15px;color:var(--dim);max-width:80ch}
+.help p{margin:6px 0}.help b{color:var(--ink);font-weight:500}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;font-size:15px;z-index:40;max-width:90vw;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<header class="top g"><div class="wrap">
+ <h1 class="brand">tape machine. <a href="/#make">dan crane</a></h1>
+ <button id="openBtn" title="Open a song or sample from this device (o)">open a sound</button>
+ <button id="saveBtn" class="ink" disabled title="Save what you hear as a wav file (s)">save wav</button>
+</div></header>
+
+<main class="g"><div class="wrap">
+ <p class="lede">put any song or sample through an old machine: a cassette, a record, a 78, a wax cylinder, am radio, a phone line, an old mp3. then save it.</p>
+
+ <section class="step" aria-labelledby="h1">
+  <h2 id="h1">your sound</h2>
+  <div class="drop" id="drop">
+   <p>drop a song or a sample here</p>
+   <div class="row"><button id="pick">choose a file</button><button id="demo">try a massive cranes song</button></div>
+   <p style="font-size:14px">mp3, wav, m4a, ogg or flac. it stays on your device.</p>
+  </div>
+  <div class="deck" id="deck" hidden>
+   <div class="head"><span class="name" id="name"></span><span class="time" id="time">0:00 / 0:00</span></div>
+   <div class="stage">
+    <div class="pic" id="pic" aria-hidden="true"></div>
+    <div class="wave" id="wave" role="slider" tabindex="0" aria-label="Position in the sound" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas id="cv"></canvas><span class="busy" id="busy" hidden>wearing it in…</span></div>
+   </div>
+   <div class="ctl">
+    <button class="play" id="play" aria-pressed="false" title="Play or stop (space)">▶ play</button>
+    <button id="loop" aria-pressed="true" title="Go round again at the end">loop</button>
+    <div class="seg ab" role="group" aria-label="What you hear">
+     <button id="hearWet" aria-pressed="true" title="Hear it through the machine (a)">through it</button><button id="hearDry" aria-pressed="false" title="Hear the sound as it came in (b)">original</button>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <section class="step" aria-labelledby="h2">
+  <h2 id="h2">pick a machine</h2>
+  <div class="shelf" id="shelf" role="group" aria-label="Machines"></div>
+ </section>
+
+ <section class="step" aria-labelledby="h3">
+  <h2 id="h3">wear it in</h2>
+  <div class="wear" id="wear"></div>
+ </section>
+
+ <div class="help">
+  <p><b>what each control does.</b> <b>wear</b> is how old and played the copy is. <b>drive</b> is how hot it was recorded, which squashes and warms it. <b>noise</b> is the hiss, crackle or static. <b>wobble</b> is the pitch drifting as the motor and the tape or record waver. <b>through it</b> is how much of the machine you hear against the original.</p>
+  <p><b>into your music.</b> save wav gives you the whole sound at the same length and loudness it came in at, so it lines up on a track in any music app, or drops straight onto the <a href="/sampler/" style="color:var(--acc)">sampler</a>.</p>
+ </div>
+</div></main>
+<input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.aif,.aiff,.webm" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let tt=0;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
+const fmtT=s=>{s=Math.max(0,s);const m=Math.floor(s/60),x=Math.floor(s%60);return m+':'+(x<10?'0':'')+x};
+
+/* ---------- the machines ---------- */
+/* icons: line drawings on a 64 by 40 grid. parts with class sp spin while it plays */
+const reel=(x,y,r)=>`<g class="sp"><circle class="l" cx="${x}" cy="${y}" r="${r}"/><path class="l" d="M${x} ${y-r}v${r*2}M${x-r*.87} ${y-r/2}l${r*1.74} ${r}M${x-r*.87} ${y+r/2}l${r*1.74} ${-r}"/></g>`;
+const disc=(lab)=>`<g class="sp"><circle class="l" cx="32" cy="20" r="18"/><circle class="l" cx="32" cy="20" r="14" opacity=".5"/><circle class="l" cx="32" cy="20" r="10.5" opacity=".5"/><circle class="${lab?'f':'l'}" cx="32" cy="20" r="${lab?6.5:5.5}" ${lab?'opacity=".85"':''}/><path class="l" d="M32 14v3" opacity=".6"/><circle class="f" cx="32" cy="20" r="1" style="fill:var(--bg)"/></g>`;
+const ICON={
+ cassette:`<rect class="l" x="4" y="5" width="56" height="31"/><rect class="l" x="15" y="12" width="34" height="12"/>${reel(23,18,3.6)}${reel(41,18,3.6)}<path class="l" d="M15 36l3-6h28l3 6"/>`,
+ reel:`${reel(16,17,13)}${reel(48,17,13)}<path class="l" d="M16 30h32M4 38h56"/>`,
+ eight:`<rect class="l" x="5" y="7" width="54" height="27"/><rect class="l" x="10" y="12" width="26" height="17"/>${reel(23,20.5,6)}<path class="l" d="M40 14h14M40 19h14M40 24h9"/><path class="l" d="M59 15h2v11h-2"/>`,
+ vhs:`<rect class="l" x="3" y="8" width="58" height="26"/><rect class="l" x="14" y="14" width="36" height="13"/>${reel(23,20.5,4.6)}${reel(41,20.5,4.6)}<path class="l" d="M8 30h48"/>`,
+ dicta:`<rect class="l" x="20" y="2" width="24" height="36"/><path class="l" d="M25 7h14M25 10h14M25 13h14"/><rect class="l" x="24" y="19" width="16" height="10"/>${reel(28.5,24,2.4)}${reel(35.5,24,2.4)}<circle class="f" cx="38" cy="34" r="1.6" style="fill:var(--acc)"/>`,
+ vinyl:disc(true),
+ shellac:`${disc(true)}<path class="l" d="M60 4l-4 2-14 12"/><circle class="l" cx="60" cy="4" r="1.6"/>`,
+ cylinder:`<g><ellipse class="l" cx="14" cy="20" rx="4" ry="11"/><path class="l" d="M14 9h32M14 31h32"/><ellipse class="l" cx="46" cy="20" rx="4" ry="11"/><g class="sp" style="--spd:.8s"><path class="l" d="M20 12v16M26 12v16M32 12v16M38 12v16" opacity=".45"/></g></g><path class="l" d="M50 20l10-10M50 20l10 10"/>`,
+ am:`<rect class="l" x="5" y="12" width="54" height="25"/><circle class="l" cx="19" cy="24.5" r="7"/><circle class="l" cx="19" cy="24.5" r="3" opacity=".5"/><rect class="l" x="32" y="18" width="21" height="6"/><path class="l" d="M38 18v6" stroke="var(--acc)"/><circle class="l" cx="48" cy="31" r="2.5"/><path class="l" d="M47 12L59 2"/>`,
+ phone:`<path class="l" d="M10 16c0-6 9-9 22-9s22 3 22 9l-5 4-6-2v-4c-7-2-15-2-22 0v4l-6 2z"/><path class="l" d="M19 22h26l5 14H14z"/><circle class="l" cx="32" cy="29" r="4.5"/>`,
+ sp12:`<rect class="l" x="3" y="6" width="58" height="29"/><rect class="l" x="8" y="11" width="18" height="7"/><path class="l" d="M10 14.5h4M8 23h48" opacity=".5"/><g>${[0,1,2,3].map(i=>`<rect class="l" x="${31+i*7}" y="10" width="5" height="5"/>`).join('')}${[0,1,2,3].map(i=>`<rect class="l" x="${31+i*7}" y="26" width="5" height="5"/>`).join('')}</g>`,
+ bit8:`<rect class="l" x="4" y="9" width="56" height="22"/><path class="l" d="M10 24h5v-8h5v8h5v-12h5v12h5v-6h5v6h5v-10h5v10h5"/>`,
+ mp3:`<path class="l" d="M18 3h20l9 9v25H18z"/><path class="l" d="M38 3v9h9"/><path class="l" d="M23 20v10M27 17v13M31 22v8M35 18v12M39 24v6M43 21v9" opacity=".7"/>`
+};
+/* what each knob means on each machine, and the starting settings */
+const K4=['age','drive','noise','wobble'];
+const FMTS=[
+ {id:'cassette',n:'cassette',y:'1970s to now',d:{age:.35,drive:.4,noise:.4,wobble:.3,copies:1},copies:1,
+  about:'<b>a type i tape on a home deck, no dolby.</b> loud highs squash, there is a soft hiss, the pitch wavers a little, and now and then the sound dulls where the tape is worn. copies records it again from the last tape.'},
+ {id:'reel',n:'reel to reel',y:'studio, 15 inches a second',d:{age:.1,drive:.55,noise:.25,wobble:.2,copies:1},copies:1,
+  about:'<b>a studio tape machine running fast.</b> wide and clean with a warm low end and soft, rounded peaks as you drive it. the sound of 70s records before they were cut.'},
+ {id:'eight',n:'8-track',y:'1965 to 1982',d:{age:.45,drive:.4,noise:.45,wobble:.45,copies:1},copies:1,
+  about:'<b>an 8-track cartridge in a car.</b> dull, hissy and wobbly, and the song on the next track bleeds faintly through, the way it did when the head sat between tracks.'},
+ {id:'vhs',n:'vhs',y:'1980s home video',d:{age:.4,drive:.35,noise:.4,wobble:.35,copies:1},copies:1,
+  about:'<b>the mono sound track on a vhs tape.</b> narrow and hissy, with the low buzz of the picture leaking into the sound, and a bit of wobble. copies is the tape of a tape of a tape.'},
+ {id:'dicta',n:'dictaphone',y:'microcassette',d:{age:.4,drive:.4,noise:.45,wobble:.4,copies:1},copies:1,
+  about:'<b>a pocket microcassette recorder.</b> only the middle of the sound, a motor you can hear, wobbly speed, and automatic level that pumps everything up to the same loudness.'},
+ {id:'vinyl',n:'vinyl',y:'33 rpm lp',d:{age:.3,drive:.3,noise:.35,wobble:.25},
+  about:'<b>a long-player on a home turntable.</b> crackle and pops, a soft surface hiss that comes round with every turn, a faint rumble, and highs that harden as the record wears.'},
+ {id:'shellac',n:'78',y:'shellac, 1920s to 50s',d:{age:.4,drive:.35,noise:.45,wobble:.35},
+  about:'<b>a 78 rpm shellac disc.</b> mono, with only the middle of the sound and a constant rushing surface noise full of crackle.'},
+ {id:'cylinder',n:'wax cylinder',y:'1890s to 1910s',d:{age:.45,drive:.4,noise:.5,wobble:.45},
+  about:'<b>an acoustic recording, cut by sound alone through a horn.</b> no microphone and no electricity, so it is thin and honky, buried in roar, and the speed drifts.'},
+ {id:'am',n:'am radio',y:'a station far away',d:{age:.35,drive:.35,noise:.4,wobble:0},k:['age','drive','noise'],
+  about:'<b>a distant am station.</b> squeezed hard by the station, then narrowed by the receiver, with static and slow fading. wear is how far away it is.'},
+ {id:'phone',n:'phone line',y:'landline',d:{age:0,drive:.3,noise:.3,wobble:0},k:['age','drive','noise'],
+  about:'<b>a landline call.</b> 8000 samples a second, 8-bit, only 300 to 3400 hz. wear takes bits away for a cheaper line.'},
+ {id:'sp12',n:'12-bit sampler',y:'1980s drum machines',d:{age:0,drive:.25,noise:0,wobble:0},k:['age','drive','noise'],lab:{age:'crunch',noise:'dark'},
+  about:'<b>a 12-bit, 26 khz sampler with no filter on the way in.</b> the highs fold back down as metallic grit: the classic boom bap sample sound. crunch lowers the bits and the rate.'},
+ {id:'bit8',n:'8-bit',y:'old consoles and pcs',d:{age:0,drive:.2,noise:0,wobble:0},k:['age','drive','noise'],lab:{age:'crunch',noise:'dark'},
+  about:'<b>8-bit sound at 11 khz.</b> buzzy, gritty and small, like a game from the late 80s. crunch takes it lower.'},
+ {id:'mp3',n:'old mp3',y:'downloaded in 1999',d:{kbps:64},k:[],kbps:1,
+  about:'<b>an mp3 from an early encoder.</b> at low rates the highs vanish, cymbals turn to swirly water and quiet parts sparkle with little tones. pick how many kilobits a second it was squeezed into.'}
+];
+const LAB={age:'wear',drive:'drive',noise:'noise',wobble:'wobble',mix:'through it'};
+
+/* ---------- state ---------- */
+const KEY='dc-tape';
+let S={fmt:'cassette',set:{},mix:1,loop:true};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
+let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+const F=()=>FMTS.find(f=>f.id===S.fmt)||FMTS[0];
+const P=()=>Object.assign({},F().d,S.set[S.fmt]||{});
+
+/* ---------- audio ---------- */
+let ctx=null,dry=null,wet=null,name='',srcD=null,srcW=null,gD=null,gW=null,master=null,t0=0,off=0,playing=false,hear='wet';
+let silentEl=null;
+function unmuteIOS(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(silentEl||!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)||!('ontouchend' in document))return;
+ const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ silentEl=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.play().catch(()=>{silentEl=null})}
+function audio(){unmuteIOS();
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();master=ctx.createGain();master.connect(ctx.destination);gD=ctx.createGain();gW=ctx.createGain();gD.connect(master);gW.connect(master);setHear(hear,true)}
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
+const dur=()=>dry?dry.length/dry.sampleRate:0;
+function pos(){if(!playing)return off;const p=off+(ctx.currentTime-t0);return S.loop?p%dur():Math.min(p,dur())}
+function mkSrc(buf,g,at,o){const s=ctx.createBufferSource();s.buffer=buf;s.loop=S.loop;s.connect(g);s.start(at,o);return s}
+function stopSrc(s){if(s){try{s.onended=null;s.stop()}catch(e){}try{s.disconnect()}catch(e){}}}
+function play(){if(!dry)return;audio();if(off>=dur()-.01)off=0;const at=ctx.currentTime+.04;
+ srcD=mkSrc(dry,gD,at,off);srcW=mkSrc(wet||dry,gW,at,off);t0=at;playing=true;
+ srcD.onended=()=>{if(playing&&!S.loop){playing=false;off=0;srcW=srcD=null;paintPlay()}};
+ paintPlay()}
+function stop(){if(!playing)return;off=pos();playing=false;stopSrc(srcD);stopSrc(srcW);srcD=srcW=null;paintPlay()}
+function seek(t){const was=playing;if(was){playing=false;stopSrc(srcD);stopSrc(srcW)}off=clamp(t,0,dur());if(was)play();draw()}
+/* a new render arrives while playing: fade it in at the same place */
+function swapWet(){if(!playing||!wet)return;const at=ctx.currentTime+.03,o=(off+(at-t0))%dur(),old=srcW,og=gW;
+ const ng=ctx.createGain();ng.connect(master);ng.gain.setValueAtTime(0,at);ng.gain.linearRampToValueAtTime(hear==='wet'?1:0,at+.04);
+ og.gain.setValueAtTime(og.gain.value,at);og.gain.linearRampToValueAtTime(0,at+.04);
+ srcW=mkSrc(wet,ng,at,S.loop?o:Math.min(o,dur()));gW=ng;setTimeout(()=>{stopSrc(old);try{og.disconnect()}catch(e){}},200)}
+function setHear(h,quiet){hear=h;$('#hearWet').setAttribute('aria-pressed',h==='wet');$('#hearDry').setAttribute('aria-pressed',h==='dry');
+ if(ctx){const t=ctx.currentTime;gW.gain.cancelScheduledValues(t);gD.gain.cancelScheduledValues(t);gW.gain.setTargetAtTime(h==='wet'?1:0,t,.008);gD.gain.setTargetAtTime(h==='dry'?1:0,t,.008)}draw()}
+function paintPlay(){$('#play').textContent=playing?'■ stop':'▶ play';$('#play').setAttribute('aria-pressed',playing);document.body.classList.toggle('on',playing&&hear==='wet')}
+
+/* ---------- rendering: the engine runs in a worker; a short piece around where you are comes first ---------- */
+let worker=null,job=0,busyN=0,full=null,fullJob=0;
+function chans(b){const a=[];for(let c=0;c<Math.min(2,b.numberOfChannels);c++)a.push(b.getChannelData(c));return a}
+function songRms(){let s=0,n=0;for(const c of chans(dry))for(let i=0;i<c.length;i+=4){s+=c[i]*c[i];n++}return Math.sqrt(s/Math.max(1,n))||1e-6}
+let inR=1;
+function freshWorker(){if(worker)worker.terminate();worker=new Worker('dsp.js');busyN=0;
+ worker.onmessage=e=>{const m=e.data;busyN=Math.max(0,busyN-1);paintBusy();if(m.error){toast('that did not work: '+m.error);return}
+  if(m.job!==job)return;
+  if(m.part){spliceWet(m.out,m.at,m.keep);return}
+  const b=ctx.createBuffer(2,m.out[0].length,dry.sampleRate);b.copyToChannel(m.out[0],0);b.copyToChannel(m.out[1],1);wet=b;full=job;swapWet();draw();
+  if(pendingSave){pendingSave=false;doSave()}};
+ worker.onerror=e=>{busyN=0;paintBusy();toast('the machine jammed. try a shorter sound.')}}
+function paintBusy(){$('#busy').hidden=!busyN}
+function send(chs,extra,transfer){busyN++;paintBusy();worker.postMessage(Object.assign({job,sr:dry.sampleRate,id:S.fmt,chs,p:Object.assign({},P(),{mix:S.mix,seed:7,inR})},extra),transfer)}
+function render(){if(!dry)return;audio();freshWorker();job++;full=null;
+ const sr=dry.sampleRate,n=dry.length,cs=chans(dry);
+ if(dur()>24){ // a 20 second piece from where you are, so a change is heard at once
+  const pre=Math.floor(sr*1),a=Math.max(0,Math.floor(pos()*sr)-pre),b=Math.min(n,a+pre+sr*20),part=cs.map(c=>c.slice(a,b));
+  busyN++;paintBusy();worker.postMessage({job,sr,id:S.fmt,chs:part,p:Object.assign({},P(),{mix:S.mix,seed:7,inR}),part:true,at:a,keep:a>0?pre:0},part.map(c=>c.buffer));
+ }
+ const all=cs.map(c=>c.slice());send(all,{},all.map(c=>c.buffer))}
+/* the worker echoes part/at/keep back: patch the piece into what is playing */
+function spliceWet(out,at,keep){if(!wet||wet.length!==dry.length){wet=ctx.createBuffer(2,dry.length,dry.sampleRate);for(let c=0;c<2;c++)wet.copyToChannel(dry.getChannelData(Math.min(c,dry.numberOfChannels-1)),c)}
+ else{const b=ctx.createBuffer(2,wet.length,wet.sampleRate);for(let c=0;c<2;c++)b.copyToChannel(wet.getChannelData(c),c);wet=b}
+ for(let c=0;c<2;c++){const d=wet.getChannelData(c),o=out[c];for(let i=keep;i<o.length&&at+i<d.length;i++)d[at+i]=o[i]}
+ swapWet();draw()}
+let rT=0;function rerender(){clearTimeout(rT);rT=setTimeout(render,120)}
+
+/* ---------- loading ---------- */
+async function loadBuf(ab,nm){audio();let b;
+ try{b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}catch(e){toast('could not open that one. try an mp3 or a wav.');return}
+ const max=ctx.sampleRate*600;if(b.length>max){const c=ctx.createBuffer(b.numberOfChannels,max,b.sampleRate);for(let k=0;k<b.numberOfChannels;k++)c.copyToChannel(b.getChannelData(k).subarray(0,max),k);b=c;toast('that is long, so it keeps the first ten minutes.')}
+ stop();dry=b;wet=null;off=0;name=nm;inR=songRms();
+ $('#drop').hidden=true;$('#deck').hidden=false;$('#name').textContent=nm;$('#saveBtn').disabled=false;
+ sizeCv();peaksD=peaks(dry);render();paintTime()}
+function openFile(f){if(!f)return;const nm=f.name.replace(/\.[a-z0-9]+$/i,'');f.arrayBuffer().then(ab=>loadBuf(ab,nm))}
+/* the demo: a short loop with kick, snare, hats, bass and a chord, so every machine has something to bite on */
+/* the demo: 32 seconds of massive cranes, girl and clown, cut on the bar so it loops. if it can't load (offline on a first visit), a loop made here instead */
+async function demo(){audio();$('#demo').disabled=true;
+ try{const r=await fetch('girl-and-clown.mp3');if(!r.ok)throw 0;const ab=await r.arrayBuffer();
+  const b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+  const n=Math.min(b.length,Math.round(32*b.sampleRate)),c=ctx.createBuffer(2,n,b.sampleRate);
+  for(let k=0;k<2;k++)c.copyToChannel(b.getChannelData(Math.min(k,b.numberOfChannels-1)).subarray(0,n),k);
+  useDemo(c,'massive cranes · girl and clown')}
+ catch(e){await synthDemo()}
+ $('#demo').disabled=false}
+function useDemo(c,nm){stop();dry=c;wet=null;off=0;name=nm;inR=songRms();$('#drop').hidden=true;$('#deck').hidden=false;$('#name').textContent=name;$('#saveBtn').disabled=false;
+ sizeCv();peaksD=peaks(dry);render();play()}
+async function synthDemo(){audio();const sr=44100,bpm=92,beat=60/bpm,len=Math.round(sr*beat*16),O=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,len,sr);
+ const noise=O.createBuffer(1,sr,sr);{const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const hit=(t,f)=>f(t);
+ const kick=t=>{const o=O.createOscillator(),g=O.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(O.destination);o.start(t);o.stop(t+.5)};
+ const snare=t=>{const s=O.createBufferSource(),f=O.createBiquadFilter(),g=O.createGain();s.buffer=noise;f.type='bandpass';f.frequency.value=2200;f.Q.value=.6;g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);s.connect(f).connect(g).connect(O.destination);s.start(t,Math.random()*.5,.3);
+  const o=O.createOscillator(),g2=O.createGain();o.frequency.value=190;g2.gain.setValueAtTime(.3,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g2).connect(O.destination);o.start(t);o.stop(t+.12)};
+ const hat=(t,v,open)=>{const s=O.createBufferSource(),f=O.createBiquadFilter(),g=O.createGain(),p=O.createStereoPanner();s.buffer=noise;f.type='highpass';f.frequency.value=7500;p.pan.value=.3;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+(open?.3:.05));s.connect(f).connect(g).connect(p).connect(O.destination);s.start(t,Math.random()*.5,.35)};
+ const note=(t,f,d,v,type,pan)=>{const o=O.createOscillator(),fl=O.createBiquadFilter(),g=O.createGain(),p=O.createStereoPanner();o.type=type;o.frequency.value=f;fl.type='lowpass';fl.frequency.value=type==='sawtooth'?2400:900;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+d-.06);g.gain.linearRampToValueAtTime(0,t+d);p.pan.value=pan;o.connect(fl).connect(g).connect(p).connect(O.destination);o.start(t);o.stop(t+d)};
+ const mid=n=>440*Math.pow(2,(n-69)/12);
+ const chords=[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,64]],bass=[45,41,43,40];
+ for(let bar=0;bar<4;bar++){const b0=bar*4*beat;
+  [0,1.5,2.5].forEach(x=>kick(b0+x*beat));[1,3].forEach(x=>snare(b0+x*beat));
+  for(let s=0;s<8;s++)hat(b0+s*beat/2+(s%2?beat*.08:0),s%2?.12:.2,s===7);
+  chords[bar].forEach((n,i)=>{note(b0,mid(n),beat*1.9,.07,'sawtooth',i%2?-.35:.35);note(b0+2*beat,mid(n),beat*1.9,.06,'sawtooth',i%2?.35:-.35)});
+  note(b0,mid(bass[bar]),beat*1.4,.32,'triangle',0);note(b0+2.5*beat,mid(bass[bar]),beat*.9,.3,'triangle',0)}
+ const b=await O.startRendering();const c=audio().createBuffer(2,b.length,sr);c.copyToChannel(b.getChannelData(0),0);c.copyToChannel(b.getChannelData(1),1);
+ useDemo(c,'dan crane demo loop')}
+
+/* ---------- saving ---------- */
+let pendingSave=false;
+function doSave(){if(!wet)return;const n=wet.length,sr=wet.sampleRate,L=wet.getChannelData(0),R=wet.getChannelData(1),b=new ArrayBuffer(44+n*6),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*6,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*6,true);
+ let o=44;const put=x=>{let q=Math.round(clamp(x,-1,1)*8388607);if(q<0)q+=16777216;v.setUint8(o,q&255);v.setUint8(o+1,(q>>8)&255);v.setUint8(o+2,q>>16);o+=3};
+ for(let i=0;i<n;i++){put(L[i]);put(R[i])}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.download=(name+' - '+F().n+'.wav').replace(/[\/\\:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ toast('saved '+fmtT(n/sr)+' through the '+F().n+'.')}
+function saveWav(){if(!dry)return;if(full===job&&wet)doSave();else{pendingSave=true;toast('one moment, finishing the whole sound…')}}
+
+/* ---------- drawing ---------- */
+const cv=$('#cv'),g2=cv.getContext('2d');let peaksD=null,peaksW=null,peaksFor=null,W=0,H=0;
+function sizeCv(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=Math.max(1,Math.round(r.width*d));H=Math.max(1,Math.round(r.height*d));cv.width=W;cv.height=H;peaksD=dry?peaks(dry):null;peaksFor=null;draw()}
+function peaks(b){const n=W,out=new Float32Array(n*2),L=b.getChannelData(0),R=b.getChannelData(Math.min(1,b.numberOfChannels-1)),step=b.length/n;
+ for(let x=0;x<n;x++){let lo=0,hi=0;const a=Math.floor(x*step),e=Math.min(b.length,Math.floor((x+1)*step));for(let i=a;i<e;i+=2){const v=(L[i]+R[i])*.5;if(v<lo)lo=v;if(v>hi)hi=v}out[x*2]=lo;out[x*2+1]=hi}return out}
+function col(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function draw(){if(!dry||!W)return;const show=hear==='wet'&&wet?wet:dry;let pk;
+ if(show===dry)pk=peaksD;else{if(peaksFor!==wet){peaksW=peaks(wet);peaksFor=wet}pk=peaksW}
+ g2.clearRect(0,0,W,H);const mid=H/2,ink=col('--ink'),acc=col('--acc'),edge=col('--edge');
+ g2.fillStyle=edge;g2.fillRect(0,mid,W,1);
+ const px=Math.floor(pos()/dur()*W);
+ for(let x=0;x<W;x++){const lo=pk[x*2],hi=pk[x*2+1];g2.fillStyle=x<px?acc:ink;g2.globalAlpha=x<px?1:.75;g2.fillRect(x,mid-hi*mid*.95,1,Math.max(1,(hi-lo)*mid*.95))}
+ g2.globalAlpha=1;g2.fillStyle=acc;g2.fillRect(px,0,Math.max(1,devicePixelRatio||1),H)}
+function paintTime(){$('#time').textContent=fmtT(pos())+' / '+fmtT(dur());const w=$('#wave');w.setAttribute('aria-valuenow',Math.round(pos()/Math.max(.001,dur())*100));w.setAttribute('aria-valuetext',fmtT(pos()))}
+(function tick(){if(playing){draw();paintTime();if(!S.loop&&pos()>=dur()){}}requestAnimationFrame(tick)})();
+addEventListener('resize',()=>{if(dry)sizeCv()});
+
+/* ---------- the shelf and the knobs ---------- */
+function paintShelf(){const sh=$('#shelf');sh.innerHTML='';
+ for(const f of FMTS){const b=document.createElement('button');b.className='fmt';b.dataset.id=f.id;b.setAttribute('aria-pressed',f.id===S.fmt);
+  b.innerHTML=`<svg viewBox="0 0 64 40" aria-hidden="true">${ICON[f.id]}</svg><b>${f.n}</b><span>${f.y}</span>`;
+  b.onclick=()=>{if(S.fmt===f.id)return;S.fmt=f.id;save();paintShelf();paintWear();paintPic();rerender()};sh.appendChild(b)}}
+function paintPic(){const f=F();$('#pic').innerHTML=`<svg viewBox="0 0 64 40">${ICON[f.id]}</svg>`;
+ const spd={cassette:'2.2s',reel:'3s',eight:'1.6s',vhs:'2.4s',dicta:'1.2s',vinyl:'1.8s',shellac:'.77s'}[f.id];if(spd)$('#pic').style.setProperty('--spd',spd);paintPlay()}
+function knob(k,label,val,onIn,fmtV){const id='k_'+k,d=document.createElement('div');d.className='knob';
+ d.innerHTML=`<label for="${id}">${label}</label><input type="range" id="${id}" min="0" max="1" step="0.01" value="${val}"><output for="${id}">${fmtV(val)}</output>`;
+ const r=d.querySelector('input'),o=d.querySelector('output');r.oninput=()=>{o.textContent=fmtV(+r.value);onIn(+r.value,false)};r.onchange=()=>onIn(+r.value,true);return d}
+function setP(k,v){(S.set[S.fmt]=S.set[S.fmt]||{})[k]=v;save()}
+function paintWear(){const f=F(),p=P(),w=$('#wear');w.innerHTML='';
+ const ab=document.createElement('p');ab.className='about';ab.innerHTML=f.about;w.appendChild(ab);
+ for(const k of (f.k||K4)){w.appendChild(knob(k,(f.lab&&f.lab[k])||LAB[k],p[k],(v,done)=>{setP(k,v);rerender()},v=>Math.round(v*100)))}
+ if(f.copies){const c=document.createElement('div');c.className='choice';c.innerHTML='<span class="lbl">copies</span><span class="seg" role="group" aria-label="Copies: a copy of a copy"></span>';
+  const sg=c.querySelector('.seg');[1,2,3,4].forEach(n=>{const b=document.createElement('button');b.textContent=['the first','a copy','3rd gen','4th gen'][n-1];b.setAttribute('aria-pressed',(p.copies||1)===n);b.onclick=()=>{setP('copies',n);paintWear();rerender()};sg.appendChild(b)});w.appendChild(c)}
+ if(f.kbps){const c=document.createElement('div');c.className='choice';c.innerHTML='<span class="lbl">squeezed to</span><span class="seg" role="group" aria-label="Kilobits a second"></span>';
+  const sg=c.querySelector('.seg');[32,48,64,96,128].forEach(n=>{const b=document.createElement('button');b.textContent=n+' kbps';b.setAttribute('aria-pressed',(p.kbps||64)===n);b.onclick=()=>{setP('kbps',n);paintWear();rerender()};sg.appendChild(b)});w.appendChild(c)}
+ w.appendChild(knob('mix',LAB.mix,S.mix,(v,done)=>{S.mix=v;save();rerender()},v=>Math.round(v*100)+'%'));
+ const ft=document.createElement('div');ft.className='foot';
+ const rs=document.createElement('button');rs.textContent='back to how it came';rs.onclick=()=>{delete S.set[S.fmt];S.mix=1;save();paintWear();rerender()};
+ const dice=document.createElement('button');dice.textContent='surprise me';dice.onclick=()=>{const q={};for(const k of (f.k||K4))q[k]=Math.round(Math.random()*100)/100;if(f.copies)q.copies=1+Math.floor(Math.random()*Math.random()*4);if(f.kbps)q.kbps=[32,48,64,96][Math.floor(Math.random()*4)];S.set[S.fmt]=q;save();paintWear();rerender()};
+ ft.append(rs,dice);w.appendChild(ft)}
+
+/* ---------- wiring ---------- */
+$('#pick').onclick=$('#openBtn').onclick=()=>{audio();$('#file').click()};
+$('#file').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
+$('#demo').onclick=()=>demo();
+$('#saveBtn').onclick=saveWav;
+$('#play').onclick=()=>playing?stop():play();
+$('#loop').onclick=()=>{S.loop=!S.loop;save();$('#loop').setAttribute('aria-pressed',S.loop);if(playing){stop();play()}};
+$('#loop').setAttribute('aria-pressed',S.loop);
+$('#hearWet').onclick=()=>{setHear('wet');paintPlay()};$('#hearDry').onclick=()=>{setHear('dry');paintPlay()};
+const drop=$('#drop');
+addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)openFile(f)});
+const wv=$('#wave');
+const seekAt=e=>{const r=wv.getBoundingClientRect();seek((e.clientX-r.left)/r.width*dur());paintTime()};
+wv.addEventListener('pointerdown',e=>{if(!dry)return;audio();seekAt(e);wv.setPointerCapture(e.pointerId);const mv=ev=>seekAt(ev),up=()=>{wv.removeEventListener('pointermove',mv);wv.removeEventListener('pointerup',up);if(dur()>24)rerender()};wv.addEventListener('pointermove',mv);wv.addEventListener('pointerup',up)});
+wv.addEventListener('keydown',e=>{if(!dry)return;const st=e.shiftKey?10:2;if(e.key==='ArrowRight'){seek(pos()+st);e.preventDefault()}else if(e.key==='ArrowLeft'){seek(pos()-st);e.preventDefault()}else if(e.key==='Home'){seek(0);e.preventDefault()}paintTime()});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;
+ if(e.key===' '){if(t&&t.tagName==='BUTTON')return;e.preventDefault();playing?stop():play()}
+ else if(e.key==='a'){setHear('wet');paintPlay()}else if(e.key==='b'){setHear('dry');paintPlay()}
+ else if(e.key==='o'){$('#file').click()}else if(e.key==='s'){saveWav()}});
+paintShelf();paintWear();paintPic();
+})();
+</script>
+</body></html>
