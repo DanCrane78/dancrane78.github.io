@@ -202,7 +202,8 @@ main .wrap{display:flex;flex-direction:column}
    <div class="row"><span class="lbl">arp speed</span><div class="seg" id="arpRate" role="group" aria-label="Arp speed"></div></div>
    <div class="row"><span class="lbl">pulse</span><div class="seg" id="pulse" role="group" aria-label="Pulse: chops the sound in time with the tempo"></div></div>
    <button id="lock" class="follow" aria-pressed="false">lock the echo and wiggle to the tempo</button>
-   <p class="note" id="tNote">arp and pulse follow the tempo. with midi on, the tempo follows your music app's midi clock.</p>
+   <button id="click" class="follow" aria-pressed="false" title="A click on every beat, louder on the first beat of the bar. You hear it, but recordings leave it out.">click track: off</button>
+   <p class="note" id="tNote">arp, pulse and the click follow the tempo. the click is never in a recording. with midi on, the tempo follows your music app's midi clock.</p>
   </section>
 
   <section class="card wide2" aria-labelledby="xh">
@@ -271,6 +272,7 @@ Object.assign(PRESETS['space whale'],{sub:.45,glide:.35,wide:.6});Object.assign(
 Object.assign(PRESETS.glass,{air:.2,wide:.7});Object.assign(PRESETS.sunrise,{wide:.75,bloom:.4});Object.assign(PRESETS['robot choir'],{glide:.25});
 Object.assign(PRESETS['lemon fizz'],{air:.3});Object.assign(PRESETS.popcorn,{bloom:.65});Object.assign(PRESETS.spaghetti,{glide:.55,wide:.85});
 Object.assign(PRESETS.honey,{bloom:.3,sub:.2});Object.assign(PRESETS['hot chocolate'],{sub:.5});Object.assign(PRESETS.jelly,{glide:.3});
+let clickOn=false,clickBus=null; /* the click track is off on every visit */
 const DEFAULT={...PRESETS.cloud,...EXTRA_DEF,koct:0,bpm:100,lock:false,arp:'off',arpRate:2,pulse:0,mood:'happy',root:0,follow:true,vol:.75,hold:false,chords:false};
 const KEY='dc-pads';
 let S={...DEFAULT};
@@ -424,7 +426,7 @@ function paintAll(){
  if(document.activeElement!==$('#bpm'))$('#bpm').value=String(+S.bpm.toFixed(1));
  for(const [id,k] of [['arp','arp'],['arpRate','arpRate'],['pulse','pulse']])for(const b of $('#'+id).children)b.setAttribute('aria-pressed',String(b.dataset.v===String(S[k])));
  $('#arpRate').style.opacity=S.arp==='off'?.5:1;
- $('#lock').setAttribute('aria-pressed',String(!!S.lock));$('#lock').textContent=(S.lock?'✓ echo and wiggle locked to the tempo':'lock the echo and wiggle to the tempo');
+ $('#click').setAttribute('aria-pressed',String(clickOn));$('#click').textContent=clickOn?'✓ click track on (not recorded)':'click track: off';$('#lock').setAttribute('aria-pressed',String(!!S.lock));$('#lock').textContent=(S.lock?'✓ echo and wiggle locked to the tempo':'lock the echo and wiggle to the tempo');
  $('#hold').setAttribute('aria-pressed',String(S.hold));$('#chords').setAttribute('aria-pressed',String(S.chords));
  paintPresets();drawEnv()}
 
@@ -625,6 +627,10 @@ const PULSES=[['0','off','no pulse'],['4','slow','quarter notes'],['2','medium',
 const arpHeld=new Map(); /* notes held while the arp is on, in the order pressed */
 let gridNext=0,gridN=0,arpI=0,arpLast=-1;
 const arpOn=()=>S.arp!=='off',pulseOn=()=>S.pulse>0,step16=()=>15/S.bpm;
+/* click track: a short blip on every beat, higher on beat one. it goes straight to the speakers, past the recorder, so a wav never has it */
+function clickAt(t,one){if(!clickBus){clickBus=ctx.createGain();clickBus.gain.value=.5;clickBus.connect(ctx.destination)}
+ const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=one?1760:1175;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(one?.9:.55,t+.001);g.gain.exponentialRampToValueAtTime(.001,t+.045);
+ o.connect(g);g.connect(clickBus);o.start(t);o.stop(t+.06)}
 function press(n,vel){if(arpOn()){const was=arpHeld.size;audio();arpHeld.set(n,vel==null?.85:vel);if(!was)restartGrid();lastStart=performance.now();lastRelease=0}else noteOn(n,vel)}
 function lift(n){if(arpHeld.has(n)){arpHeld.delete(n);if(!arpHeld.size&&!held)lastRelease=performance.now()}else noteOff(n)}
 function restartGrid(){if(!ctx)return;gridNext=ctx.currentTime+.03;gridN=0;arpI=0;arpLast=-1}
@@ -634,10 +640,11 @@ function arpNote(){const ns=[...arpHeld.keys()].sort((a,b)=>a-b),L=ns.length;let
  else{i=Math.floor(Math.random()*L);if(L>1&&ns[i]===arpLast)i=(i+1)%L}
  arpI++;arpLast=ns[i];return ns[i]}
 function gridStep(t,n){
+ if(clickOn&&n%4===0)clickAt(t,n%16===0);
  if(pulseOn()&&n%S.pulse===0){const len=S.pulse*step16();gate.gain.setTargetAtTime(1,t,.004);gate.gain.setTargetAtTime(.06,t+len*.55,.008)}
  if(arpOn()&&arpHeld.size&&n%S.arpRate===0){const m=arpNote(),len=S.arpRate*step16();
   const v=noteOn(m,arpHeld.get(m),{at:t,free:true,atkMax:len*.4});release(v,t+len*.85)}}
-setInterval(()=>{if(!ctx||ctx.state!=='running'||(!arpOn()&&!pulseOn())){gridNext=0;return}
+setInterval(()=>{if(!ctx||ctx.state!=='running'||(!arpOn()&&!pulseOn()&&!clickOn)){gridNext=0;return}
  if(!gridNext||gridNext<ctx.currentTime-.25)restartGrid();
  const ahead=ctx.currentTime+.12;while(gridNext<ahead){gridStep(gridNext,gridN);gridN++;gridNext+=step16()}},25);
 function segButtons(id,list,key,num,after){const el=$('#'+id);for(const [v,name,tip] of list){const b=document.createElement('button');b.dataset.v=v;b.textContent=name;if(tip)b.title=tip;
@@ -652,6 +659,7 @@ $('#bpm').addEventListener('blur',paintAll);
 let taps=[];$('#tap').onclick=()=>{const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);if(taps.length>5)taps.shift();
  if(taps.length>=2){const gap=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(Math.round(60000/gap))}};
 $('#lock').onclick=()=>{S.lock=!S.lock;applyFx();paintAll();save()};
+$('#click').onclick=()=>{clickOn=!clickOn;audio();if(clickOn)restartGrid();paintAll();if(clickOn)toast('click on. you hear it, but recordings leave it out.')};
 $('#kOd').onclick=()=>{S.koct=clamp(S.koct-1,-2,2);buildKeys();paintAll();save();demo()};
 $('#kOu').onclick=()=>{S.koct=clamp(S.koct+1,-2,2);buildKeys();paintAll();save();demo()};
 
