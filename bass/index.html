@@ -311,7 +311,10 @@ function bassNote(c,out,t,end,m,vel,from,leg){const B=S,hz=x=>440*2**((x-69)/12)
  else if(B.model==='pluck'){const a=lp(1);osc('triangle',1,0,.75,a[0]);osc('sawtooth',1,0,.22,a[0]);envF(a,.07)}
  else{const car=c.createOscillator(),mod=c.createOscillator(),ig=c.createGain();car.type=mod.type='sine';setF(car.frequency,1);setF(mod.frequency,1);
   ig.gain.setValueAtTime(f*(.5+B.cut/100*4),t);ig.gain.setTargetAtTime(f*.25,t,.06+B.res/100*.35);mod.connect(ig).connect(car.frequency);car.connect(amp);car.start(t);mod.start(t);oscs.push(car,mod)}
- const off=e=>{e=Math.max(e,t+atk+.001);amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);for(const o of oscs)try{o.stop(e+rel*5+.05)}catch(x){}};
+ /* once the note has rung out, unplug it: safari on a phone keeps old notes running otherwise, and after a few taps the sound stops */
+ let gone=false;const unplug=()=>{if(gone)return;gone=true;try{vg.disconnect()}catch(x){}};
+ const off=e=>{e=Math.max(e,t+atk+.001);amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);const end=e+rel*5+.05;for(const o of oscs)try{o.stop(end)}catch(x){}
+  if(oscs[0])oscs[0].onended=unplug;if(!(c instanceof (window.OfflineAudioContext||Object)))setTimeout(unplug,(end-c.currentTime+.5)*1000)};
  if(end!=null)off(end);
  return {off,glideTo(m2,at){const f2=hz(m2);for(const o of oscs){const r=o.frequency.value/f||1;o.frequency.cancelScheduledValues(at);o.frequency.setValueAtTime(o.frequency.value,at);o.frequency.exponentialRampToValueAtTime(Math.max(1,f2*Math.round(r*2)/2),at+gl)}}}}
 
