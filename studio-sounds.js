@@ -17,8 +17,14 @@ function noise(c){let b=NB.get(c);if(!b){const n=c.sampleRate*2;b=c.createBuffer
 const hz=m=>440*2**((m-69)/12);
 function F(c,type,f,q){const b=c.createBiquadFilter();b.type=type;b.frequency.value=Math.min(f,c.sampleRate*.45);b.Q.value=q==null?.7:q;return b}
 function env(c,t,peak,a,d){const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setTargetAtTime(0,t+a,d/4);return g}
-function nz(c,t,len){const s=c.createBufferSource();s.buffer=noise(c);s.loop=true;s.start(t,Math.random()*1.5);s.stop(t+len);return s}
-function osc(c,type,f,t,len){const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.start(t);o.stop(t+len);return o}
+/* every note gets its own little gain into the mix. once all of the note's sound sources have ended, it is unplugged:
+   safari on a phone keeps finished notes running otherwise, and after a few taps the sound stops */
+let CUR=null;const reg=s=>{if(CUR)CUR.push(s);return s};
+function scoped(c,out,fn){const h=c.createGain();h.connect(out);const prev=CUR;CUR=[];let r;
+ try{r=fn(h)}finally{const srcs=CUR;CUR=prev;let left=srcs.length;const unplug=()=>{try{h.disconnect()}catch(e){}};
+  if(!left)unplug();else for(const s of srcs)s.addEventListener('ended',()=>{if(--left===0)unplug()})}return r}
+function nz(c,t,len){const s=reg(c.createBufferSource());s.buffer=noise(c);s.loop=true;s.start(t,Math.random()*1.5);s.stop(t+len);return s}
+function osc(c,type,f,t,len){const o=reg(c.createOscillator());o.type=type;o.frequency.setValueAtTime(f,t);o.start(t);o.stop(t+len);return o}
 function shaper(c,amt){const k=amt*60,n=1024,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;cv[i]=(1+k)*x/(1+k*Math.abs(x))}const w=c.createWaveShaper();w.curve=cv;w.oversample='2x';return w}
 
 /* ---------- drums: a warm analog-style kit ---------- */
@@ -70,7 +76,7 @@ function bass(c,out,B,t,end,m,vel,from,leg){const f=hz(m),f0=from!=null?hz(from)
  amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(vel,t+atk);
  const dec={b808:.25+((B.rel||40)/100)*1.4,pluck:.1+((B.rel||40)/100)*.5}[B.model];if(dec)amp.gain.setTargetAtTime(0,t+atk,dec);
  const setF=(p,mul)=>{if(f0){p.setValueAtTime(f0*mul,t);p.exponentialRampToValueAtTime(f*mul,t+gl)}else p.setValueAtTime(f*mul,t)};
- const mk=(type,mul,det,g,dest)=>{const o=c.createOscillator();o.type=type;o.detune.value=det||0;setF(o.frequency,mul);const gg=c.createGain();gg.gain.value=g;o.connect(gg).connect(dest);o.start(t);oscs.push(o);return o};
+ const mk=(type,mul,det,g,dest)=>{const o=reg(c.createOscillator());o.type=type;o.detune.value=det||0;setF(o.frequency,mul);const gg=c.createGain();gg.gain.value=g;o.connect(gg).connect(dest);o.start(t);oscs.push(o);return o};
  const cut=B.cut==null?40:B.cut,res=B.res||0,fc=50+(cut/100)**2*6000,q=.5+res/100*14;
  const lp=k=>{const a=[];for(let i=0;i<k;i++){const b=F(c,'lowpass',fc,i?q*.6:q);if(a.length)a[a.length-1].connect(b);a.push(b)}a[a.length-1].connect(amp);return a};
  const envF=(a,d)=>{for(const b of a){b.frequency.setValueAtTime(Math.min(fc*(vel>.9?6:3.5),16000),t);b.frequency.setTargetAtTime(fc,t+.002,d)}};
@@ -78,7 +84,7 @@ function bass(c,out,B,t,end,m,vel,from,leg){const f=hz(m),f0=from!=null?hz(from)
  else if(B.model==='analog'){const a=lp(2);mk('sawtooth',1,-6,.33,a[0]);mk('sawtooth',1,6,.33,a[0]);mk('square',.5,0,.3,a[0]);envF(a,.18)}
  else if(B.model==='reese'){const a=lp(2);mk('sawtooth',1,-16,.38,a[0]);mk('sawtooth',1,16,.38,a[0]);mk('sine',.5,0,.45,amp)}
  else if(B.model==='pluck'){const a=lp(1);mk('triangle',1,0,.75,a[0]);mk('sawtooth',1,0,.22,a[0]);envF(a,.07)}
- else if(B.model==='fm'){const car=c.createOscillator(),mod=c.createOscillator(),ig=c.createGain();car.type=mod.type='sine';setF(car.frequency,1);setF(mod.frequency,1);
+ else if(B.model==='fm'){const car=reg(c.createOscillator()),mod=reg(c.createOscillator()),ig=c.createGain();car.type=mod.type='sine';setF(car.frequency,1);setF(mod.frequency,1);
   ig.gain.setValueAtTime(f*(.5+cut/100*4),t);ig.gain.setTargetAtTime(f*.25,t,.06+res/100*.35);mod.connect(ig).connect(car.frequency);car.connect(amp);car.start(t);mod.start(t);oscs.push(car,mod)}
  else{mk('sine',1,0,1,amp);mk('sine',2,0,.15*cut/100,amp)}
  const off=e=>{e=Math.max(e,t+atk+.001);amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);for(const o of oscs)try{o.stop(e+rel*5+.05)}catch(x){}};
@@ -90,12 +96,12 @@ function readPads(){const p=js('dc-pads');if(!p||typeof p!=='object'||!p.w1)retu
 /* one note of it. opt.atkMax and opt.relMax keep short chords short */
 function padNote(c,out,P,t,end,m,vel,opt){opt=opt||{};const f=hz(m),g=c.createGain(),vf=F(c,'lowpass',20000,.7+(P.bloom||0)*2);g.gain.value=0;g.connect(vf).connect(out);
  const lv=(vel==null?.85:vel)*.4,srcs=[];
- const mk=(type,fr,det,level,pan)=>{if(level<=.001)return;const o=c.createOscillator(),og=c.createGain();o.type=type;o.detune.value=det;o.frequency.setValueAtTime(fr,t);
+ const mk=(type,fr,det,level,pan)=>{if(level<=.001)return;const o=reg(c.createOscillator()),og=c.createGain();o.type=type;o.detune.value=det;o.frequency.setValueAtTime(fr,t);
   og.gain.value=level*lv*(type==='sawtooth'||type==='square'?.55:1);o.connect(og);
   if(pan!=null&&c.createStereoPanner){const pn=c.createStereoPanner();pn.pan.value=pan*(P.wide||0);og.connect(pn).connect(g)}else og.connect(g);o.start(t);srcs.push(o)};
  mk(P.w1,f*2**P.o1,0,P.lv1,null);const sp=P.det*22;mk(P.w2,f*2**P.o2,-sp,P.lv2*.7,-1);mk(P.w2,f*2**P.o2,sp,P.lv2*.7,1);
  mk('sine',f*2**(Math.min(P.o1,0)-1),0,(P.sub||0)*.9,null);
- if(P.air>.01){const ns=c.createBufferSource();ns.buffer=noise(c);ns.loop=true;const bp=F(c,'bandpass',Math.min(12000,f*4),1.2),ng=c.createGain();ng.gain.value=P.air*lv*1.6;ns.connect(bp).connect(ng).connect(g);ns.start(t,Math.random());srcs.push(ns)}
+ if(P.air>.01){const ns=reg(c.createBufferSource());ns.buffer=noise(c);ns.loop=true;const bp=F(c,'bandpass',Math.min(12000,f*4),1.2),ng=c.createGain();ng.gain.value=P.air*lv*1.6;ns.connect(bp).connect(ng).connect(g);ns.start(t,Math.random());srcs.push(ns)}
  let a=.005+5*P.a*P.a;if(opt.atkMax)a=Math.min(a,opt.atkMax);a=Math.min(a,Math.max(.005,(end-t)*.9));
  const d=.05+3*P.d*P.d,su=Math.max(.001,P.s);let r=.06+8*P.r*P.r;if(opt.relMax)r=Math.min(r,opt.relMax);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+a);g.gain.setTargetAtTime(su,t+a,d/3);g.gain.setTargetAtTime(0,end,r/4.5);
@@ -161,5 +167,6 @@ function midiFile(notes,bpm,name){const T=24,ev=[];for(const n of notes){const o
  for(const [t,,st,m,v] of ev){tr.push(...vlq(t-last),st,m,v);last=t}tr.push(0,0xFF,0x2F,0);
  const len=tr.length;return new Blob([new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0,96,0x4D,0x54,0x72,0x6B,len>>>24&255,len>>16&255,len>>8&255,len&255,...tr])],{type:'audio/midi'})}
 
-window.dcSounds={drum,lead,pad,bass,padNote,padFx,readPads,LEADS,DK,readDrums,readBass,readDoodle,tap,wav24,download,handoff,unmuteIOS,room,finish,midiFile,hz,noise};
+const wrap=f=>(c,out,...a)=>scoped(c,out,h=>f(c,h,...a));
+window.dcSounds={drum:wrap(drum),lead:wrap(lead),pad:wrap(pad),bass:wrap(bass),padNote:wrap(padNote),padFx,readPads,LEADS,DK,readDrums,readBass,readDoodle,tap,wav24,download,handoff,unmuteIOS,room,finish,midiFile,hz,noise};
 })();
