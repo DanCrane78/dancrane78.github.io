@@ -94,7 +94,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .wtool .sp{flex:1}
 .vox{display:grid;gap:8px;padding:10px 8px;border-bottom:1px solid var(--edge)}
 .vox .vrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
-.vox .sp{flex:1}
+.vox .sp{flex:1}.tpm{flex-wrap:wrap}.tpm button{flex:0 0 auto}.tpa{color:var(--acc);font-size:14px}
 .vox .vrec{min-width:112px;min-height:34px;font-weight:500}
 .vox .vrec.on,#micBtn.on{background:var(--rec);border-color:var(--rec);color:#fff}
 #vMeter{width:160px;height:8px;border:1px solid var(--edge);color:var(--ink)}
@@ -368,6 +368,7 @@ h1.brand{margin:0;line-height:inherit}
   <div class="wtool">
    <label class="pb"><button id="loadBtn" type="button">load sample</button><input id="file" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.ogg,.flac" hidden></label>
    <button id="micBtn" type="button" aria-expanded="false" aria-controls="vox" title="Record from your microphone, with pitch correction">● record audio</button>
+   <button id="tapeBtn" type="button" aria-expanded="false" aria-controls="tapeP" title="Put this sample through an old machine: a cassette, vinyl, a 78, am radio and more">through a machine</button>
    <span class="lbl">chop</span>
    <div class="seg" id="chopDiv"><button data-n="2">2</button><button data-n="4">4</button><button data-n="8">8</button><button data-n="16">16</button></div>
    <button id="chopTr" title="Chop at the hits (transients)">by hits</button>
@@ -376,6 +377,11 @@ h1.brand{margin:0;line-height:inherit}
    <span class="lbl">zoom</span><div class="seg"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button></div>
    <span class="lbl">grid</span>
    <div class="seg" id="gridSeg"><button data-g="4">1/4</button><button data-g="8">1/8</button><button data-g="16">1/16</button><button data-g="32">1/32</button><button data-g="0">off</button></div>
+  </div>
+  <div class="vox" id="tapeP" role="region" aria-label="Through a machine" hidden>
+   <div class="vrow vtop"><span class="vl">put this sample through an old machine. undo puts it back.</span><span class="sp"></span><button id="tpClose" class="hx" type="button" aria-label="Close" title="Close">×</button></div>
+   <div class="vrow"><div class="seg tpm" id="tpM"><button type="button" data-m="cassette">cassette</button><button type="button" data-m="reel">reel to reel</button><button type="button" data-m="eight">8-track</button><button type="button" data-m="vhs">vhs</button><button type="button" data-m="dicta">dictaphone</button><button type="button" data-m="vinyl">vinyl</button><button type="button" data-m="shellac">78</button><button type="button" data-m="cylinder">wax cylinder</button><button type="button" data-m="am">am radio</button><button type="button" data-m="phone">phone line</button><button type="button" data-m="sp12">12-bit sampler</button><button type="button" data-m="bit8">8-bit</button><button type="button" data-m="mp3">old mp3</button></div></div>
+   <div class="vrow"><label class="vl" for="tpW"><span id="tpWL">wear</span> <input type="range" id="tpW" min="0" max="1" step="0.01" style="width:150px;vertical-align:middle"></label><button id="tpGo" type="button" class="vrec">put it through</button><span class="sp"></span><a class="tpa" href="/tape/" target="_blank" rel="noopener">every control in the tape machine →</a></div>
   </div>
   <div class="vox" id="vox" role="region" aria-label="Record audio" hidden>
    <div class="vrow vtop"><button id="vRec" class="vrec" type="button">● record</button><canvas id="vMeter" width="160" height="8" aria-hidden="true"></canvas><span id="vTime" class="vtime"></span><span class="sp"></span><button id="vClose" class="hx" type="button" aria-label="Close" title="Close">×</button></div>
@@ -489,7 +495,7 @@ h1.brand{margin:0;line-height:inherit}
    <div class="row"><button id="xShare">share your mix</button><span class="lbl">sends the mix to messages, socials or anywhere your device can share to. on a computer it downloads, ready to send.</span></div>
    <p class="lbl" id="xRange" style="margin:0"></p>
    <div class="row" id="xLenRow"><span class="lbl">loop length</span><div class="seg" id="xLen"><button data-v="1">1 bar</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button></div></div>
-   <div class="row"><button id="xMix">mix · wav</button><button id="xMaster">mastered · wav</button><button id="xTracks">tracks · dry wav each</button><button id="xStems">stems · by layer</button><button id="xSlices">slices · wav each</button></div>
+   <div class="row"><button id="xMix">mix · wav</button><button id="xMaster">mastered · wav</button><button id="xTape" title="The whole mix through the machine picked under through a machine, by the sample">mix through a machine · wav</button><button id="xTracks">tracks · dry wav each</button><button id="xStems">stems · by layer</button><button id="xSlices">slices · wav each</button></div>
    <details id="credDet" hidden><summary>credits for the sounds you used</summary><div id="cred"></div><button id="credCopy">copy credits</button></details>
    <p class="hint" id="xMsg">mix has the mix, effects and master chain. mastered adds the master section and its limiter. tracks are one dry wav per layer; stems are a folder per layer with one dry wav per sound. all start at bar 1. slices are the raw chops.</p>
   </div>
@@ -1392,6 +1398,32 @@ $('#vTuneNow').onclick=tuneLayer;
 $('#vMon').onchange=e=>{VXO.mon=e.target.checked;vxSave();if(VXO.mon)toast('use headphones, or the speakers will feed back into the mic.')};
 $('#vMode').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||VX.on)return;VXO.mode=b.dataset.v;vxSave();vxUI()};
 $('#vFx').onclick=e=>{const b=e.target.closest('[data-v]');if(b)voiceFx(b.dataset.v)};
+/* through a machine: the tape machine's engine (/tape/dsp.js) on the layer's sample, in a worker. one wear knob here; the tape machine page has the rest */
+const TPM=[['cassette', 'cassette'], ['reel', 'reel to reel'], ['eight', '8-track'], ['vhs', 'vhs'], ['dicta', 'dictaphone'], ['vinyl', 'vinyl'], ['shellac', '78'], ['cylinder', 'wax cylinder'], ['am', 'am radio'], ['phone', 'phone line'], ['sp12', '12-bit sampler'], ['bit8', '8-bit'], ['mp3', 'old mp3']];
+const TPS=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem('dc-tape-quick'))}catch(e){}return o&&TPM.some(m=>m[0]===o.id)?o:{id:'cassette',w:.4}})();
+const tpSave=()=>{try{localStorage.setItem('dc-tape-quick',JSON.stringify(TPS))}catch(e){}};
+const tpName=()=>(TPM.find(m=>m[0]===TPS.id)||TPM[0])[1];
+function tpP(id,w){if(id==='mp3')return{kbps:[128,96,64,48,32][Math.min(4,Math.floor(w*5))]};
+ return{age:w,drive:.25+w*.4,noise:.15+w*.6,wobble:['am','phone','sp12','bit8'].includes(id)?0:w*.8,copies:1}}
+function tpRun(chs,sr,id,p){return new Promise((res,rej)=>{let wk;try{wk=new Worker('/tape/dsp.js')}catch(e){return rej(e)}
+ wk.onmessage=e=>{wk.terminate();e.data.error?rej(new Error(e.data.error)):res(e.data.out)};
+ wk.onerror=()=>{wk.terminate();rej(new Error('the machine did not load'))};
+ const cp=chs.map(c=>c.slice());wk.postMessage({job:1,chs:cp,sr,id,p:Object.assign({seed:7},p)},cp.map(c=>c.buffer))})}
+async function tapeFx(){const L=lay(),B=L.src&&BUFS.get(L.src.id);if(!B)return toast('load or record a sample first');
+ const nm=tpName(),chs=[];for(let c=0;c<B.numberOfChannels;c++)chs.push(B.getChannelData(c));
+ toast('putting it through the '+nm+'…');$('#tpGo').disabled=true;let out;
+ try{out=await tpRun(chs,B.sampleRate,TPS.id,tpP(TPS.id,TPS.w))}catch(e){$('#tpGo').disabled=false;return toast("the machine didn't work here: "+e.message)}
+ $('#tpGo').disabled=false;
+ const base=L.src.name.replace(/\.[a-z0-9]+$/i,'').replace(/ \(through the [^)]*\)$/,'');
+ swapSample(L,base+' (through the '+nm+')',out,B.sampleRate,'through the '+nm+'. undo puts the original back.')}
+function tpUI(){$$('#tpM [data-m]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===TPS.id)));$('#tpW').value=TPS.w;$('#tpWL').textContent=TPS.id==='mp3'?'squeeze':['sp12','bit8'].includes(TPS.id)?'crunch':TPS.id==='am'?'distance':'wear'}
+function tpShow(o){$('#tapeP').hidden=!o;$('#tapeBtn').setAttribute('aria-expanded',String(o));if(o){if(!$('#vox').hidden)$('#vClose').click();tpUI()}}
+$('#tapeBtn').onclick=()=>{const o=$('#tapeP').hidden;tpShow(o);if(o)$('#tpGo').focus()};
+$('#micBtn').addEventListener('click',()=>{if(!$('#tapeP').hidden)tpShow(false)});
+$('#tpClose').onclick=()=>{tpShow(false);$('#tapeBtn').focus()};
+$('#tpM').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;TPS.id=b.dataset.m;tpSave();tpUI()};
+$('#tpW').oninput=()=>{TPS.w=+$('#tpW').value;tpSave()};
+$('#tpGo').onclick=tapeFx;
 
 /* ---------- tempo and key detection ---------- */
 const KN=['c','c#','d','eb','e','f','f#','g','ab','a','bb','b'];
@@ -2034,6 +2066,10 @@ function renderXRange(){const R=expRange();$('#xRange').textContent=R.song?`expo
 const xName=sfx=>`${slug(S.name)}_${S.bpm}bpm_${sfx}`;
 const xMsg=m=>$('#xMsg').textContent=m;
 $('#xMix').onclick=()=>busy($('#xMix'),async()=>{if(![...Array(NL).keys()].some(hasContent))return xMsg('nothing to export: add some steps or notes first.');xMsg('rendering the mix…');const ch=await renderRange({master:false,tail:3});xMsg(await saveFile(xName('mix.wav'),new Blob([wav(ch,SR)],{type:'audio/wav'}))+(credits().length?'. some sounds need credit: see the list above.':''))});
+$('#xTape').onclick=()=>busy($('#xTape'),async()=>{if(![...Array(NL).keys()].some(hasContent))return xMsg('nothing to export: add some steps or notes first.');
+ const nm=tpName();xMsg('rendering the mix…');const ch=await renderRange({master:false,tail:3});xMsg('putting the mix through the '+nm+'…');let out;
+ try{out=await tpRun(ch,SR,TPS.id,tpP(TPS.id,TPS.w))}catch(e){return xMsg("the machine didn't work here: "+e.message)}
+ xMsg(await saveFile(xName('mix-'+TPS.id+'.wav'),new Blob([wav(out,SR)],{type:'audio/wav'}))+' · through the '+nm+'. change the machine under through a machine, by the sample.')});
 $('#xMaster').onclick=()=>busy($('#xMaster'),async()=>{if(![...Array(NL).keys()].some(hasContent))return xMsg('nothing to export: add some steps or notes first.');
  if(!S.mst.on)return xMsg('the master is off: turn it on in the master section, set it, then export.');xMsg('rendering the master…');const pre=await renderRange({master:true,noLim:true,tail:3}),ch=await masterChain(pre,S.mst),lv=lufs(ch,SR);
  let pk=0;for(const c of ch)for(let i=0;i<c.length;i++){const a=Math.abs(c[i]);if(a>pk)pk=a}xMsg(await saveFile(xName('master.wav'),new Blob([wav(ch,SR)],{type:'audio/wav'}))+` · ${lv.toFixed(1)} lufs, peak ${(20*Math.log10(pk)).toFixed(1)} db`)});
