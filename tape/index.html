@@ -123,7 +123,7 @@ body.on .pic .sp{animation:spin var(--spd,2s) linear infinite}
   <h2 id="h1">your sound</h2>
   <div class="drop" id="drop">
    <p>drop a song or a sample here</p>
-   <div class="row"><button id="pick">choose a file</button><button id="demo">try ours</button></div>
+   <div class="row"><button id="pick">choose a file</button><button id="demo">try a massive cranes song</button></div>
    <p style="font-size:14px">mp3, wav, m4a, ogg or flac. it stays on your device.</p>
   </div>
   <div class="deck" id="deck" hidden>
@@ -294,7 +294,18 @@ async function loadBuf(ab,nm){audio();let b;
  sizeCv();peaksD=peaks(dry);render();paintTime()}
 function openFile(f){if(!f)return;const nm=f.name.replace(/\.[a-z0-9]+$/i,'');f.arrayBuffer().then(ab=>loadBuf(ab,nm))}
 /* the demo: a short loop with kick, snare, hats, bass and a chord, so every machine has something to bite on */
-async function demo(){audio();const sr=44100,bpm=92,beat=60/bpm,len=Math.round(sr*beat*16),O=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,len,sr);
+/* the demo: 32 seconds of massive cranes, girl and clown, cut on the bar so it loops. if it can't load (offline on a first visit), a loop made here instead */
+async function demo(){audio();$('#demo').disabled=true;
+ try{const r=await fetch('girl-and-clown.mp3');if(!r.ok)throw 0;const ab=await r.arrayBuffer();
+  const b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+  const n=Math.min(b.length,Math.round(32*b.sampleRate)),c=ctx.createBuffer(2,n,b.sampleRate);
+  for(let k=0;k<2;k++)c.copyToChannel(b.getChannelData(Math.min(k,b.numberOfChannels-1)).subarray(0,n),k);
+  useDemo(c,'massive cranes · girl and clown')}
+ catch(e){await synthDemo()}
+ $('#demo').disabled=false}
+function useDemo(c,nm){stop();dry=c;wet=null;off=0;name=nm;inR=songRms();$('#drop').hidden=true;$('#deck').hidden=false;$('#name').textContent=name;$('#saveBtn').disabled=false;
+ sizeCv();peaksD=peaks(dry);render();play()}
+async function synthDemo(){audio();const sr=44100,bpm=92,beat=60/bpm,len=Math.round(sr*beat*16),O=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,len,sr);
  const noise=O.createBuffer(1,sr,sr);{const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  const hit=(t,f)=>f(t);
  const kick=t=>{const o=O.createOscillator(),g=O.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(O.destination);o.start(t);o.stop(t+.5)};
@@ -310,8 +321,7 @@ async function demo(){audio();const sr=44100,bpm=92,beat=60/bpm,len=Math.round(s
   chords[bar].forEach((n,i)=>{note(b0,mid(n),beat*1.9,.07,'sawtooth',i%2?-.35:.35);note(b0+2*beat,mid(n),beat*1.9,.06,'sawtooth',i%2?.35:-.35)});
   note(b0,mid(bass[bar]),beat*1.4,.32,'triangle',0);note(b0+2.5*beat,mid(bass[bar]),beat*.9,.3,'triangle',0)}
  const b=await O.startRendering();const c=audio().createBuffer(2,b.length,sr);c.copyToChannel(b.getChannelData(0),0);c.copyToChannel(b.getChannelData(1),1);
- stop();dry=c;wet=null;off=0;name='dan crane demo loop';inR=songRms();$('#drop').hidden=true;$('#deck').hidden=false;$('#name').textContent=name;$('#saveBtn').disabled=false;
- sizeCv();peaksD=peaks(dry);render();play()}
+ useDemo(c,'dan crane demo loop')}
 
 /* ---------- saving ---------- */
 let pendingSave=false;
