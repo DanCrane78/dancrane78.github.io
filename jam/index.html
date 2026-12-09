@@ -357,7 +357,7 @@ const PENTA=()=>S.minor?[0,3,5,7,10]:[0,2,4,7,9];
 const padMidi=i=>60+S.root-(S.root>5?12:0)+12*Math.floor(i/5)+PENTA()[i%5];
 const KEYS='asdfghjk';const liveHeld=new Map();
 function liveOn(id,m,vel){audio();const t=ctx.currentTime+.005,g=ctx.createGain();g.connect(G.live);SND.lead(ctx,g,S.lead,t,t+4,m,vel);liveHeld.set(id,g)}
-function liveOff(id){const g=liveHeld.get(id);if(g){g.gain.setTargetAtTime(0,ctx.currentTime,.05);liveHeld.delete(id)}}
+function liveOff(id){const g=liveHeld.get(id);if(g){g.gain.setTargetAtTime(0,ctx.currentTime,.05);liveHeld.delete(id);setTimeout(()=>{try{g.disconnect()}catch(e){}},500)}}
 for(let i=0;i<8;i++){const b=document.createElement('button');b.dataset.i=i;b.innerHTML='<span></span><small>'+KEYS[i]+'</small>';
  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('down');liveOn('p'+i,padMidi(i),.8)});
  const up=()=>{b.classList.remove('down');liveOff('p'+i)};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);$('#keys').append(b)}

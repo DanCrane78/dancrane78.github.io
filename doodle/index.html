@@ -334,7 +334,7 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)retur
  if(e.key===' '&&!e.target.closest('button,input,select')){e.preventDefault();playing?stop():start()}else if(e.key==='r')$('#rec').click();else if(e.key==='Escape')stop();
  else if((e.key==='z'||e.key==='Z')&&!e.shiftKey)$('#undo').click()});
 const held=new Map();
-if(window.dcMidi)dcMidi.attach((n,vel,on)=>{audio();if(on){const t=ctx.currentTime+.005;const g=ctx.createGain();g.connect(mel);SND.lead(ctx,g,S.sound,t,t+4,n,.4+vel*.5);held.set(n,g)}else{const g=held.get(n);if(g){g.gain.setTargetAtTime(0,ctx.currentTime,.05);held.delete(n)}}},{buttons:[$('#midiBtn')],toast});
+if(window.dcMidi)dcMidi.attach((n,vel,on)=>{audio();if(on){const t=ctx.currentTime+.005;const g=ctx.createGain();g.connect(mel);SND.lead(ctx,g,S.sound,t,t+4,n,.4+vel*.5);held.set(n,g)}else{const g=held.get(n);if(g){g.gain.setTargetAtTime(0,ctx.currentTime,.05);held.delete(n);setTimeout(()=>{try{g.disconnect()}catch(e){}},500)}}},{buttons:[$('#midiBtn')],toast});
 
 /* ---------- record ---------- */
 const recBtn=$('#rec'),QUIET=1e-4;let tapR=null,rec=null,recTick=0;

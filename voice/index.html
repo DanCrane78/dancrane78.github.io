@@ -286,6 +286,8 @@ function voice(c,out,t,semi,vel,from,to){const src0=S.fx==='backwards'?rbuf:abuf
   if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;s.connect(p);n=p}
   const pg=c.createGain();pg.gain.value=parts.length>1?.62:1;n.connect(pg).connect(dest);
   const st=t+dl;if(len!=null)s.start(st,a,len/(1)+.001);else s.start(st,a);srcs.push(s)}
+ /* unplug the note once its sounds have ended: safari on a phone keeps finished notes running otherwise, and after a few taps the sound stops */
+ {let left=srcs.length;for(const s of srcs)s.addEventListener('ended',()=>{if(--left)return;if(ro)try{ro.stop()}catch(x){}try{g.disconnect()}catch(x){}})}
  const dur=(len!=null?len:src0.duration-a)/rate;
  return {end:t+dur,stop(e){e=Math.max(e,t+.01);g.gain.cancelScheduledValues(e);g.gain.setValueAtTime(g.gain.value,e);g.gain.setTargetAtTime(0,e,.05);for(const s of srcs)try{s.stop(e+.4)}catch(x){}if(ro)try{ro.stop(e+.4)}catch(x){}}}}
 const semiFor=m=>snd&&snd.pitch!=null?m-snd.pitch:m-base();
