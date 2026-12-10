@@ -329,7 +329,7 @@ function doSave(){if(!wet)return;const n=wet.length,sr=wet.sampleRate,L=wet.getC
  w(0,'RIFF');v.setUint32(4,36+n*6,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*6,true);
  let o=44;const put=x=>{let q=Math.round(clamp(x,-1,1)*8388607);if(q<0)q+=16777216;v.setUint8(o,q&255);v.setUint8(o+1,(q>>8)&255);v.setUint8(o+2,q>>16);o+=3};
  for(let i=0;i<n;i++){put(L[i]);put(R[i])}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.download=(name+' - '+F().n+'.wav').replace(/[\/\\:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.download=(name+' - '+F().n+'.wav').replace(/\s*·\s*/g,' - ').replace(/[\/\\:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
  toast('saved '+fmtT(n/sr)+' through the '+F().n+'.')}
 function saveWav(){if(!dry)return;if(full===job&&wet)doSave();else{pendingSave=true;toast('one moment, finishing the whole sound…')}}
 
