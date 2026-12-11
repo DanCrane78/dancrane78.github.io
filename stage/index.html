@@ -555,7 +555,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <div class="trans">
    <button id="stPrev" class="hold" title="Start this song again, or go back a song">⏮<small id="prevHint">start again</small></button>
    <button id="stPlay" class="hold" title="Play. while playing, hold to stop with a fade (space)">▶ play</button>
-   <button id="stNextB" class="hold" title="Next song (n)">⏭<small id="nextHint">next</small></button>
+   <button id="stNextB" class="hold" title="Next song (n)">⏭<small id="nextHint">next song</small></button>
   </div>
   <div class="st-next" id="stNext"></div>
  </div>
@@ -1345,7 +1345,7 @@ function paintStage(force){const its=items(),sg=curSong();
  if(!sg){$('#stName').textContent=its.length?'–':'no songs in this set';$('#stTime').textContent='';lv.set(null);$('#stNext').innerHTML='<span>add songs in the <a href="#" id="toSet">set list</a>.</span>';const a=$('#toSet');if(a)a.onclick=e=>{e.preventDefault();showTab('set')};paintMoves();return}
  const sig=sg.id+'|'+show.idx;if(sig!==lineSig){lineSig=sig;show.line=-1}if(force||sig!==paintSig){paintSig=sig;mediaMeta();$('#stName').textContent=sg.name;$('#stLyr').style.setProperty('--ls',S.size);$('#stLyr').classList.toggle('mirror',S.mirror);lv.set(sg,{show:S.show});setTimeout(()=>lv.refit(),0)}
  const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'■ stop<small>hold</small>':show.ended?'▶ again<small>from the top</small>':'▶ play';
- $('#prevHint').textContent=at.play?'hold: again':pos()>3?'start again':'last song';$('#nextHint').textContent=at.play?'hold: skip':'next';
+ $('#prevHint').textContent=at.play?'hold: again':pos()>3?'start again':'last song';$('#nextHint').textContent=at.play?'hold: skip':'next song';
  $('#stNextB').disabled=show.idx>=its.length-1&&!at.play;
  const nx=its[show.idx+1],go=parseGo(curItem().go);let h='';
  if(show.ended)h='<span class="wait">end of the set.</span> press play to go again from the first song.';
