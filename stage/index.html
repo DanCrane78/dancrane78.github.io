@@ -1,18 +1,20 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="stage">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="backline">
 <link rel="manifest" href="/studio.webmanifest">
 <script src="/stats.js" defer></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>stage · dan crane.</title>
-<meta name="description" content="dan crane's stage. play your backing tracks live from a phone, tablet or laptop straight into the pa, with the words coming up in time for one voice or two. made for hip hop and spoken word. free, in your browser.">
+<link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/stage/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/stage/icon-180.png">
+<title>backline.</title>
+<meta name="description" content="backline. play your backing tracks live from a phone, tablet or laptop straight into the pa, with the words coming up in time for one voice or two. made for hip hop and spoken word. free, in your browser.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="dan crane.">
-<meta property="og:title" content="your backing tracks and your words, live. · dan crane.">
+<meta property="og:site_name" content="backline.">
+<meta property="og:title" content="backline. your backing tracks and your words, live.">
 <meta property="og:description" content="play your backing tracks live from a phone, tablet or laptop, with the words in time for one voice or two. cut the beat, loop a bar, rewind, echo out. free, in your browser.">
 <meta property="og:url" content="https://dancrane78.github.io/stage/">
+<meta property="og:image" content="https://dancrane78.github.io/stage/cover.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
@@ -92,7 +94,29 @@ main.tabpane{padding-top:18px;padding-bottom:64px}
 .setlist li.skipped .info b{text-decoration:line-through}
 .setlist li.empty{display:block;color:var(--dim);padding:16px 0}
 @media (max-width:560px){.setlist li{grid-template-columns:1.8em minmax(0,1fr)}.setlist .acts{grid-column:2}}
-.lib{list-style:none;margin:8px 0 0;padding:0}
+.lib{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--edge)}
+.lib li{flex-wrap:wrap;row-gap:4px}.lib li>span:first-child{flex:1 1 9em;min-width:9em;font-weight:500}
+.lib li .in{flex:1 1 auto;font-size:13px;color:var(--dim);white-space:nowrap}
+.lib li button{flex:none;min-height:36px;padding:4px 10px;font-size:14px}
+.lib li button+button{border-left:0}
+.lib li button.on{border-color:var(--acc);color:var(--acc)}
+.lib li.none{color:var(--dim);display:block}
+h2.sh{display:flex;align-items:baseline;gap:8px}h2.sh small{font-size:14px;font-weight:400}
+.sets{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scroll-snap-type:x proximity}
+.sets button{flex:none;width:min(220px,62vw);text-align:left;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:10px 12px;scroll-snap-align:start;min-height:0;white-space:normal}
+.sets button b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sets button small{font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sets button[aria-selected=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sets button[aria-selected=true] b{color:var(--acc)}
+.sets button.add{justify-content:center;align-items:center;border-style:dashed;width:auto;padding:10px 18px}
+.setbar{flex-wrap:nowrap}.setbar .setname{font-weight:500;font-size:18px;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.hint{margin:0 0 4px}
+.setlist .n{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;line-height:1}
+.setlist .n::after{content:'⋮⋮';font-size:12px;letter-spacing:-2px;color:var(--dim);margin-top:4px}
+.setlist li.lift{opacity:.35}
+.setlist.dragging{cursor:grabbing}
+.setlist .ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;background:var(--paper);border:1px solid var(--acc);padding:8px 12px;font-weight:500}
+.setlist li.mark-up{box-shadow:inset 0 3px 0 var(--acc)}.setlist li.mark-dn{box-shadow:inset 0 -3px 0 var(--acc)}
 .lib li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--edge)}
 .lib li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 details summary{cursor:pointer;color:var(--dim);padding:10px 0;min-height:44px}
@@ -184,7 +208,7 @@ html.locked .top{display:none}
 .st-song{display:flex;align-items:baseline;gap:12px}
 .st-song b{flex:1;font-weight:500;font-size:clamp(22px,4.2vw,34px);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-song span{font-size:clamp(18px,3vw,26px);font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
-.st-prog{position:relative;height:34px;border:1px solid var(--edge);touch-action:none}
+.st-prog{position:relative;height:clamp(52px,8svh,84px);border:1px solid var(--edge);touch-action:none}
 .st-prog canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .st-state{display:flex;gap:6px;align-items:center;min-height:22px;font-size:14px;color:var(--dim)}
 .st-state .beats{margin-left:auto}
@@ -279,7 +303,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <body>
 
 <header class="top g"><div class="wrap">
- <h1 class="brand">stage. <a href="/#make">dan crane</a></h1>
+ <h1 class="brand">backline.</h1>
  <nav class="tabs" role="tablist" aria-label="Screens">
   <button role="tab" id="tb-set" data-tab="set" aria-controls="tSet">set list</button><button role="tab" id="tb-song" data-tab="song" aria-controls="tSong">song</button><button role="tab" id="tb-check" data-tab="check" aria-controls="tCheck">check</button><button role="tab" id="tb-stage" data-tab="stage" aria-controls="tStage" class="go">on stage</button>
  </nav>
@@ -288,23 +312,27 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <!-- ============ set list ============ -->
 <main class="tabpane g" id="tSet" role="tabpanel" aria-labelledby="tb-set"><div class="wrap">
  <p class="lede">play your backing tracks live from this phone, tablet or laptop, straight into the pa. the words come up in time, for one voice or two. everything stays on this device and works with no signal.</p>
- <div class="bar">
-  <label>set <select id="setSel" aria-label="Which set"></select></label>
-  <button id="setNew">new set</button><button id="setCopy" title="Make a copy of this set to change for another show">copy set</button><button id="setRen">rename</button><button id="setDel">delete set</button>
- </div>
+ <h2 class="sh">your sets <small class="dim" id="setsN"></small></h2>
+ <div class="sets" id="setCards" role="listbox" aria-label="Your sets"></div>
+ <select id="setSel" aria-label="Which set" hidden></select>
+ <div class="bar setbar"><b class="setname" id="setName"></b><button id="setNew" hidden>new set</button><button id="setCopy" title="Make a copy of this set to change for another show">copy</button><button id="setRen">rename</button><button id="setDel">delete</button></div>
+ <p class="note hint">drag a song by its number to move it.</p>
  <ol class="setlist" id="setList"></ol>
  <p class="note" id="setTotal"></p>
+ <h2 class="sh" id="libBox">your songs <small class="dim" id="libN"></small></h2>
+ <p class="note">every song you add lives here once and can go in as many sets as you like. change its words or speed once and every set gets it.</p>
+ <div class="bar" id="libFind" hidden><input type="search" id="libQ" placeholder="find a song" aria-label="Find a song"></div>
+ <ul class="lib" id="libList"></ul>
  <div class="drop" id="drop">
   <p>drop songs here, or</p>
   <div class="row"><button id="addBtn" class="ink">add songs</button><button id="demoBtn">try the demo song</button></div>
   <p style="font-size:14px">mp3, wav, m4a, aiff, flac. the backing track, mixed in stereo. it stays on this device.</p>
  </div>
- <div class="bar" id="fromLib" hidden><label>or one you've added before <select id="libSel" aria-label="Your songs"></select></label><button id="libAdd">add to the set</button></div>
  <div class="bar"><button id="goStage" class="ink big">go on stage →</button><button id="toCheck">check before the show</button></div>
  <h2>a copy of the set</h2>
  <p class="note">one file with this set, its songs, their words and timings. keep it as a backup, or send it to the other performer by airdrop, a message or email, and they open it here.</p>
  <div class="bar"><button id="bkOut">save the set as a file</button><button id="bkIn">open a set file</button></div>
- <details id="libBox"><summary>all your songs (<span id="libN">0</span>)</summary><p class="note">songs stay here until you delete them, even when they're in no set.</p><ul class="lib" id="libList"></ul></details>
+
 </div></main>
 
 <!-- ============ song ============ -->
@@ -563,7 +591,7 @@ const wordsText=lines=>lines.map(l=>l.x===''?'':(l.w?l.w+': ':'')+l.x).join('\n'
 function tokens(x){const out=[];for(const part of String(x).split(/(\[[^\]]*\])/)){if(!part)continue;if(/^\[.*\]$/.test(part))out.push({cue:part.slice(1,-1).trim()});else for(const w of part.split(/\s+/))if(w)out.push({w})}return out}
 const nWords=x=>tokens(x).filter(t=>t.w).length;
 const tStamp=s=>{s=Math.max(0,s);const m=Math.floor(s/60),r=s-m*60;return String(m).padStart(2,'0')+':'+r.toFixed(2).padStart(5,'0')};
-function toLrc(sg){const o=['[ti:'+sg.name+']','[re:dan crane stage]'];
+function toLrc(sg){const o=['[ti:'+sg.name+']','[re:backline]'];
  for(const l of sg.lines){if(l.t==null)continue;let body;
   if(l.wt&&l.wt.length){let i=0;body=tokens(l.x).map(t=>t.cue!==undefined?'['+t.cue+']':(l.wt[i]!=null?'<'+tStamp(l.wt[i++])+'>':(i++,''))+t.w).join(' ')}
   else body=l.x;
@@ -607,7 +635,7 @@ function audio(){unmuteIOS();
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
    node.port.onmessage=e=>{const m=e.data;if(m.t==='pos')at=m;else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
-   send({t:'mix',mono:S.mono,master:S.master});firstSink();for(let i=0;i<8;i++)loadPad(i);return node}).catch(e=>{toast('this browser is too old for stage. try a newer safari, chrome or firefox.');throw e})}
+   send({t:'mix',mono:S.mono,master:S.master});firstSink();for(let i=0;i<8;i++)loadPad(i);return node}).catch(e=>{toast('this browser is too old for backline. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 const send=m=>{if(node)node.port.postMessage(m)};
 const playing=()=>at.play;
@@ -624,7 +652,7 @@ const to16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++){cons
 function load(id){if(inWorklet.has(id))return inWorklet.get(id);
  const p=(async()=>{await audio();const ab=await db.get('audio',id);if(!ab)throw new Error('missing');const sg=song(id),tracks=[],tx=[];
   const add=(b,beat,on)=>{const L=b?to16(b.getChannelData(0)):new Int16Array(1),R=b&&b.numberOfChannels>1?to16(b.getChannelData(1)):L.slice();tracks.push({L,R,beat,on});tx.push(L.buffer,R.buffer)};
-  add(await decode(ab.slice(0)),false,true);
+  {const b=await decode(ab.slice(0));if(!sg.wave){sg.wave=waveOf(b);saveSong(sg)}add(b,false,true)}
   for(const ly of sg.layers||[]){let b=null;try{const la=await db.get('audio',ly.id);if(la)b=await decode(la.slice(0))}catch(e){}add(b,!!ly.beat,ly.on!==false)}
   node.port.postMessage({t:'load',id,tracks,gain:songGain(sg),bpm:sg.bpm,off:sg.off,tempo:sg.tempo||1,pitch:sg.key||0,bed:!!sg.bed},tx);return true})();
  inWorklet.set(id,p);p.catch(()=>inWorklet.delete(id));return p}
@@ -665,13 +693,17 @@ function loudness(b){const sr=b.sampleRate,n=b.length;if(n<sr*.5)return null;
  const ms=[];for(let h=0;h+4<=H;h++)ms.push((e[h]+e[h+1]+e[h+2]+e[h+3])/(4*hop));
  const L=z=>-.691+10*Math.log10(z||1e-12);let g=ms.filter(z=>L(z)>-70);if(!g.length)return null;
  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,rel=L(mean(g))-10;g=g.filter(z=>L(z)>rel);return g.length?Math.round(L(mean(g))*10)/10:null}
+function waveOf(b){const N=1600,L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,st=L.length/N,k=1-Math.exp(-2*Math.PI*150/b.sampleRate),P=[],Q=[],Lo=[];let lp=0,mp=0,mq=0,ml=0;
+ for(let x=0;x<N;x++){let pk=0,sq=0,lq=0,n=0;for(let i=Math.floor(x*st),j=Math.floor((x+1)*st);i<j;i++){const v=(L[i]+R[i])*.5;lp+=(v-lp)*k;const a=Math.abs(v);if(a>pk)pk=a;sq+=v*v;lq+=lp*lp;n++}
+  const q=Math.sqrt(sq/(n||1)),l=Math.sqrt(lq/(n||1));P.push(pk);Q.push(q);Lo.push(l);mp=Math.max(mp,pk);mq=Math.max(mq,q);ml=Math.max(ml,l)}
+ const to=(a,m)=>a.map(v=>Math.round(v/(m||1)*255));return{p:to(P,mp),r:to(Q,mp),l:to(Lo,ml)}}
 function peaksOf(b){const W=900,L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,st=L.length/W,o=[];let m=0;
  for(let x=0;x<W;x++){let p=0;for(let i=Math.floor(x*st),j=Math.floor((x+1)*st);i<j;i+=3)p=Math.max(p,Math.abs(L[i]),Math.abs(R[i]));o.push(p);m=Math.max(m,p)}
  return o.map(v=>Math.round(v/(m||1)*255))}
 async function addFile(name,ab,extra){const copy=ab.slice(0);let b;
  try{b=await decode(ab)}catch(e){toast("couldn't open "+name+". try an mp3 or a wav.");return null}
  const t=findTempo(b);let lufs=null;try{lufs=loudness(b)}catch(e){}
- const sg=Object.assign({id:uid(),name,dur:b.length/b.sampleRate,bpm:t.bpm,off:t.off,lufs,trim:0,peaks:peaksOf(b),sections:[],lines:[],added:Date.now()},extra||{});
+ const sg=Object.assign({id:uid(),name,dur:b.length/b.sampleRate,bpm:t.bpm,off:t.off,lufs,trim:0,peaks:peaksOf(b),wave:waveOf(b),sections:[],lines:[],added:Date.now()},extra||{});
  await db.put('audio',copy,sg.id);await saveSong(sg);return sg}
 async function addFiles(files){files=[...files].filter(Boolean);if(!files.length)return;await audio().catch(()=>{});let n=0;
  for(const f of files){toast('reading '+f.name+(files.length>1?' ('+(n+1)+' of '+files.length+')':'')+'…');
@@ -768,15 +800,39 @@ function goRow(it){const g=parseGo(it.go),d=document.createElement('div');d.clas
 function paintTotal(){const its=items(),all=listed(),sk=all.length-its.length;let tot=0,gaps=0;
  its.forEach((it,i)=>{const sg=song(it.id);tot+=rdur(sg);if(i<its.length-1){const g=parseGo(it.go);if(g.k==='next')gaps+=g.v;else if(g.k==='fade')gaps-=g.v;else if(g.k==='mix')gaps-=g.v*barOf(sg)}});
  $('#setTotal').textContent=all.length?its.length+' song'+(its.length!==1?'s':'')+(sk?' ('+sk+' skipped tonight)':'')+', '+fmtT(tot)+' of music'+(gaps?', '+fmtT(tot+gaps)+' with the gaps and crossfades':'')+'. songs set to wait add however long you talk.':''}
-function paintSet(){
+function setLen(st){let t=0,n=0;for(const i of st.items)if(songs.has(i.id)&&!i.skip){t+=rdur(song(i.id));n++}return [n,t]}
+function pickSet(st){if(!st||st===set)return;set=st;S.set=set.id;save();show.idx=0;show.started=null;paintSet()}
+function paintCards(){const box=$('#setCards');box.innerHTML='';$('#setsN').textContent=sets.length+'';
+ for(const st of sets){const b=document.createElement('button'),[n,t]=setLen(st),names=st.items.filter(i=>songs.has(i.id)).slice(0,3).map(i=>song(i.id).name);
+  b.setAttribute('role','option');b.setAttribute('aria-selected',st===set);b.dataset.set=st.id;
+  b.innerHTML='<b>'+esc(st.name)+'</b><small>'+n+' song'+(n!==1?'s':'')+' · '+fmtT(t)+'</small><small>'+(names.length?esc(names.join(', '))+(st.items.length>3?'…':''):'empty')+'</small>';
+  b.onclick=()=>pickSet(st);box.append(b)}
+ const a=document.createElement('button');a.className='add';a.textContent='+ new set';a.onclick=()=>$('#setNew').click();box.append(a);
+ const cur=box.querySelector('[aria-selected=true]');if(cur&&cur.scrollIntoView&&box.scrollWidth>box.clientWidth)box.scrollLeft=Math.max(0,cur.offsetLeft-box.offsetLeft-8);
+ $('#setName').textContent=set?set.name:''}
+/* drag a song by its number to a new place in the set. works with a mouse, a finger or a pencil */
+function dragRow(h,it){h.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();const list=$('#setList'),rows=[...list.children].filter(l=>l.dataset.i!=null),me=h.closest('li');
+  let to=-1,moved=false;const y0=e.clientY,g=document.createElement('div');g.className='ghost';g.textContent=song(it.id).name;
+  const clear=()=>rows.forEach(r=>r.classList.remove('mark-up','mark-dn'));
+  const mv=ev=>{if(!moved&&Math.abs(ev.clientY-y0)<6)return;if(!moved){moved=true;me.classList.add('lift');list.classList.add('dragging');document.body.append(g)}
+   g.style.transform='translate('+(ev.clientX+12)+'px,'+(ev.clientY-14)+'px)';clear();to=-1;
+   for(const r of rows){const b=r.getBoundingClientRect();if(ev.clientY<b.top+b.height/2){to=+r.dataset.i;r.classList.add('mark-up');break}}
+   if(to<0){to=rows.length;rows[rows.length-1].classList.add('mark-dn')}
+   const lb=list.getBoundingClientRect();if(ev.clientY<60)scrollBy(0,-12);else if(ev.clientY>innerHeight-60)scrollBy(0,12)};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);g.remove();clear();me.classList.remove('lift');list.classList.remove('dragging');
+   if(!moved||to<0)return;const all=listed(),from=all.indexOf(it);if(to===from||to===from+1)return;
+   const cur=curItem(),a=set.items,before=all[to];a.splice(a.indexOf(it),1);if(before)a.splice(a.indexOf(before),0,it);else a.push(it);saveSet();refollow(cur);paintSet()};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}}
+function paintSet(){paintCards();
  const ss=$('#setSel');ss.innerHTML='';for(const s of sets){const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' ('+s.items.filter(i=>songs.has(i.id)).length+')';ss.append(o)}if(set)ss.value=set.id;
  const list=$('#setList');list.innerHTML='';const all=listed(),play=items();
  if(!all.length){const li=document.createElement('li');li.className='empty';li.textContent='no songs in this set yet. add some below.';list.append(li)}
  all.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li'),pi=play.indexOf(it);const timed=sg.lines.filter(l=>l.t!=null&&l.x!=='').length,words=sg.lines.filter(l=>l.x!=='').length;
-  if(it.skip)li.className='skipped';
+  if(it.skip)li.className='skipped';li.dataset.i=i;
   const t=sg.tempo||1,extra=(t!==1?' · '+Math.round(t*100)+'% speed':'')+(sg.key?' · key '+(sg.key>0?'+':'')+sg.key:'')+(sg.layers&&sg.layers.length?' · '+sg.layers.length+' layer'+(sg.layers.length>1?'s':''):'')+(sg.bed?' · loops':'')+(sg.manual?' · words on tap':'');
   li.innerHTML='<span class="n">'+(it.skip?'–':pi+1)+'</span><div class="info"><b>'+esc(sg.name)+'</b><small>'+fmtT(rdur(sg))+' · '+Math.round(sg.bpm*t)+' bpm'+extra+' · '+(words?(timed===words?'words timed':timed?timed+' of '+words+' lines timed':'words not timed yet'):'no words yet')+(sg.sections.length?' · '+sg.sections.length+' part'+(sg.sections.length>1?'s':''):'')+'</small></div>'+
    '<div class="acts"><button data-a="up" aria-label="Move up" title="Move up"'+(i?'':' disabled')+'>↑</button><button data-a="dn" aria-label="Move down" title="Move down"'+(i<all.length-1?'':' disabled')+'>↓</button><button data-a="sk" aria-pressed="'+!!it.skip+'" title="Keep it in the set but pass over it tonight">skip</button><button data-a="ed" title="Parts and words">words</button><button data-a="rm" aria-label="Take out of the set" title="Take out of the set">×</button></div>';
+  dragRow(li.querySelector('.n'),it);li.querySelector('.n').title='Drag to move';
   li.querySelector('[data-a=up]').onclick=()=>{move(it,-1)};li.querySelector('[data-a=dn]').onclick=()=>{move(it,1)};
   li.querySelector('[data-a=sk]').onclick=()=>{const cur=curItem();it.skip=!it.skip;saveSet();refollow(cur);paintSet();toast(it.skip?'skipped tonight. it stays in the set; press skip again to bring it back.':'back in the set.')};
   li.querySelector('[data-a=ed]').onclick=()=>{edId=it.id;showTab('song')};
@@ -787,11 +843,16 @@ function paintSet(){
  paintTotal();
  const its=all;
  // songs you've added before that aren't in this set
- const lib=[...songs.values()].sort((a,b)=>a.name.localeCompare(b.name)),out=lib.filter(s=>!its.some(i=>i.id===s.id));
- $('#fromLib').hidden=!out.length;const ls=$('#libSel');ls.innerHTML='';for(const s of out){const o=document.createElement('option');o.value=s.id;o.textContent=s.name;ls.append(o)}
- $('#libN').textContent=lib.length;const ul=$('#libList');ul.innerHTML='';
- for(const s of lib){const li=document.createElement('li');li.innerHTML='<span>'+esc(s.name)+'</span><span class="dim" style="flex:none">'+fmtT(s.dur)+'</span><button title="Delete this song from this device">delete</button>';
-  li.querySelector('button').onclick=async()=>{if(!confirm('delete "'+s.name+'" from this device? it comes out of every set.'))return;
+ paintLib()}
+function paintLib(){const its=listed(),q=($('#libQ').value||'').trim().toLowerCase();
+ const lib=[...songs.values()].sort((a,b)=>a.name.localeCompare(b.name));
+ $('#libN').textContent=lib.length+'';$('#libFind').hidden=lib.length<8;const ul=$('#libList');ul.innerHTML='';
+ if(!lib.length){const li=document.createElement('li');li.className='none';li.textContent='no songs yet. add some below.';ul.append(li)}
+ for(const s of lib){if(q&&!s.name.toLowerCase().includes(q))continue;const here=its.some(i=>i.id===s.id),n=sets.filter(st=>st.items.some(i=>i.id===s.id)).length,li=document.createElement('li');
+  li.innerHTML='<span>'+esc(s.name)+'</span><span class="in">'+fmtT(rdur(s))+' · '+(n?'in '+n+' set'+(n>1?'s':''):'in no set')+'</span><button data-a="add" class="'+(here?'on':'')+'" aria-pressed="'+here+'" title="'+(here?'Take it out of this set':'Add it to the end of this set')+'">'+(here?'✓ in this set':'+ add')+'</button><button data-a="ed" title="Parts and words">words</button><button data-a="del" title="Delete this song from this device">delete</button>';
+  li.querySelector('[data-a=add]').onclick=()=>{if(here){const cur=curItem();set.items=set.items.filter(i=>i.id!==s.id);saveSet();refollow(cur);toast('taken out of '+set.name+'. it\'s still in your songs.')}else{addToSet(s.id);toast('added to '+set.name+'.')}paintSet()};
+  li.querySelector('[data-a=ed]').onclick=()=>{edId=s.id;showTab('song')};
+  li.querySelector('[data-a=del]').onclick=async()=>{if(!confirm('delete "'+s.name+'" from this device? it comes out of every set.'))return;
    songs.delete(s.id);await db.del('songs',s.id).catch(()=>{});await db.del('audio',s.id).catch(()=>{});for(const l of s.layers||[])await db.del('audio',l.id).catch(()=>{});
    for(const st of sets){const n=st.items.length;st.items=st.items.filter(i=>i.id!==s.id);if(st.items.length!==n)db.put('sets',st).catch(()=>{})}
    if(inWorklet.has(s.id)){inWorklet.delete(s.id);send({t:'free',id:s.id})}paintSet()};ul.append(li)}
@@ -799,7 +860,7 @@ function paintSet(){
 function move(it,d){const cur=curItem(),a=set.items,i=a.indexOf(it),j=i+d;if(j<0||j>=a.length)return;a.splice(i,1);a.splice(j,0,it);saveSet();refollow(cur);paintSet()}
 /* after the set changes, the stage stays on the song it was on */
 function refollow(cur){if(!cur)return;const k=items().indexOf(cur);if(k>=0)show.idx=k;else show.idx=clamp(show.idx,0,Math.max(0,items().length-1));paintSig=''}
-$('#setSel').onchange=e=>{set=sets.find(s=>s.id===e.target.value)||set;S.set=set.id;save();show.idx=0;show.started=null;paintSet()};
+$('#setSel').onchange=e=>pickSet(sets.find(s=>s.id===e.target.value));
 $('#setNew').onclick=()=>{const n=prompt('name the new set','set '+(sets.length+1));if(!n)return;newSet(n.trim().toLowerCase()||'my set');show.idx=0;paintSet()};
 $('#setCopy').onclick=()=>{if(!set)return;const n=prompt('name the copy',set.name+' copy');if(!n)return;
  const c={id:uid(),name:n.trim().toLowerCase()||set.name+' copy',items:set.items.map(i=>({...i}))};sets.push(c);set=c;S.set=c.id;save();saveSet();show.idx=0;show.started=null;paintSet();toast('copied. change this one; the other stays as it was.')};
@@ -808,7 +869,7 @@ $('#setDel').onclick=()=>{if(!set||sets.length<2)return;if(!confirm('delete the 
 $('#addBtn').onclick=()=>{audio().catch(()=>{});$('#file').click()};
 $('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#demoBtn').onclick=demo;
-$('#libAdd').onclick=()=>{const id=$('#libSel').value;if(id){addToSet(id);paintSet()}};
+$('#libQ').oninput=paintLib;
 $('#goStage').onclick=()=>showTab('stage');$('#toCheck').onclick=()=>showTab('check');
 addEventListener('dragover',e=>{if(tab!=='set')return;e.preventDefault();$('#drop').classList.add('over')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').classList.remove('over')});
@@ -876,10 +937,20 @@ $('#trDn').onclick=()=>{const sg=ed();sg.trim=Math.max(-12,sg.trim-1);saveSong(s
 /* the waveform: bars, parts, where the lines start */
 const wcv=$('#sWcv');const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 function sizeCv(){const d=devicePixelRatio||1;for(const c of [wcv,$('#stPcv')]){const r=c.getBoundingClientRect();if(r.width)c.width=Math.max(1,Math.round(r.width*d)),c.height=Math.max(1,Math.round(r.height*d))}}
+const waveCache=new Map();
+function wavePic(sg,W,H,col,cols){const key=sg.id+'|'+W+'|'+H+'|'+col+'|'+cols.join();let c=waveCache.get(key);if(c)return c;if(waveCache.size>12)waveCache.clear();
+ c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),m=H/2,w=sg.wave;
+ if(!w){const pk=sg.peaks;g.fillStyle=col;for(let x=0;x<W;x+=2){const v=pk[Math.floor(x/W*pk.length)]/255,h=Math.max(1,v*H*.9);g.fillRect(x,m-h/2,1.5,h)}}
+ else{const n=w.p.length,at=(a,x)=>{const i0=Math.floor(x/W*n),i1=Math.max(i0+1,Math.floor((x+1)/W*n));let v=0;for(let i=i0;i<i1&&i<n;i++)v=Math.max(v,a[i]);return v/255};
+  for(let x=0;x<W;x++){const p=at(w.p,x)*m*.96,r=at(w.r,x)*m*.96,l=at(w.l,x)*m*.8;
+   g.fillStyle=col;g.globalAlpha=.32;g.fillRect(x,m-p,1,2*p||1);g.globalAlpha=.6;g.fillRect(x,m-r,1,2*r||1);g.globalAlpha=1;g.fillStyle=cols[0];g.fillRect(x,m-l,1,2*l)}}
+ waveCache.set(key,c);return c}
+/* the music, drawn: played part in one colour, the rest in another */
+function paintWave(g,sg,W,H,p,played,rest,low){g.drawImage(wavePic(sg,W,H,rest,[low||rest]),0,0);const px=Math.round(p*W);if(px>0){g.save();g.beginPath();g.rect(0,0,px,H);g.clip();g.drawImage(wavePic(sg,W,H,played,[played]),0,0);g.restore()}}
 function drawWave(){const sg=ed();if(!sg||tab!=='song')return;const g=wcv.getContext('2d'),W=wcv.width,H=wcv.height,d=devicePixelRatio||1,t=at.id===sg.id?pos():0,p=t/sg.dur;g.clearRect(0,0,W,H);
  const ink=css('--ink'),acc=css('--acc'),edge=css('--edge'),dim=css('--dim');
  g.fillStyle=edge;const bar=4*60/sg.bpm;for(let x=sg.off%bar;x<sg.dur;x+=bar)g.fillRect(Math.round(x/sg.dur*W),0,1,H);
- const pk=sg.peaks;for(let x=0;x<W;x+=2){const v=pk[Math.floor(x/W*pk.length)]/255,h=Math.max(1,v*H*.7);g.fillStyle=x/W<p?acc:ink;g.fillRect(x,(H-h)/2+6*d,1.5,h)}
+ paintWave(g,sg,W,H-6*d,p,acc,ink,ink);
  g.fillStyle=acc;for(const l of sg.lines)if(l.t!=null&&l.x!=='')g.fillRect(Math.round(l.t/sg.dur*W),H-6*d,Math.max(1,d),6*d);
  g.font=(11*d)+'px Jost,sans-serif';g.textBaseline='top';for(const s of sg.sections){const x=Math.round(s.t/sg.dur*W);g.fillStyle=ink;g.fillRect(x,0,2*d,H);g.fillStyle=dim;g.fillText(s.n,x+4*d,2*d)}
  g.fillStyle=acc;g.fillRect(Math.round(p*W)-d,0,2*d,H);
@@ -1101,7 +1172,8 @@ function paintStage(force){const its=items(),sg=curSong();
  $('#stNext').innerHTML=h;paintMoves();paintParts()}
 function drawProg(){const sg=curSong(),c=$('#stPcv');if(!sg||!c.width)return;const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio||1,t=at.id===sg.id?pos():0,p=clamp(t/sg.dur,0,1);g.clearRect(0,0,W,H);
  const ink=css('--ink'),acc=css('--acc'),edge=css('--edge');const st=getComputedStyle($('#tStage'));const I=st.getPropertyValue('--ink').trim(),A=st.getPropertyValue('--acc').trim(),E=st.getPropertyValue('--edge').trim();
- const pk=sg.peaks;for(let x=0;x<W;x+=3*d){const v=pk[Math.floor(x/W*pk.length)]/255,h=Math.max(d,v*H*.8);g.fillStyle=x/W<p?A:E;g.fillRect(x,(H-h)/2,2*d,h)}
+ g.fillStyle=E;const bar=4*60/sg.bpm;for(let x=sg.off%bar;x<sg.dur;x+=bar)g.fillRect(Math.round(x/sg.dur*W),0,1,H);
+ paintWave(g,sg,W,H,p,A,I,I);
  if(at.loop&&at.loop[1]>0){g.fillStyle=A;g.globalAlpha=.3;g.fillRect(at.loop[0]/sg.dur*W,0,(at.loop[1]-at.loop[0])/sg.dur*W,H);g.globalAlpha=1}
  g.fillStyle=I;for(const s of sg.sections)g.fillRect(Math.round(s.t/sg.dur*W),0,2*d,H);
  g.fillStyle=A;g.fillRect(Math.round(p*W)-d,0,3*d,H);
@@ -1222,7 +1294,7 @@ function media(){const ms=navigator.mediaSession;if(!ms)return;const on=S.media!
  h('nexttrack',all?()=>{if(tab==='stage'&&!at.play)nextSong()}:null);h('previoustrack',all?()=>{if(tab==='stage'&&!at.play)prevSong()}:null);
  for(const a of ['seekbackward','seekforward','seekto'])h(a,null);mediaMeta()}
 function mediaMeta(){const ms=navigator.mediaSession;if(!ms||S.media==='off')return;const sg=curSong();
- try{ms.metadata=new MediaMetadata({title:sg?sg.name:'stage',artist:set?set.name:'',album:'stage',artwork:[{src:'/apple-touch-icon.png',sizes:'180x180',type:'image/png'}]});ms.playbackState=at.play?'playing':'paused'}catch(e){}}
+ try{ms.metadata=new MediaMetadata({title:sg?sg.name:'backline',artist:set?set.name:'',album:'backline',artwork:[{src:'/stage/icon-512.png',sizes:'512x512',type:'image/png'},{src:'/stage/icon-180.png',sizes:'180x180',type:'image/png'}]});ms.playbackState=at.play?'playing':'paused'}catch(e){}}
 
 /* drop pads: the built-in sounds are made here, so they work with no signal */
 const padName=i=>{const p=S.pads[i];return p.src==='own'?(p.name||'your sound'):PADS[p.src]||p.src};
@@ -1277,7 +1349,7 @@ const MAGIC='DCSTAGE1';
 $('#bkOut').onclick=async()=>{const its=listed();if(!its.length)return toast('add songs to the set first.');toast('making the file…');
  const sgs=its.map(it=>song(it.id)),blobs=[],meta=[];
  for(const sg of sgs)for(const k of [sg.id,...(sg.layers||[]).map(l=>l.id)]){const ab=await db.get('audio',k).catch(()=>null);if(ab){blobs.push(ab);meta.push({k,n:ab.byteLength})}}
- const json=new TextEncoder().encode(JSON.stringify({v:1,app:'dan crane stage',set:{name:set.name,items:its.map(i=>({...i}))},songs:sgs,blobs:meta}));
+ const json=new TextEncoder().encode(JSON.stringify({v:1,app:'backline',set:{name:set.name,items:its.map(i=>({...i}))},songs:sgs,blobs:meta}));
  const head=new Uint8Array(12);head.set(new TextEncoder().encode(MAGIC));new DataView(head.buffer).setUint32(8,json.length,true);
  const name=(set.name.replace(/[\/\\:*?"<>|]/g,'').trim()||'set')+'.stage',file=new File([head,json,...blobs],name,{type:'application/octet-stream'});
  if((isIOS||/Android/.test(navigator.userAgent))&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:set.name});return}catch(e){if(e&&e.name==='AbortError')return}}
