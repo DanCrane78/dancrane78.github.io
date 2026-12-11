@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="backline remote">
+<meta name="robots" content="noindex">
+<title>backline remote</title>
+<link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/stage/icon-180.png">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2")}
+/* backline remote: a phone that works the stage on the laptop. same look as the stage: ink, paper, brick; square, flat, lowercase */
+:root{color-scheme:dark;--bg:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.4 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;text-transform:inherit;color:var(--ink);background:transparent;border:1px solid var(--edge);border-radius:0;padding:8px 10px;min-height:52px;touch-action:manipulation;cursor:pointer}
+button:disabled{opacity:.3}
+button[aria-pressed=true],button.lit{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.top{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.top .st{flex:1;display:flex;align-items:center;gap:6px}.top .st i{width:9px;height:9px;border:1px solid var(--dim);display:inline-block}.top .st.ok i{background:var(--acc);border-color:var(--acc)}
+.top #clock.over{color:var(--acc)}
+.song{display:flex;align-items:baseline;gap:8px;margin:10px 0 6px}.song b{flex:1;font-weight:500;font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.song span{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+.prog{height:4px;background:var(--face2)}.prog i{display:block;height:100%;width:0;background:var(--acc)}
+.words{min-height:5.2em;margin:12px 0;text-transform:none}
+.words .now{font-size:22px;font-weight:500;line-height:1.2}.words .nx{font-size:15px;color:var(--dim);margin-top:6px}
+.wa{color:var(--va)}.wb{color:var(--vb)}.wab{color:var(--vab)}
+.who{display:inline-block;font-style:normal;font-size:.6em;padding:0 .3em;margin-right:.4em;vertical-align:.3em;color:var(--onb)}.who.a{background:var(--va)}.who.b{background:var(--vb)}.who.ab{background:var(--vab)}
+.grid{display:grid;gap:6px;margin-top:6px}
+.g3{grid-template-columns:1fr 1fr 1fr}.g2{grid-template-columns:1fr 2fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+#go{min-height:96px;font-size:28px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#go.stop{background:transparent;color:var(--ink);border-color:var(--ink)}
+.mv small,.pad small{display:block;font-size:12px;color:var(--dim)}
+button.lit small{color:var(--bg)}
+h2{font-weight:500;font-size:13px;letter-spacing:.12em;color:var(--acc);margin:16px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{min-height:44px;flex:1 1 auto}
+.pad{min-height:64px;font-size:15px}
+.msg{margin:24vh 0 0;text-align:center;color:var(--dim);font-size:18px;line-height:1.5}
+.msg b{color:var(--ink);font-weight:500}
+.warn{margin:8px 0 0;padding:8px 10px;border:1px solid var(--acc);color:var(--acc);font-size:14px}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="msg" id="noRoom" hidden>open this from the laptop: in backline, go to <b>check</b>, then <b>phone remote</b>, and scan the code with this phone's camera.</div>
+<main id="ui">
+ <div class="top"><span class="st" id="st"><i></i><span id="stTxt">looking for the laptop…</span></span><span id="clock"></span></div>
+ <p class="warn" id="asleep" hidden>if play doesn't start it: click once anywhere on the laptop. a browser won't play sound until someone has touched the page.</p>
+ <div class="song"><b id="name">–</b><span id="count"></span></div>
+ <div class="prog"><i id="bar"></i></div>
+ <div class="words" id="words"></div>
+ <div class="grid g2"><button id="prev">last song</button><button id="go">play</button><button id="next">next</button></div>
+ <div class="grid g3"><button class="mv" data-a="cut">cut<small>on the bar</small></button><button class="mv" data-a="loop">loop<small>the bars</small></button><button class="mv" data-a="sweep">sweep<small>muffle</small></button></div>
+ <div class="grid g3"><button class="mv" data-a="rewind">rewind<small>to the top</small></button><button class="mv" data-a="echo">echo out<small>ends it</small></button><button class="mv" data-a="stop">stop<small>fades</small></button></div>
+ <h2 id="partsH" hidden>parts</h2><div class="chips" id="parts"></div>
+ <h2 id="layH" hidden>layers</h2><div class="chips" id="layers"></div>
+ <h2>pads</h2><div class="grid g4" id="pads"></div>
+</main>
+<script>
+(()=>{const $=s=>document.querySelector(s);const RELAY='wss://backline-relay.dan-85a.workers.dev/r/';
+const room=(location.hash||'').slice(1);if(!/^[A-Za-z0-9]{20,40}$/.test(room)){$('#ui').hidden=true;$('#noRoom').hidden=false;return}
+let ws=null,host=false,st=null,wait=1000,ping=null;
+const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
+let ok=false;function status(){ok=!!(ws&&ws.readyState===1&&host);$('#st').classList.toggle('ok',ok);
+ $('#stTxt').textContent=!ws||ws.readyState!==1?'connecting…':host?'on the laptop':'the laptop isn\'t open: open backline\'s stage on it';
+ document.querySelectorAll('main button').forEach(b=>b.disabled=!ok);if(st){$('#prev').disabled=!ok||st.play;$('#next').disabled=!ok||st.play}}
+function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(RELAY+room+'?role=remote');status();
+ ws.onopen=()=>{wait=1000;send({t:'hello'});clearInterval(ping);ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},25000);status()};
+ ws.onmessage=e=>{if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+  if(m.t==='peers'){const was=host;host=m.host>0;if(host&&!was)send({t:'hello'});status()}else if(m.t==='state'){st=m;paint()}};
+ ws.onclose=()=>{clearInterval(ping);host=false;status();setTimeout(connect,wait);wait=Math.min(wait*2,15000)}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const WL={a:'1',b:'2',ab:'1+2'};
+const one=l=>!l?'':l.x===''?'· · ·':'<span class="w'+(l.w||'')+'">'+(l.w?'<i class="who '+l.w+'">'+WL[l.w]+'</i>':'')+esc(l.x)+'</span>';
+const fmt=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
+let sig='',t0=0;
+function paint(){if(!st)return;t0=performance.now();
+ $('#name').textContent=st.name||'–';$('#count').textContent=st.n?(st.idx+1)+' / '+st.n:'';
+ $('#clock').textContent=st.clock||'';$('#asleep').hidden=!(st.asleep&&!st.play);$('#clock').classList.toggle('over',!!st.over);
+ $('#words').innerHTML=(st.line?'<div class="now">'+one(st.line)+'</div>':'')+(st.next?'<div class="nx">next: '+one(st.next)+'</div>':'');
+ const go=$('#go');go.textContent=st.play?'stop':st.ended?'the end':'play';go.classList.toggle('stop',!!st.play);
+ $('#prev').disabled=!ok||!!st.play;$('#next').disabled=!ok||!!st.play;
+ document.querySelectorAll('.mv').forEach(b=>b.classList.toggle('lit',!!st.on&&!!st.on[b.dataset.a]));
+ const s2=JSON.stringify([st.parts,st.layers&&st.layers.map(l=>l.name),st.pads]);
+ if(s2!==sig){sig=s2;
+  const P=$('#parts');P.innerHTML='';(st.parts||[]).forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{buzz();send({t:'part',i})};P.append(b)});$('#partsH').hidden=!(st.parts||[]).length;
+  const L=$('#layers');L.innerHTML='';(st.layers||[]).forEach((l,j)=>{const b=document.createElement('button');b.textContent=l.name;b.onclick=()=>{buzz();send({t:'layer',j})};L.append(b)});$('#layH').hidden=!(st.layers||[]).length;
+  const D=$('#pads');D.innerHTML='';(st.pads||[]).forEach((n,i)=>{const b=document.createElement('button');b.className='pad';b.innerHTML=esc(n)+'<small>'+(i+1)+'</small>';hold(b,'pad'+i);D.append(b)});status()}
+ document.querySelectorAll('#layers button').forEach((b,j)=>b.setAttribute('aria-pressed',!!(st.layers[j]&&st.layers[j].on)));
+ document.querySelectorAll('#parts button').forEach((b,i)=>b.classList.toggle('lit',st.part===i))}
+/* the song bar runs on between updates */
+(function tick(){if(st&&st.dur){const p=st.pos+(st.play?(performance.now()-t0)/1000*(st.rate||1):0);$('#bar').style.width=Math.min(100,p/st.dur*100)+'%'}requestAnimationFrame(tick)})();
+/* buttons that are held: cut, loop and sweep go off when you let go (unless the laptop is set to latch), pads in hold mode stop */
+function hold(b,a){let down=false;const up=()=>{if(!down)return;down=false;send({t:'press',a,on:false})};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();if(b.disabled)return;try{b.setPointerCapture(e.pointerId)}catch(x){}down=true;buzz();send({t:'press',a,on:true})});
+ b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);b.addEventListener('contextmenu',e=>e.preventDefault())}
+document.querySelectorAll('.mv').forEach(b=>hold(b,b.dataset.a));
+$('#go').onclick=()=>{buzz();send({t:'press',a:st&&st.play?'stop':'go',on:true});send({t:'press',a:st&&st.play?'stop':'go',on:false})};
+$('#next').onclick=()=>{buzz();send({t:'press',a:'next',on:true})};$('#prev').onclick=()=>{buzz();send({t:'press',a:'prev',on:true})};
+/* keep the screen on while it's open */
+let lock=null;const wake=async()=>{try{if('wakeLock' in navigator&&document.visibilityState==='visible')lock=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();if(!ws||ws.readyState>1)connect()}});wake();
+connect()})();
+</script></body></html>

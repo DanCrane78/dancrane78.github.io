@@ -2,6 +2,7 @@
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="backline">
 <link rel="manifest" href="/studio.webmanifest">
 <script src="/stats.js" defer></script>
+<script src="/stage/qrcode.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/stage/icon-32.png" sizes="32x32" type="image/png">
@@ -207,7 +208,8 @@ html.locked .top{display:none}
 .slotbar input{width:4.5em;min-height:38px;padding:4px 6px;font-size:16px}
 #slotFit.over{color:var(--acc)}
 .st-top button{min-height:40px;padding:6px 12px}
-.st-top #stMidi{font-size:13px;border:1px solid var(--edge);padding:2px 6px;letter-spacing:.02em}.st-top #stMidi.on{border-color:var(--acc);color:var(--acc)}
+.st-top #stMidi,.st-top #stRemote{font-size:13px;border:1px solid var(--edge);padding:2px 6px;letter-spacing:.02em}.st-top #stMidi.on,.st-top #stRemote.on{border-color:var(--acc);color:var(--acc)}
+.qr{width:220px;max-width:100%;margin:10px 0;background:#fff;padding:0}.qr svg{display:block;width:100%;height:auto}
 .st-top #stCount{font-variant-numeric:tabular-nums;min-width:72px}
 .pick{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);overflow:auto;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:24px}
 .pick ol{list-style:none;margin:10px 0 0;padding:0}
@@ -509,6 +511,10 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <small>while stopped, program 1 cues song 1, program 2 song 2, and so on. one you've learned above does that job instead.</small></div>
  <div class="opt"><span>midi start and stop</span><button id="runBtn" aria-pressed="false">play and stop</button>
   <small>a drum machine or laptop sending midi start plays the song, and stop fades it. off unless you want it.</small></div>
+ <div class="opt"><span>phone remote</span><button id="rmBtn" aria-pressed="false">use a phone as a remote</button>
+  <small>play, stop, next, cut, loop, the parts and the pads from your phone, with the words and the set clock on it. scan the code with the phone's camera. both need the internet to find each other, through backline's relay (nothing is kept there); a press takes about a tenth of a second, and moves still land on the bar.</small>
+  <div id="rmBox" hidden><div class="qr" id="rmQr" role="img" aria-label="Code to scan with your phone"></div><p class="note" id="rmStat" aria-live="polite"></p>
+   <div class="bar"><button id="rmCopy">copy the link</button><button id="rmNew" title="Phones with the old code stop working">new code</button></div></div></div>
 
  <h2>drop pads</h2>
  <p class="note">eight sounds to fire on top of the music: press <b>pads</b> on stage, the keys <b>a s d f g h j k</b>, or a midi pad. pick from twelve built-in sounds or load your own below. <b>hold</b> plays only while held; <b>on the beat</b> waits for the next beat of the song.</p>
@@ -531,7 +537,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <!-- ============ on stage ============ -->
 <main class="tabpane night" id="tStage" role="tabpanel" aria-labelledby="tb-stage" hidden>
  <div class="stage g">
-  <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
+  <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stRemote" hidden title="A phone remote">phone</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
   <div class="st-prog" id="stProg" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
   <div class="st-state"><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
@@ -1388,6 +1394,45 @@ function midiRun(k){if(!S.midiRun||tab!=='stage'||learn)return;if(k==='start'||k
 let midiLit=0;
 if(window.dcMidi)dcMidi.attach((n,vel,on)=>midiIn('n'+n,on),{buttons:[$('#midiBtn')],toast,cc:(c,v)=>{const on=v>=.5;if(ccState[c]===on)return;ccState[c]=on;midiIn('c'+c,on)},
  pc:midiPc,clock:k=>{if(k!=='tick')midiRun(k)},any:()=>{midiLit=performance.now()}});
+/* ---------- phone remote: the laptop joins a room on backline's relay, phones that scanned its code join the same room ---------- */
+const RELAY='wss://backline-relay.dan-85a.workers.dev/r/';
+const rm={ws:null,n:0,wait:1000,last:'',lastAt:0,ping:null};
+function rmRoom(){if(!S.room){const a=crypto.getRandomValues(new Uint8Array(24)),c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';S.room=[...a].map(x=>c[x%c.length]).join('');save()}return S.room}
+const rmLink=()=>new URL('remote.html#'+rmRoom(),location.href).href;
+function rmConnect(){if(!S.remote||PROMPTER||(rm.ws&&rm.ws.readyState<2))return;const ws=rm.ws=new WebSocket(RELAY+rmRoom()+'?role=host');rmPaint();
+ ws.onopen=()=>{rm.wait=1000;clearInterval(rm.ping);rm.ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},25000);rmPaint()};
+ ws.onmessage=e=>{if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m!=='object')return;
+  if(m.t==='peers'){const was=rm.n;rm.n=m.remotes|0;rmPaint();if(rm.n>was)toast(rm.n>1?rm.n+' phones on the remote.':'phone remote connected.');rmSend(true)}else rmDo(m)};
+ ws.onclose=e=>{clearInterval(rm.ping);if(rm.ws!==ws)return;rm.ws=null;rm.n=0;rmPaint();
+  if(e.code===4000){S.remote=false;save();rmPaint();toast('the phone remote is on another backline window now.');return}
+  if(S.remote){setTimeout(rmConnect,rm.wait);rm.wait=Math.min(rm.wait*2,15000)}}}
+function rmState(){const its=items(),sg=curSong();let line=null,next=null,part=-1;const p=sg&&at.id===sg.id?pos():0;
+ if(sg){const ls=sg.lines;let i=-1;if(sg.manual)i=show.line;else{const t=at.id===sg.id?heard():-1;ls.forEach((l,k)=>{if(l.t!=null&&l.t<=t)i=k})}
+  const pick=l=>l?{x:l.x,w:l.w||''}:null;line=pick(ls[i]);next=pick(ls.slice(i+1).find(l=>sg.manual||l.t!=null));sg.sections.forEach((x,k)=>{if(x.t<=p+.05)part=k})}
+ return{t:'state',name:sg?sg.name:'',idx:show.idx,n:its.length,play:!!at.play,ended:!!show.ended,pos:p,dur:sg?sg.dur:0,rate:at.rate||1,
+  clock:$('#stClock').textContent,over:$('#stClock').classList.contains('over'),line,next,part,parts:sg?sg.sections.map(x=>x.n):[],
+  layers:sg?(sg.layers||[]).map((l,j)=>({name:l.name,on:layerOn(sg,j)})):[],pads:S.pads.map((_,i)=>padName(i)),
+  on:{cut:!!(at.cut&&!at.back),loop:!!at.loop,sweep:!!(at.sweep&&!at.swBack)},asleep:!ctx||ctx.state!=='running'}}
+function rmSend(force){if(!rm.ws||rm.ws.readyState!==1||!rm.n)return;const x=JSON.stringify(rmState()),now=performance.now();
+ if(!force&&x===rm.last&&now-rm.lastAt<3000)return;rm.last=x;rm.lastAt=now;rm.ws.send(x)}
+setInterval(()=>rmSend(false),500);
+const RM_ACTS=['go','stop','cut','loop','sweep','rewind','echo','next','prev','line','lineBack'];
+function rmDo(m){if(m.t==='hello'){rmSend(true);return}
+ if(tab!=='stage')showTab('stage');
+ if(m.t==='press'&&typeof m.a==='string'&&(RM_ACTS.includes(m.a)||/^pad[0-7]$/.test(m.a))){if(m.on===false)release(m.a);else{audio().catch(()=>{});press(m.a)}}
+ else if(m.t==='part'){const sg=curSong(),x=sg&&sg.sections[m.i|0];if(x)jumpTo(x.t)}
+ else if(m.t==='layer'){const sg=curSong(),j=m.j|0;if(sg&&sg.layers&&sg.layers[j]){const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()}}
+ setTimeout(()=>rmSend(true),120)}
+function rmQr(){try{const q=qrcode(0,'M');q.addData(rmLink());q.make();$('#rmQr').innerHTML=q.createSvgTag({cellSize:4,margin:4,scalable:true})}catch(e){$('#rmQr').textContent=''}}
+function rmPaint(){$('#rmBtn').setAttribute('aria-pressed',!!S.remote);$('#rmBtn').textContent=S.remote?'phone remote on':'use a phone as a remote';$('#rmBox').hidden=!S.remote;
+ const up=rm.ws&&rm.ws.readyState===1;
+ $('#rmStat').textContent=!S.remote?'':!up?'connecting to the relay… (this laptop needs the internet)':rm.n?(rm.n>1?rm.n+' phones are':'a phone is')+' connected. scan again on another phone to add it.':'waiting for a phone: point its camera at the code and open the link. it keeps working next time, no need to scan again.';
+ const l=$('#stRemote');l.hidden=!S.remote;l.classList.toggle('on',!!(up&&rm.n));l.title=!up?'Phone remote: not connected to the relay':rm.n?'Phone remote connected':'Phone remote: waiting for a phone'}
+$('#rmBtn').onclick=()=>{if(S.remote){S.remote=false;save();if(rm.ws){const w=rm.ws;rm.ws=null;w.close()}rm.n=0;rmPaint();return}
+ S.remote=true;save();audio().catch(()=>{});rmQr();rmConnect();rmPaint()};
+$('#rmCopy').onclick=()=>{navigator.clipboard.writeText(rmLink()).then(()=>toast('copied. open it on the phone.'),()=>toast(rmLink()))};
+$('#rmNew').onclick=()=>{if(!confirm('a new code stops any phone using the old one. go on?'))return;S.room=null;rmRoom();if(rm.ws){const w=rm.ws;rm.ws=null;w.close()}rm.n=0;rmQr();rmConnect();rmPaint()};
+if(S.remote&&!PROMPTER){rmQr();rmConnect()}rmPaint();
 function paintMidi(){const ul=$('#midiMap');ul.innerHTML='';for(const a of ['go','stop','cut','loop','sweep','rewind','echo','next','prev','line','lineBack','pad0','pad1','pad2','pad3','pad4','pad5','pad6','pad7']){const k=S.midi[a];const li=document.createElement('li');
  li.innerHTML='<span>'+(ACTS[a]||'pad '+(+a[3]+1)+': '+esc(padName(+a[3])))+'</span><code>'+(k?(k[0]==='n'?'note '+k.slice(1):k[0]==='p'?'program '+(+k.slice(1)+1):'cc '+k.slice(1)):'–')+'</code><button'+(learn===a?' class="learn"':'')+'>'+(learn===a?'hit a pad…':'learn')+'</button>';
  li.querySelector('button').onclick=()=>{if(!(window.dcMidi&&dcMidi.on))$('#midiBtn').click();learn=learn===a?null:a;paintMidi()};ul.append(li)}}

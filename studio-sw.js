@@ -1,8 +1,8 @@
 // one offline cache for the music tools (drum machine, sampler, song maker, pad maker, bass maker, voice maker, melody doodle, jam room, tape machine, effects pad, stage).
 // the tool pages, icons and the Jost font are kept up front; drum kit sounds are kept the first time they play.
 // anything else on the site (the fan pages, the press kit) goes straight to the network, untouched.
-const C='dc-studio-v21';
-const CORE=['/drums/','/sampler/','/songmaker/','/pads/','/bass/','/voice/','/doodle/','/jam/','/tape/','/tape/dsp.js','/fx/','/fx/engine.js','/stage/','/stage/engine.js','/studio.webmanifest','/studio-midi.js','/studio-key.js','/studio-sounds.js','/favicon.svg','/favicon-32.png','/apple-touch-icon.png','/stats.js','/epk/assets/fonts/jost-latin.woff2','/epk/assets/fonts/jost-latin-ext.woff2'];
+const C='dc-studio-v22';
+const CORE=['/drums/','/sampler/','/songmaker/','/pads/','/bass/','/voice/','/doodle/','/jam/','/tape/','/tape/dsp.js','/fx/','/fx/engine.js','/stage/','/stage/engine.js','/stage/qrcode.js','/studio.webmanifest','/studio-midi.js','/studio-key.js','/studio-sounds.js','/favicon.svg','/favicon-32.png','/apple-touch-icon.png','/stats.js','/epk/assets/fonts/jost-latin.woff2','/epk/assets/fonts/jost-latin-ext.woff2'];
 const TOOL=/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|tape|fx|stage)(\/|$)/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k.startsWith('dc-studio-')&&k!==C)||k.startsWith('dc-sampler-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
