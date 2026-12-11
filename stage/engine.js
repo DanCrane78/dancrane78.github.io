@@ -1,134 +1,255 @@
 // stage engine. an audio worklet that plays backing tracks from memory for a live show.
-// songs are held as 16-bit numbers (half the memory of floats). one song is current; the next one can be
-// loaded alongside it, and plays under it during a crossfade. every performance move lands on a bar line
-// of the current song: cut comes back on the next bar, a jump to a part lands on the next bar, a loop
-// repeats whole bars. after the mix: mono (if asked), the master level and a look-ahead limiter at -1 dB.
-// the page sends the songs, their tempo and the moves; this sends back where the song is, every few blocks.
+// a song is one or more tracks (the main mix plus any layers, such as hook vocals or the drums) held as
+// 16-bit numbers, half the memory of floats. one song is current; the next can be loaded alongside it and
+// plays under it during a crossfade or a mix. every move lands on a bar line of the current song: cut and
+// the sweep come back on the next bar, a jump to a part lands on the next bar, a loop repeats whole bars
+// (or a whole part), a mix starts the next song on a bar line at the same tempo.
+// tempo and key: a song can play faster or slower without changing key, and in another key without
+// changing speed (overlap-add with a waveform-similarity search, so beats stay tight at small changes).
+// drop pads (tags, horns, sirens) play on top, on the next beat if asked. after the mix: mono (if asked),
+// the master level and a look-ahead limiter at -1 dB.
+// the page sends the songs and the moves; this sends back where the song is, every few blocks.
 
 const soft = v => { const a = Math.abs(v); return a < .9 ? v : Math.sign(v) * (.9 + .1 * Math.tanh((a - .9) / .1)) };
-// a state-variable filter (cytomic's trapezoidal form)
+// a state-variable filter (cytomic's trapezoidal form): returns [low, high]
 function svf(s, v, g, k) {
   const a1 = 1 / (1 + g * (g + k)), a2 = g * a1, a3 = g * a2;
   const v3 = v - s[1], v1 = a1 * s[0] + a2 * v3, v2 = s[1] + a2 * s[0] + a3 * v3;
   s[0] = 2 * v1 - s[0]; s[1] = 2 * v2 - s[1];
-  return v - k * v1 - v2; // high
+  SV[0] = v2; SV[1] = v - k * v1 - v2; return SV;
 }
+const SV = [0, 0];
 const XF = 96; // samples of crossfade when a loop jumps back, so it never clicks
-
 const Base = typeof AudioWorkletProcessor === 'function' ? AudioWorkletProcessor : class { constructor() { this.port = { postMessage() {} } } };
+const SR = () => typeof sampleRate === 'number' ? sampleRate : 48000;
+const NOW = () => typeof currentTime === 'number' ? currentTime : 0;
 
 class StageEngine extends Base {
   constructor() {
     super();
-    const sr = this.sr = typeof sampleRate === 'number' ? sampleRate : 48000;
+    const sr = this.sr = SR();
     this.V = new Map(); this.cur = null; this.old = null;
     this.rate = 1; this.mono = false; this.master = 1; this.ceil = Math.pow(10, -1 / 20);
     this.cut = { on: false, back: false, mode: 'silence', c: 0, s: [[0, 0], [0, 0]] };
-    this.loop = null; this.xf = null; this.jump = null; this.spin = null; this.echo = null; this.lastBar = null;
+    this.sw = { on: false, back: false, mode: 'low', amt: 0, rate: 0, s: [[0, 0], [0, 0]] };
+    this.loop = null; this.xf = null; this.jump = null; this.spin = null; this.echo = null; this.seg = null; this.lastBar = null; this.lastBeat = null;
+    // tempo and key: grains of ~43 ms, half overlapping
+    this.G = sr > 60000 ? 4096 : 2048; this.H = this.G / 2; this.win = new Float32Array(this.G);
+    for (let i = 0; i < this.G; i++) this.win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / this.G);
+    this.kg = 1 - Math.exp(-1 / (1.5 * sr)); // a mixed-in song glides to its own tempo
+    this.kt = 1 - Math.exp(-1 / (.012 * sr)); // a layer switching on or off
     // echo out: a ping-pong delay, up to 3 s
     this.dN = Math.ceil(sr * 3.2); this.dL = new Float32Array(this.dN); this.dR = new Float32Array(this.dN); this.dw = 0; this.dt = sr * .5; this.dlp = [0, 0];
     // limiter: 1.5 ms look-ahead
     this.D = Math.max(1, Math.round(.0015 * sr)); this.lL = new Float32Array(this.D); this.lR = new Float32Array(this.D); this.li = 0;
     this.env = 1; this.ka = 1 - Math.exp(-1 / (this.D / 4)); this.kr = 1 - Math.exp(-1 / (.12 * sr));
     this.kc = 1 - Math.exp(-1 / (.004 * sr));
-    this.gr = 1; this.pk = 0; this.tick = 0; this.ev = [];
+    // drop pads
+    this.P = []; this.pi = []; this.padQ = []; this.kp = 1 - Math.exp(-1 / (.015 * sr));
+    this.gr = 1; this.pk = 0; this.tick = 0; this.ev = []; this.ml = 0; this.mr = 0;
     this.port.onmessage = e => this.msg(e.data);
   }
-  reset() { const c = this.cut; c.on = c.back = false; c.c = 0; this.loop = this.xf = this.jump = this.spin = null; this.echo = null; this.lastBar = null }
+  reset() { const c = this.cut; c.on = c.back = false; c.c = 0; const s = this.sw; s.on = s.back = false; s.amt = 0; this.loop = this.xf = this.jump = this.spin = this.seg = null; this.echo = null; this.lastBar = this.lastBeat = null; this.padQ.length = 0 }
   fadeTo(v, to, secs, stop) { v.gt = to; v.step = Math.abs(to - v.g) / Math.max(1, secs * this.sr); v.stop = !!stop; if (v.step === 0) v.step = 1 }
-  bar(v) { return 4 * 60 / v.bpm * this.sr }
+  spb(v) { return 60 / v.bpm * this.sr }
+  needSt(v) { return Math.abs(v.tempo - 1) > .001 || Math.abs(v.pr - 1) > .001 || v.tempoT != null }
+  mkSt() { return { aL: new Float32Array(this.G), aR: new Float32Array(this.G), k: 0, prev: -1 } }
+  voice(m) {
+    const T = m.tracks.map(t => ({ L: t.L, R: t.R, beat: !!t.beat, on: t.on !== false, g: t.on !== false ? 1 : 0 }));
+    return { id: m.id, T, N: Math.max(...T.map(t => t.L.length)), h: 0, g: 0, gt: 0, step: 0, on: false, stop: false, gain: m.gain || 1, bpm: m.bpm || 120, off: m.off || 0,
+      tempo: m.tempo || 1, tempoT: null, pr: Math.pow(2, (m.pitch || 0) / 12), bed: !!m.bed, st: null };
+  }
   msg(m) {
     const sr = this.sr, v = this.cur;
     switch (m.t) {
-      case 'load': this.V.set(m.id, { id: m.id, L: m.L, R: m.R, N: m.L.length, h: 0, g: 0, gt: 0, step: 0, on: false, stop: false, gain: m.gain || 1, bpm: m.bpm || 120, off: m.off || 0 }); break;
+      case 'load': this.V.set(m.id, this.voice(m)); break;
       case 'free': { const w = this.V.get(m.id); if (w === this.cur) this.cur = null; if (w === this.old) this.old = null; this.V.delete(m.id); break }
-      case 'meta': { const w = this.V.get(m.id); if (w) for (const k of ['gain', 'bpm', 'off']) if (m[k] != null) w[k] = m[k]; break }
+      case 'meta': {
+        const w = this.V.get(m.id); if (!w) break;
+        for (const k of ['gain', 'bpm', 'off', 'bed']) if (m[k] != null) w[k] = m[k];
+        if (m.tempo != null && w.tempoT == null) w.tempo = m.tempo;
+        if (m.pitch != null) w.pr = Math.pow(2, m.pitch / 12);
+        break;
+      }
+      case 'track': { const w = this.V.get(m.id); if (w && w.T[m.k]) w.T[m.k].on = !!m.on; break }
       case 'cue': {
         const w = this.V.get(m.id); if (!w) break;
         if (v && v !== w && v.on) { this.fadeTo(v, 0, .02, true); this.old = v }
-        this.cur = w; w.h = Math.max(0, Math.min(w.N - 1, (m.s || 0) * sr)); w.on = false; w.g = 0; w.gt = 0; this.reset(); break
+        this.cur = w; w.h = Math.max(0, Math.min(w.N - 1, (m.s || 0) * sr)); w.on = false; w.g = 0; w.gt = 0; w.st = null; w.tempoT = null; this.reset(); break
       }
       case 'play': if (v) { if (v.h >= v.N - 1) v.h = 0; v.on = true; this.fadeTo(v, 1, m.fade || .006, false) } break;
       case 'stop': if (v && v.on) this.fadeTo(v, 0, m.fade || .01, true); break;
-      case 'seek': if (v) { v.h = Math.max(0, Math.min(v.N - 1, m.s * sr)); this.loop = this.jump = this.xf = this.spin = null; this.lastBar = null } break;
+      case 'seek': if (v) { v.h = Math.max(0, Math.min(v.N - 1, m.s * sr)); v.st = null; this.loop = this.jump = this.xf = this.spin = null; this.lastBar = this.lastBeat = null } break;
       case 'xfade': {
         const w = this.V.get(m.to); if (!w) break;
         if (v && v.on && v !== w) { this.fadeTo(v, 0, m.len, true); this.old = v }
-        w.h = (m.s || 0) * sr; w.g = 0; w.on = true; this.cur = w; this.reset(); this.fadeTo(w, 1, m.len, false); break
+        w.h = (m.s || 0) * sr; w.g = 0; w.on = true; w.st = null; w.tempoT = null; this.cur = w; this.reset(); this.fadeTo(w, 1, m.len, false); break
       }
+      // mix: the next song starts on the next bar line, at the same tempo, and glides to its own once the old one has gone
+      case 'segue': if (v && v.on && this.V.get(m.to)) this.seg = { to: m.to, bars: m.bars || 4 }; break;
       case 'cut':
         if (m.on) { this.cut.on = true; this.cut.back = false; if (m.mode) this.cut.mode = m.mode }
         else if (this.cut.on) { if (m.now || !(v && v.on)) { this.cut.on = false; this.cut.back = false } else this.cut.back = true }
         break;
+      case 'sweep':
+        if (m.on && v) { const s = this.sw; s.on = true; s.back = false; s.mode = m.mode || 'low'; s.rate = 1 / Math.max(1, (m.bars || 2) * 4 * this.spb(v) / v.tempo) }
+        else if (this.sw.on) { if (m.now || !(v && v.on)) this.sw.on = false; else this.sw.back = true }
+        break;
       case 'loop':
         if (m.on && v) {
-          const bar = this.bar(v), b0 = v.off * sr, k = Math.floor((v.h - b0) / bar);
-          const a = Math.max(0, b0 + k * bar), b = Math.min(v.N, a + (m.bars || 2) * bar);
+          let a, b;
+          if (m.a != null) { a = Math.max(0, m.a * sr); b = Math.min(v.N, m.b * sr) }
+          else { const bar = 4 * this.spb(v), b0 = v.off * sr, k = Math.floor((v.h - b0) / bar); a = Math.max(0, b0 + k * bar); b = Math.min(v.N, a + (m.bars || 2) * bar) }
           if (b - a > XF * 4) this.loop = { a, b };
         } else this.loop = null;
         break;
-      case 'jump': if (v) { if (m.now || !v.on) { v.h = Math.max(0, Math.min(v.N - 1, m.s * sr)); this.loop = null; this.lastBar = null } else this.jump = m.s * sr } break;
-      case 'spin': if (v && v.on) { this.spin = { p: v.h, t: 0, to: Math.max(0, m.s * sr) }; this.loop = this.jump = this.xf = null; this.cut.on = this.cut.back = false } break;
-      case 'echo': if (v && v.on && !this.echo) { this.echo = { dry: 1, step: 1 / (60 / v.bpm * sr * 2) }; this.dt = .75 * 60 / v.bpm * sr; this.loop = null } break;
+      case 'jump': if (v) { if (m.now || !v.on) { v.h = Math.max(0, Math.min(v.N - 1, m.s * sr)); this.loop = null; this.lastBar = this.lastBeat = null } else this.jump = m.s * sr } break;
+      case 'spin': if (v && v.on) { this.spin = { p: v.h, t: 0, to: Math.max(0, m.s * sr) }; this.loop = this.jump = this.xf = this.seg = null; this.cut.on = this.cut.back = false; this.sw.on = this.sw.back = false } break;
+      case 'echo': if (v && v.on && !this.echo) { this.echo = { dry: 1, step: 1 / (this.spb(v) / v.tempo * 2) }; this.dt = .75 * this.spb(v) / v.tempo; this.loop = null } break;
       case 'rate': this.rate = Math.max(.25, Math.min(2, m.r || 1)); break;
       case 'mix': if (m.mono != null) this.mono = !!m.mono; if (m.master != null) this.master = m.master; break;
+      case 'padload': this.P[m.i] = m.L ? { L: m.L, R: m.R || m.L, N: m.L.length } : null; break;
+      case 'pad': {
+        const p = this.P[m.i]; if (!p) break;
+        const fire = { i: m.i, vol: m.vol == null ? 1 : m.vol };
+        if (m.q && v && v.on) this.padQ.push(fire); else this.startPad(fire);
+        break;
+      }
+      case 'padoff': for (const p of this.pi) if (p.i === m.i) p.rel = true; this.padQ = this.padQ.filter(q => q.i !== m.i); break;
     }
   }
+  startPad(f) { for (const p of this.pi) if (p.i === f.i) p.rel = true; this.pi.push({ i: f.i, h: 0, g: f.vol, rel: false }) }
   rd(b, p) { const N = b.length; if (p < 0) p = 0; const i = p | 0; if (i >= N - 1) return i < N ? b[i] / 32768 : 0; const f = p - i; return (b[i] + (b[i + 1] - b[i]) * f) / 32768 }
+  // every track of a song at one place; a bed song wraps round, crossfading its end into its start
+  raw(v, p, bc) {
+    let l = 0, r = 0;
+    for (const t of v.T) { const g = t.g * (t.beat ? bc : 1); if (g <= 0) continue; l += this.rd(t.L, p) * g; r += this.rd(t.R, p) * g }
+    this.ml = l; this.mr = r;
+  }
+  mix(v, p, bc) {
+    const N = v.N;
+    if (v.bed && N > this.sr * 2) {
+      const X = Math.min(this.sr * 2, N / 4);
+      while (p >= N) p -= N - X;
+      if (p >= N - X) { const k = (p - (N - X)) / X; this.raw(v, p, bc); const l = this.ml, r = this.mr; this.raw(v, p - (N - X), bc); this.ml = l * (1 - k) + this.ml * k; this.mr = r * (1 - k) + this.mr * k; return }
+    }
+    this.raw(v, p, bc);
+  }
+  // tempo and key: one output sample from the overlap-add, making a new grain every H samples
+  stretch(v, bc) {
+    const st = v.st, G = this.G, H = this.H;
+    if (st.k === 0) {
+      st.aL.copyWithin(0, H); st.aR.copyWithin(0, H); st.aL.fill(0, H); st.aR.fill(0, H);
+      let start = v.h; const nat = st.prev + H * v.pr, x = v.T[0], W = 256, R = H >> 1;
+      // find where the song is most like the natural continuation of the last grain, near where it should be
+      if (st.prev >= 0 && Math.abs(nat - start) < G * 2) {
+        const n0 = Math.floor(nat), s0 = Math.floor(start), fr = start - s0;
+        if (n0 >= 0 && n0 + W < x.L.length) {
+          let best = -Infinity, bs = start;
+          for (let d = -R; d <= R; d += 2) {
+            const s = s0 + d; if (s < 0 || s + W >= x.L.length) continue;
+            let c = 0, e = 1;
+            for (let k = 0; k < W; k += 2) { const y = x.L[s + k] + x.R[s + k]; c += (x.L[n0 + k] + x.R[n0 + k]) * y; e += y * y }
+            c /= Math.sqrt(e); if (c > best) { best = c; bs = s + fr }
+          }
+          start = bs;
+        }
+      }
+      for (let k = 0; k < G; k++) { this.mix(v, start + k * v.pr, bc); const w = this.win[k]; st.aL[k] += this.ml * w; st.aR[k] += this.mr * w }
+      st.prev = start;
+    }
+    this.ml = st.aL[st.k]; this.mr = st.aR[st.k]; if (++st.k >= H) st.k = 0;
+  }
+  // one sample of a song, moving it on
+  readV(v, cur) {
+    const sr = this.sr, bc = cur && this.cut.mode === 'beat' ? 1 - this.cut.c : 1, adv = (cur ? this.rate : 1) * v.tempo;
+    if (cur && this.spin) {
+      // rewind: the record is pulled back, then the song starts again from the target
+      const s = this.spin, t = s.t / sr, rate = t < .12 ? 1 - 3.5 * t / .12 : -2.5, g = t > .35 ? Math.max(0, 1 - (t - .35) / .2) : 1;
+      this.mix(v, s.p, bc); this.ml *= g; this.mr *= g; s.p = Math.max(0, s.p + rate); s.t++;
+      if (t >= .55) { v.h = Math.min(v.N - 1, s.to); v.st = null; this.spin = null; this.lastBar = this.lastBeat = null; v.g = 0; this.fadeTo(v, 1, .008, false) }
+      return;
+    }
+    if (v.st || this.needSt(v)) { if (!v.st) v.st = this.mkSt(); this.stretch(v, bc) }
+    else {
+      this.mix(v, v.h, bc);
+      if (cur && this.xf) { const k = this.xf.k / XF, a = this.ml, b = this.mr; this.mix(v, this.xf.p, bc); this.ml = a * k + this.ml * (1 - k); this.mr = b * k + this.mr * (1 - k); this.xf.p += adv; if (++this.xf.k >= XF) this.xf = null }
+    }
+    v.h += adv;
+    if (v.h >= v.N) {
+      if (v.bed && v.N > sr * 2) v.h -= v.N - Math.min(sr * 2, v.N / 4);
+      else { v.h = v.N; v.on = false; if (cur) { this.loop = null; this.ev.push({ t: 'ended', id: v.id }) } }
+    }
+  }
+  tracks(v) { for (const t of v.T) { const to = t.on ? 1 : 0; if (t.g !== to) { t.g += (to - t.g) * this.kt; if (Math.abs(t.g - to) < 1e-4) t.g = to } } }
   gainStep(v) {
     if (v.g === v.gt) return;
     v.g = v.g < v.gt ? Math.min(v.gt, v.g + v.step) : Math.max(v.gt, v.g - v.step);
     if (v.g === 0 && v.stop) { v.on = false; v.stop = false; if (v === this.cur) this.ev.push({ t: 'stopped', id: v.id }) }
   }
+  startSeg(v) {
+    const w = this.V.get(this.seg.to), bars = this.seg.bars; this.seg = null; if (!w) return;
+    const len = bars * 4 * this.spb(v) / v.tempo / this.sr; // seconds, as the old song plays
+    const own = w.tempo; w.tempo = Math.max(.75, Math.min(1.33, v.bpm * v.tempo / w.bpm)); w.tempoT = Math.abs(w.tempo - own) > 1e-4 ? own : null;
+    w.h = ((w.off % (4 * 60 / w.bpm)) || 0) * this.sr; w.g = 0; w.on = true; w.st = null;
+    this.fadeTo(v, 0, len, true); this.old = v; this.cur = w; this.reset(); this.fadeTo(w, 1, len, false);
+    this.ev.push({ t: 'segued', id: w.id, from: v.id });
+  }
   process(_, outs) {
-    const o = outs[0], oL = o[0], oR = o[1] || o[0], n = oL.length, sr = this.sr, cut = this.cut;
+    const o = outs[0], oL = o[0], oR = o[1] || o[0], n = oL.length, sr = this.sr, cut = this.cut, sw = this.sw;
     for (let i = 0; i < n; i++) {
       let l = 0, r = 0, send = 0;
-      const v = this.cur;
+      let v = this.cur;
+      cut.c += ((cut.on ? 1 : 0) - cut.c) * this.kc;
       if (v && v.on) {
-        const bar = this.bar(v), b0 = v.off * sr;
+        const spb = this.spb(v), bar = 4 * spb, b0 = v.off * sr;
         // a new bar: moves that wait for the bar line happen now
         let bi = Math.floor((v.h - b0) / bar);
         if (this.lastBar !== null && bi > this.lastBar) {
           if (cut.back) { cut.on = false; cut.back = false }
+          if (sw.back) { sw.on = false; sw.back = false }
           if (this.jump !== null) { v.h = Math.max(0, Math.min(v.N - 1, this.jump + (v.h - (b0 + bi * bar)))); this.jump = null; this.loop = null; this.xf = null; bi = Math.floor((v.h - b0) / bar) }
+          if (this.seg) { this.startSeg(v); v = this.cur; bi = null }
         }
         this.lastBar = bi;
-        if (this.loop && v.h >= this.loop.b) { this.xf = { p: v.h, k: 0 }; v.h = this.loop.a + (v.h - this.loop.b); this.lastBar = Math.floor((v.h - b0) / bar) }
-        let a, b;
-        if (this.spin) {
-          // rewind: the record is pulled back, then the song starts again from the target
-          const s = this.spin, t = s.t / sr, rate = t < .12 ? 1 - 3.5 * t / .12 : -2.5, g = t > .35 ? Math.max(0, 1 - (t - .35) / .2) : 1;
-          a = this.rd(v.L, s.p) * g; b = this.rd(v.R, s.p) * g; s.p = Math.max(0, s.p + rate); s.t++;
-          if (t >= .55) { v.h = Math.min(v.N - 1, s.to); this.spin = null; this.lastBar = null; v.g = 0; this.fadeTo(v, 1, .008, false) }
-        } else {
-          a = this.rd(v.L, v.h); b = this.rd(v.R, v.h);
-          if (this.xf) { const k = this.xf.k / XF; a = a * k + this.rd(v.L, this.xf.p) * (1 - k); b = b * k + this.rd(v.R, this.xf.p) * (1 - k); this.xf.p += this.rate; if (++this.xf.k >= XF) this.xf = null }
-          v.h += this.rate;
-          if (v.h >= v.N) { v.h = v.N; v.on = false; this.loop = null; this.ev.push({ t: 'ended', id: v.id }) }
+        if (v === this.cur) {
+          // a new beat: pads waiting for the beat play now
+          const bt = Math.floor((v.h - b0) / spb);
+          if (this.lastBeat !== null && bt !== this.lastBeat && this.padQ.length) { for (const f of this.padQ) this.startPad(f); this.padQ.length = 0 }
+          this.lastBeat = bt;
         }
-        this.gainStep(v);
+        if (this.loop && v.h >= this.loop.b) { this.xf = { p: v.h, k: 0 }; v.h = this.loop.a + (v.h - this.loop.b); this.lastBar = Math.floor((v.h - b0) / bar); this.lastBeat = null }
+        this.readV(v, true);
+        let a = this.ml, b = this.mr;
+        this.tracks(v); this.gainStep(v);
+        if (v.tempoT != null && !(this.old && this.old.on)) { v.tempo += (v.tempoT - v.tempo) * this.kg; if (Math.abs(v.tempoT - v.tempo) < 1e-4) { v.tempo = v.tempoT; v.tempoT = null } }
         let g = v.g * v.gain;
-        // cut: the beat drops out (or goes thin) and comes back on the next bar
-        cut.c += ((cut.on ? 1 : 0) - cut.c) * this.kc;
-        if (cut.c > 1e-4) {
+        // cut: the beat drops out (or goes thin, or just the beat layers go) and comes back on the next bar
+        if (cut.c > 1e-4 && cut.mode !== 'beat') {
           if (cut.mode === 'thin') {
-            const fg = Math.tan(Math.PI * 1100 / sr), ha = svf(cut.s[0], a, fg, 1.3), hb = svf(cut.s[1], b, fg, 1.3);
+            const fg = Math.tan(Math.PI * 1100 / sr); const ha = svf(cut.s[0], a, fg, 1.3)[1], hb = svf(cut.s[1], b, fg, 1.3)[1];
             a += (ha * .9 - a) * cut.c; b += (hb * .9 - b) * cut.c;
           } else { a *= 1 - cut.c; b *= 1 - cut.c }
-        } else if (cut.c < 1e-6 && cut.s[0][0] !== 0) { cut.s = [[0, 0], [0, 0]] }
+        } else if (cut.c < 1e-6 && cut.s[0][0] !== 0) cut.s = [[0, 0], [0, 0]];
         if (this.echo) {
           const e = this.echo; send = g; g *= e.dry; e.dry = Math.max(0, e.dry - e.step);
           if (e.dry === 0) { this.echo = null; v.on = false; this.loop = null; this.ev.push({ t: 'ended', id: v.id }) }
         }
         l = a * g; r = b * g;
-        if (send) { send = (a + b) * .5 * send }
+        if (send) send = (a + b) * .5 * send;
       } else if (cut.c > 0) cut.c = 0;
       const w = this.old;
-      if (w && w !== v) {
-        if (w.on) { const g = w.g * w.gain; l += this.rd(w.L, w.h) * g; r += this.rd(w.R, w.h) * g; w.h += 1; if (w.h >= w.N) w.on = false; this.gainStep(w) }
+      if (w && w !== this.cur) {
+        if (w.on) { this.readV(w, false); this.tracks(w); const g = w.g * w.gain; l += this.ml * g; r += this.mr * g; this.gainStep(w) }
         else this.old = null;
       }
+      // the sweep: the music closes down (or thins out) over a bar or two
+      if (sw.on && v && v.on) sw.amt = Math.min(1, sw.amt + sw.rate); else if (sw.amt > 0) sw.amt = Math.max(0, sw.amt - 1 / (.03 * sr));
+      if (sw.amt > 1e-4) {
+        const lowp = sw.mode !== 'high', fc = lowp ? 18000 * Math.pow(220 / 18000, sw.amt) : 20 * Math.pow(1800 / 20, sw.amt);
+        const fg = Math.tan(Math.PI * Math.min(fc, sr * .45) / sr), k = 1.1;
+        const fl = svf(sw.s[0], l, fg, k)[lowp ? 0 : 1], fr = svf(sw.s[1], r, fg, k)[lowp ? 0 : 1]; l = fl; r = fr;
+      } else if (sw.s[0][0] !== 0) sw.s = [[0, 0], [0, 0]];
       // the echo keeps ringing after the song has gone
       {
         let rp = this.dw - this.dt; if (rp < 0) rp += this.dN; const ri = rp | 0, rf = rp - ri, rj = ri + 1 >= this.dN ? 0 : ri + 1;
@@ -138,10 +259,19 @@ class StageEngine extends Base {
         if (++this.dw >= this.dN) this.dw = 0;
         l += el * .85; r += er * .85;
       }
+      // drop pads on top
+      if (this.pi.length) {
+        for (let k = this.pi.length - 1; k >= 0; k--) {
+          const p = this.pi[k], s = this.P[p.i];
+          if (!s || p.h >= s.N) { this.pi.splice(k, 1); continue }
+          if (p.rel) { p.g -= p.g * this.kp; if (p.g < 1e-4) { this.pi.splice(k, 1); continue } }
+          l += s.L[p.h] * p.g; r += s.R[p.h] * p.g; p.h++;
+        }
+      }
       if (this.mono) l = r = (l + r) * .5;
       l *= this.master; r *= this.master;
       // look-ahead limiter: never over -1 dB
-      const p = Math.max(Math.abs(l), Math.abs(r)), need = p > this.ceil ? this.ceil / p : 1;
+      const pk = Math.max(Math.abs(l), Math.abs(r)), need = pk > this.ceil ? this.ceil / pk : 1;
       this.env += (need - this.env) * (need < this.env ? this.ka : this.kr);
       const dl = this.lL[this.li], dr = this.lR[this.li]; this.lL[this.li] = l; this.lR[this.li] = r; if (++this.li >= this.D) this.li = 0;
       const ol = soft(dl * this.env), or = soft(dr * this.env);
@@ -152,13 +282,23 @@ class StageEngine extends Base {
     for (const e of this.ev) this.port.postMessage(e); this.ev.length = 0;
     if (++this.tick >= 3) {
       this.tick = 0; const v = this.cur;
-      this.port.postMessage({ t: 'pos', id: v ? v.id : null, s: v ? (this.spin ? this.spin.p : v.h) / sr : 0, at: (typeof currentTime === 'number' ? currentTime : 0) + n / sr,
-        play: !!(v && v.on && !v.stop), cut: this.cut.on, back: this.cut.back, loop: this.loop ? [this.loop.a / sr, this.loop.b / sr] : null,
-        jump: this.jump !== null, spin: !!this.spin, echo: !!this.echo, rate: this.rate, gr: this.gr, pk: this.pk });
+      // with tempo or key changed, what you hear is half a grain behind the read position
+      const lag = v && v.st && !this.spin ? this.H * v.tempo : 0;
+      this.port.postMessage({ t: 'pos', id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h - lag)) / this.sr : 0, at: NOW() + n / this.sr,
+        play: !!(v && v.on && !v.stop), cut: this.cut.on, back: this.cut.back, sweep: this.sw.on, swBack: this.sw.back, loop: this.loop ? [this.loop.a / this.sr, this.loop.b / this.sr] : null,
+        jump: this.jump !== null, seg: !!this.seg, spin: !!this.spin, echo: !!this.echo, rate: this.rate * (v ? v.tempo : 1), tempo: v ? v.tempo : 1,
+        layers: v ? v.T.map(t => t.on) : [], pads: this.pi.filter(p => !p.rel).map(p => p.i), gr: this.gr, pk: this.pk });
       this.gr = 1; this.pk = 0;
     }
     return true;
   }
 }
-if (typeof registerProcessor === 'function') registerProcessor('stage', StageEngine);
-if (typeof module !== 'undefined') module.exports = { StageEngine };
+
+// the mic, for measuring the sound delay: passes what it hears back to the page with the time it was heard
+class StageRec extends Base {
+  constructor() { super(); this.on = false; this.port.onmessage = e => { this.on = !!e.data.on } }
+  process(ins) { const x = ins[0] && ins[0][0]; if (this.on && x) this.port.postMessage({ t: NOW(), x: Float32Array.from(x) }); return true }
+}
+
+if (typeof registerProcessor === 'function') { registerProcessor('stage', StageEngine); registerProcessor('stage-rec', StageRec) }
+if (typeof module !== 'undefined') module.exports = { StageEngine, StageRec };
