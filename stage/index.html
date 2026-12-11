@@ -58,6 +58,7 @@ a{color:inherit;text-underline-offset:3px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tabs .go{font-weight:500}
 @media (max-width:640px){.brand{flex-basis:100%}.tabs{flex:1}.tabs button{flex:1;padding:8px 6px}}
+@media (max-width:440px){.tabs button{padding:8px 2px;font-size:14px;white-space:nowrap}}
 h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:26px 0 10px}
 h2:first-child{margin-top:0}
 main.tabpane{padding-top:18px;padding-bottom:64px}
@@ -145,6 +146,23 @@ details summary{cursor:pointer;color:var(--dim);padding:10px 0;min-height:44px}
 .aibox{border:1px solid var(--edge);padding:14px;margin:10px 0}
 .aibar{height:6px;border:1px solid var(--edge);margin:8px 0 0}.aibar i{display:block;height:100%;width:0;background:var(--acc)}
 .syncbox.on{border-color:var(--acc)}
+.lrn{border:1px solid var(--edge);padding:18px 16px;margin:10px 0;min-height:250px;display:flex;flex-direction:column;justify-content:center;gap:14px;text-transform:none}
+.lrn.on{border-color:var(--ink)}
+.lrn .pv,.lrn .nx{font-size:18px;color:var(--dim);min-height:1.4em}
+.lrn .cur{font-size:clamp(26px,4.4vw,40px);font-weight:500;line-height:1.3;min-height:1.3em}
+.lrn .msg{font-size:16px;color:var(--dim);text-transform:lowercase}
+.lrn .wa{color:var(--va)}.lrn .wb{color:var(--vb)}.lrn .wab{color:var(--vab)}
+.lrn .g{color:transparent!important;border-bottom:2px solid currentColor;border-bottom-color:var(--dim)}
+.lrn .g1{border-bottom:2px solid var(--dim)}.lrn .g1 i{font-style:normal;color:transparent}
+.lrn .pv .wa,.lrn .pv .wb,.lrn .pv .wab,.lrn .nx .wa,.lrn .nx .wb,.lrn .nx .wab{color:var(--dim)}
+.lrnlv button{padding:8px 10px}
+#lSlip{min-height:96px;width:100%;font-size:22px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink);touch-action:none}
+#lSlip:disabled{opacity:.3}
+.lrnstat{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--dim);font-size:15px}
+.lrnstat b{color:var(--ink);font-weight:500}
+.weak{list-style:none;margin:6px 0 0;padding:0}
+.weak li{display:flex;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid var(--edge);text-transform:none}
+.weak li span{flex:1}.weak li small{color:var(--dim);white-space:nowrap}
 .tapbtn{width:100%;min-height:110px;font-size:24px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink);touch-action:none}
 .tapbtn:disabled{opacity:.3}
 .syncnow{margin:10px 0;font-size:20px;min-height:1.5em;text-transform:none}
@@ -324,7 +342,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <header class="top g"><div class="wrap">
  <h1 class="brand"><a href="./" id="home" title="Back to the set list">backline.</a></h1>
  <nav class="tabs" role="tablist" aria-label="Screens">
-  <button role="tab" id="tb-set" data-tab="set" aria-controls="tSet">set list</button><button role="tab" id="tb-song" data-tab="song" aria-controls="tSong">song</button><button role="tab" id="tb-check" data-tab="check" aria-controls="tCheck">check</button><button role="tab" id="tb-stage" data-tab="stage" aria-controls="tStage" class="go">on stage</button>
+  <button role="tab" id="tb-set" data-tab="set" aria-controls="tSet">set list</button><button role="tab" id="tb-song" data-tab="song" aria-controls="tSong">song</button><button role="tab" id="tb-learn" data-tab="learn" aria-controls="tLearn">learn</button><button role="tab" id="tb-check" data-tab="check" aria-controls="tCheck">check</button><button role="tab" id="tb-stage" data-tab="stage" aria-controls="tStage" class="go">on stage</button>
  </nav>
 </div></header>
 
@@ -438,6 +456,25 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <p class="note">tap along in the box under the waveform at the top. here you can fix a line, or press its <b>▶</b> to time from there.</p>
   <ol class="lines" id="lineList"></ol>
   <div class="bar"><span class="dim">move every line</span><span class="seg"><button id="allDn">−0.1 s</button><button id="allUp">+0.1 s</button></span></div>
+ </div>
+</div></main>
+
+<!-- ============ learn ============ -->
+<main class="tabpane g" id="tLearn" role="tabpanel" aria-labelledby="tb-learn" hidden><div class="wrap">
+ <div class="bar"><label>song <select id="lSong" aria-label="Which song"></select></label><label>what <select id="lPart" aria-label="Which part to learn"></select></label></div>
+ <p class="note" id="lNone" hidden></p>
+ <div id="lEd">
+  <div class="lrn" id="lBox" aria-live="polite"><div class="pv" id="lPv"></div><div class="cur" id="lCur"></div><div class="nx" id="lNx"></div></div>
+  <div class="bar lrnlv"><span class="seg" id="lLv" role="group" aria-label="How much to hide"><button data-v="0">all the words</button><button data-v="1">some gone</button><button data-v="2">first letters</button><button data-v="3">first word</button><button data-v="4">from memory</button></span></div>
+  <div class="bar"><button id="lGo" class="ink">start</button>
+   <span class="seg" role="group" aria-label="Speed"><button data-r="1" aria-pressed="true">full speed</button><button data-r=".75" aria-pressed="false">¾</button><button data-r=".5" aria-pressed="false">½</button></span>
+   <button id="lGuide" aria-pressed="false" hidden title="The vocal from the original, to learn by">guide vocal</button></div>
+  <button id="lSlip" disabled>slipped</button>
+  <div class="lrnstat" id="lStat"></div>
+  <p class="note">it goes round and round. rap along, and press <b>slipped</b> (or enter, or a pedal) when you trip or blank on a line. a run with no slips hides more of the words next time round, until you're doing it from memory. the hidden words show up just after you should have said them, so you know if you got them right. lines you slip on get more help, and you can drill just those.</p>
+  <h2>lines you slip on</h2>
+  <ul class="weak" id="lWeak"></ul>
+  <div class="bar"><button id="lClear">start fresh</button></div>
  </div>
 </div></main>
 
@@ -815,10 +852,10 @@ if(PROMPTER){
 let tab=S.tab||'set';
 function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;tab=t;S.tab=t;save();
  for(const b of $$('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
- $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tCheck').hidden=t!=='check';$('#tStage').hidden=t!=='stage';
+ $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tLearn').hidden=t!=='learn';$('#tCheck').hidden=t!=='check';$('#tStage').hidden=t!=='stage';
  document.documentElement.classList.toggle('onstage',t==='stage');$('.top').classList.toggle('night',t==='stage');
  $$('meta[name=theme-color]').forEach(m=>m.setAttribute('content',t==='stage'?'#231a15':(m.media.includes('dark')?'#231a15':'#e8e2d8')));
- if(t==='song')paintSong();if(t==='check')runChecks();if(t==='set')paintSet();
+ if(t!=='learn'&&tr.on)trStop();if(t==='song')paintSong();if(t==='learn')paintLearn();if(t==='check')runChecks();if(t==='set')paintSet();
  if(t==='stage'){stageEnter()}else stageLeave();
  scrollTo(0,0)}
 $$('.tabs [role=tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
@@ -1366,11 +1403,97 @@ function drawProg(){const sg=curSong(),c=$('#stPcv');if(!sg||!c.width)return;con
  $('#stTime').textContent=sg.bed?fmtT(t)+' · loops':fmtT(t/(sg.tempo||1))+' / −'+fmtT((sg.dur-t)/(sg.tempo||1))}
 function beats(el,sg,t){const b=Math.floor((t-sg.off)/(60/sg.bpm)),k=((b%4)+4)%4;el.querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',at.play&&i===k))}
 
+/* ---------- learn: rap along while the words drop away ---------- */
+const LV=['all the words','some gone','first letters','first word','from memory'];
+const tr={on:false,part:'all',pass:0,slips:new Set(),cur:-1,lines:[],from:0,to:0,k:0,drill:false,next:0};
+const trSong=()=>ed();
+function trData(sg){return sg.learn||(sg.learn={lv:0,weak:{},clean:0})}
+/* the timed lines in the chosen part, each with where it ends */
+function trLines(sg){const all=sg.lines.map((l,i)=>({l,i})).filter(o=>o.l.t!=null).sort((a,b)=>a.l.t-b.l.t);
+ all.forEach((o,k)=>{const nx=all[k+1];o.end=nx?nx.l.t:Math.min(sg.dur,o.l.t+6)});
+ if(tr.part==='weak'){const w=trData(sg).weak;return all.filter(o=>w[o.i]&&o.l.x!=='')}
+ if(tr.part==='all')return all;const k=+tr.part,sc=[...sg.sections].sort((a,b)=>a.t-b.t),a=sc[k],b=sc[k+1];if(!a)return all;
+ return all.filter(o=>o.l.t>=a.t-.05&&(!b||o.l.t<b.t-.05))}
+function paintLearn(){const all=[...songs.values()].sort((a,b)=>a.name.localeCompare(b.name)),sel=$('#lSong');sel.innerHTML='';
+ for(const x of all){const o=document.createElement('option');o.value=x.id;o.textContent=x.name;sel.append(o)}
+ if(!edId||!songs.has(edId)){const its=items();edId=(its[show.idx]||its[0]||all[0]||{}).id||null}
+ const sg=trSong(),none=$('#lNone');$('#lEd').hidden=true;none.hidden=false;
+ if(!sg){none.textContent='add a song in the set list first.';$('#lPart').innerHTML='';return}
+ sel.value=edId;const ps=$('#lPart'),sc=[...sg.sections].sort((a,b)=>a.t-b.t),d=trData(sg),nw=Object.keys(d.weak).filter(i=>sg.lines[i]).length;
+ ps.innerHTML='<option value="all">the whole song</option>'+sc.map((x,k)=>'<option value="'+k+'">'+esc(x.n)+' · '+fmtT(x.t)+'</option>').join('')+(nw?'<option value="weak">just the lines i slip on ('+nw+')</option>':'');
+ if(![...ps.options].some(o=>o.value===tr.part))tr.part='all';ps.value=tr.part;
+ const timed=sg.lines.filter(l=>l.t!=null&&l.x!=='').length;
+ if(!sg.lines.length){none.innerHTML='this song has no words yet. add them on the <b>song</b> screen, under words.';return}
+ if(sg.manual){none.innerHTML='this song moves on when you tap, like cue cards, so there\'s no timing to learn along to. switch <b>the words move on</b> to <b>in time</b> on the song screen, and time them.';return}
+ if(!timed){none.innerHTML='the words aren\'t timed yet. time them on the <b>song</b> screen, in the box under the waveform, then come back.';return}
+ none.hidden=true;$('#lEd').hidden=false;
+ segPick('#lLv',d.lv,v=>{d.lv=+v;saveSong(sg);trPaintLines(true);trPaintStat()});
+ const g=(sg.layers||[]).findIndex(l=>l.guide);$('#lGuide').hidden=g<0;$('#lGuide').setAttribute('aria-pressed',g>=0&&edGuide);
+ $('#lGo').textContent=tr.on?'stop':'start';$('#lSlip').disabled=!tr.on;
+ trPaintLines(true);trPaintStat();trPaintWeak()}
+$('#lSong').onchange=e=>{trStop();edId=e.target.value;sync.on=false;tr.part='all';paintLearn()};
+$('#lPart').onchange=e=>{const was=tr.on;trStop();tr.part=e.target.value;paintLearn();if(was)trStart()};
+$('#lGuide').onclick=()=>{edGuide=!edGuide;sendGuide();paintGuide();$('#lGuide').setAttribute('aria-pressed',edGuide)};
+/* how much of a line to hide. lines you slip on get more help */
+function trLevel(sg,i){const d=trData(sg);return Math.max(0,d.lv-Math.min(2,d.weak[i]||0))}
+function trHide(lv,i,k,n){if(lv<=0)return 0;if(lv===1)return((i*7+k*3)%3===1&&n>1)?2:0;if(lv===2)return k===0?0:1;if(lv===3)return k===0?0:2;return 2}
+/* one line as html. t: what's been heard so far, to bring hidden words back once they've gone by */
+function trLine(sg,o,t,lv,big){const l=o.l;if(l.x==='')return'<span class="msg">· · ·</span>';
+ const ws=tokens(l.x),wt=l.wt&&l.wt.length===ws.filter(x=>x.w).length?l.wt:null;let k=0,n=ws.filter(x=>x.w).length,out=[];
+ for(const x of ws){if(x.cue){if(lv<4)out.push('<span class="msg">['+esc(x.cue)+']</span>');continue}
+  const span=Math.min(o.end-l.t,n*.42+.3),at2=wt&&wt[k]!=null?wt[k]+.12:l.t+span*(k+1)/n,said=t!=null&&t>=at2,h=said?0:trHide(lv,o.i,k,n),w=x.w;
+  out.push(h===2?'<span class="g">'+esc(w)+'</span>':h===1?'<span class="g1">'+esc(w[0])+'<i>'+esc(w.slice(1))+'</i></span>':esc(w));k++}
+ return'<span class="w'+(l.w||'')+'">'+(big?badge(l.w):'')+out.join(' ')+'</span>'}
+function trPaintLines(force){const sg=trSong();if(!sg||tab!=='learn')return;const ls=tr.lines.length?tr.lines:trLines(sg);
+ const t=tr.on&&at.id===sg.id?heard():null;let c=-1;if(t!=null)ls.forEach((o,k)=>{if(o.l.t<=t+.05&&t<o.end)c=k});
+ const key=c+'|'+(t==null?'':Math.floor(t*8));if(!force&&key===trPaintLines.k)return;trPaintLines.k=key;
+ const box=$('#lBox');box.classList.toggle('on',tr.on);
+ if(!tr.on){const f=ls[0];$('#lPv').innerHTML='';$('#lCur').innerHTML=f?trLine(sg,f,null,trLevel(sg,f.i),true):'<span class="msg">nothing to learn here yet.</span>';
+  $('#lNx').innerHTML=ls[1]?trLine(sg,ls[1],null,trLevel(sg,ls[1].i)):'';
+  if(tr.part==='weak'&&!ls.length)$('#lCur').innerHTML='<span class="msg">no lines to work on. nice.</span>';return}
+ const cur=ls[c],up=c<0?ls.find(o=>o.l.t>t):ls[c+1];
+ $('#lPv').innerHTML=c>0?trLine(sg,ls[c-1],t,trLevel(sg,ls[c-1].i)):'';
+ $('#lCur').innerHTML=cur?trLine(sg,cur,t,trLevel(sg,cur.i),true):'<span class="msg">'+(up?'ready… '+Math.max(1,Math.ceil(up.l.t-t)):'')+'</span>';
+ $('#lNx').innerHTML=up&&cur?trLine(sg,up,null,Math.max(trLevel(sg,up.i),trData(sg).lv>=3?4:0)):'';tr.cur=cur?cur.i:-1}
+function trPaintStat(){const sg=trSong();if(!sg)return;const d=trData(sg),n=Object.keys(d.weak).filter(i=>sg.lines[i]).length;
+ $('#lStat').innerHTML='<span>level <b>'+LV[d.lv]+'</b></span><span>round <b>'+(tr.pass+1)+'</b></span><span>slips this round <b>'+tr.slips.size+'</b></span><span>clean runs <b>'+(d.clean||0)+'</b></span>'+(n?'<span>lines to work on <b>'+n+'</b></span>':'')}
+function trPaintWeak(){const sg=trSong(),ul=$('#lWeak');if(!sg)return;const w=trData(sg).weak,ks=Object.keys(w).map(Number).filter(i=>sg.lines[i]).sort((a,b)=>a-b);ul.innerHTML='';
+ if(!ks.length){ul.innerHTML='<li class="dim"><span>none yet. press slipped when you trip, and they\'ll show up here.</span></li>';return}
+ for(const i of ks){const l=sg.lines[i],li=document.createElement('li');li.innerHTML='<span class="w'+(l.w||'')+'">'+badge(l.w)+esc(l.x)+'</span><small>'+w[i]+' slip'+(w[i]>1?'s':'')+'</small><button aria-label="Forget this one">×</button>';
+  li.querySelector('button').onclick=()=>{delete w[i];saveSong(sg);trPaintWeak();trPaintStat();paintLearnParts()};ul.append(li)}}
+function paintLearnParts(){if(!tr.on)paintLearn()}
+$('#lClear').onclick=()=>{const sg=trSong();if(!sg)return;if(!confirm('start fresh on "'+sg.name+'"? this forgets the lines you slip on and goes back to all the words.'))return;sg.learn={lv:0,weak:{},clean:0};saveSong(sg);trStop();tr.part='all';paintLearn()};
+/* a round: plays from a bar before the first line to the end of the last. the weak-line drill plays each line on its own */
+async function trStart(){const sg=trSong();if(!sg)return;tr.lines=trLines(sg);if(!tr.lines.length){toast(tr.part==='weak'?'no lines to work on.':'no timed words in this part.');return}
+ tr.on=true;tr.pass=0;tr.slips=new Set();tr.drill=tr.part==='weak';tr.k=0;await trRound();paintLearn()}
+const trBar=()=>4*60/(trSong().bpm||90);
+async function trRound(){const sg=trSong(),ls=tr.lines;if(tr.drill){const o=ls[tr.k%ls.length];tr.from=Math.max(0,o.l.t-Math.min(2.5,trBar()));tr.to=o.end+.3}
+ else{tr.from=Math.max(0,ls[0].l.t-trBar());tr.to=ls[ls.length-1].end+.3}
+ tr.next=performance.now()+400;await playEd(tr.from)}
+function trStop(){if(!tr.on)return;tr.on=false;tr.lines=[];stopEd();if(tab==='learn')paintLearn()}
+function trSlip(){if(!tr.on)return;const sg=trSong();let i=tr.cur;if(i<0){const t=heard(),p=[...tr.lines].reverse().find(o=>o.l.t<=t);i=p?p.i:-1}
+ if(i<0)return;if(navigator.vibrate)navigator.vibrate(15);const d=trData(sg);if(!tr.slips.has(i)){tr.slips.add(i);d.weak[i]=(d.weak[i]||0)+1;saveSong(sg)}
+ const b=$('#lSlip');b.textContent='got it. keep going';clearTimeout(trSlip.t);trSlip.t=setTimeout(()=>b.textContent='slipped',900);trPaintLines(true);trPaintStat();trPaintWeak()}
+$('#lGo').onclick=()=>tr.on?trStop():trStart();
+$('#lSlip').addEventListener('pointerdown',e=>{e.preventDefault();trSlip()});
+/* end of a round: a clean one hides more next time and eases off the lines you had trouble with */
+async function trEnd(){const sg=trSong(),d=trData(sg),clean=!tr.slips.size;
+ if(tr.drill){const o=tr.lines[tr.k%tr.lines.length];if(clean&&d.weak[o.i]){d.weak[o.i]--;if(!d.weak[o.i])delete d.weak[o.i]}tr.k++;
+  saveSong(sg);tr.slips=new Set();tr.pass++;tr.lines=trLines(sg);if(!tr.lines.length){toast('every line you slipped on is clean now.');trStop();tr.part='all';paintLearn();return}}
+ else{if(clean){d.clean=(d.clean||0)+1;for(const o of tr.lines)if(d.weak[o.i]){d.weak[o.i]--;if(!d.weak[o.i])delete d.weak[o.i]}
+   if(d.lv<4){d.lv++;toast('clean run. now: '+LV[d.lv]+'.')}else toast('clean from memory. you know it.')}
+  else toast(tr.slips.size+' slip'+(tr.slips.size>1?'s':'')+'. again, same level.');saveSong(sg);tr.slips=new Set();tr.pass++}
+ segPick('#lLv',d.lv,v=>{d.lv=+v;saveSong(sg);trPaintLines(true);trPaintStat()});trPaintStat();trPaintWeak();if(tr.on)await trRound()}
+function trTick(){if(!tr.on)return;const sg=trSong();if(!sg){trStop();return}trPaintLines(false);
+ if(performance.now()<tr.next)return;const t=heard();if(t>=tr.to||(!at.play&&at.id===sg.id)){tr.next=performance.now()+1e9;trEnd()}}
+
 /* ---------- keys, pedals and midi ---------- */
 const keyAct=e=>{if(e.key===' ')return'space';if(e.key==='Escape')return'esc';if(e.key==='ArrowRight'||e.key==='PageDown'||e.key==='ArrowDown')return S.pedR;if(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp')return S.pedL;
  if(e.key==='Enter')return'line';if(e.key==='Backspace')return'lineBack';const k=e.key.toLowerCase(),pi=PAD_KEYS.indexOf(k);if(pi>=0&&k.length===1)return'pad'+pi;
  return{c:'cut',l:'loop',w:'sweep',r:'rewind',e:'echo',n:'next'}[k]||null};
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type!=='range'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;
+ if(tab==='learn'){if(e.key===' '&&!(t&&t.tagName==='BUTTON')){e.preventDefault();if(!e.repeat)$('#lGo').click();return}
+  if(tr.on&&(e.key==='Enter'||e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown')){e.preventDefault();if(!e.repeat)trSlip()}return}
  if(tab==='song'){if(sync.on&&(e.key===' '||e.key==='ArrowRight'||e.key==='PageDown'||e.key==='ArrowDown')){e.preventDefault();if(!e.repeat)tapSync();return}
   if(sync.on&&(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp'||e.key==='Backspace')){e.preventDefault();if(!e.repeat)backSync();return}
   if(e.key===' '&&!(t&&t.tagName==='BUTTON')){e.preventDefault();if(!e.repeat)$('#sPlay').click()}return}
@@ -1385,6 +1508,7 @@ let learn=null;const ccState={};
 function midiIn(key,on){if(learn){if(!on)return;for(const k in S.midi)if(S.midi[k]===key)delete S.midi[k];S.midi[learn]=key;learn=null;save();paintMidi();toast('learned.');return}
  const a=Object.keys(S.midi).find(k=>S.midi[k]===key);if(!a)return;
  if(tab==='song'&&sync.on){if(on&&(a==='go'||a==='cut'))tapSync();return}
+ if(tab==='learn'){if(on&&tr.on&&a!=='stop')trSlip();return}
  if(tab!=='stage')return;on?press(a):release(a)}
 /* program change: learnable like a note; if nothing is learned for it, program 1 picks song 1, 2 song 2… (while stopped) */
 function midiPc(n){const k='p'+n;if(learn||Object.values(S.midi).includes(k)){midiIn(k,true);setTimeout(()=>midiIn(k,false),120);return}
@@ -1736,6 +1860,7 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
   if(now-lastPaint>250){lastPaint=now;paintStage(false);paintClock()}
   if(now-lastResume>1000){lastResume=now;saveResume()}}
  else if(tab==='song'&&ed()){if(edPlaying||at.play)drawWave();paintLineNow();if(at.id===edId)beats($('#sBeats'),ed(),heard());if(edPlaying&&!at.play&&now-lastPaint>300){lastPaint=now;paintEdPlay()}}
+ else if(tab==='learn')trTick();
  else if(tab==='check'){const m=$('#meter');const v=at.play?Math.min(1,at.pk/.89):0;m.style.width=Math.round(v*100)+'%';m.classList.toggle('hot',at.gr<.9)}
  if(at.play||tab==='stage')bcastNow(false)})();
 addEventListener('resize',()=>{document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');sizeCv();drawWave();lv.refit()});
