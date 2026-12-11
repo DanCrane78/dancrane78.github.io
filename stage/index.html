@@ -85,7 +85,11 @@ main.tabpane{padding-top:18px;padding-bottom:64px}
 .setlist .acts button{min-width:44px;padding:8px}
 .setlist .acts button+button{border-left:0}
 .setlist .after{grid-column:2 / -1;font-size:14px;color:var(--dim)}
-.setlist .after select{min-height:36px;padding:4px 8px;font-size:14px}
+.setlist .after{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.setlist .after select,.setlist .after input{min-height:36px;padding:4px 8px;font-size:14px}
+.setlist .after input{width:4.6em}
+.setlist li.skipped .info,.setlist li.skipped .n{opacity:.45}
+.setlist li.skipped .info b{text-decoration:line-through}
 .setlist li.empty{display:block;color:var(--dim);padding:16px 0}
 @media (max-width:560px){.setlist li{grid-template-columns:1.8em minmax(0,1fr)}.setlist .acts{grid-column:2}}
 .lib{list-style:none;margin:8px 0 0;padding:0}
@@ -168,6 +172,13 @@ html.locked .top{display:none}
 .st-top{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums}
 .st-top .set{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-top button{min-height:40px;padding:6px 12px}
+.st-top #stCount{font-variant-numeric:tabular-nums;min-width:72px}
+.pick{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);overflow:auto;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:24px}
+.pick ol{list-style:none;margin:10px 0 0;padding:0}
+.pick li button{width:100%;display:flex;gap:12px;align-items:baseline;text-align:left;min-height:60px;font-size:20px;border-left:0;border-right:0;border-top:0}
+.pick li button .n{color:var(--acc);min-width:1.6em;font-weight:500}
+.pick li button .d{margin-left:auto;color:var(--dim);font-size:15px}
+.pick li button[aria-current=true]{background:var(--face2)}
 .st-top #lockBtn{min-width:96px;position:relative;overflow:hidden}
 .st-song{display:flex;align-items:baseline;gap:12px}
 .st-song b{flex:1;font-weight:500;font-size:clamp(22px,4.2vw,34px);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -399,7 +410,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <!-- ============ on stage ============ -->
 <main class="tabpane night" id="tStage" role="tabpanel" aria-labelledby="tb-stage" hidden>
  <div class="stage g">
-  <div class="st-top"><span class="set" id="stSet"></span><span id="stCount"></span><span id="stClock" title="Time since the first song started">0:00</span><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
+  <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
   <div class="st-prog" id="stProg" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
   <div class="st-state"><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
@@ -419,6 +430,12 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <div class="st-next" id="stNext"></div>
  </div>
 </main>
+
+<div class="pick night g" id="pick" hidden role="dialog" aria-label="Pick a song">
+ <div class="bar" style="justify-content:space-between"><b style="font-weight:500;font-size:20px">pick a song</b><button id="pickX">close</button></div>
+ <p class="note">it's cued up, ready for you to press play. skipped songs aren't here: bring them back in the set list.</p>
+ <ol id="pickList"></ol>
+</div>
 
 <!-- ============ the words window ============ -->
 <div id="tPrompt" class="night g" hidden>
@@ -464,7 +481,8 @@ let songs=new Map(),sets=[],set=null;
 const song=id=>songs.get(id);
 function saveSong(s){songs.set(s.id,s);return db.put('songs',s).catch(()=>toast("couldn't save. is this device full?"))}
 function saveSet(){if(set)return db.put('sets',set).catch(()=>{})}
-const items=()=>set?set.items.filter(it=>songs.has(it.id)):[];
+const listed=()=>set?set.items.filter(it=>songs.has(it.id)):[];
+const items=()=>listed().filter(it=>!it.skip);
 
 /* ---------- words: parsing, cues and lrc files ---------- */
 const WHO=/^\s*(ab|both|a|b)\s*[:>]\s*/i;
@@ -645,22 +663,36 @@ function showTab(t){if(document.documentElement.classList.contains('locked')&&t!
 $$('.tabs [role=tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
 /* ---------- set list screen ---------- */
-const GO=[['wait','then wait for me'],['next:0','then play the next straight away'],['next:2','then the next after 2 s'],['next:5','then the next after 5 s'],['fade:2','then crossfade 2 s'],['fade:4','then crossfade 4 s'],['fade:8','then crossfade 8 s']];
 function newSet(name){set={id:uid(),name,items:[]};sets.push(set);S.set=set.id;save();saveSet();return set}
+/* what happens after a song: wait, the next after a gap you choose, or a crossfade */
+const GOK=[['wait','then wait for me'],['next','then the next after'],['fade','then crossfade over']];
+function goRow(it){const g=parseGo(it.go),d=document.createElement('div');d.className='after';
+ d.innerHTML='<select aria-label="After this song">'+GOK.map(([v,t])=>'<option value="'+v+'"'+(v===g.k?' selected':'')+'>'+t+'</option>').join('')+'</select>'+
+  '<span class="secs"'+(g.k==='wait'?' hidden':'')+'><input type="number" inputmode="decimal" min="0" max="60" step="0.5" value="'+g.v+'" aria-label="Seconds"> s</span>';
+ const sel=d.querySelector('select'),inp=d.querySelector('input'),sp=d.querySelector('.secs');
+ const put=()=>{let k=sel.value,v=clamp(parseFloat(inp.value)||0,k==='fade'?.5:0,k==='fade'?12:60);v=Math.round(v*2)/2;
+  if(k==='fade'&&!(parseFloat(inp.value)>0))v=4;inp.value=v;it.go=k==='wait'?'wait':k+':'+v;sp.hidden=k==='wait';saveSet();paintTotal()};
+ sel.onchange=()=>{if(sel.value==='next'&&g.k!=='next')inp.value=2;if(sel.value==='fade'&&g.k!=='fade')inp.value=4;g.k=sel.value;put()};inp.onchange=put;return d}
+function paintTotal(){const its=items(),all=listed(),sk=all.length-its.length;let tot=0,gaps=0;
+ its.forEach((it,i)=>{tot+=song(it.id).dur;if(i<its.length-1){const g=parseGo(it.go);if(g.k==='next')gaps+=g.v;else if(g.k==='fade')gaps-=g.v}});
+ $('#setTotal').textContent=all.length?its.length+' song'+(its.length!==1?'s':'')+(sk?' ('+sk+' skipped tonight)':'')+', '+fmtT(tot)+' of music'+(gaps?', '+fmtT(tot+gaps)+' with the gaps and crossfades':'')+'. songs set to wait add however long you talk.':''}
 function paintSet(){
- const ss=$('#setSel');ss.innerHTML='';for(const s of sets){const o=document.createElement('option');o.value=s.id;o.textContent=s.name;ss.append(o)}if(set)ss.value=set.id;
- const list=$('#setList');list.innerHTML='';const its=items();
- if(!its.length){const li=document.createElement('li');li.className='empty';li.textContent='no songs in this set yet. add some below.';list.append(li)}
- its.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li');const timed=sg.lines.filter(l=>l.t!=null&&l.x!=='').length,all=sg.lines.filter(l=>l.x!=='').length;
-  li.innerHTML='<span class="n">'+(i+1)+'</span><div class="info"><b>'+esc(sg.name)+'</b><small>'+fmtT(sg.dur)+' · '+Math.round(sg.bpm)+' bpm · '+(all?(timed===all?'words timed':timed?timed+' of '+all+' lines timed':'words not timed yet'):'no words yet')+(sg.sections.length?' · '+sg.sections.length+' part'+(sg.sections.length>1?'s':''):'')+'</small></div>'+
-   '<div class="acts"><button data-a="up" aria-label="Move up" title="Move up"'+(i?'':' disabled')+'>↑</button><button data-a="dn" aria-label="Move down" title="Move down"'+(i<its.length-1?'':' disabled')+'>↓</button><button data-a="ed" title="Parts and words">words</button><button data-a="rm" aria-label="Take out of the set" title="Take out of the set">×</button></div>'+
-   (i<its.length-1?'<div class="after"><select aria-label="After this song">'+GO.map(([v,t])=>'<option value="'+v+'"'+(v===it.go?' selected':'')+'>'+t+'</option>').join('')+'</select></div>':'<div class="after">end of the set</div>');
+ const ss=$('#setSel');ss.innerHTML='';for(const s of sets){const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' ('+s.items.filter(i=>songs.has(i.id)).length+')';ss.append(o)}if(set)ss.value=set.id;
+ const list=$('#setList');list.innerHTML='';const all=listed(),play=items();
+ if(!all.length){const li=document.createElement('li');li.className='empty';li.textContent='no songs in this set yet. add some below.';list.append(li)}
+ all.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li'),pi=play.indexOf(it);const timed=sg.lines.filter(l=>l.t!=null&&l.x!=='').length,words=sg.lines.filter(l=>l.x!=='').length;
+  if(it.skip)li.className='skipped';
+  li.innerHTML='<span class="n">'+(it.skip?'–':pi+1)+'</span><div class="info"><b>'+esc(sg.name)+'</b><small>'+fmtT(sg.dur)+' · '+Math.round(sg.bpm)+' bpm · '+(words?(timed===words?'words timed':timed?timed+' of '+words+' lines timed':'words not timed yet'):'no words yet')+(sg.sections.length?' · '+sg.sections.length+' part'+(sg.sections.length>1?'s':''):'')+'</small></div>'+
+   '<div class="acts"><button data-a="up" aria-label="Move up" title="Move up"'+(i?'':' disabled')+'>↑</button><button data-a="dn" aria-label="Move down" title="Move down"'+(i<all.length-1?'':' disabled')+'>↓</button><button data-a="sk" aria-pressed="'+!!it.skip+'" title="Keep it in the set but pass over it tonight">skip</button><button data-a="ed" title="Parts and words">words</button><button data-a="rm" aria-label="Take out of the set" title="Take out of the set">×</button></div>';
   li.querySelector('[data-a=up]').onclick=()=>{move(it,-1)};li.querySelector('[data-a=dn]').onclick=()=>{move(it,1)};
+  li.querySelector('[data-a=sk]').onclick=()=>{const cur=curItem();it.skip=!it.skip;saveSet();refollow(cur);paintSet();toast(it.skip?'skipped tonight. it stays in the set; press skip again to bring it back.':'back in the set.')};
   li.querySelector('[data-a=ed]').onclick=()=>{edId=it.id;showTab('song')};
-  li.querySelector('[data-a=rm]').onclick=()=>{set.items.splice(set.items.indexOf(it),1);saveSet();paintSet();toast('taken out of the set. it\'s still in all your songs.')};
-  const sel=li.querySelector('select');if(sel)sel.onchange=()=>{it.go=sel.value;saveSet()};
+  li.querySelector('[data-a=rm]').onclick=()=>{const cur=curItem();set.items.splice(set.items.indexOf(it),1);saveSet();refollow(cur);paintSet();toast('taken out of the set. it\'s still in all your songs.')};
+  if(it.skip){const d=document.createElement('div');d.className='after';d.textContent='skipped tonight';li.append(d)}
+  else if(pi<play.length-1)li.append(goRow(it));else{const d=document.createElement('div');d.className='after';d.textContent='end of the set';li.append(d)}
   list.append(li)});
- const tot=its.reduce((a,it)=>a+song(it.id).dur,0);$('#setTotal').textContent=its.length?its.length+' song'+(its.length>1?'s':'')+', '+fmtT(tot)+' of music.':'';
+ paintTotal();
+ const its=all;
  // songs you've added before that aren't in this set
  const lib=[...songs.values()].sort((a,b)=>a.name.localeCompare(b.name)),out=lib.filter(s=>!its.some(i=>i.id===s.id));
  $('#fromLib').hidden=!out.length;const ls=$('#libSel');ls.innerHTML='';for(const s of out){const o=document.createElement('option');o.value=s.id;o.textContent=s.name;ls.append(o)}
@@ -671,7 +703,9 @@ function paintSet(){
    for(const st of sets){const n=st.items.length;st.items=st.items.filter(i=>i.id!==s.id);if(st.items.length!==n)db.put('sets',st).catch(()=>{})}
    if(inWorklet.has(s.id)){inWorklet.delete(s.id);send({t:'free',id:s.id})}paintSet()};ul.append(li)}
  $('#setDel').disabled=sets.length<2}
-function move(it,d){const a=set.items,i=a.indexOf(it),j=i+d;if(j<0||j>=a.length)return;a.splice(i,1);a.splice(j,0,it);saveSet();paintSet()}
+function move(it,d){const cur=curItem(),a=set.items,i=a.indexOf(it),j=i+d;if(j<0||j>=a.length)return;a.splice(i,1);a.splice(j,0,it);saveSet();refollow(cur);paintSet()}
+/* after the set changes, the stage stays on the song it was on */
+function refollow(cur){if(!cur)return;const k=items().indexOf(cur);if(k>=0)show.idx=k;else show.idx=clamp(show.idx,0,Math.max(0,items().length-1));paintSig=''}
 $('#setSel').onchange=e=>{set=sets.find(s=>s.id===e.target.value)||set;S.set=set.id;save();show.idx=0;show.started=null;paintSet()};
 $('#setNew').onclick=()=>{const n=prompt('name the new set','set '+(sets.length+1));if(!n)return;newSet(n.trim().toLowerCase()||'my set');show.idx=0;paintSet()};
 $('#setRen').onclick=()=>{if(!set)return;const n=prompt('rename this set',set.name);if(!n)return;set.name=n.trim().toLowerCase()||set.name;saveSet();paintSet()};
@@ -868,6 +902,12 @@ function lock(on){const d=document.documentElement;d.classList.toggle('locked',o
  if(on){(d.requestFullscreen||d.webkitRequestFullscreen||(()=>Promise.resolve())).call(d)?.catch?.(()=>{});toast('locked. only the stage buttons work. hold unlock to get out.')}
  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  setTimeout(()=>{sizeCv();lv.refit()},300)}
+function openPick(){const its=items();if(!its.length)return;if(at.play)return toast('stop the song first. to skip ahead while it plays, hold ⏭.');
+ const ol=$('#pickList');ol.innerHTML='';its.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li'),b=document.createElement('button');
+  b.innerHTML='<span class="n">'+(i+1)+'</span><span>'+esc(sg.name)+'</span><span class="d">'+fmtT(sg.dur)+'</span>';if(i===show.idx)b.setAttribute('aria-current','true');
+  b.onclick=()=>{$('#pick').hidden=true;toSong(i,false)};li.append(b);ol.append(li)});$('#pick').hidden=false;const c=ol.querySelector('[aria-current]');if(c)c.focus()}
+$('#stCount').onclick=openPick;$('#pickX').onclick=()=>$('#pick').hidden=true;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pick').hidden){$('#pick').hidden=true;e.stopImmediatePropagation()}},true);
 /* the progress bar: tap to move only while stopped (no accidents mid-song) */
 $('#stProg').addEventListener('pointerdown',e=>{const sg=curSong();if(!sg)return;if(at.play)return toast('stop the song to move around in it.');const r=e.currentTarget.getBoundingClientRect();jumpTo(clamp((e.clientX-r.left)/r.width,0,.999)*sg.dur)});
 function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JSON.stringify(sg.sections):'';
@@ -882,7 +922,7 @@ function paintMoves(){const live=at.play&&!at.echo;for(const id of ['mvCut','mvL
  $('#stTags').innerHTML=tags.map(t=>'<span class="tag">'+t+'</span>').join(' ')}
 let paintSig='';
 function paintStage(force){const its=items(),sg=curSong();
- $('#stSet').textContent=set?set.name:'';$('#stCount').textContent=its.length?(show.idx+1)+' / '+its.length:'';
+ $('#stSet').textContent=set?set.name:'';$('#stCount').textContent=its.length?(show.idx+1)+' / '+its.length+' ▾':'–';
  if(!sg){$('#stName').textContent=its.length?'–':'no songs in this set';$('#stTime').textContent='';lv.set(null);$('#stNext').innerHTML='<span>add songs in the <a href="#" id="toSet">set list</a>.</span>';const a=$('#toSet');if(a)a.onclick=e=>{e.preventDefault();showTab('set')};paintMoves();return}
  const sig=sg.id+'|'+show.idx;if(force||sig!==paintSig){paintSig=sig;$('#stName').textContent=sg.name;$('#stLyr').style.setProperty('--ls',S.size);$('#stLyr').classList.toggle('mirror',S.mirror);lv.set(sg,{show:S.show});setTimeout(()=>lv.refit(),0)}
  const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'■ stop<small>hold</small>':show.ended?'▶ again<small>from the top</small>':'▶ play';
