@@ -279,10 +279,11 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .moves button.on small{color:inherit}
 .moves button.wait{border-color:var(--acc);border-style:dashed}
 .trans{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
-.trans button{min-height:96px;font-size:22px;font-weight:500;position:relative;overflow:hidden;touch-action:none}
+.trans button{min-height:96px;font-size:19px;font-weight:500;position:relative;overflow:hidden;touch-action:none}
 .trans #stPlay{font-size:28px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .trans #stPlay.playing{background:var(--face);color:var(--ink);border-color:var(--ink)}
-.trans button small{display:block;font-size:13px;font-weight:400;opacity:.75}
+.trans button small{display:block;font-size:13px;font-weight:400;color:var(--dim)}
+.trans #stPlay small{color:inherit;opacity:.75}
 .hold::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--acc)}
 .hold.holding::after{width:100%;transition:width var(--hold,600ms) linear}
 .st-next{font-size:16px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;min-height:1.5em}
@@ -553,9 +554,9 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   </div>
   <div class="padgrid" id="stPads" role="group" aria-label="Drop pads" hidden></div>
   <div class="trans">
-   <button id="stPrev" class="hold" title="Start this song again, or go back a song">⏮<small id="prevHint">start again</small></button>
-   <button id="stPlay" class="hold" title="Play. while playing, hold to stop with a fade (space)">▶ play</button>
-   <button id="stNextB" class="hold" title="Next song (n)">⏭<small id="nextHint">next song</small></button>
+   <button id="stPrev" class="hold" title="Start this song again, or go back a song">back<small id="prevHint">start again</small></button>
+   <button id="stPlay" class="hold" title="Play. while playing, hold to stop with a fade (space)">play</button>
+   <button id="stNextB" class="hold" title="Next song (n)">skip<small id="nextHint">next song</small></button>
   </div>
   <div class="st-next" id="stNext"></div>
  </div>
@@ -1311,7 +1312,7 @@ function lock(on){const d=document.documentElement;d.classList.toggle('locked',o
  if(on){(d.requestFullscreen||d.webkitRequestFullscreen||(()=>Promise.resolve())).call(d)?.catch?.(()=>{});toast('locked. only the stage buttons work. hold unlock to get out.')}
  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  setTimeout(()=>{sizeCv();lv.refit()},300)}
-function openPick(){const its=items();if(!its.length)return;if(at.play)return toast('stop the song first. to skip ahead while it plays, hold ⏭.');
+function openPick(){const its=items();if(!its.length)return;if(at.play)return toast('stop the song first. to skip ahead while it plays, hold skip.');
  const ol=$('#pickList');ol.innerHTML='';its.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li'),b=document.createElement('button');
   b.innerHTML='<span class="n">'+(i+1)+'</span><span>'+esc(sg.name)+'</span><span class="d">'+(sg.bed?'loops':fmtT(rdur(sg)))+'</span>';if(i===show.idx)b.setAttribute('aria-current','true');
   b.onclick=()=>{$('#pick').hidden=true;toSong(i,false)};li.append(b);ol.append(li)});$('#pick').hidden=false;const c=ol.querySelector('[aria-current]');if(c)c.focus()}
@@ -1344,7 +1345,7 @@ function paintStage(force){const its=items(),sg=curSong();
  $('#stSet').textContent=set?set.name:'';$('#stCount').textContent=its.length?(show.idx+1)+' / '+its.length+' ▾':'–';
  if(!sg){$('#stName').textContent=its.length?'–':'no songs in this set';$('#stTime').textContent='';lv.set(null);$('#stNext').innerHTML='<span>add songs in the <a href="#" id="toSet">set list</a>.</span>';const a=$('#toSet');if(a)a.onclick=e=>{e.preventDefault();showTab('set')};paintMoves();return}
  const sig=sg.id+'|'+show.idx;if(sig!==lineSig){lineSig=sig;show.line=-1}if(force||sig!==paintSig){paintSig=sig;mediaMeta();$('#stName').textContent=sg.name;$('#stLyr').style.setProperty('--ls',S.size);$('#stLyr').classList.toggle('mirror',S.mirror);lv.set(sg,{show:S.show});setTimeout(()=>lv.refit(),0)}
- const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'■ stop<small>hold</small>':show.ended?'▶ again<small>from the top</small>':'▶ play';
+ const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';
  $('#prevHint').textContent=at.play?'hold: again':pos()>3?'start again':'last song';$('#nextHint').textContent=at.play?'hold: skip':'next song';
  $('#stNextB').disabled=show.idx>=its.length-1&&!at.play;
  const nx=its[show.idx+1],go=parseGo(curItem().go);let h='';
