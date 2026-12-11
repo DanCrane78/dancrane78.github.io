@@ -1008,11 +1008,23 @@ function envOf(x,sr,hop){const n=Math.floor(x.length/hop),e=new Float32Array(n);
 /* how far into the original the instrumental starts (seconds; negative if the instrumental has extra at the front) */
 function lagOf(orig,inst,sr){const hop=Math.round(sr/100),eo=envOf(orig.subarray(0,Math.min(orig.length,sr*120)),sr,hop),ei=envOf(inst.subarray(0,Math.min(inst.length,sr*90)),sr,hop);
  const norm=a=>{let m=0;for(const v of a)m+=v;m/=a.length||1;let s=0;for(let i=0;i<a.length;i++){a[i]-=m;s+=a[i]*a[i]}s=Math.sqrt(s)||1;for(let i=0;i<a.length;i++)a[i]/=s};norm(eo);norm(ei);
- let best=-1e9,bl=0;const R=3000;for(let l=-R;l<=R;l++){let s=0;for(let i=0;i<ei.length;i++){const j=i+l;if(j>=0&&j<eo.length)s+=ei[i]*eo[j]}if(s>best){best=s;bl=l}}
- // to the sample: around the loudest part, within 12 ms either way
- let c=Math.round(bl*hop);let pk=0,at=0;for(let i=0;i<inst.length-sr;i+=sr/4|0){let s=0;for(let j=i;j<i+sr/4;j+=8)s+=Math.abs(inst[j]);if(s>pk){pk=s;at=i}}
- const W=Math.min(sr,inst.length-at),D=Math.round(.012*sr);let b2=-1e9,fine=c;for(let d=-D;d<=D;d++){const o=at+c+d;if(o<0||o+W>orig.length)continue;let s=0;for(let j=0;j<W;j+=2)s+=inst[at+j]*orig[o+j];if(s>b2){b2=s;fine=c+d}}
- return{lag:fine/sr,score:best}}
+ const R=3000,sc=new Float32Array(2*R+1);for(let l=-R;l<=R;l++){let s=0;for(let i=0;i<ei.length;i++){const j=i+l;if(j>=0&&j<eo.length)s+=ei[i]*eo[j]}sc[l+R]=s}
+ let best=-1e9;for(const v of sc)best=Math.max(best,v);
+ /* a looped beat lines up nearly as well a bar or two off, so keep every close contender and let the waveforms decide */
+ const cand=[];for(let i=1;i<sc.length-1;i++)if(sc[i]>=sc[i-1]&&sc[i]>=sc[i+1]&&sc[i]>=best*.7)cand.push(i-R);
+ cand.sort((x,y)=>sc[y+R]-sc[x+R]);cand.length=Math.min(cand.length,8);
+ /* where the sound starts in each: with a looped beat, the contender that agrees with that wins a near tie */
+ const start=x=>{let pk=0;for(let i=0;i<x.length;i+=4)pk=Math.max(pk,Math.abs(x[i]));for(let i=0;i<x.length;i++)if(Math.abs(x[i])>pk*.03)return i;return 0},sd=start(orig)-start(inst);
+ {const c0=Math.round(sd/hop);let b=null;for(let l=Math.max(-R,c0-15);l<=Math.min(R,c0+15);l++)if(b==null||sc[l+R]>sc[b+R])b=l;if(b!=null&&sc[b+R]>=best*.5&&!cand.includes(b))cand.push(b)}
+ // windows spread through the instrumental, the loudest second of each tenth
+ const wins=[],W=Math.min(sr,inst.length>>2);for(let q=0;q<10;q++){const lo=Math.floor(inst.length*q/10),hi=Math.floor(inst.length*(q+1)/10)-W;let pk=-1,at=lo;for(let i=lo;i<=hi;i+=sr/4|0){let s=0;for(let j=i;j<i+W;j+=16)s+=Math.abs(inst[j]);if(s>pk){pk=s;at=i}}if(hi>lo)wins.push(at)}
+ const corr=o=>{let t=0,n=0;for(const at of wins){const p=at+o;if(p<0||p+W>orig.length)continue;let xy=0,xx=0,yy=0;for(let j=0;j<W;j+=2){const x=inst[at+j],y=orig[p+j];xy+=x*y;xx+=x*x;yy+=y*y}if(xx>0&&yy>0){t+=xy/Math.sqrt(xx*yy);n++}}return n?t/n:-1};
+ // to the sample: within 12 ms either way of each contender, on the loudest window
+ const at0=wins.length?wins[wins.length>>1]:0,D=Math.round(.012*sr);let lag=0,top=-2;
+ const got=[];for(const l of cand.length?cand:[0]){const c=Math.round(l*hop);let b2=-1e9,fine=c;for(let d=-D;d<=D;d++){const o=at0+c+d;if(o<0||o+W>orig.length)continue;let s=0;for(let j=0;j<W;j+=2)s+=inst[at0+j]*orig[o+j];if(s>b2){b2=s;fine=c+d}}
+  const r=corr(fine);got.push([fine,r]);if(r>top)top=r}
+ let near=1e18;for(const[f,r]of got)if(r>=top-.08&&Math.abs(f-sd)<near){near=Math.abs(f-sd);lag=f}
+ return{lag:lag/sr,score:best}}
 /* the original minus the instrumental, matched in level bit by bit: mostly just the voice. if that doesn't take much away, the two don't match and the original is used as it is */
 function vocalsOf(orig,inst,sr,lag){const off=Math.round(lag*sr),out=new Float32Array(orig.length),blk=sr*2;let eo=0,er=0;
  for(let b=0;b<orig.length;b+=blk){let xy=0,yy=0;const e=Math.min(orig.length,b+blk);for(let i=b;i<e;i++){const k=i-off,y=k>=0&&k<inst.length?inst[k]:0;xy+=orig[i]*y;yy+=y*y}const g=yy>1e-9?Math.max(0,Math.min(1.5,xy/yy)):0;
@@ -1022,13 +1034,30 @@ function vocalsOf(orig,inst,sr,lag){const off=Math.round(lag*sr),out=new Float32
 function to16k(x,sr){if(sr===16000)return x.slice();const r=sr/16000,n=Math.floor(x.length/r),y=new Float32Array(n),K=24,fc=7600/sr*2;
  for(let i=0;i<n;i++){const c=i*r,c0=Math.floor(c),fr=c-c0;let s=0,ws=0;for(let k=-K;k<=K;k++){const d=k-fr,j=c0+k;if(j<0||j>=x.length)continue;const a=Math.PI*d*fc,sinc=d===0?1:Math.sin(a)/a,w=.42+.5*Math.cos(Math.PI*d/(K+1))+.08*Math.cos(2*Math.PI*d/(K+1)),h=sinc*w;s+=x[j]*h;ws+=h}y[i]=ws?s/ws:0}
  return y}
+/* cut the song into pieces of up to about 22 s at its quietest moments, so whisper can't get stuck repeating itself for long.
+   pieces with nobody on (once the beat is out) are skipped, as that's where it starts inventing words */
+function piecesOf(a,quiet){const F=800,n=Math.floor(a.length/F),e=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=i*F;j<(i+1)*F;j++)s+=a[j]*a[j];e[i]=Math.sqrt(s/F)}
+ const sm=new Float32Array(n);for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-3);j<=Math.min(n-1,i+3);j++){s+=e[j];c++}sm[i]=s/c}
+ const fs=20,loud=[...e].sort((x,y)=>x-y)[Math.floor(n*.9)]||0,isOn=i=>e[i]>loud*.15;
+ /* how far each moment is from anyone saying anything: in a long gap, cut in the middle of it */
+ const far=new Float32Array(n);let d=1e9;for(let i=0;i<n;i++){d=isOn(i)?0:d+1;far[i]=d}d=1e9;for(let i=n-1;i>=0;i--){d=isOn(i)?0:d+1;far[i]=Math.min(far[i],d)}
+ const out=[];let st=0;while(st<n){let en;if(n-st<=24*fs)en=n;else{let b=st+10*fs;for(let i=b;i<=st+22*fs;i++)if(sm[i]<sm[b]*.98||(sm[i]<=sm[b]*1.02&&far[i]>far[b]))b=i;en=b}out.push([st,en]);st=en}
+ return out.map(([s,en])=>{if(!quiet)return[s,en];let a=-1,b=-1,on=0;for(let i=s;i<en;i++)if(isOn(i)){on++;if(a<0)a=i;b=i}
+   return on<4?null:[Math.max(s,a-10),Math.min(en,b+10)]}).filter(Boolean).map(([s,en])=>[s/fs,en/fs])}
+/* whisper sometimes gets stuck and says the same few words over and over: three or more in a row get squashed to one */
+function unloop(ws){const k=w=>w.w.toLowerCase().replace(/[^a-z0-9']/g,'');let out=ws.slice();
+ for(let L=1;L<=8;L++){const r=[];let i=0;while(i<out.length){let reps=1;
+   while(i+(reps+1)*L<=out.length){let same=true;for(let j=0;j<L;j++)if(k(out[i+j])!==k(out[i+reps*L+j])){same=false;break}if(!same)break;reps++}
+   if(reps>=(L===1?4:3)){for(let j=0;j<L;j++)r.push(out[i+j]);i+=reps*L}else{r.push(out[i]);i++}}
+  out=r}
+ return out}
 /* words into lines: a new line at a breath, after a full stop, or when it gets long; a blank line where nobody's on for a while */
 function linesOf(words,dur){const JUNK=/thank(s| you) for watching|subscribe|amara\.org|subtitles? by|♪/i,out=[];let cur=null,lastE=null;
- const ws=words.map(w=>({...w,w:w.w.replace(/[♪\[\]()]/g,'').replace(/^(music|applause|laughter|inaudible)$/i,'').replace(/^[^a-z0-9']+$/i,'').replace(/\s+/g,'').replace(/:$/,'').toLowerCase()})).filter(w=>w.w&&w.s>=0&&w.s<dur);
+ const ws=unloop(words).map(w=>({...w,w:w.w.replace(/[♪\[\]()]/g,'').replace(/^(music|applause|laughter|inaudible)$/i,'').replace(/^[^a-z0-9']+$/i,'').replace(/\s+/g,'').replace(/:$/,'').toLowerCase()})).filter(w=>w.w&&w.s>=0&&w.s<dur);
  for(const w of ws){if(w.e-w.s>.9)w.s=Math.max(w.s,w.e-.45)}
  const push=()=>{if(!cur)return;let x=cur.ws.map(w=>w.w).join(' ').replace(/[,.;:]+$/,'');if(x&&!JUNK.test(x))out.push({t:cur.ws[0].s,x,w:'',wt:nWords(x)===cur.ws.length?cur.ws.map(w=>Math.round(w.s*1000)/1000):null});cur=null};
  for(const w of ws){const gap=lastE==null?0:w.s-lastE;
-  if(cur&&(gap>=.6||cur.ws.length>=10||(/[.?!]$/.test(cur.ws[cur.ws.length-1].w)&&cur.ws.length>=4)))push();
+  if(cur&&(gap>=.6||cur.ws.length>=10||(/[.?!]$/.test(cur.ws[cur.ws.length-1].w)&&cur.ws.length>=4)||(/,$/.test(cur.ws[cur.ws.length-1].w)&&cur.ws.length>=6)))push();
   if(!cur&&lastE!=null&&gap>=2.5&&out.length)out.push({t:Math.round((lastE+.2)*1000)/1000,x:'',w:'',wt:null});
   if(!cur)cur={ws:[]};cur.ws.push({...w,w:w.w.replace(/\s+/g,'')});lastE=w.e}
  push();for(const l of out)l.t=Math.round(l.t*1000)/1000;return out}
@@ -1050,10 +1079,10 @@ $('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
   aiSay((took?'took the beat out':AI.strip?'the beat didn\'t come out cleanly, so listening to the whole mix':'listening to the whole mix')+(Math.abs(lag)>.02?', and the original is '+Math.abs(lag).toFixed(2)+' s '+(lag>0?'later':'earlier')+' than this one':'')+'. getting ready…',.04);
   const a16=to16k(v,sr);let pk=0;for(let i=0;i<a16.length;i++)pk=Math.max(pk,Math.abs(a16[i]));if(pk>0)for(let i=0;i<a16.length;i++)a16[i]*=.9/pk;
   const words=await new Promise((res,rej)=>{const w=AI.w=new Worker('/stage/ai/lyrics-worker.js',{type:'module'});
-   w.onmessage=e=>{const m=e.data;if(m.t==='progress'){if(m.what==='download')aiSay('downloading the listening model, once only (about '+(AI.model==='better'?250:80)+' mb)…',m.pct);else if(m.what==='ready')aiSay('listening…',0);else aiSay('listening… you can keep working on other songs.',m.pct)}
+   w.onmessage=e=>{const m=e.data;if(m.t==='progress'){if(m.what==='download')aiSay('downloading the listening model, once only (about '+(AI.model==='better'?250:80)+' mb)…',m.pct);else if(m.what==='ready')aiSay('listening…',0);else aiSay('listening, piece '+Math.min(m.n,m.of)+' of '+m.of+'… you can keep working on other songs.',m.pct)}
     else if(m.t==='done'){w.terminate();AI.w=null;res(m.words)}else{w.terminate();AI.w=null;rej(new Error(m.msg))}};
    w.onerror=e=>{w.terminate();AI.w=null;rej(new Error(e.message||'the listening part failed to start'))};
-   w.postMessage({audio:a16,model:AI.model,lang:$('#aiLang').value},[a16.buffer])});
+   const segs=piecesOf(a16,took);w.postMessage({audio:a16,segs,model:AI.model,lang:$('#aiLang').value},[a16.buffer])});
   const lines=linesOf(words.map(w=>({...w,s:w.s-lag,e:w.e-lag})),sg.dur);
   if(!lines.some(l=>l.x)){aiSay("didn't hear any words. if the original is very busy, try \"better\".");return}
   sg.lines=lines;sg.manual=false;saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();drawWave();bcast('edit');
