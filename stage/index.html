@@ -313,6 +313,11 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <!-- ============ set list ============ -->
 <main class="tabpane g" id="tSet" role="tabpanel" aria-labelledby="tb-set"><div class="wrap">
  <p class="lede">play your backing tracks live from this phone, tablet or laptop, straight into the pa. the words come up in time, for one voice or two. everything stays on this device and works with no signal.</p>
+ <div class="drop" id="drop">
+  <p>drop songs here, or</p>
+  <div class="row"><button id="addBtn" class="ink">add songs</button><button id="demoBtn">try the demo song</button></div>
+  <p style="font-size:14px">mp3, wav, m4a, aiff, flac. the backing track, mixed in stereo. it stays on this device.</p>
+ </div>
  <h2 class="sh">your sets <small class="dim" id="setsN"></small></h2>
  <div class="sets" id="setCards" role="listbox" aria-label="Your sets"></div>
  <select id="setSel" aria-label="Which set" hidden></select>
@@ -324,11 +329,6 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
  <p class="note">every song you add lives here once and can go in as many sets as you like. change its words or speed once and every set gets it.</p>
  <div class="bar" id="libFind" hidden><input type="search" id="libQ" placeholder="find a song" aria-label="Find a song"></div>
  <ul class="lib" id="libList"></ul>
- <div class="drop" id="drop">
-  <p>drop songs here, or</p>
-  <div class="row"><button id="addBtn" class="ink">add songs</button><button id="demoBtn">try the demo song</button></div>
-  <p style="font-size:14px">mp3, wav, m4a, aiff, flac. the backing track, mixed in stereo. it stays on this device.</p>
- </div>
  <div class="bar"><button id="goStage" class="ink big">go on stage →</button><button id="toCheck">check before the show</button></div>
  <h2>a copy of the set</h2>
  <p class="note">one file with this set, its songs, their words and timings. keep it as a backup, or send it to the other performer by airdrop, a message or email, and they open it here.</p>
@@ -831,7 +831,7 @@ function dragRow(h,it){h.onpointerdown=e=>{if(e.button>0)return;e.preventDefault
 function paintSet(){paintCards();
  const ss=$('#setSel');ss.innerHTML='';for(const s of sets){const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' ('+s.items.filter(i=>songs.has(i.id)).length+')';ss.append(o)}if(set)ss.value=set.id;
  const list=$('#setList');list.innerHTML='';const all=listed(),play=items();
- if(!all.length){const li=document.createElement('li');li.className='empty';li.textContent='no songs in this set yet. add some below.';list.append(li)}
+ if(!all.length){const li=document.createElement('li');li.className='empty';li.textContent='no songs in this set yet. add new ones at the top, or ones you have from your songs below.';list.append(li)}
  all.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li'),pi=play.indexOf(it);const timed=sg.lines.filter(l=>l.t!=null&&l.x!=='').length,words=sg.lines.filter(l=>l.x!=='').length;
   if(it.skip)li.className='skipped';li.dataset.i=i;
   const t=sg.tempo||1,extra=(t!==1?' · '+Math.round(t*100)+'% speed':'')+(sg.key?' · key '+(sg.key>0?'+':'')+sg.key:'')+(sg.layers&&sg.layers.length?' · '+sg.layers.length+' layer'+(sg.layers.length>1?'s':''):'')+(sg.bed?' · loops':'')+(sg.manual?' · words on tap':'');
@@ -852,7 +852,7 @@ function paintSet(){paintCards();
 function paintLib(){const its=listed(),q=($('#libQ').value||'').trim().toLowerCase();
  const lib=[...songs.values()].sort((a,b)=>a.name.localeCompare(b.name));
  $('#libN').textContent=lib.length+'';$('#libFind').hidden=lib.length<8;const ul=$('#libList');ul.innerHTML='';
- if(!lib.length){const li=document.createElement('li');li.className='none';li.textContent='no songs yet. add some below.';ul.append(li)}
+ if(!lib.length){const li=document.createElement('li');li.className='none';li.textContent='no songs yet. add some at the top.';ul.append(li)}
  for(const s of lib){if(q&&!s.name.toLowerCase().includes(q))continue;const here=its.some(i=>i.id===s.id),n=sets.filter(st=>st.items.some(i=>i.id===s.id)).length,li=document.createElement('li');
   li.innerHTML='<span>'+esc(s.name)+'</span><span class="in">'+fmtT(rdur(s))+' · '+(n?'in '+n+' set'+(n>1?'s':''):'in no set')+'</span><button data-a="add" class="'+(here?'on':'')+'" aria-pressed="'+here+'" title="'+(here?'Take it out of this set':'Add it to the end of this set')+'">'+(here?'✓ in this set':'+ add')+'</button><button data-a="ed" title="Parts and words">words</button><button data-a="del" title="Delete this song from this device">delete</button>';
   li.querySelector('[data-a=add]').onclick=()=>{if(here){const cur=curItem();set.items=set.items.filter(i=>i.id!==s.id);saveSet();refollow(cur);toast('taken out of '+set.name+'. it\'s still in your songs.')}else{addToSet(s.id);toast('added to '+set.name+'.')}paintSet()};
