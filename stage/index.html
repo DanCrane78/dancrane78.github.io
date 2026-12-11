@@ -141,6 +141,8 @@ details summary{cursor:pointer;color:var(--dim);padding:10px 0;min-height:44px}
 .secs li .nm{flex:1}
 .secs li button{min-height:36px;padding:4px 10px}
 .syncbox{border:1px solid var(--ink);padding:14px;margin:10px 0}
+.aibox{border:1px solid var(--edge);padding:14px;margin:10px 0}
+.aibar{height:6px;border:1px solid var(--edge);margin:8px 0 0}.aibar i{display:block;height:100%;width:0;background:var(--acc)}
 .syncbox.on{border-color:var(--acc)}
 .tapbtn{width:100%;min-height:110px;font-size:24px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink);touch-action:none}
 .tapbtn:disabled{opacity:.3}
@@ -392,9 +394,17 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   </div>
 
   <h2>words</h2>
-  <p class="note">paste the words, one line per line, or open a .lrc or .srt file. start a line with <b>a:</b> or <b>b:</b> for who says it, or <b>ab:</b> for both. stage notes go in brackets: <b>[breath]</b>, <b>[hands up]</b>, <b>[crowd]</b>. a blank line is a gap where nobody's on.</p>
+  <p class="note">paste the words, one line per line, open a .lrc or .srt file, or pull them from the original recording. start a line with <b>a:</b> or <b>b:</b> for who says it, or <b>ab:</b> for both. stage notes go in brackets: <b>[breath]</b>, <b>[hands up]</b>, <b>[crowd]</b>. a blank line is a gap where nobody's on.</p>
   <textarea id="lyrText" rows="9" spellcheck="false" aria-label="The words" placeholder="a: first line, said by performer a&#10;b: second line, said by performer b&#10;ab: [hands up] both of you together&#10;&#10;a: after a gap"></textarea>
-  <div class="bar"><button id="lyrUse" class="ink">use these words</button><button id="lrcIn">open a lyric file</button><button id="lrcOut">save as .lrc</button></div>
+  <div class="bar"><button id="lyrUse" class="ink">use these words</button><button id="lrcIn">open a lyric file</button><button id="lrcOut">save as .lrc</button><button id="aiOpen">pull from the original (ai)</button></div>
+  <div class="aibox" id="aiBox" hidden>
+   <p class="note" style="margin-top:0">got the original with the vocals? backline lines it up with this instrumental, takes the beat out, listens, and writes down the words with every word timed. then you fix what it got wrong. it all happens on this device: nothing is uploaded. the first time, it downloads the listening model (about 80 mb, or 250 mb for better).</p>
+   <div class="bar"><button id="aiPick">choose the original</button><span class="dim" id="aiName">none chosen</span></div>
+   <div class="bar"><span class="seg" id="aiModel" role="group" aria-label="How carefully"><button data-v="quick" aria-pressed="true">quick</button><button data-v="better" aria-pressed="false">better, slower</button></span>
+    <label>language <select id="aiLang"><option value="en">english</option><option value="">work it out</option></select></label></div>
+   <div class="bar"><button id="aiGo" class="ink" disabled>pull the words</button><button id="aiStop" hidden>stop</button></div>
+   <div class="aibar" id="aiBar" hidden><i></i></div><p class="note" id="aiStat" aria-live="polite"></p>
+  </div>
 
   <h2>time the words</h2>
   <div class="syncbox" id="syncBox">
@@ -546,6 +556,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 </div>
 
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
+<input type="file" id="aiFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" hidden>
 <input type="file" id="lrcFile" accept=".lrc,.srt,.vtt,.txt,text/plain" hidden>
 <input type="file" id="layFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
 <input type="file" id="padFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
@@ -984,8 +995,67 @@ function paintSecs(){const sg=ed(),ul=$('#secList');ul.innerHTML='';const n={};
 $('#lyrUse').onclick=()=>{const sg=ed(),nl=parseWords($('#lyrText').value),old=sg.lines;
  // keep the times of lines that haven't changed
  const pool=old.slice();for(const l of nl){const k=pool.findIndex(o=>o.x===l.x);if(k>=0){l.t=pool[k].t;l.wt=pool[k].wt&&pool[k].wt.length===nWords(l.x)?pool[k].wt:null;pool.splice(k,1)}}
- if(old.length===nl.length)nl.forEach((l,i)=>{if(l.t==null)l.t=old[i].t});
+ // lines you changed keep the time of the line they replaced, in order (and their word times if the word count is the same)
+ {const un=nl.filter(l=>l.t==null),left=old.filter(o=>pool.includes(o));un.forEach((l,i)=>{const o=left[i];if(!o||o.t==null)return;if(old.length===nl.length||un.length===left.length){l.t=o.t;l.wt=o.wt&&o.wt.length===nWords(l.x)?o.wt:null}})}
  sg.lines=nl;saveSong(sg);paintLines();drawWave();bcast('edit');const un=nl.filter(l=>l.t==null).length;toast(nl.length?(un?un+' line'+(un>1?'s':'')+' to time. press start from the top below.':'words saved, timings kept.'):'words cleared.')};
+/* pull the words from the original recording: line it up with this instrumental, take the instrumental out of it
+   (what's left is mostly the voice), then whisper writes down every word with its time. all of it in this browser. */
+const AI={w:null,file:null,model:'quick',busy:false};
+function monoOf(b){const L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,o=new Float32Array(b.length);for(let i=0;i<o.length;i++)o[i]=(L[i]+R[i])*.5;return o}
+function envOf(x,sr,hop){const n=Math.floor(x.length/hop),e=new Float32Array(n);let prev=0;for(let i=0;i<n;i++){let s=0;for(let j=i*hop,k=j+hop;j<k;j++)s+=x[j]*x[j];const v=Math.sqrt(s/hop);e[i]=Math.max(0,v-prev);prev=v}return e}
+/* how far into the original the instrumental starts (seconds; negative if the instrumental has extra at the front) */
+function lagOf(orig,inst,sr){const hop=Math.round(sr/100),eo=envOf(orig.subarray(0,Math.min(orig.length,sr*120)),sr,hop),ei=envOf(inst.subarray(0,Math.min(inst.length,sr*90)),sr,hop);
+ const norm=a=>{let m=0;for(const v of a)m+=v;m/=a.length||1;let s=0;for(let i=0;i<a.length;i++){a[i]-=m;s+=a[i]*a[i]}s=Math.sqrt(s)||1;for(let i=0;i<a.length;i++)a[i]/=s};norm(eo);norm(ei);
+ let best=-1e9,bl=0;const R=3000;for(let l=-R;l<=R;l++){let s=0;for(let i=0;i<ei.length;i++){const j=i+l;if(j>=0&&j<eo.length)s+=ei[i]*eo[j]}if(s>best){best=s;bl=l}}
+ // to the sample: around the loudest part, within 12 ms either way
+ let c=Math.round(bl*hop);let pk=0,at=0;for(let i=0;i<inst.length-sr;i+=sr/4|0){let s=0;for(let j=i;j<i+sr/4;j+=8)s+=Math.abs(inst[j]);if(s>pk){pk=s;at=i}}
+ const W=Math.min(sr,inst.length-at),D=Math.round(.012*sr);let b2=-1e9,fine=c;for(let d=-D;d<=D;d++){const o=at+c+d;if(o<0||o+W>orig.length)continue;let s=0;for(let j=0;j<W;j+=2)s+=inst[at+j]*orig[o+j];if(s>b2){b2=s;fine=c+d}}
+ return{lag:fine/sr,score:best}}
+/* the original minus the instrumental, matched in level bit by bit: mostly just the voice. if that doesn't take much away, the two don't match and the original is used as it is */
+function vocalsOf(orig,inst,sr,lag){const off=Math.round(lag*sr),out=new Float32Array(orig.length),blk=sr*2;let eo=0,er=0;
+ for(let b=0;b<orig.length;b+=blk){let xy=0,yy=0;const e=Math.min(orig.length,b+blk);for(let i=b;i<e;i++){const k=i-off,y=k>=0&&k<inst.length?inst[k]:0;xy+=orig[i]*y;yy+=y*y}const g=yy>1e-9?Math.max(0,Math.min(1.5,xy/yy)):0;
+  for(let i=b;i<e;i++){const k=i-off,y=k>=0&&k<inst.length?inst[k]:0,r=orig[i]-g*y;out[i]=r;eo+=orig[i]*orig[i];er+=r*r}}
+ return{v:out,kept:er/(eo||1)}}
+async function to16k(x,sr){const oc=new OfflineAudioContext(1,Math.ceil(x.length*16000/sr),16000),b=oc.createBuffer(1,x.length,sr);b.getChannelData(0).set(x);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();return(await oc.startRendering()).getChannelData(0)}
+/* words into lines: a new line at a breath, after a full stop, or when it gets long; a blank line where nobody's on for a while */
+function linesOf(words,dur){const JUNK=/thank(s| you) for watching|subscribe|amara\.org|subtitles? by|♪/i,out=[];let cur=null,lastE=null;
+ const ws=words.map(w=>({...w,w:w.w.replace(/[♪]/g,'').replace(/^[\[(].*[\])]$/,'').toLowerCase()})).filter(w=>w.w&&w.s>=0&&w.s<dur);
+ for(const w of ws){if(w.e-w.s>.9)w.s=Math.max(w.s,w.e-.45)}
+ const push=()=>{if(!cur)return;let x=cur.ws.map(w=>w.w).join(' ').replace(/[,.;:]+$/,'');if(!JUNK.test(x)&&nWords(x)===cur.ws.length)out.push({t:cur.ws[0].s,x,w:'',wt:cur.ws.map(w=>Math.round(w.s*1000)/1000)});cur=null};
+ for(const w of ws){const gap=lastE==null?0:w.s-lastE;
+  if(cur&&(gap>=.6||cur.ws.length>=10||(/[.?!]$/.test(cur.ws[cur.ws.length-1].w)&&cur.ws.length>=4)))push();
+  if(!cur&&lastE!=null&&gap>=2.5&&out.length)out.push({t:Math.round((lastE+.2)*1000)/1000,x:'',w:'',wt:null});
+  if(!cur)cur={ws:[]};cur.ws.push({...w,w:w.w.replace(/\s+/g,'')});lastE=w.e}
+ push();for(const l of out)l.t=Math.round(l.t*1000)/1000;return out}
+function aiSay(t,pct){$('#aiStat').textContent=t;const b=$('#aiBar');b.hidden=pct==null;if(pct!=null)b.firstChild.style.width=Math.round(pct*100)+'%'}
+function aiPaint(){$('#aiName').textContent=AI.file?AI.file.name:'none chosen';$('#aiGo').disabled=!AI.file||AI.busy;$('#aiStop').hidden=!AI.busy;
+ $$('#aiModel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===AI.model))}
+$('#aiOpen').onclick=()=>{const b=$('#aiBox');b.hidden=!b.hidden;aiPaint()};
+$('#aiPick').onclick=()=>$('#aiFile').click();
+$('#aiFile').onchange=e=>{AI.file=e.target.files[0]||AI.file;e.target.value='';aiPaint()};
+$$('#aiModel button').forEach(b=>b.onclick=()=>{AI.model=b.dataset.v;aiPaint()});
+$('#aiStop').onclick=()=>{if(AI.w){AI.w.terminate();AI.w=null}AI.busy=false;aiSay('stopped.');aiPaint()};
+$('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
+ if(sg.lines.some(l=>l.x)&&!confirm('this replaces the words this song has now. go on?'))return;
+ AI.busy=true;aiPaint();try{
+  await audio().catch(()=>{});aiSay('opening the two recordings…',0);
+  const ob=await decode(await AI.file.arrayBuffer()),ib=await decode((await db.get('audio',sg.id)).slice(0)),sr=ob.sampleRate,orig=monoOf(ob),inst=monoOf(ib);
+  aiSay('lining them up…',.02);await new Promise(r=>setTimeout(r,30));
+  const {lag}=lagOf(orig,inst,sr);let {v,kept}=vocalsOf(orig,inst,sr,lag);const took=kept<.6;if(!took)v=orig;
+  aiSay((took?'took the beat out':'the beat didn\'t come out cleanly, so listening to the whole mix')+(Math.abs(lag)>.02?', and the original is '+Math.abs(lag).toFixed(2)+' s '+(lag>0?'later':'earlier')+' than this one':'')+'. getting ready…',.04);
+  const a16=await to16k(v,sr);
+  const words=await new Promise((res,rej)=>{const w=AI.w=new Worker('/stage/ai/lyrics-worker.js',{type:'module'});
+   w.onmessage=e=>{const m=e.data;if(m.t==='progress'){if(m.what==='download')aiSay('downloading the listening model, once only (about '+(AI.model==='better'?250:80)+' mb)…',m.pct);else if(m.what==='ready')aiSay('listening…',0);else aiSay('listening… you can keep working on other songs.',m.pct)}
+    else if(m.t==='done'){w.terminate();AI.w=null;res(m.words)}else{w.terminate();AI.w=null;rej(new Error(m.msg))}};
+   w.onerror=e=>{w.terminate();AI.w=null;rej(new Error(e.message||'the listening part failed to start'))};
+   w.postMessage({audio:a16,model:AI.model,lang:$('#aiLang').value},[a16.buffer])});
+  const lines=linesOf(words.map(w=>({...w,s:w.s-lag,e:w.e-lag})),sg.dur);
+  if(!lines.some(l=>l.x)){aiSay("didn't hear any words. if the original is very busy, try \"better\".");return}
+  sg.lines=lines;sg.manual=false;saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();drawWave();bcast('edit');
+  aiSay('done: '+lines.filter(l=>l.x).length+' lines, every word timed. it will have got some words wrong: fix them in the box above and press use these words. the timings stay.',null);
+  $('#lyrText').focus()}
+ catch(err){aiSay(/fetch|network/i.test(err.message)?"couldn't download the listening model. it needs a connection the first time.":"that didn't work: "+err.message,null)}
+ finally{AI.busy=false;aiPaint()}};
 $('#lrcIn').onclick=()=>$('#lrcFile').click();
 $('#lrcFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const text=await f.text(),sg=ed();const lr=text.includes('-->')?fromSrt(text):fromLrc(text);
 
