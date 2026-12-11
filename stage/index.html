@@ -979,6 +979,9 @@ async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const i
   for(const it of its){if(n!==checking)return;const ab=await db.get('audio',it.id).catch(()=>null);if(!ab){bad.push(song(it.id).name);continue}if(!inWorklet.has(it.id)){try{await decode(ab.slice(0))}catch(e){bad.push(song(it.id).name)}}}
   res.pop();res.push(bad.length?['bad',bad.length+" song"+(bad.length>1?'s':'')+" won't open",esc(bad.join(', '))+'. add '+(bad.length>1?'them':'it')+' again.']:['ok','all '+its.length+' songs open','set: '+esc(set.name)+', '+fmtT(its.reduce((a,i)=>a+song(i.id).dur,0))+' of music.'])}
  const timed=its.filter(it=>song(it.id).lines.some(l=>l.t!=null)).length;if(its.length)res.push(['info',timed+' of '+its.length+' songs have timed words',timed<its.length?'the others show no words on stage.':'']);
+ {await keepSongs();let used='';try{const e=await navigator.storage.estimate();used=' they take up '+(e.usage>1e9?(e.usage/1e9).toFixed(1)+' gb':Math.round(e.usage/1e6)+' mb')+' here.'}catch(e){}
+  const home=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  res.push(kept||home?['ok','your songs are kept on this device','nothing is uploaded.'+used]:['bad','this browser may clear your songs','safari deletes what a site keeps if you don\'t open it for 7 days. add it to your home screen (share, add to home screen) and they\'re kept.'+used])}
  res.push('wakeLock' in navigator?['ok','the screen stays on while you\'re on stage','']:['bad',"this browser can't keep the screen on",'turn off auto-lock: settings, display, auto-lock, never.']);
  const sw='serviceWorker' in navigator&&navigator.serviceWorker.controller;res.push(sw?['ok','works with no signal','']:['info','not saved for offline yet','open this page once more with signal and it\'s kept.']);
  const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;res.push(sa?['ok','running full screen from the home screen','']:['info','not on the home screen','on an iphone or ipad: share, add to home screen. it opens full screen.']);
@@ -1054,7 +1057,9 @@ let lastPaint=0;
 addEventListener('resize',()=>{document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');sizeCv();drawWave();lv.refit()});
 
 /* ---------- start ---------- */
-(async()=>{try{songs=new Map((await db.all('songs')).map(s=>[s.id,s]));sets=await db.all('sets')}catch(e){toast("this browser won't store songs (private browsing?). they'll go when you close it.")}
+let kept=null;
+async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){kept=await navigator.storage.persisted();if(!kept)kept=await navigator.storage.persist()}}catch(e){}return kept}
+(async()=>{keepSongs();try{songs=new Map((await db.all('songs')).map(s=>[s.id,s]));sets=await db.all('sets')}catch(e){toast("this browser won't store songs (private browsing?). they'll go when you close it.")}
  set=sets.find(s=>s.id===S.set)||sets[0]||null;if(!set)newSet('my set');
  paintHand();paintOpts();showTab(['set','song','check','stage'].includes(tab)?tab:'set');sizeCv()})();
 })();
