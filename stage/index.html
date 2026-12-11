@@ -203,6 +203,9 @@ html.locked .stage{height:100svh;padding-top:calc(env(safe-area-inset-top,0px) +
 html.locked .top{display:none}
 .st-top{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums}
 .st-top .set{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stClock.over{color:var(--acc)}
+.slotbar input{width:4.5em;min-height:38px;padding:4px 6px;font-size:16px}
+#slotFit.over{color:var(--acc)}
 .st-top button{min-height:40px;padding:6px 12px}
 .st-top #stMidi{font-size:13px;border:1px solid var(--edge);padding:2px 6px;letter-spacing:.02em}.st-top #stMidi.on{border-color:var(--acc);color:var(--acc)}
 .st-top #stCount{font-variant-numeric:tabular-nums;min-width:72px}
@@ -337,6 +340,8 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
  <p class="note hint">drag a song by its number to move it.</p>
  <ol class="setlist" id="setList"></ol>
  <p class="note" id="setTotal"></p>
+ <div class="bar slotbar"><label>your slot <input type="number" id="slotMin" min="0" max="300" step="1" inputmode="numeric" placeholder="–" aria-label="Your slot in minutes"> min</label><label>talking at each stop, about <input type="number" id="talkS" min="0" max="600" step="5" inputmode="numeric" aria-label="Seconds of talking where a song waits for you"> s</label></div>
+ <p class="note" id="slotFit"></p>
  <h2 class="sh" id="libBox">your songs <small class="dim" id="libN"></small></h2>
  <p class="note">every song you add lives here once and can go in as many sets as you like. change its words or speed once and every set gets it.</p>
  <div class="bar" id="libFind" hidden><input type="search" id="libQ" placeholder="find a song" aria-label="Find a song"></div>
@@ -364,11 +369,12 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
    </div>
    <p class="syncnow" id="syncNow"></p>
    <div class="taps"><button class="tapbtn va" id="tapBtn" data-w="a" disabled>tap · 1</button><button class="tapbtn vb" id="tapB" data-w="b" disabled>2</button><button class="tapbtn vab" id="tapAB" data-w="ab" disabled>1 + 2</button></div>
-   <p class="note" style="margin-bottom:0">tap on the first word of each line as you hear it, on the button for who says it: vocalist <b>1</b>, <b>2</b> or <b>1 + 2</b> together. each gets its own colour on stage. space, a pedal or a midi pad tap too, and keep who's on as it is. tap where a gap starts as well. slow it to ¾ or ½ speed above if it's quick. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
+   <p class="note" style="margin-bottom:0">tap on the first word of each line as you hear it, on the button for who says it: vocalist <b>1</b>, <b>2</b> or <b>1 + 2</b> together. each gets its own colour on stage. space, a pedal or a midi pad tap too, and keep who's on as it is. tap where a gap starts as well. slow it to ¾ or ½ speed just below if it's quick. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
   </div>
    <div class="ctl">
     <button class="play" id="sPlay" aria-pressed="false">▶ play</button>
     <span class="seg" role="group" aria-label="Speed"><button id="sp1" data-r="1" aria-pressed="true">full speed</button><button data-r=".75" aria-pressed="false">¾</button><button data-r=".5" aria-pressed="false">½</button></span>
+    <button id="sGuide" aria-pressed="false" hidden title="The vocal from the original, to learn the words by. Only on this screen: on stage it starts off, with its own button">guide vocal</button>
     <span class="beats" id="sBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span>
    </div>
    <div class="ctl">
@@ -420,7 +426,8 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
     <label>language <select id="aiLang"><option value="en">english</option><option value="">work it out</option></select></label></div>
    <div class="bar"><span class="seg" id="aiStrip" role="group" aria-label="What it listens to"><button data-v="1" aria-pressed="true">take the beat out first</button><button data-v="0" aria-pressed="false">the whole mix</button></span></div>
    <p class="note">rap over a busy beat: try <b>better</b>. if the words come out wrong, try <b>the whole mix</b>: taking the beat out only works when the instrumental is the same recording as the original.</p>
-   <div class="bar"><button id="aiGo" class="ink" disabled>pull the words</button><button id="aiStop" hidden>stop</button></div>
+   <div class="bar"><button id="aiGo" class="ink" disabled>pull the words</button><button id="aiGuideBtn" disabled title="Take the beat out of the original and keep the vocal as a layer, without pulling the words">just make a guide vocal</button><button id="aiStop" hidden>stop</button></div>
+   <p class="note">when the beat comes out cleanly, the vocal is kept as a layer called <b>guide vocal</b>: switch it on with the button by play to learn the words. on stage it starts off and has its own button.</p>
    <div class="aibar" id="aiBar" hidden><i></i></div><p class="note" id="aiStat" aria-live="polite"></p>
   </div>
 
@@ -826,7 +833,27 @@ function goRow(it){const g=parseGo(it.go),d=document.createElement('div');d.clas
  sel.onchange=()=>{if(sel.value!==g.k)inp.value={next:2,fade:4,mix:4}[sel.value]||0;g.k=sel.value;put()};inp.onchange=put;return d}
 function paintTotal(){const its=items(),all=listed(),sk=all.length-its.length;let tot=0,gaps=0;
  its.forEach((it,i)=>{const sg=song(it.id);tot+=rdur(sg);if(i<its.length-1){const g=parseGo(it.go);if(g.k==='next')gaps+=g.v;else if(g.k==='fade')gaps-=g.v;else if(g.k==='mix')gaps-=g.v*barOf(sg)}});
+ paintFit();
  $('#setTotal').textContent=all.length?its.length+' song'+(its.length!==1?'s':'')+(sk?' ('+sk+' skipped tonight)':'')+', '+fmtT(tot)+' of music'+(gaps?', '+fmtT(tot+gaps)+' with the gaps and crossfades':'')+'. songs set to wait add however long you talk.':''}
+/* how long the rest of the set will take from song i (with r seconds of song i still to go): songs, gaps and crossfades, and the talking where a song waits */
+function planLeft(i,r){const its=items();if(i>=its.length)return 0;let t=r,talk=set.talk!=null?set.talk:20;
+ for(let k=i;k<its.length;k++){const sg=song(its[k].id);if(k>i)t+=rdur(sg);if(k<its.length-1){const g=parseGo(its[k].go);t+=g.k==='next'?g.v:g.k==='fade'?-g.v:g.k==='mix'?-g.v*barOf(sg):talk}}return Math.max(0,t)}
+function paintFit(){const its=items(),el=$('#slotFit');$('#slotMin').value=set&&set.slot?set.slot:'';$('#talkS').value=set&&set.talk!=null?set.talk:20;
+ if(!set||!its.length){el.textContent='';el.classList.remove('over');return}const plan=planLeft(0,rdur(song(its[0].id))),slot=(set.slot||0)*60,talk=set.talk!=null?set.talk:20;
+ const stops=its.slice(0,-1).filter(it=>parseGo(it.go).k==='wait').length;
+ let x='the plan: '+fmtT(plan)+(stops&&talk?', with '+talk+' s of talking at '+(stops===1?'the one stop':'each of the '+stops+' stops'):'')+'.';
+ if(slot){const d=slot-plan;x+=d>=0?' fits your '+set.slot+' minute'+(set.slot===1?'':'s')+' with '+fmtT(d)+' to spare.':' that runs '+fmtT(-d)+' over your '+set.slot+' minute'+(set.slot===1?'':'s')+': press skip on a song for tonight, or talk less.'}
+ else x+=' put in your slot to see if it fits, and the stage clock counts down.';
+ el.textContent=x;el.classList.toggle('over',!!slot&&plan>slot)}
+$('#slotMin').onchange=()=>{const v=Math.round(+$('#slotMin').value||0);set.slot=v>0?Math.min(300,v):0;saveSet();paintTotal()};
+$('#talkS').onchange=()=>{set.talk=Math.max(0,Math.min(600,Math.round(+$('#talkS').value||0)));saveSet();paintTotal()};
+/* the stage clock: time since the first song, against the slot, in the accent colour if the plan runs over */
+function paintClock(){const el=$('#stClock'),el0=show.started?(Date.now()-show.started)/1000:0,slot=set&&set.slot?set.slot*60:0;
+ if(!slot){el.textContent=fmtT(el0);el.classList.remove('over');el.title='Time since the first song started';return}
+ const its=items(),sg=its[show.idx]&&song(its[show.idx].id);let rem=0;if(sg)rem=at.id===sg.id&&(at.play||at.s>0)?Math.max(0,(sg.dur-pos())/(sg.tempo||1)):rdur(sg);
+ const over=el0+planLeft(show.idx,rem)-slot;
+ el.textContent=fmtT(el0)+' / '+fmtT(slot)+(over>15?' +'+fmtT(over):'');el.classList.toggle('over',over>15);
+ el.title=over>15?'At this rate the set runs '+fmtT(over)+' over your '+set.slot+' minutes':'Time since the first song started, out of your '+set.slot+' minutes. On time.'}
 function setLen(st){let t=0,n=0;for(const i of st.items)if(songs.has(i.id)&&!i.skip){t+=rdur(song(i.id));n++}return [n,t]}
 function pickSet(st){if(!st||st===set)return;set=st;S.set=set.id;save();show.idx=0;show.started=null;paintSet()}
 function paintCards(){const box=$('#setCards');box.innerHTML='';$('#setsN').textContent=sets.length+'';
@@ -918,7 +945,7 @@ $('#sName').onchange=e=>{const sg=ed();sg.name=e.target.value.trim().toLowerCase
 /* the song screen plays through the same engine. it takes over from the stage until you go back */
 async function cueEd(s){const sg=ed();if(!sg)return;await load(sg.id);if(at.id!==sg.id||!at.play){send({t:'cue',id:sg.id,s});at={...at,id:sg.id,s,play:false,at:ctx.currentTime}}}
 async function playEd(from){const sg=ed();if(!sg)return;try{await load(sg.id)}catch(e){toast("couldn't open this song's audio.");return}
- if(at.id!==sg.id||from!=null){send({t:'cue',id:sg.id,s:from!=null?from:0});at={...at,id:sg.id,s:from||0,at:ctx.currentTime}}send({t:'rate',r:rate});send({t:'play'});edPlaying=true;edTouched=true;paintEdPlay()}
+ if(at.id!==sg.id||from!=null){send({t:'cue',id:sg.id,s:from!=null?from:0});at={...at,id:sg.id,s:from||0,at:ctx.currentTime}}send({t:'rate',r:rate});sendGuide();send({t:'play'});edPlaying=true;edTouched=true;paintEdPlay()}
 let edPlaying=false,edTouched=false;
 function stopEd(){if(edPlaying&&at.id===edId)send({t:'stop',fade:.05});edPlaying=false;paintEdPlay();if(sync.on){sync.on=false;paintSync()}}
 function paintEdPlay(){const p=edPlaying&&at.id===edId&&at.play;$('#sPlay').textContent=p?'■ stop':'▶ play';$('#sPlay').setAttribute('aria-pressed',p)}
@@ -941,7 +968,7 @@ function setSpeed(t,k){const sg=ed();sg.tempo=clamp(Math.round(t*100)/100,.8,1.2
 $('#tmDn').onclick=()=>{const sg=ed();setSpeed((sg.tempo||1)-.01,sg.key||0)};$('#tmUp').onclick=()=>{const sg=ed();setSpeed((sg.tempo||1)+.01,sg.key||0)};
 $('#kyDn').onclick=()=>{const sg=ed();setSpeed(sg.tempo||1,(sg.key||0)-1)};$('#kyUp').onclick=()=>{const sg=ed();setSpeed(sg.tempo||1,(sg.key||0)+1)};
 /* layers */
-function paintLayers(){const sg=ed(),ul=$('#layList');ul.innerHTML='';const ls=sg.layers||[];
+function paintLayers(){const sg=ed(),ul=$('#layList');ul.innerHTML='';const ls=sg.layers||[];paintGuide();
  if(!ls.length){ul.innerHTML='<li class="dim">no layers. the backing track plays as it is.</li>';return}
  ls.forEach((ly,j)=>{const li=document.createElement('li');
   li.innerHTML='<input type="text" maxlength="24" aria-label="Layer name" value="'+esc(ly.name)+'"><select aria-label="What it is"><option value="0">on top</option><option value="1"'+(ly.beat?' selected':'')+'>the beat</option></select><label><input type="checkbox"'+(ly.on!==false?' checked':'')+'> on at the start</label><button aria-label="Remove '+esc(ly.name)+'">×</button>';
@@ -1070,21 +1097,41 @@ function linesOf(words,dur){const JUNK=/thank(s| you) for watching|subscribe|ama
   if(!cur&&lastE!=null&&gap>=2.5&&out.length)out.push({t:Math.round((lastE+.2)*1000)/1000,x:'',w:'',wt:null});
   if(!cur)cur={ws:[]};cur.ws.push({...w,w:w.w.replace(/\s+/g,'')});lastE=w.e}
  push();for(const l of out)l.t=Math.round(l.t*1000)/1000;return out}
+/* the vocal on its own, lined up with this song's instrumental, kept as a layer that starts off */
+function wavOf(x,sr){const n=x.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-32767,Math.min(32767,Math.round(x[i]*32767))),true);return b}
+async function keepGuide(sg,v,lag,sr,n){const off=Math.round(lag*sr),out=new Float32Array(n);for(let i=0;i<n;i++){const k=i+off;out[i]=k>=0&&k<v.length?v[k]:0}
+ for(const ly of (sg.layers||[]).filter(l=>l.guide))await db.del('audio',ly.id).catch(()=>{});
+ const id=uid();await db.put('audio',wavOf(out,sr),id);sg.layers=(sg.layers||[]).filter(l=>!l.guide);sg.layers.push({id,name:'guide vocal',beat:false,on:false,guide:true});
+ saveSong(sg);stopEd();reload(sg.id);paintLayers();paintGuide()}
+let edGuide=false;
+function paintGuide(){const sg=ed(),j=sg?(sg.layers||[]).findIndex(l=>l.guide):-1,b=$('#sGuide');b.hidden=j<0;b.setAttribute('aria-pressed',j>=0&&edGuide)}
+function sendGuide(){const sg=ed();if(!sg||at.id!==sg.id)return;const j=(sg.layers||[]).findIndex(l=>l.guide);if(j>=0)send({t:'track',id:sg.id,k:j+1,on:edGuide})}
+$('#sGuide').onclick=()=>{edGuide=!edGuide;sendGuide();paintGuide()};
+/* open both, line them up, take the beat out: what the pull and the guide vocal both start with */
+async function aiPrep(sg){await audio().catch(()=>{});aiSay('opening the two recordings…',0);
+ const ob=await decode(await AI.file.arrayBuffer()),ib=await decode((await db.get('audio',sg.id)).slice(0)),sr=ob.sampleRate,orig=monoOf(ob),inst=monoOf(ib);
+ aiSay('lining them up…',.02);await new Promise(r=>setTimeout(r,30));
+ const {lag}=lagOf(orig,inst,sr);const r=vocalsOf(orig,inst,sr,lag);return{lag,sr,orig,r,n:Math.round(ib.length*sr/ib.sampleRate)}}
 function aiSay(t,pct){$('#aiStat').textContent=t;const b=$('#aiBar');b.hidden=pct==null;if(pct!=null)b.firstChild.style.width=Math.round(pct*100)+'%'}
-function aiPaint(){$('#aiName').textContent=AI.file?AI.file.name:'none chosen';$('#aiGo').disabled=!AI.file||AI.busy;$('#aiStop').hidden=!AI.busy;
+function aiPaint(){$('#aiName').textContent=AI.file?AI.file.name:'none chosen';$('#aiGo').disabled=!AI.file||AI.busy;$('#aiGuideBtn').disabled=!AI.file||AI.busy;$('#aiStop').hidden=!AI.busy;
  $$('#aiModel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===AI.model));$$('#aiStrip button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===AI.strip))}
 $('#aiOpen').onclick=()=>{const b=$('#aiBox');b.hidden=!b.hidden;aiPaint()};
 $('#aiPick').onclick=()=>$('#aiFile').click();
 $('#aiFile').onchange=e=>{AI.file=e.target.files[0]||AI.file;e.target.value='';aiPaint()};
 $$('#aiModel button').forEach(b=>b.onclick=()=>{AI.model=b.dataset.v;aiPaint()});$$('#aiStrip button').forEach(b=>b.onclick=()=>{AI.strip=b.dataset.v==='1';aiPaint()});
+$('#aiGuideBtn').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;AI.busy=true;aiPaint();try{
+  const {lag,sr,r,n}=await aiPrep(sg);
+  if(r.kept>=.6){aiSay("the beat doesn't come out of this one cleanly, so there's no guide vocal: the instrumental has to be the same recording as the original.",null);return}
+  aiSay('keeping the vocal…',.5);await keepGuide(sg,r.v,lag,sr,n);aiSay('done: the vocal is a layer called guide vocal. switch it on with the button by play.',null)}
+ catch(err){aiSay("that didn't work: "+err.message,null)}finally{AI.busy=false;aiPaint()}};
 $('#aiStop').onclick=()=>{if(AI.w){AI.w.terminate();AI.w=null}AI.busy=false;aiSay('stopped.');aiPaint()};
 $('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
  if(sg.lines.some(l=>l.x)&&!confirm('this replaces the words this song has now. go on?'))return;
  AI.busy=true;aiPaint();try{
-  await audio().catch(()=>{});aiSay('opening the two recordings…',0);
-  const ob=await decode(await AI.file.arrayBuffer()),ib=await decode((await db.get('audio',sg.id)).slice(0)),sr=ob.sampleRate,orig=monoOf(ob),inst=monoOf(ib);
-  aiSay('lining them up…',.02);await new Promise(r=>setTimeout(r,30));
-  const {lag}=lagOf(orig,inst,sr);let v=orig,took=false;if(AI.strip){const r=vocalsOf(orig,inst,sr,lag);if(r.kept<.6){v=r.v;took=true}}
+  const {lag,sr,orig,r,n}=await aiPrep(sg);let v=orig,took=false;if(AI.strip&&r.kept<.6){v=r.v;took=true}
+  if(r.kept<.6)await keepGuide(sg,r.v,lag,sr,n);
   aiSay((took?'took the beat out':AI.strip?'the beat didn\'t come out cleanly, so listening to the whole mix':'listening to the whole mix')+(Math.abs(lag)>.02?', and the original is '+Math.abs(lag).toFixed(2)+' s '+(lag>0?'later':'earlier')+' than this one':'')+'. getting ready…',.04);
   const a16=to16k(v,sr);let pk=0;for(let i=0;i<a16.length;i++)pk=Math.max(pk,Math.abs(a16[i]));if(pk>0)for(let i=0;i<a16.length;i++)a16[i]*=.9/pk;
   const words=await new Promise((res,rej)=>{const w=AI.w=new Worker('/stage/ai/lyrics-worker.js',{type:'module'});
@@ -1095,7 +1142,7 @@ $('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
   const lines=linesOf(words.map(w=>({...w,s:w.s-lag,e:w.e-lag})),sg.dur);
   if(!lines.some(l=>l.x)){aiSay("didn't hear any words. if the original is very busy, try \"better\".");return}
   sg.lines=lines;sg.manual=false;saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();drawWave();bcast('edit');
-  aiSay('done: '+lines.filter(l=>l.x).length+' lines, every word timed. it will have got some words wrong: fix them in the box above and press use these words. the timings stay.',null);
+  aiSay('done: '+lines.filter(l=>l.x).length+' lines, every word timed. it will have got some words wrong: fix them in the box above and press use these words. the timings stay.'+(r.kept<.6?' the vocal is kept as a guide vocal: switch it on by play to learn the words.':''),null);
   $('#lyrText').focus()}
  catch(err){aiSay(/fetch|network/i.test(err.message)?"couldn't download the listening model. it needs a connection the first time.":"that didn't work: "+err.message,null)}
  finally{AI.busy=false;aiPaint()}};
@@ -1640,7 +1687,7 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
 (function loop(){requestAnimationFrame(loop);const now=performance.now();
  if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t,60/(sg.bpm*(at.tempo||1)));drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
   {const m=$('#stMidi');m.hidden=!(window.dcMidi&&dcMidi.on);m.classList.toggle('on',now-midiLit<200)}
-  if(now-lastPaint>250){lastPaint=now;paintStage(false);if(show.started&&at.play)$('#stClock').textContent=fmtT((Date.now()-show.started)/1000)}
+  if(now-lastPaint>250){lastPaint=now;paintStage(false);paintClock()}
   if(now-lastResume>1000){lastResume=now;saveResume()}}
  else if(tab==='song'&&ed()){if(edPlaying||at.play)drawWave();paintLineNow();if(at.id===edId)beats($('#sBeats'),ed(),heard());if(edPlaying&&!at.play&&now-lastPaint>300){lastPaint=now;paintEdPlay()}}
  else if(tab==='check'){const m=$('#meter');const v=at.play?Math.min(1,at.pk/.89):0;m.style.width=Math.round(v*100)+'%';m.classList.toggle('hot',at.gr<.9)}
