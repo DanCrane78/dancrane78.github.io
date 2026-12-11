@@ -1082,7 +1082,7 @@ $('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
    w.onmessage=e=>{const m=e.data;if(m.t==='progress'){if(m.what==='download')aiSay('downloading the listening model, once only (about '+(AI.model==='better'?250:80)+' mb)…',m.pct);else if(m.what==='ready')aiSay('listening…',0);else aiSay('listening, piece '+Math.min(m.n,m.of)+' of '+m.of+'… you can keep working on other songs.',m.pct)}
     else if(m.t==='done'){w.terminate();AI.w=null;res(m.words)}else{w.terminate();AI.w=null;rej(new Error(m.msg))}};
    w.onerror=e=>{w.terminate();AI.w=null;rej(new Error(e.message||'the listening part failed to start'))};
-   const segs=piecesOf(a16,took);w.postMessage({audio:a16,segs,model:AI.model,lang:$('#aiLang').value},[a16.buffer])});
+   const segs=piecesOf(a16,took);w.postMessage({audio:a16,segs,quiet:took,model:AI.model,lang:$('#aiLang').value},[a16.buffer])});
   const lines=linesOf(words.map(w=>({...w,s:w.s-lag,e:w.e-lag})),sg.dur);
   if(!lines.some(l=>l.x)){aiSay("didn't hear any words. if the original is very busy, try \"better\".");return}
   sg.lines=lines;sg.manual=false;saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();drawWave();bcast('edit');
