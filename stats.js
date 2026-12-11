@@ -22,9 +22,9 @@
   document.head.appendChild(s);
 
   // Which tool this page is, from its address.
-  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam)\//) || [])[1];
+  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage)\//) || [])[1];
   if (!tool) return;
-  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room' }[tool];
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage' }[tool];
 
   // Button id -> [event, label]. One event per kind of thing someone made.
   var ACTIONS = {
@@ -51,7 +51,9 @@
     saveSnd: ['export-wav', 'exported a wav'],
     dice:    ['doodle-surprise', 'asked for a surprise tune'],
     fill:    ['jam-fill', 'called a fill'],
-    brk:     ['jam-breakdown', 'called a breakdown or drop']
+    brk:     ['jam-breakdown', 'called a breakdown or drop'],
+    goStage: ['stage-go', 'went on stage'],
+    lrcOut:  ['save-lyrics', 'saved timed words as .lrc']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');
