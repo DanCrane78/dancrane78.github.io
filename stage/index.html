@@ -22,11 +22,11 @@
 /* IDEA a backing track player you can trust on a dark stage: big targets, nothing happens by accident, the words in time
    COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding. the stage itself is always the ink (night) theme
    TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
-:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--onb:#e8e2d8}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15}}
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#3c5d76;--vab:#6b5c16}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}}
 .top.night{color:var(--ink)}
 html.onstage .toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
-.night{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15}
+.night{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -160,8 +160,14 @@ details summary{cursor:pointer;color:var(--dim);padding:10px 0;min-height:44px}
 .lines .nudge{display:inline-flex}.lines .nudge button+button{border-left:0}
 @media (max-width:560px){.lines li{grid-template-columns:4.6em auto minmax(0,1fr) auto}.lines .nudge{display:none}}
 .who{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;height:1.7em;padding:0 .3em;font-size:.62em;font-weight:500;border:1px solid currentColor;vertical-align:.35em;margin-right:.45em;letter-spacing:.02em;font-style:normal}
-.who.a{background:var(--acc);border-color:var(--acc);color:var(--onb)}
-.who.ab{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.who.a{background:var(--va);border-color:var(--va);color:var(--onb)}
+.who.b{background:var(--vb);border-color:var(--vb);color:var(--onb)}
+.who.ab{background:var(--vab);border-color:var(--vab);color:var(--onb)}
+.lines li.wa .x{color:var(--va)}.lines li.wb .x{color:var(--vb)}.lines li.wab .x{color:var(--vab)}
+.taps{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}.taps .vb,.taps .vab{font-size:20px;white-space:nowrap;padding:4px}
+.tapbtn.va{background:var(--va);border-color:var(--va);color:var(--onb)}.tapbtn.vb{background:var(--vb);border-color:var(--vb);color:var(--onb)}.tapbtn.vab{background:var(--vab);border-color:var(--vab);color:var(--onb)}
+.syncnow .wa{color:var(--va)}.syncnow .wb{color:var(--vb)}.syncnow .wab{color:var(--vab)}
+.syncnow .nx{display:block;font-size:15px;color:var(--dim);margin-top:4px}
 .whobtn{font-size:14px}
 
 /* check */
@@ -221,7 +227,7 @@ html.locked .top{display:none}
 .lyr .ln{padding:.18em 0;font-size:calc(var(--ls,1) * clamp(20px,3.6vw,34px));line-height:1.25;color:var(--dim);opacity:.55;text-transform:none;transition:opacity .2s,color .2s}
 .lyr .ln.past{opacity:.28}
 .lyr .ln.cur{opacity:1;color:var(--ink);font-size:calc(var(--ls,1) * clamp(28px,5.6vw,58px));font-weight:500;line-height:1.15}
-.lyr .ln.cur.wa{color:var(--acc)}
+.lyr .ln.wa{color:var(--va)}.lyr .ln.wb{color:var(--vb)}.lyr .ln.wab{color:var(--vab)}
 .lyr .ln.gap{font-size:calc(var(--ls,1) * 18px);letter-spacing:.3em}
 .lyr .ln.notmine{opacity:.22!important;font-weight:400}
 .lyr .ln.cur .w{opacity:.55}
@@ -350,6 +356,16 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <div class="deck">
    <div class="head"><input type="text" id="sName" aria-label="Song name" maxlength="80"><span class="time" id="sTime">0:00</span></div>
    <div class="wave" id="sWave" tabindex="0" role="slider" aria-label="Where you are in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas id="sWcv"></canvas></div>
+  <div class="syncbox" id="syncBox">
+   <div class="bar" style="margin-top:0">
+    <span class="seg" role="group" aria-label="Tap each"><button id="smL" aria-pressed="true">tap each line</button><button id="smW" aria-pressed="false">tap each word</button></span>
+    <button id="syncGo" class="ink">start from the top</button>
+    <button id="syncBack" disabled>back one</button>
+   </div>
+   <p class="syncnow" id="syncNow"></p>
+   <div class="taps"><button class="tapbtn va" id="tapBtn" data-w="a" disabled>tap · a</button><button class="tapbtn vb" id="tapB" data-w="b" disabled>b</button><button class="tapbtn vab" id="tapAB" data-w="ab" disabled>a + b</button></div>
+   <p class="note" style="margin-bottom:0">tap on the first word of each line as you hear it, on the button for who says it: <b>a</b>, <b>b</b> or <b>a + b</b> together. each gets its own colour on stage. space, a pedal or a midi pad tap too, and keep who's on as it is. tap where a gap starts as well. slow it to ¾ or ½ speed above if it's quick. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
+  </div>
    <div class="ctl">
     <button class="play" id="sPlay" aria-pressed="false">▶ play</button>
     <span class="seg" role="group" aria-label="Speed"><button id="sp1" data-r="1" aria-pressed="true">full speed</button><button data-r=".75" aria-pressed="false">¾</button><button data-r=".5" aria-pressed="false">½</button></span>
@@ -409,16 +425,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   </div>
 
   <h2>time the words</h2>
-  <div class="syncbox" id="syncBox">
-   <div class="bar" style="margin-top:0">
-    <span class="seg" role="group" aria-label="Tap each"><button id="smL" aria-pressed="true">tap each line</button><button id="smW" aria-pressed="false">tap each word</button></span>
-    <button id="syncGo" class="ink">start from the top</button>
-    <button id="syncBack" disabled>back one</button>
-   </div>
-   <p class="syncnow" id="syncNow"></p>
-   <button class="tapbtn" id="tapBtn" disabled>tap</button>
-   <p class="note" style="margin-bottom:0">tap on the first word of each line as you hear it (space, a pedal or a midi pad work too). tap where a gap starts as well. slow it to ¾ or ½ speed above if it's quick. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
-  </div>
+  <p class="note">tap along in the box under the waveform at the top. here you can fix a line, or press its <b>▶</b> to time from there.</p>
   <ol class="lines" id="lineList"></ol>
   <div class="bar"><span class="dim">move every line</span><span class="seg"><button id="allDn">−0.1 s</button><button id="allUp">+0.1 s</button></span></div>
  </div>
@@ -752,7 +759,7 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
    roll.append(d);els.push(d)}cur=-2;lastW=-1;paintMine()}
  function paintMine(){lines.forEach((l,i)=>els[i].classList.toggle('notmine',show!=='all'&&l.x!==''&&l.w!==''&&!l.w.includes(show)))}
  function place(){const e=els[Math.max(0,cur)];if(!e){roll.style.transform='';return}const y=e.offsetTop-box.clientHeight*.32;roll.style.transform='translateY('+(-Math.max(0,cur<0?0:y))+'px)'}
- function go(i){if(i===cur)return;if(els[cur])els[cur].classList.remove('cur','wa');els.forEach((e,k)=>e.classList.toggle('past',k<i));cur=i;if(els[i]){els[i].classList.add('cur');if(lines[i].w==='a')els[i].classList.add('wa')}lastW=-1;place()}
+ function go(i){if(i===cur)return;if(els[cur])els[cur].classList.remove('cur');els.forEach((e,k)=>e.classList.toggle('past',k<i));cur=i;if(els[i])els[i].classList.add('cur');lastW=-1;place()}
  return{set(s,opts){const nsig=s?s.id+':'+!!s.manual+':'+JSON.stringify(s.lines):'';show=opts&&opts.show||'all';if(nsig!==sig||s!==sg){sg=s;sig=nsig;build()}else paintMine()},
   refit(){place()},
   // words that move when you tap: the line is chosen, not the time
@@ -1098,35 +1105,40 @@ $('#lrcFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
 $('#lrcOut').onclick=()=>{const sg=ed();if(!sg.lines.some(l=>l.t!=null))return toast('time the words first.');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toLrc(sg)],{type:'text/plain'}));a.download=(sg.name.replace(/\s*·\s*/g,' - ').replace(/[\/\\:*?"<>|]/g,'')||'song')+'.lrc';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('saved. send it to the other performer to load on their device.')};
 function paintLines(){const sg=ed(),ol=$('#lineList');ol.innerHTML='';
- sg.lines.forEach((l,i)=>{const li=document.createElement('li');li.dataset.i=i;
+ sg.lines.forEach((l,i)=>{const li=document.createElement('li');li.dataset.i=i;if(l.w&&l.x!=='')li.className='w'+l.w;
   li.innerHTML='<span class="t'+(l.t==null?' none':'')+'">'+(l.t==null?'not timed':fmtC(l.t))+'</span><span class="nudge"><button data-a="dn" aria-label="Earlier">−</button><button data-a="up" aria-label="Later">+</button></span>'+
    (l.x===''?'<span></span>':'<button class="whobtn" data-a="who" title="Who says it: tap to change">'+(l.w?'<i class="who '+l.w+'">'+l.w+'</i>':'–')+'</button>')+
    '<span class="x'+(l.x===''?' gap':'')+'">'+(l.x===''?'gap':esc(l.x))+'</span><button data-a="go" title="Time from this line">▶</button>';
   li.querySelector('[data-a=dn]').onclick=()=>nudge(l,-.05);li.querySelector('[data-a=up]').onclick=()=>nudge(l,.05);
   const w=li.querySelector('[data-a=who]');if(w)w.onclick=()=>{l.w={'':'a',a:'b',b:'ab',ab:''}[l.w||''];saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();bcast('edit')};
-  li.querySelector('[data-a=go]').onclick=()=>startSync(i);ol.append(li)});paintLineNow()}
+  li.querySelector('[data-a=go]').onclick=()=>startSync(i);ol.append(li)});paintLineNow();if(!sync.on)paintSync()}
 function nudge(l,d){if(l.t==null)return;l.t=Math.max(0,Math.round((l.t+d)*1000)/1000);if(l.wt)l.wt=l.wt.map(x=>Math.max(0,Math.round((x+d)*1000)/1000));const sg=ed();saveSong(sg);paintLines();drawWave();bcast('edit')}
 $('#allDn').onclick=()=>shiftAll(-.1);$('#allUp').onclick=()=>shiftAll(.1);
 function shiftAll(d){const sg=ed();for(const l of sg.lines){if(l.t!=null)l.t=Math.max(0,Math.round((l.t+d)*1000)/1000);if(l.wt)l.wt=l.wt.map(x=>Math.max(0,Math.round((x+d)*1000)/1000))}saveSong(sg);paintLines();drawWave();bcast('edit')}
 let lineNow=-2;function paintLineNow(){const sg=ed();if(!sg)return;const t=at.id===sg.id?heard():-1;let i=-1;sg.lines.forEach((l,k)=>{if(l.t!=null&&l.t<=t)i=k});
- if(i===lineNow&&!sync.on)return;lineNow=i;$$('#lineList li').forEach((li,k)=>{li.classList.toggle('now',k===i);li.classList.toggle('next',sync.on&&k===sync.i)})}
+ const pl=at.id===sg.id&&!!(at.play||edPlaying);if(i===lineNow&&!sync.on&&pl===paintLineNow.pl)return;lineNow=i;paintLineNow.pl=pl;$$('#lineList li').forEach((li,k)=>{li.classList.toggle('now',k===i);li.classList.toggle('next',sync.on&&k===sync.i)});if(!sync.on)paintSync()}
 /* timing: tap on each line (or word) as it goes by */
 const sync={on:false,mode:'lines',i:0,j:0};
-function paintSync(){const sg=ed();$('#syncBox').classList.toggle('on',sync.on);$('#tapBtn').disabled=!sync.on;$('#syncBack').disabled=!sync.on;
+function paintSync(){const sg=ed();$('#syncBox').classList.toggle('on',sync.on);$$('.taps .tapbtn').forEach(b=>b.disabled=!sync.on);$('#syncBack').disabled=!sync.on;
  $('#smL').setAttribute('aria-pressed',sync.mode==='lines');$('#smW').setAttribute('aria-pressed',sync.mode==='words');
  $('#syncGo').textContent=sync.on?'stop timing':'start from the top';
- const now=$('#syncNow');if(!sg||!sg.lines.length){now.innerHTML='<small>add the words above first.</small>';return}
- if(!sync.on){const un=sg.lines.filter(l=>l.t==null).length;now.innerHTML='<small>'+(un?un+' of '+sg.lines.length+' lines not timed yet.':'all '+sg.lines.length+' lines are timed.')+'</small>';return}
+ const now=$('#syncNow');if(!sg||!sg.lines.length){now.innerHTML='<small>add the words below first, under words.</small>';return}
+ if(!sync.on){const un=sg.lines.filter(l=>l.t==null).length,i=lineNow,lc=i>=0?sg.lines[i]:null;
+  /* while it plays: the line you're on, in its vocalist's colour, and the next one */
+  if(lc&&paintLineNow.pl){const nx=sg.lines.slice(i+1).find(l=>l.t!=null);const one=l=>l.x===''?'· · ·':'<span class="w'+(l.w||'')+'">'+(l.w?'<i class="who '+l.w+'">'+l.w+'</i>':'')+esc(l.x)+'</span>';
+   now.innerHTML='<small>now</small>'+one(lc)+(nx?'<span class="nx">next: '+one(nx)+'</span>':'');return}
+  now.innerHTML='<small>'+(un?un+' of '+sg.lines.length+' lines not timed yet.':'all '+sg.lines.length+' lines are timed.')+' play the song to see the words go by here.</small>';return}
  const l=sg.lines[sync.i];if(!l){now.innerHTML='<small>done.</small>';return}
- if(l.x===''){now.innerHTML='<small>tap where the words stop</small>gap';$('#tapBtn').textContent='tap: gap';return}
- if(sync.mode==='words'){const ws=tokens(l.x).filter(t=>t.w).map(t=>t.w);now.innerHTML='<small>tap on each word</small>'+ws.map((w,k)=>k===sync.j?'<b style="color:var(--acc);font-weight:500">'+esc(w)+'</b>':k<sync.j?'<span class="dim">'+esc(w)+'</span>':esc(w)).join(' ');$('#tapBtn').textContent='tap: '+(ws[sync.j]||'');}
- else{now.innerHTML='<small>tap when this line starts</small>'+esc(l.x);$('#tapBtn').textContent='tap'}}
+ if(l.x===''){now.innerHTML='<small>tap where the words stop</small>gap';$('#tapBtn').textContent='tap · gap';return}
+ if(sync.mode==='words'){const ws=tokens(l.x).filter(t=>t.w).map(t=>t.w);now.innerHTML='<small>tap on each word</small>'+ws.map((w,k)=>k===sync.j?'<b style="color:var(--acc);font-weight:500">'+esc(w)+'</b>':k<sync.j?'<span class="dim">'+esc(w)+'</span>':esc(w)).join(' ');$('#tapBtn').textContent='tap · a';}
+ else{now.innerHTML='<small>tap when this line starts, on who says it</small><span class="w'+(l.w||'')+'">'+esc(l.x)+'</span>';$('#tapBtn').textContent='tap · a'}}
 async function startSync(i){const sg=ed();if(!sg||!sg.lines.length)return toast('add the words first.');
  sync.on=true;sync.i=i;sync.j=0;const prev=i>0?sg.lines[i-1].t:null;const from=i===0?0:Math.max(0,(prev!=null?prev:(sg.lines[i].t||0))-2);
  await playEd(from);paintSync();paintLineNow();$('#syncBox').scrollIntoView({block:'nearest',behavior:'smooth'})}
 $('#syncGo').onclick=()=>sync.on?(stopEd(),paintSync()):startSync(0);
 $('#smL').onclick=()=>{sync.mode='lines';sync.j=0;paintSync()};$('#smW').onclick=()=>{sync.mode='words';sync.j=0;paintSync()};
-function tapSync(){const sg=ed();if(!sync.on||!sg)return;const l=sg.lines[sync.i];if(!l)return;const t=Math.round(Math.max(0,heard())*1000)/1000;
+function tapSync(who){const sg=ed();if(!sync.on||!sg)return;const l=sg.lines[sync.i];if(!l)return;const t=Math.round(Math.max(0,heard())*1000)/1000;
+ if(who!=null&&l.x!==''&&(sync.mode!=='words'||sync.j===0)){l.w=who;$('#lyrText').value=wordsText(sg.lines)}
  if(sync.mode==='words'&&l.x!==''){const n=nWords(l.x);if(sync.j===0){l.t=t;l.wt=new Array(n).fill(null)}if(!l.wt||l.wt.length!==n)l.wt=new Array(n).fill(null);l.wt[sync.j]=t;sync.j++;if(sync.j>=n){sync.i++;sync.j=0}}
  else{const d=l.t!=null?t-l.t:0;l.t=t;if(l.wt)l.wt=l.wt.map(x=>x==null?null:Math.round((x+d)*1000)/1000);sync.i++}
  saveSong(sg);bcast('edit');
@@ -1134,7 +1146,7 @@ function tapSync(){const sg=ed();if(!sync.on||!sg)return;const l=sg.lines[sync.i
  paintLines();paintSync();drawWave()}
 function backSync(){const sg=ed();if(!sync.on)return;if(sync.mode==='words'&&sync.j>0)sync.j--;else if(sync.i>0){sync.i--;sync.j=0}
  const l=sg.lines[sync.i];const p=sync.i>0?sg.lines[sync.i-1].t:0;playEd(Math.max(0,(p!=null?p:(l.t||0))-2));paintSync();paintLineNow()}
-$('#tapBtn').addEventListener('pointerdown',e=>{e.preventDefault();tapSync()});$('#tapBtn').addEventListener('click',e=>{if(e.detail===0)tapSync()});
+$$('.taps .tapbtn').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();tapSync(b.dataset.w)});b.addEventListener('click',e=>{if(e.detail===0)tapSync(b.dataset.w)})});
 $('#syncBack').onclick=backSync;
 
 /* ---------- on stage ---------- */
