@@ -402,6 +402,8 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
    <div class="bar"><button id="aiPick">choose the original</button><span class="dim" id="aiName">none chosen</span></div>
    <div class="bar"><span class="seg" id="aiModel" role="group" aria-label="How carefully"><button data-v="quick" aria-pressed="true">quick</button><button data-v="better" aria-pressed="false">better, slower</button></span>
     <label>language <select id="aiLang"><option value="en">english</option><option value="">work it out</option></select></label></div>
+   <div class="bar"><span class="seg" id="aiStrip" role="group" aria-label="What it listens to"><button data-v="1" aria-pressed="true">take the beat out first</button><button data-v="0" aria-pressed="false">the whole mix</button></span></div>
+   <p class="note">rap over a busy beat: try <b>better</b>. if the words come out wrong, try <b>the whole mix</b>: taking the beat out only works when the instrumental is the same recording as the original.</p>
    <div class="bar"><button id="aiGo" class="ink" disabled>pull the words</button><button id="aiStop" hidden>stop</button></div>
    <div class="aibar" id="aiBar" hidden><i></i></div><p class="note" id="aiStat" aria-live="polite"></p>
   </div>
@@ -1000,7 +1002,7 @@ $('#lyrUse').onclick=()=>{const sg=ed(),nl=parseWords($('#lyrText').value),old=s
  sg.lines=nl;saveSong(sg);paintLines();drawWave();bcast('edit');const un=nl.filter(l=>l.t==null).length;toast(nl.length?(un?un+' line'+(un>1?'s':'')+' to time. press start from the top below.':'words saved, timings kept.'):'words cleared.')};
 /* pull the words from the original recording: line it up with this instrumental, take the instrumental out of it
    (what's left is mostly the voice), then whisper writes down every word with its time. all of it in this browser. */
-const AI={w:null,file:null,model:'quick',busy:false};
+const AI={w:null,file:null,model:'quick',strip:true,busy:false};
 function monoOf(b){const L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,o=new Float32Array(b.length);for(let i=0;i<o.length;i++)o[i]=(L[i]+R[i])*.5;return o}
 function envOf(x,sr,hop){const n=Math.floor(x.length/hop),e=new Float32Array(n);let prev=0;for(let i=0;i<n;i++){let s=0;for(let j=i*hop,k=j+hop;j<k;j++)s+=x[j]*x[j];const v=Math.sqrt(s/hop);e[i]=Math.max(0,v-prev);prev=v}return e}
 /* how far into the original the instrumental starts (seconds; negative if the instrumental has extra at the front) */
@@ -1016,12 +1018,15 @@ function vocalsOf(orig,inst,sr,lag){const off=Math.round(lag*sr),out=new Float32
  for(let b=0;b<orig.length;b+=blk){let xy=0,yy=0;const e=Math.min(orig.length,b+blk);for(let i=b;i<e;i++){const k=i-off,y=k>=0&&k<inst.length?inst[k]:0;xy+=orig[i]*y;yy+=y*y}const g=yy>1e-9?Math.max(0,Math.min(1.5,xy/yy)):0;
   for(let i=b;i<e;i++){const k=i-off,y=k>=0&&k<inst.length?inst[k]:0,r=orig[i]-g*y;out[i]=r;eo+=orig[i]*orig[i];er+=r*r}}
  return{v:out,kept:er/(eo||1)}}
-async function to16k(x,sr){const oc=new OfflineAudioContext(1,Math.ceil(x.length*16000/sr),16000),b=oc.createBuffer(1,x.length,sr);b.getChannelData(0).set(x);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();return(await oc.startRendering()).getChannelData(0)}
+/* down to 16 khz, the rate whisper listens at, done here (a windowed-sinc filter) so every browser gives the same thing */
+function to16k(x,sr){if(sr===16000)return x.slice();const r=sr/16000,n=Math.floor(x.length/r),y=new Float32Array(n),K=24,fc=7600/sr*2;
+ for(let i=0;i<n;i++){const c=i*r,c0=Math.floor(c),fr=c-c0;let s=0,ws=0;for(let k=-K;k<=K;k++){const d=k-fr,j=c0+k;if(j<0||j>=x.length)continue;const a=Math.PI*d*fc,sinc=d===0?1:Math.sin(a)/a,w=.42+.5*Math.cos(Math.PI*d/(K+1))+.08*Math.cos(2*Math.PI*d/(K+1)),h=sinc*w;s+=x[j]*h;ws+=h}y[i]=ws?s/ws:0}
+ return y}
 /* words into lines: a new line at a breath, after a full stop, or when it gets long; a blank line where nobody's on for a while */
 function linesOf(words,dur){const JUNK=/thank(s| you) for watching|subscribe|amara\.org|subtitles? by|♪/i,out=[];let cur=null,lastE=null;
- const ws=words.map(w=>({...w,w:w.w.replace(/[♪]/g,'').replace(/^[\[(].*[\])]$/,'').toLowerCase()})).filter(w=>w.w&&w.s>=0&&w.s<dur);
+ const ws=words.map(w=>({...w,w:w.w.replace(/[♪\[\]()]/g,'').replace(/^(music|applause|laughter|inaudible)$/i,'').replace(/^[^a-z0-9']+$/i,'').replace(/\s+/g,'').replace(/:$/,'').toLowerCase()})).filter(w=>w.w&&w.s>=0&&w.s<dur);
  for(const w of ws){if(w.e-w.s>.9)w.s=Math.max(w.s,w.e-.45)}
- const push=()=>{if(!cur)return;let x=cur.ws.map(w=>w.w).join(' ').replace(/[,.;:]+$/,'');if(!JUNK.test(x)&&nWords(x)===cur.ws.length)out.push({t:cur.ws[0].s,x,w:'',wt:cur.ws.map(w=>Math.round(w.s*1000)/1000)});cur=null};
+ const push=()=>{if(!cur)return;let x=cur.ws.map(w=>w.w).join(' ').replace(/[,.;:]+$/,'');if(x&&!JUNK.test(x))out.push({t:cur.ws[0].s,x,w:'',wt:nWords(x)===cur.ws.length?cur.ws.map(w=>Math.round(w.s*1000)/1000):null});cur=null};
  for(const w of ws){const gap=lastE==null?0:w.s-lastE;
   if(cur&&(gap>=.6||cur.ws.length>=10||(/[.?!]$/.test(cur.ws[cur.ws.length-1].w)&&cur.ws.length>=4)))push();
   if(!cur&&lastE!=null&&gap>=2.5&&out.length)out.push({t:Math.round((lastE+.2)*1000)/1000,x:'',w:'',wt:null});
@@ -1029,11 +1034,11 @@ function linesOf(words,dur){const JUNK=/thank(s| you) for watching|subscribe|ama
  push();for(const l of out)l.t=Math.round(l.t*1000)/1000;return out}
 function aiSay(t,pct){$('#aiStat').textContent=t;const b=$('#aiBar');b.hidden=pct==null;if(pct!=null)b.firstChild.style.width=Math.round(pct*100)+'%'}
 function aiPaint(){$('#aiName').textContent=AI.file?AI.file.name:'none chosen';$('#aiGo').disabled=!AI.file||AI.busy;$('#aiStop').hidden=!AI.busy;
- $$('#aiModel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===AI.model))}
+ $$('#aiModel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===AI.model));$$('#aiStrip button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===AI.strip))}
 $('#aiOpen').onclick=()=>{const b=$('#aiBox');b.hidden=!b.hidden;aiPaint()};
 $('#aiPick').onclick=()=>$('#aiFile').click();
 $('#aiFile').onchange=e=>{AI.file=e.target.files[0]||AI.file;e.target.value='';aiPaint()};
-$$('#aiModel button').forEach(b=>b.onclick=()=>{AI.model=b.dataset.v;aiPaint()});
+$$('#aiModel button').forEach(b=>b.onclick=()=>{AI.model=b.dataset.v;aiPaint()});$$('#aiStrip button').forEach(b=>b.onclick=()=>{AI.strip=b.dataset.v==='1';aiPaint()});
 $('#aiStop').onclick=()=>{if(AI.w){AI.w.terminate();AI.w=null}AI.busy=false;aiSay('stopped.');aiPaint()};
 $('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
  if(sg.lines.some(l=>l.x)&&!confirm('this replaces the words this song has now. go on?'))return;
@@ -1041,9 +1046,9 @@ $('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
   await audio().catch(()=>{});aiSay('opening the two recordings…',0);
   const ob=await decode(await AI.file.arrayBuffer()),ib=await decode((await db.get('audio',sg.id)).slice(0)),sr=ob.sampleRate,orig=monoOf(ob),inst=monoOf(ib);
   aiSay('lining them up…',.02);await new Promise(r=>setTimeout(r,30));
-  const {lag}=lagOf(orig,inst,sr);let {v,kept}=vocalsOf(orig,inst,sr,lag);const took=kept<.6;if(!took)v=orig;
-  aiSay((took?'took the beat out':'the beat didn\'t come out cleanly, so listening to the whole mix')+(Math.abs(lag)>.02?', and the original is '+Math.abs(lag).toFixed(2)+' s '+(lag>0?'later':'earlier')+' than this one':'')+'. getting ready…',.04);
-  const a16=await to16k(v,sr);
+  const {lag}=lagOf(orig,inst,sr);let v=orig,took=false;if(AI.strip){const r=vocalsOf(orig,inst,sr,lag);if(r.kept<.6){v=r.v;took=true}}
+  aiSay((took?'took the beat out':AI.strip?'the beat didn\'t come out cleanly, so listening to the whole mix':'listening to the whole mix')+(Math.abs(lag)>.02?', and the original is '+Math.abs(lag).toFixed(2)+' s '+(lag>0?'later':'earlier')+' than this one':'')+'. getting ready…',.04);
+  const a16=to16k(v,sr);let pk=0;for(let i=0;i<a16.length;i++)pk=Math.max(pk,Math.abs(a16[i]));if(pk>0)for(let i=0;i<a16.length;i++)a16[i]*=.9/pk;
   const words=await new Promise((res,rej)=>{const w=AI.w=new Worker('/stage/ai/lyrics-worker.js',{type:'module'});
    w.onmessage=e=>{const m=e.data;if(m.t==='progress'){if(m.what==='download')aiSay('downloading the listening model, once only (about '+(AI.model==='better'?250:80)+' mb)…',m.pct);else if(m.what==='ready')aiSay('listening…',0);else aiSay('listening… you can keep working on other songs.',m.pct)}
     else if(m.t==='done'){w.terminate();AI.w=null;res(m.words)}else{w.terminate();AI.w=null;rej(new Error(m.msg))}};
