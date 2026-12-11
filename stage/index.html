@@ -315,7 +315,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
  <p class="lede">play your backing tracks live from this phone, tablet or laptop, straight into the pa. the words come up in time, for one voice or two. everything stays on this device and works with no signal.</p>
  <div class="drop" id="drop">
   <p>drop songs here, or</p>
-  <div class="row"><button id="addBtn" class="ink">add songs</button><button id="demoBtn">try the demo song</button></div>
+  <div class="row"><button id="addBtn" class="ink">add songs</button></div>
   <p style="font-size:14px">mp3, wav, m4a, aiff, flac. the backing track, mixed in stereo. it stays on this device.</p>
  </div>
  <h2 class="sh">your sets <small class="dim" id="setsN"></small></h2>
@@ -716,15 +716,6 @@ async function addFiles(files){files=[...files].filter(Boolean);if(!files.length
  if(n)toast(n===1?'added. open the song screen to add the words.':'added '+n+' songs.');paintSet()}
 function addToSet(id){if(!set)newSet('my set');set.items.push({id,go:'wait'});saveSet()}
 
-/* the demo: a massive cranes song with words written to show what it does */
-const DEMO_WORDS=[[2.667,'a','this is the demo, and the words are on time'],[5.333,'b','this is the second voice, taking a line'],[8,'ab','[hands up] both of us here, right on the one'],[10.667,'a','every word lights up as the beat rolls on'],
- [13.333,'b','drop in your track and type what you say'],[16,'a','tap along once, and it\'s timed for the day'],[18.667,'',''],[21.333,'ab','[breath] cut the beat, loop the bar, pull it back'],[24,'a','echo it out when you\'re done with the track'],[26.667,'b','[crowd] make some noise'],[29.333,'','']];
-async function demo(){$('#demoBtn').disabled=true;try{
- const have=[...songs.values()].find(s=>s.demo);if(have){if(!set||!set.items.some(i=>i.id===have.id))addToSet(have.id);paintSet();toast('the demo is in your set.');return}
- const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw 0;const ab=await r.arrayBuffer();
- const lines=DEMO_WORDS.map(([t,w,x])=>{const n=nWords(x);return{t,w,x,wt:n?Array.from({length:n},(_,i)=>Math.round((t+i*(2.4/n))*1000)/1000):null}});
- const sg=await addFile('massive cranes · girl and clown (demo)',ab,{bpm:90,off:0,demo:true,lines,sections:[{t:0,n:'intro'},{t:2.667,n:'verse'},{t:21.333,n:'hook'}]});
- if(sg){addToSet(sg.id);paintSet();toast('added the demo. go on stage to try it.')}}catch(e){toast("couldn't load the demo. try one of your songs.")}finally{$('#demoBtn').disabled=false}}
 
 /* ---------- the words, drawn in time (on stage and in the words window) ---------- */
 function LyricView(box,cnt){const roll=document.createElement('div');roll.className='roll';cnt.innerHTML='coming in <i></i><i></i><i></i><i></i>';cnt.hidden=true;
@@ -873,7 +864,7 @@ $('#setRen').onclick=()=>{if(!set)return;const n=prompt('rename this set',set.na
 $('#setDel').onclick=()=>{if(!set||sets.length<2)return;if(!confirm('delete the set "'+set.name+'"? the songs stay on this device.'))return;db.del('sets',set.id).catch(()=>{});sets=sets.filter(s=>s!==set);set=sets[0];S.set=set.id;save();show.idx=0;paintSet()};
 $('#addBtn').onclick=()=>{audio().catch(()=>{});$('#file').click()};
 $('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-$('#demoBtn').onclick=demo;
+
 $('#libQ').oninput=paintLib;
 $('#home').onclick=e=>{e.preventDefault();if(document.documentElement.classList.contains('locked'))return;showTab('set');scrollTo(0,0)};
 $('#pcBtn').onclick=()=>{S.pcSong=!S.pcSong;save();paintMidiOpts()};$('#runBtn').onclick=()=>{S.midiRun=!S.midiRun;save();paintMidiOpts()};
