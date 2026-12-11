@@ -251,6 +251,10 @@ html.locked .top{display:none}
 .padset li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 0;border-bottom:1px solid var(--edge)}
 .padset li b{font-weight:500;min-width:3.2em}
 .padset li select{min-width:9em}
+.padset li.over,#mineBox.over{outline:2px dashed var(--acc);outline-offset:-2px}
+#mineList input[type=text]{flex:1 1 9em;min-width:8em;min-height:36px;padding:4px 8px}
+h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
+.padgrid .padmore{grid-column:1/-1;min-height:36px;font-size:14px;font-weight:400;color:var(--dim)}
 .padset li input[type=range]{width:110px}
 .padset li .seg button{min-height:40px;padding:4px 10px}
 .layers li{flex-wrap:wrap}.layers li input[type=text]{flex:1 1 9em;min-height:38px;padding:4px 8px}
@@ -481,8 +485,12 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <small>a drum machine or laptop sending midi start plays the song, and stop fades it. off unless you want it.</small></div>
 
  <h2>drop pads</h2>
- <p class="note">eight sounds to fire on top of the music: press <b>pads</b> on stage, the keys <b>a s d f g h j k</b>, or a midi pad. use the built-in ones or your own (a tag, a sample, a crowd). <b>hold</b> plays only while held; <b>on the beat</b> waits for the next beat of the song.</p>
+ <p class="note">eight sounds to fire on top of the music: press <b>pads</b> on stage, the keys <b>a s d f g h j k</b>, or a midi pad. pick from twelve built-in sounds or load your own below. <b>hold</b> plays only while held; <b>on the beat</b> waits for the next beat of the song.</p>
  <ul class="padset" id="padSet"></ul>
+ <div id="mineBox"><h3 class="sh">your sounds <small class="dim" id="mineN"></small></h3>
+  <p class="note">load your own (mp3, wav, m4a, up to 30 seconds each), then pick any of them for any pad above. or drop a file straight onto a pad. they stay on this device.</p>
+  <ul class="lib" id="mineList"></ul>
+  <div class="bar"><button id="mineAdd">load sounds</button></div></div>
 
  <h2>plugging in</h2>
  <div class="note">
@@ -540,7 +548,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
 <input type="file" id="lrcFile" accept=".lrc,.srt,.vtt,.txt,text/plain" hidden>
 <input type="file" id="layFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
-<input type="file" id="padFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" hidden>
+<input type="file" id="padFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
 <input type="file" id="bkFile" hidden>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -559,13 +567,14 @@ const PROMPTER=new URLSearchParams(location.search).has('words');
 
 /* ---------- settings ---------- */
 const KEY='dc-stage';
-const DEF={set:null,tab:'set',target:-14,mono:false,master:1,lat:null,size:1,show:'all',mirror:false,latch:'hold',cutMode:'silence',loopBars:2,rewTo:'top',swMode:'low',swBars:2,media:'off',pcSong:true,midiRun:false,pedL:'cut',pedR:'go',midi:{go:'n36',cut:'n37',loop:'n38',rewind:'n39',echo:'n40',stop:'n41',sweep:'n42',line:'n43',prev:'n52',pad0:'n44',pad1:'n45',pad2:'n46',pad3:'n47',pad4:'n48',pad5:'n49',pad6:'n50',pad7:'n51'},ticks:{},pads:null};
+const DEF={mine:[],set:null,tab:'set',target:-14,mono:false,master:1,lat:null,size:1,show:'all',mirror:false,latch:'hold',cutMode:'silence',loopBars:2,rewTo:'top',swMode:'low',swBars:2,media:'off',pcSong:true,midiRun:false,pedL:'cut',pedR:'go',midi:{go:'n36',cut:'n37',loop:'n38',rewind:'n39',echo:'n40',stop:'n41',sweep:'n42',line:'n43',prev:'n52',pad0:'n44',pad1:'n45',pad2:'n46',pad3:'n47',pad4:'n48',pad5:'n49',pad6:'n50',pad7:'n51'},ticks:{},pads:null};
 let S=JSON.parse(JSON.stringify(DEF));
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
 /* the drop pads: eight sounds, built in or your own */
-const PADS={horn:'air horn',siren:'siren',laser:'laser',boom:'808 boom',scratch:'scratch',riser:'riser',cheer:'crowd',clap:'claps'};
+const PADS={horn:'air horn',siren:'dub siren',laser:'laser',boom:'808 boom',impact:'impact',riser:'riser',down:'downlifter',revcym:'reverse cymbal',roll:'snare roll',scratch:'scratch',cheer:'crowd',clap:'claps'};
+const PAD_DEF=['horn','siren','laser','boom','scratch','riser','cheer','clap'];
 const PAD_KEYS='asdfghjk';
-if(!Array.isArray(S.pads)||S.pads.length!==8)S.pads=Object.keys(PADS).map(k=>({src:k,name:'',vol:.8,mode:'shot',q:false}));
+if(!Array.isArray(S.pads)||S.pads.length!==8)S.pads=PAD_DEF.map(k=>({src:k,name:'',vol:.8,mode:'shot',q:false}));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 /* ---------- storage: songs, their audio and the sets live in indexeddb ---------- */
@@ -640,7 +649,7 @@ function audio(){unmuteIOS();
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
    node.port.onmessage=e=>{const m=e.data;if(m.t==='pos')at=m;else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
-   send({t:'mix',mono:S.mono,master:S.master});firstSink();for(let i=0;i<8;i++)loadPad(i);return node}).catch(e=>{toast('this browser is too old for backline. try a newer safari, chrome or firefox.');throw e})}
+   send({t:'mix',mono:S.mono,master:S.master});firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for backline. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 const send=m=>{if(node)node.port.postMessage(m)};
 const playing=()=>at.play;
@@ -1112,7 +1121,9 @@ function padBtn(el,a){el.addEventListener('pointerdown',e=>{e.preventDefault();c
  const up=()=>release(a);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
  el.addEventListener('click',e=>{if(e.detail===0){press(a);setTimeout(()=>release(a),150)}});el.addEventListener('contextmenu',e=>e.preventDefault())}
 padBtn($('#mvCut'),'cut');padBtn($('#mvLoop'),'loop');padBtn($('#mvSweep'),'sweep');padBtn($('#mvRew'),'rewind');padBtn($('#mvEcho'),'echo');padBtn($('#mvLine'),'line');
-function paintPadGrid(){const g=$('#stPads');g.innerHTML='';S.pads.forEach((p,i)=>{const b=document.createElement('button');b.innerHTML=esc(padName(i))+'<small>'+PAD_KEYS[i]+(p.mode==='hold'?' · hold':'')+(p.q?' · on the beat':'')+'</small>';g.append(b);padBtn(b,'pad'+i)})}
+function paintPadGrid(){const g=$('#stPads');g.innerHTML='';S.pads.forEach((p,i)=>{const b=document.createElement('button');b.innerHTML=esc(padName(i))+'<small>'+PAD_KEYS[i]+(p.mode==='hold'?' · hold':'')+(p.q?' · on the beat':'')+'</small>';g.append(b);padBtn(b,'pad'+i);
+  dropOn(b,async fs=>{const m=await addMine(fs);if(m){S.pads[i].src='snd:'+m.id;save();loadPad(i);paintPadGrid();toast('pad '+(i+1)+' is now '+m.name+'.')}})});
+ if(!document.documentElement.classList.contains('locked')){const c=document.createElement('button');c.className='padmore';c.textContent='change the sounds →';c.onclick=()=>{showTab('check');setTimeout(()=>$('#padSet').scrollIntoView({block:'start'}),50)};g.append(c)}}
 function paintPads(){const now=performance.now(),on=at.pads||[];[...$('#stPads').children].forEach((b,i)=>b.classList.toggle('on',on.includes(i)||now-(padLit[i]||0)<150))}
 $('#padsBtn').onclick=()=>{show.pads=!show.pads;$('#padsBtn').setAttribute('aria-pressed',show.pads);$('.moves').hidden=show.pads;$('#stPads').hidden=!show.pads;if(show.pads)paintPadGrid()};
 /* hold to confirm: anything that would stop or change the song while it plays */
@@ -1308,52 +1319,151 @@ function mediaMeta(){const ms=navigator.mediaSession;if(!ms||S.media==='off')ret
  try{ms.metadata=new MediaMetadata({title:sg?sg.name:'backline',artist:set?set.name:'',album:'backline',artwork:[{src:'/stage/icon-512.png',sizes:'512x512',type:'image/png'},{src:'/stage/icon-180.png',sizes:'180x180',type:'image/png'}]});ms.playbackState=at.play?'playing':'paused'}catch(e){}}
 
 /* drop pads: the built-in sounds are made here, so they work with no signal */
-const padName=i=>{const p=S.pads[i];return p.src==='own'?(p.name||'your sound'):PADS[p.src]||p.src};
+const mineOf=src=>S.mine.find(m=>'snd:'+m.id===src);
+const padName=i=>{const p=S.pads[i];if(p.src==='own')return p.name||'your sound';const m=mineOf(p.src);return m?m.name:PADS[p.src]||'empty'};
 const synthCache={};
+const PAD_LEN={horn:2.4,siren:4.2,laser:1.9,boom:2.6,impact:3.6,riser:4,down:3.4,revcym:2.4,roll:2.7,scratch:1.3,cheer:4.4,clap:1.6};
 function synth(kind,sr){const key=kind+sr;if(synthCache[key])return synthCache[key];
- let seed=kind.length*9301+49297;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647*2-1;
- const len={horn:1.5,siren:2.6,laser:.75,boom:2.2,scratch:.9,riser:4,cheer:3.6,clap:.9}[kind]||1,N=Math.round(len*sr),L=new Float32Array(N),R=new Float32Array(N);
- const bp=(f,q)=>{const w=2*Math.PI*f/sr,al=Math.sin(w)/(2*q),a0=1+al;return{b0:al/a0,b2:-al/a0,a1:-2*Math.cos(w)/a0,a2:(1-al)/a0,x1:0,x2:0,y1:0,y2:0,run(x){const y=this.b0*x+this.b2*this.x2-this.a1*this.y1-this.a2*this.y2;this.x2=this.x1;this.x1=x;this.y2=this.y1;this.y1=y;return y}}};
- const saw=p=>2*(p-Math.floor(p))-1;
- if(kind==='horn'){const blasts=[[0,.16],[.22,.16],[.44,.95]];const ph=[0,0,0,0];const fs=[415,440,523,622];
-  for(let i=0;i<N;i++){const t=i/sr;let a=0;for(const[s,d]of blasts)if(t>=s&&t<s+d){const u=t-s;a=Math.min(1,u/.01)*Math.min(1,(s+d-t)/.03)}
-   const bend=1-.06*Math.exp(-(t%.22)/.03);let v=0;fs.forEach((f,k)=>{ph[k]+=f*bend*(1+.003*k)/sr;v+=saw(ph[k])});v=Math.tanh(v*.9)*a;L[i]=v;R[i]=v}}
- else if(kind==='siren'){let p=0;for(let i=0;i<N;i++){const t=i/sr,f=900+450*Math.sin(2*Math.PI*1.4*t);p+=f/sr;const tri=2*Math.abs(2*(p-Math.floor(p+.5)))-1;const a=Math.min(1,t/.05)*Math.min(1,(len-t)/.2);L[i]=R[i]=Math.tanh(tri*1.6)*a*.8}}
- else if(kind==='laser'){let p=0;for(let i=0;i<N;i++){const t=i/sr,u=t%.25,f=150+2600*Math.exp(-u/.05);p+=f/sr;const v=(p-Math.floor(p)<.5?1:-1)*Math.exp(-u/.08)*(t<.75?1:0);L[i]=v*.6;R[i]=v*.6}}
- else if(kind==='boom'){let p=0;for(let i=0;i<N;i++){const t=i/sr,f=48+70*Math.exp(-t/.04);p+=f/sr;const v=Math.tanh(1.8*Math.sin(2*Math.PI*p)*Math.exp(-t/.7))+(t<.004?rnd()*.3:0);L[i]=R[i]=v}}
- else if(kind==='scratch'){const src=new Float32Array(sr),f=bp(900,1.2);let p=0;for(let i=0;i<sr;i++){p+=160/sr;src[i]=f.run(saw(p)*.6+rnd()*.4)*3}
-  let pos=sr*.3;for(let i=0;i<N;i++){const t=i/sr,v=Math.sin(2*Math.PI*(t<.45?4:6)*t)*(t<.45?1.6:1.2);pos+=v;const j=Math.max(0,Math.min(sr-2,pos|0));const a=Math.min(1,Math.abs(v)*2)*Math.min(1,(len-t)/.05);L[i]=R[i]=Math.tanh(src[j]*a)}}
- else if(kind==='riser'){const fl=bp(300,4),fr=bp(300,4);let p=0;for(let i=0;i<N;i++){const t=i/sr,k=t/len,f=300*Math.pow(26,k);if(i%64===0){for(const F of [fl,fr]){const w=2*Math.PI*f/sr,al=Math.sin(w)/8,a0=1+al;F.b0=al/a0;F.b2=-al/a0;F.a1=-2*Math.cos(w)/a0;F.a2=(1-al)/a0}}
-  p+=(200+1000*k*k)/sr;const a=k*k*Math.min(1,(len-t)/.03);L[i]=(fl.run(rnd())*2+.25*Math.sin(2*Math.PI*p))*a;R[i]=(fr.run(rnd())*2+.25*Math.sin(2*Math.PI*p))*a}}
- else if(kind==='cheer'){const F=[bp(700,.8),bp(1400,1),bp(2600,1.2),bp(700,.8),bp(1400,1),bp(2600,1.2)],mod=[];for(let k=0;k<12;k++)mod.push([1+Math.random()*3,Math.random()*6]);
-  const woo=[];for(let k=0;k<5;k++)woo.push({s:.3+Math.random()*2.2,d:.4+Math.random()*.5,f:500+Math.random()*400,p:0,ch:k%2});
-  for(let i=0;i<N;i++){const t=i/sr,env=Math.min(1,t/.4)*Math.min(1,(len-t)/1.2);let m=0;for(const[r,o]of mod)m+=.5+.5*Math.sin(2*Math.PI*r*t+o);m/=12;
-   let l=(F[0].run(rnd())+F[1].run(rnd())*.8+F[2].run(rnd())*.5)*(.6+m),r=(F[3].run(rnd())+F[4].run(rnd())*.8+F[5].run(rnd())*.5)*(.6+(1-m));
-   for(const w of woo)if(t>=w.s&&t<w.s+w.d){const u=(t-w.s)/w.d;w.p+=w.f*(1+.5*Math.sin(Math.PI*u))/sr;const v=Math.sin(2*Math.PI*w.p)*Math.sin(Math.PI*u)*.12;if(w.ch)r+=v;else l+=v}
-   L[i]=l*env;R[i]=r*env}}
- else if(kind==='clap'){const fl=bp(1200,1.4),fr=bp(1300,1.4),hits=[0,.28,.42];for(let i=0;i<N;i++){const t=i/sr;let a=0;for(const h of hits)if(t>=h){const u=t-h;a+=(u<.01?Math.exp(-(u%.0035)/.0012):0)+Math.exp(-u/.06)*.7*(u>=.01||u<.0005?1:0)}L[i]=fl.run(rnd())*a*3;R[i]=fr.run(rnd())*a*3}}
- let m=0;for(let i=0;i<N;i++)m=Math.max(m,Math.abs(L[i]),Math.abs(R[i]));const g=m?.8/m:1;for(let i=0;i<N;i++){L[i]*=g;R[i]*=g}
+ const len=PAD_LEN[kind]||1,N=Math.round(len*sr),L=new Float32Array(N),R=new Float32Array(N);
+ let seed=1;for(const c of kind)seed=(seed*31+c.charCodeAt(0))%2147483647;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647*2-1;
+ const TAU=2*Math.PI,saw=p=>2*(p-Math.floor(p))-1,sq=p=>p-Math.floor(p)<.5?1:-1,clamp=(v,a,b)=>v<a?a:v>b?b:v;
+ // a biquad you can retune as it runs
+ const BQ=(type,f,q)=>{const o={x1:0,x2:0,y1:0,y2:0,set(f,q){const w=TAU*clamp(f,10,sr*.45)/sr,c=Math.cos(w),al=Math.sin(w)/(2*q),a0=1+al;
+   if(type==='bp'){o.b0=al/a0;o.b1=0;o.b2=-al/a0}else if(type==='lp'){o.b0=(1-c)/2/a0;o.b1=(1-c)/a0;o.b2=o.b0}else{o.b0=(1+c)/2/a0;o.b1=-(1+c)/a0;o.b2=o.b0}o.a1=-2*c/a0;o.a2=(1-al)/a0},
+  run(x){const y=o.b0*x+o.b1*o.x1+o.b2*o.x2-o.a1*o.y1-o.a2*o.y2;o.x2=o.x1;o.x1=x;o.y2=o.y1;o.y1=y;return y}};o.set(f,q);return o};
+ const env=(t,a,d)=>t<0?0:t<a?t/a:Math.exp(-(t-a)/d);
+ // a small stereo room (freeverb-style): combs and allpasses, different lengths left and right
+ const verb=(mix,size,damp)=>{const mk=(ms)=>({b:new Float32Array(Math.max(1,Math.round(ms*sr/1000))),i:0,s:0});
+  const C=[[25.3,26.9,28.9,30.7,32.2,33.8],[25.9,27.5,29.4,31.2,32.7,34.3]].map(a=>a.map(mk)),A=[[5,1.7],[5.3,1.9]].map(a=>a.map(mk));
+  for(let i=0;i<N;i++){const x=(L[i]+R[i])*.5*.3;const out=[0,0];
+   for(let ch=0;ch<2;ch++){let s=0;for(const c of C[ch]){const y=c.b[c.i];c.s=y*(1-damp)+c.s*damp;c.b[c.i]=x+c.s*size;c.i=(c.i+1)%c.b.length;s+=y}
+    for(const a of A[ch]){const y=a.b[a.i];const v=-s+y;a.b[a.i]=s+y*.5;a.i=(a.i+1)%a.b.length;s=v}out[ch]=s}
+   L[i]+=out[0]*mix;R[i]+=out[1]*mix}};
+ // an echo that bounces left to right, darker each time
+ const echo=(sec,fb,mix,tone)=>{const n=Math.round(sec*sr),bl=new Float32Array(n),br=new Float32Array(n);let k=0,ll=0,lr=0;
+  for(let i=0;i<N;i++){const dl=bl[k],dr=br[k];ll+=(dl-ll)*tone;lr+=(dr-lr)*tone;bl[k]=(L[i]+R[i])*.5+lr*fb;br[k]=ll*fb;k=(k+1)%n;L[i]+=ll*mix;R[i]+=lr*mix}};
+ const noise=()=>rnd();
+ if(kind==='horn'){ // three blasts, a brassy chord through a horn-shaped filter, with a stadium behind it
+  const blasts=[[0,.14],[.2,.14],[.4,1.05]],fs=[349,415,440,523,622],ph=fs.map(()=>Math.random()),f1=BQ('bp',1100,1.1),f2=BQ('bp',2600,1.6),lo=BQ('lp',5200,.7);
+  for(let i=0;i<N;i++){const t=i/sr;let a=0,st=0;for(const[s,d]of blasts)if(t>=s&&t<s+d){a=Math.min(1,(t-s)/.012)*Math.min(1,(s+d-t)/.05);st=t-s}
+   const bend=1-.08*Math.exp(-st/.045),vib=1+.004*Math.sin(TAU*5.5*t);let v=0;
+   fs.forEach((f,k)=>{ph[k]+=f*bend*vib*(1+.0025*(k-2))/sr;v+=saw(ph[k])*(k===0?.6:1)});v*=.25;
+   const y=lo.run(f1.run(v)*1.6+f2.run(v)*.9+v*.35);const o=Math.tanh(y*3)*a;L[i]=o;R[i]=o}
+  verb(.32,.8,.3)}
+ else if(kind==='siren'){ // the dub siren: a square wave swept up by a fast lfo, into a dark echo
+  let p=0,lp=BQ('lp',2400,.8);for(let i=0;i<N;i++){const t=i/sr,on=t<1.6?1:0,lfo=(t*6.5)%1,f=380+700*Math.pow(lfo,1.4)+120*Math.sin(TAU*.6*t);p+=f/sr;
+   const a=on*Math.min(1,t/.01)*Math.min(1,Math.max(0,1.6-t)/.03);const v=lp.run(sq(p)*.7+saw(p*1.003)*.3)*a*.8;L[i]=v;R[i]=v}
+  echo(.375,.62,.75,.35);verb(.25,.8,.4)}
+ else if(kind==='laser'){ // three zaps, each falling fast, bouncing round the room
+  for(const[s,f0]of [[0,3200],[.16,2600],[.32,3600]]){let p=0,p2=0;const n0=Math.round(s*sr);for(let i=n0;i<Math.min(N,n0+Math.round(.2*sr));i++){const u=(i-n0)/sr,f=180+f0*Math.exp(-u/.035);p+=f/sr;p2+=f*1.5/sr;
+    const a=Math.min(1,u/.002)*Math.exp(-u/.07);const v=(Math.sin(TAU*p)+.35*sq(p2))*a*.6;L[i]+=v;R[i]+=v}}
+  echo(.18,.5,.6,.5);verb(.2,.75,.3)}
+ else if(kind==='boom'){ // a long 808: click, a pitch drop, warm and a bit driven
+  let p=0;for(let i=0;i<N;i++){const t=i/sr,f=44+120*Math.exp(-t/.03)+6*Math.exp(-t/.4);p+=f/sr;const a=Math.min(1,t/.002)*Math.exp(-t/1.1)*Math.min(1,(len-t)/.1);
+   const v=Math.tanh(2.2*Math.sin(TAU*p)*a)*.95+(t<.006?noise()*(1-t/.006)*.5:0);L[i]=v;R[i]=v}}
+ else if(kind==='impact'){ // a big hit for the drop: sub, a crash that closes down, and a hall
+  let p=0;const lp=[BQ('lp',9000,.7),BQ('lp',9000,.7)],hp=[BQ('hp',400,.7),BQ('hp',400,.7)];
+  for(let i=0;i<N;i++){const t=i/sr,f=38+90*Math.exp(-t/.05);p+=f/sr;const sub=Math.tanh(2*Math.sin(TAU*p))*Math.exp(-t/1.2);
+   if(i%32===0){const c=300+9000*Math.exp(-t/.5);lp[0].set(c,.7);lp[1].set(c,.7)}
+   const cr=Math.exp(-t/.9)*(t<.003?t/.003:1),nl=lp[0].run(hp[0].run(noise()))*cr,nr=lp[1].run(hp[1].run(noise()))*cr,k=t<.01?noise()*(1-t/.01):0;
+   const fade=Math.min(1,(len-t)/.4);L[i]=(sub*.8+nl*.45+k*.4)*fade;R[i]=(sub*.8+nr*.45+k*.4)*fade}
+  verb(.5,.88,.25)}
+ else if(kind==='riser'){ // noise and a detuned saw stack climbing to the drop, cut dead at the top
+  const bl=BQ('bp',300,3),br=BQ('bp',300,3),lp=BQ('lp',800,.7),ph=[0,0,0,0,0];
+  for(let i=0;i<N;i++){const t=i/sr,k=t/len;if(i%32===0){const f=250*Math.pow(40,k);bl.set(f,3);br.set(f*1.05,3);lp.set(400+9000*k*k,.9)}
+   const pf=110*Math.pow(4,k);let s=0;ph.forEach((_,j)=>{ph[j]+=pf*(1+(j-2)*.008)/sr;s+=saw(ph[j])});const a=Math.pow(k,1.6)*Math.min(1,(len-t)/.01);
+   const tone=lp.run(s*.2);L[i]=(bl.run(noise())*1.4+tone*.6)*a;R[i]=(br.run(noise())*1.4+tone*.6)*a}
+  verb(.3,.8,.3);for(let i=N-Math.round(.01*sr);i<N;i++){const g=(N-i)/(.01*sr);L[i]*=g;R[i]*=g}}
+ else if(kind==='down'){ // the other way: a whoosh falling away, with a sub sliding down under it
+  const bl=BQ('bp',6000,2),br=BQ('bp',6000,2);let p=0;
+  for(let i=0;i<N;i++){const t=i/sr,k=t/len;if(i%32===0){const f=6000*Math.pow(1/40,k);bl.set(f,2);br.set(f*.95,2)}
+   p+=(90*Math.pow(.3,k))/sr;const a=Math.min(1,t/.01)*Math.pow(1-k,1.5);L[i]=(bl.run(noise())*1.3+Math.sin(TAU*p)*.5)*a;R[i]=(br.run(noise())*1.3+Math.sin(TAU*p)*.5)*a}
+  verb(.35,.82,.3)}
+ else if(kind==='revcym'){ // a metal cymbal played backwards: it swells and stops on the one
+  const fr=[205.3,304.4,369.6,522.7,540,800].map(f=>f*1.7),ph=fr.map(()=>Math.random()),hp=[BQ('hp',6000,.8),BQ('hp',6000,.8)],bp=BQ('bp',9000,.6);
+  for(let i=0;i<N;i++){const t=i/sr,u=len-t,a=Math.exp(-u/.5)*Math.min(1,t/.3);let m=0;fr.forEach((f,k)=>{ph[k]+=f/sr;m+=sq(ph[k])});m/=6;
+   const nz=noise()*.5;L[i]=hp[0].run(bp.run(m)*.8+nz)*a;R[i]=hp[1].run(m*.4+noise()*.5)*a}
+  verb(.25,.7,.2);const g=Math.round(.006*sr);for(let i=N-g;i<N;i++){L[i]*=(N-i)/g;R[i]*=(N-i)/g}}
+ else if(kind==='roll'){ // a snare roll speeding up and getting louder: eighths, sixteenths, then thirty-seconds
+  const hits=[];let t=0;const beat=.2;for(const[n,d]of [[4,beat],[8,beat/2],[16,beat/4]])for(let j=0;j<n;j++){hits.push(t);t+=d}
+  hits.forEach((h,j)=>{const n0=Math.round(h*sr),g=.25+.75*j/hits.length,bp=BQ('bp',1800+j*25,.8),tune=180+j*4;let p=0;
+   for(let i=n0;i<Math.min(N,n0+Math.round(.25*sr));i++){const u=(i-n0)/sr;p+=tune/sr;const v=(bp.run(noise())*1.6*Math.exp(-u/.07)+Math.sin(TAU*p)*.6*Math.exp(-u/.04))*g;L[i]+=v;R[i]+=v}});
+  verb(.35,.75,.3)}
+ else if(kind==='scratch'){ // a baby scratch and a chirp on a sung "ahh", the fader cutting it
+  const srcN=sr,src=new Float32Array(srcN),fm=[BQ('bp',800,6),BQ('bp',1150,7),BQ('bp',2900,8)];let p=0;
+  for(let i=0;i<srcN;i++){p+=(150+8*Math.sin(TAU*5*i/sr))/sr;const s=saw(p)+noise()*.15;src[i]=fm[0].run(s)*1+fm[1].run(s)*.6+fm[2].run(s)*.3}
+  const moves=[[0,.22,1],[.22,.2,-1],[.46,.12,1],[.58,.12,-1],[.74,.1,1],[.84,.1,-1],[.98,.16,1]];let pos=srcN*.2;
+  for(let i=0;i<N;i++){const t=i/sr;let v=0,cut=0;for(const[s,d,dir]of moves)if(t>=s&&t<s+d){const u=(t-s)/d;v=dir*Math.sin(Math.PI*u)*2.4;cut=(dir<0&&t>.45)?0:1}
+   pos=clamp(pos+v,0,srcN-2);const j=pos|0,fr=pos-j,x=src[j]*(1-fr)+src[j+1]*fr;const a=Math.min(1,Math.abs(v)*1.5)*cut;L[i]=R[i]=Math.tanh(x*a*3)*.8}
+  verb(.12,.6,.4)}
+ else if(kind==='cheer'){ // a crowd: lots of voices shouting on different vowels, whistles, a swell and a fall
+  const V=[];for(let k=0;k<24;k++)V.push({f:110+Math.random()*220,p:Math.random(),pan:Math.random(),s:Math.random()*.6,v:[[730,1090],[570,840],[300,870],[520,1190],[660,1700]][k%5],fl:null,fh:null,j:Math.random()*6});
+  for(const v of V){v.fl=BQ('bp',v.v[0],5);v.fh=BQ('bp',v.v[1],6)}
+  const nl=BQ('bp',1200,.7),nr=BQ('bp',1300,.7);const wh=[{s:.8,d:.7,f:2400},{s:2,d:.5,f:2800}];
+  for(let i=0;i<N;i++){const t=i/sr,sw=Math.min(1,t/.5)*Math.min(1,(len-t)/1.6);let l=0,r=0;
+   for(const v of V){if(t<v.s)continue;v.p+=v.f*(1+.03*Math.sin(TAU*(3+v.j)*t))/sr;const s=saw(v.p);const y=(v.fl.run(s)+v.fh.run(s)*.6)*(.6+.4*Math.sin(TAU*(1+v.j*.3)*t+v.j));l+=y*(1-v.pan);r+=y*v.pan}
+   l=l*.12+nl.run(noise())*.5;r=r*.12+nr.run(noise())*.5;
+   for(const w of wh)if(t>=w.s&&t<w.s+w.d){const u=(t-w.s)/w.d;const v=Math.sin(TAU*w.f*(1+.15*Math.sin(Math.PI*u))*t)*Math.sin(Math.PI*u)*.15;l+=v*.4;r+=v}
+   L[i]=l*sw;R[i]=r*sw}
+  verb(.5,.85,.3)}
+ else if(kind==='clap'){ // a few people clapping together, in a room
+  const hits=[0,.3,.45,.75];hits.forEach((h,j)=>{for(let pp=0;pp<4;pp++){const off=h+pp*.004+Math.random()*.008,n0=Math.round(off*sr),bp=BQ('bp',1000+Math.random()*900,1.4),pan=Math.random();
+   for(let i=n0;i<Math.min(N,n0+Math.round(.2*sr));i++){const u=(i-n0)/sr,a=(u<.012?Math.exp(-(u%.004)/.0012):Math.exp(-(u-.012)/.05))*(1-j*.05);const v=bp.run(noise())*a*.9;L[i]+=v*(1-pan*.6);R[i]+=v*(.4+pan*.6)}}});
+  verb(.4,.78,.35)}
+ // no drift off centre, no click at the end
+ {let xl=0,yl=0,xr=0,yr=0;for(let i=0;i<N;i++){const a=L[i],b=R[i];yl=a-xl+.9995*yl;xl=a;yr=b-xr+.9995*yr;xr=b;L[i]=yl;R[i]=yr}const g=Math.round(.005*sr);for(let i=Math.max(0,N-g);i<N;i++){L[i]*=(N-i)/g;R[i]*=(N-i)/g}}
+ let m=0;for(let i=0;i<N;i++)m=Math.max(m,Math.abs(L[i]),Math.abs(R[i]));const g=m?.85/m:1;for(let i=0;i<N;i++){L[i]*=g;R[i]*=g}
  return synthCache[key]=[L,R]}
 async function loadPad(i){if(!node)return;const p=S.pads[i];let L=null,R=null;
  try{if(p.src==='own'){const ab=await db.get('audio','pad:'+i);if(ab){const b=await decode(ab.slice(0));L=b.getChannelData(0).slice();R=b.numberOfChannels>1?b.getChannelData(1).slice():L}}
-  else[L,R]=synth(p.src,ctx.sampleRate)}catch(e){}
+  else if(p.src.startsWith('snd:')){const m=mineOf(p.src),ab=m&&await db.get('audio',p.src);if(ab){const b=await decode(ab.slice(0)),s0=Math.round((m.start||0)*b.sampleRate);L=b.getChannelData(0).slice(s0);R=b.numberOfChannels>1?b.getChannelData(1).slice(s0):L}}
+  else if(PADS[p.src])[L,R]=synth(p.src,ctx.sampleRate)}catch(e){}
  if(L)send({t:'padload',i,L,R});else send({t:'padload',i,L:null})}
 let padPick=-1;
 function paintPadSet(){const ul=$('#padSet');ul.innerHTML='';S.pads.forEach((p,i)=>{const li=document.createElement('li');
- li.innerHTML='<b>'+(i+1)+' · '+PAD_KEYS[i]+'</b><select aria-label="Pad '+(i+1)+' sound">'+Object.entries(PADS).map(([k,n])=>'<option value="'+k+'"'+(p.src===k?' selected':'')+'>'+n+'</option>').join('')+
-  (p.src==='own'?'<option value="own" selected>'+esc(p.name||'your sound')+'</option>':'')+'<option value="?">your own sound…</option></select>'+
+ li.innerHTML='<b>'+(i+1)+' · '+PAD_KEYS[i]+'</b><select aria-label="Pad '+(i+1)+' sound"><optgroup label="built in">'+Object.entries(PADS).map(([k,n])=>'<option value="'+k+'"'+(p.src===k?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>'+
+  (S.mine.length||p.src==='own'?'<optgroup label="your sounds">'+(p.src==='own'?'<option value="own" selected>'+esc(p.name||'your sound')+'</option>':'')+S.mine.map(m=>'<option value="snd:'+m.id+'"'+(p.src==='snd:'+m.id?' selected':'')+'>'+esc(m.name)+'</option>').join('')+'</optgroup>':'')+
+  '<option value="?">load a sound…</option></select>'+
   '<input type="range" min="0" max="100" value="'+Math.round(p.vol*100)+'" aria-label="Pad '+(i+1)+' level">'+
   '<span class="seg" role="group" aria-label="How it plays"><button data-m="shot" aria-pressed="'+(p.mode!=='hold')+'">one shot</button><button data-m="hold" aria-pressed="'+(p.mode==='hold')+'">hold</button></span>'+
   '<label><input type="checkbox"'+(p.q?' checked':'')+'> on the beat</label><button data-a="try">▶ try</button>';
- const sel=li.querySelector('select');sel.onchange=()=>{if(sel.value==='?'){padPick=i;$('#padFile').click();sel.value=p.src;return}p.src=sel.value;p.name='';save();loadPad(i);paintPadGrid()};
+ const sel=li.querySelector('select');sel.onchange=()=>{if(sel.value==='?'){padPick=i;$('#padFile').click();sel.value=p.src;return}p.src=sel.value;save();loadPad(i);paintPadGrid();paintMine()};
  li.querySelector('input[type=range]').oninput=e=>{p.vol=+e.target.value/100;save()};
+ dropOn(li,async fs=>{const m=await addMine(fs);if(m){p.src='snd:'+m.id;save();loadPad(i);paintPadSet();paintPadGrid();toast('pad '+(i+1)+' is now '+m.name+'.')}});
  li.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{p.mode=b.dataset.m;save();paintPadSet();paintPadGrid()});
  li.querySelector('input[type=checkbox]').onchange=e=>{p.q=e.target.checked;save();paintPadGrid()};
  const tb=li.querySelector('[data-a=try]');tb.addEventListener('pointerdown',async e=>{e.preventDefault();await audio().catch(()=>{});send({t:'pad',i,vol:p.vol,q:false})});
  tb.addEventListener('pointerup',()=>{if(p.mode==='hold')send({t:'padoff',i})});ul.append(li)})}
-$('#padFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const i=padPick;padPick=-1;if(!f||i<0)return;await audio().catch(()=>{});const ab=await f.arrayBuffer();
- try{const b=await decode(ab.slice(0));if(b.length/b.sampleRate>30)return toast('keep pad sounds under 30 seconds.')}catch(x){return toast("couldn't open "+f.name+'.')}
- await db.put('audio',ab,'pad:'+i);S.pads[i]={...S.pads[i],src:'own',name:f.name.replace(/\.[a-z0-9]+$/i,'').toLowerCase().slice(0,16)};save();loadPad(i);paintPadSet();paintPadGrid();toast('pad '+(i+1)+' is now '+S.pads[i].name+'.')};
+/* your sounds: load as many as you like, then put any of them on any pad. kept on this device, under 30 seconds each, silence at the start skipped */
+async function addMine(files){await audio().catch(()=>{});let last=null,n=0;const bad=[];
+ for(const f of files){if(!f||!/^audio\/|\.(mp3|wav|m4a|aac|ogg|flac|aiff?|caf)$/i.test((f.type||'')+' '+f.name)){if(f)bad.push(f.name);continue}const ab=await f.arrayBuffer();let b;
+  try{b=await decode(ab.slice(0))}catch(x){bad.push(f.name);continue}const dur=b.length/b.sampleRate;if(dur>30){bad.push(f.name+' (over 30 seconds)');continue}
+  let st=0;const c=b.getChannelData(0),lim=.003;while(st<c.length-1&&Math.abs(c[st])<lim)st++;st=Math.max(0,st-Math.round(.002*b.sampleRate));if(st>=c.length-1)st=0;
+  const m={id:uid(),name:f.name.replace(/\.[a-z0-9]+$/i,'').toLowerCase().replace(/[_-]+/g,' ').trim().slice(0,24)||'sound',dur:dur-st/b.sampleRate,start:st/b.sampleRate};
+  await db.put('audio',ab,'snd:'+m.id);S.mine.push(m);last=m;n++}
+ save();paintMine();paintPadSet();if(bad.length)toast("couldn't use "+bad.join(', ')+'.');else if(n>1)toast('added '+n+' sounds. pick them for pads above.');else if(n&&padPick<0)toast('added '+last.name+'. pick it for a pad above.');return last}
+function dropOn(el,fn){el.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();el.classList.add('over')}});el.addEventListener('dragleave',()=>el.classList.remove('over'));
+ el.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();el.classList.remove('over');const fs=[...e.dataTransfer.files];if(fs.length)fn(fs)})}
+let tryNode=null;
+async function tryMine(m){await audio().catch(()=>{});if(tryNode){try{tryNode.stop()}catch(e){}tryNode=null}const ab=await db.get('audio','snd:'+m.id);if(!ab)return;const b=await decode(ab.slice(0));
+ const n=ctx.createBufferSource();n.buffer=b;const g=ctx.createGain();g.gain.value=.8;n.connect(g);g.connect(ctx.destination);n.start(0,m.start||0);tryNode=n}
+function paintMine(){const ul=$('#mineList');ul.innerHTML='';$('#mineN').textContent=S.mine.length?S.mine.length+'':'';
+ if(!S.mine.length){const li=document.createElement('li');li.className='none';li.textContent='none yet. load some, or drop them here: a tag, a vocal shot, a sample, a horn you like.';ul.append(li)}
+ for(const m of S.mine){const li=document.createElement('li'),on=S.pads.map((p,i)=>p.src==='snd:'+m.id?i+1:0).filter(Boolean);
+  li.innerHTML='<input type="text" maxlength="24" aria-label="Name" value="'+esc(m.name)+'"><span class="in">'+(Math.round(m.dur*10)/10)+' s'+(on.length?' · on pad '+on.join(', '):'')+'</span><button data-a="try">▶ try</button><button data-a="del">delete</button>';
+  const inp=li.querySelector('input');inp.onchange=()=>{m.name=inp.value.trim().toLowerCase()||m.name;save();paintPadSet();paintPadGrid();paintMidi()};
+  li.querySelector('[data-a=try]').onclick=()=>tryMine(m);
+  li.querySelector('[data-a=del]').onclick=async()=>{if(!confirm('delete "'+m.name+'" from this device?'))return;S.mine=S.mine.filter(x=>x!==m);await db.del('audio','snd:'+m.id).catch(()=>{});
+   S.pads.forEach((p,i)=>{if(p.src==='snd:'+m.id){p.src=PAD_DEF[i];loadPad(i)}});save();paintMine();paintPadSet();paintPadGrid()};ul.append(li)}}
+$('#mineAdd').onclick=()=>{padPick=-1;$('#padFile').click()};
+dropOn($('#mineBox'),fs=>addMine(fs));
+$('#padFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const i=padPick;if(!fs.length){padPick=-1;return}const m=await addMine(i>=0?fs.slice(0,1):fs);padPick=-1;
+ if(m&&i>=0){S.pads[i]={...S.pads[i],src:'snd:'+m.id};save();loadPad(i);paintPadSet();paintPadGrid();paintMine();toast('pad '+(i+1)+' is now '+m.name+'.')}};
+/* a sound loaded onto one pad before there was a list of your sounds joins the list */
+(async()=>{let moved=false;for(let i=0;i<8;i++){const p=S.pads[i];if(p.src!=='own')continue;moved=true;try{const ab=await db.get('audio','pad:'+i);if(!ab){p.src=PAD_DEF[i];continue}
+  const m={id:uid(),name:p.name||'your sound',dur:0,start:0};try{const b=await new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100).decodeAudioData(ab.slice(0));m.dur=b.duration}catch(e){}
+  await db.put('audio',ab,'snd:'+m.id);S.mine.push(m);p.src='snd:'+m.id;await db.del('audio','pad:'+i).catch(()=>{})}catch(e){}}
+ if(moved){save();paintPadSet();paintPadGrid();for(let i=0;i<8;i++)loadPad(i)}paintMine()})();
 
 /* a copy of the set as one file: the set, its songs, words and timings, and the audio */
 const MAGIC='DCSTAGE1';
