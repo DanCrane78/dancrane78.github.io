@@ -50,7 +50,7 @@ a{color:inherit;text-underline-offset:3px}
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 .brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
-.brand a{text-decoration:none;color:var(--dim);font-weight:400}
+.brand a{text-decoration:none;color:inherit;font-weight:inherit}
 .brand a:hover{color:var(--acc)}
 .tabs{display:flex;flex-wrap:nowrap}
 .tabs button+button{border-left:0}
@@ -303,7 +303,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <body>
 
 <header class="top g"><div class="wrap">
- <h1 class="brand">backline.</h1>
+ <h1 class="brand"><a href="./" id="home" title="Back to the set list">backline.</a></h1>
  <nav class="tabs" role="tablist" aria-label="Screens">
   <button role="tab" id="tb-set" data-tab="set" aria-controls="tSet">set list</button><button role="tab" id="tb-song" data-tab="song" aria-controls="tSong">song</button><button role="tab" id="tb-check" data-tab="check" aria-controls="tCheck">check</button><button role="tab" id="tb-stage" data-tab="stage" aria-controls="tStage" class="go">on stage</button>
  </nav>
@@ -870,6 +870,7 @@ $('#addBtn').onclick=()=>{audio().catch(()=>{});$('#file').click()};
 $('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#demoBtn').onclick=demo;
 $('#libQ').oninput=paintLib;
+$('#home').onclick=e=>{e.preventDefault();if(document.documentElement.classList.contains('locked'))return;showTab('set');scrollTo(0,0)};
 $('#goStage').onclick=()=>showTab('stage');$('#toCheck').onclick=()=>showTab('check');
 addEventListener('dragover',e=>{if(tab!=='set')return;e.preventDefault();$('#drop').classList.add('over')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').classList.remove('over')});
