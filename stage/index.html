@@ -363,8 +363,8 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
     <button id="syncBack" disabled>back one</button>
    </div>
    <p class="syncnow" id="syncNow"></p>
-   <div class="taps"><button class="tapbtn va" id="tapBtn" data-w="a" disabled>tap · a</button><button class="tapbtn vb" id="tapB" data-w="b" disabled>b</button><button class="tapbtn vab" id="tapAB" data-w="ab" disabled>a + b</button></div>
-   <p class="note" style="margin-bottom:0">tap on the first word of each line as you hear it, on the button for who says it: <b>a</b>, <b>b</b> or <b>a + b</b> together. each gets its own colour on stage. space, a pedal or a midi pad tap too, and keep who's on as it is. tap where a gap starts as well. slow it to ¾ or ½ speed above if it's quick. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
+   <div class="taps"><button class="tapbtn va" id="tapBtn" data-w="a" disabled>tap · 1</button><button class="tapbtn vb" id="tapB" data-w="b" disabled>2</button><button class="tapbtn vab" id="tapAB" data-w="ab" disabled>1 + 2</button></div>
+   <p class="note" style="margin-bottom:0">tap on the first word of each line as you hear it, on the button for who says it: vocalist <b>1</b>, <b>2</b> or <b>1 + 2</b> together. each gets its own colour on stage. space, a pedal or a midi pad tap too, and keep who's on as it is. tap where a gap starts as well. slow it to ¾ or ½ speed above if it's quick. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
   </div>
    <div class="ctl">
     <button class="play" id="sPlay" aria-pressed="false">▶ play</button>
@@ -410,8 +410,8 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   </div>
 
   <h2>words</h2>
-  <p class="note">paste the words, one line per line, open a .lrc or .srt file, or pull them from the original recording. start a line with <b>a:</b> or <b>b:</b> for who says it, or <b>ab:</b> for both. stage notes go in brackets: <b>[breath]</b>, <b>[hands up]</b>, <b>[crowd]</b>. a blank line is a gap where nobody's on.</p>
-  <textarea id="lyrText" rows="9" spellcheck="false" aria-label="The words" placeholder="a: first line, said by performer a&#10;b: second line, said by performer b&#10;ab: [hands up] both of you together&#10;&#10;a: after a gap"></textarea>
+  <p class="note">paste the words, one line per line, open a .lrc or .srt file, or pull them from the original recording. start a line with <b>1:</b> or <b>2:</b> for which vocalist says it, or <b>1+2:</b> for both. stage notes go in brackets: <b>[breath]</b>, <b>[hands up]</b>, <b>[crowd]</b>. a blank line is a gap where nobody's on.</p>
+  <textarea id="lyrText" rows="9" spellcheck="false" aria-label="The words" placeholder="1: first line, said by vocalist 1&#10;2: second line, said by vocalist 2&#10;1+2: [hands up] both of you together&#10;&#10;1: after a gap"></textarea>
   <div class="bar"><button id="lyrUse" class="ink">use these words</button><button id="lrcIn">open a lyric file</button><button id="lrcOut">save as .lrc</button><button id="aiOpen">pull from the original (ai)</button></div>
   <div class="aibox" id="aiBox" hidden>
    <p class="note" style="margin-top:0">got the original with the vocals? backline lines it up with this instrumental, takes the beat out, listens, and writes down the words with every word timed. then you fix what it got wrong. it all happens on this device: nothing is uploaded. the first time, it downloads the listening model (about 80 mb, or 250 mb for better).</p>
@@ -472,11 +472,11 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
  <h2>words on stage</h2>
  <div class="opts">
   <div class="opt"><span>size</span><span class="seg" id="sizeSeg" role="group" aria-label="Words size"><button data-v=".8">small</button><button data-v="1">medium</button><button data-v="1.3">big</button><button data-v="1.6">huge</button></span></div>
-  <div class="opt"><span>this screen shows</span><span class="seg" id="showSeg" role="group" aria-label="Whose lines"><button data-v="all">everyone</button><button data-v="a">a's lines</button><button data-v="b">b's lines</button></span>
+  <div class="opt"><span>this screen shows</span><span class="seg" id="showSeg" role="group" aria-label="Whose lines"><button data-v="all">everyone</button><button data-v="a">vocalist 1</button><button data-v="b">vocalist 2</button></span>
    <small>the other lines stay, faded, so you know where you are.</small></div>
   <div class="opt"><span>mirror</span><button id="mirBtn" aria-pressed="false">mirror the words</button><small>for a teleprompter glass.</small></div>
   <div class="opt"><span>second screen</span><button id="promptBtn">open the words window</button>
-   <small>a window with only the words, in time. drag it onto a second screen or a monitor, or open it on this device for performer b. each window has its own size and whose lines.</small></div>
+   <small>a window with only the words, in time. drag it onto a second screen or a monitor, or open it on this device for vocalist 2. each window has its own size and whose lines.</small></div>
  </div>
 
  <h2>moves and pedals</h2>
@@ -557,7 +557,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <!-- ============ the words window ============ -->
 <div id="tPrompt" class="night g" hidden>
  <div class="bar"><b id="pmName">waiting for the stage…</b><span class="cnt" id="pmCnt" hidden></span>
-  <select id="pmShow" aria-label="Whose lines"><option value="all">everyone</option><option value="a">a's lines</option><option value="b">b's lines</option></select>
+  <select id="pmShow" aria-label="Whose lines"><option value="all">everyone</option><option value="a">vocalist 1</option><option value="b">vocalist 2</option></select>
   <select id="pmSize" aria-label="Size"><option value=".8">small</option><option value="1">medium</option><option value="1.3">big</option><option value="1.6">huge</option><option value="2">enormous</option></select>
   <button id="pmMir" aria-pressed="false">mirror</button><button id="pmFull">full screen</button>
  </div>
@@ -614,13 +614,15 @@ const rdur=sg=>sg.dur/(sg.tempo||1);
 const items=()=>listed().filter(it=>!it.skip);
 
 /* ---------- words: parsing, cues and lrc files ---------- */
-const WHO=/^\s*(ab|both|a|b)\s*[:>]\s*/i;
+const WHO=/^\s*(1\s*[+&]\s*2|12|ab|both|1|2|a|b)\s*[:>](?!\d)\s*/i;
+/* stored as a, b, ab; shown and written as 1, 2, 1+2 */
+const whoOf=m=>{m=m.toLowerCase().replace(/\s/g,'');return m==='1'||m==='a'?'a':m==='2'||m==='b'?'b':'ab'},WL={a:'1',b:'2',ab:'1+2'},badge=w=>w?'<i class="who '+w+'">'+WL[w]+'</i>':'';
 function parseWords(text){const out=[];for(const raw of String(text).replace(/\r/g,'').split('\n')){const line=raw.trim();
   if(!line){if(out.length&&out[out.length-1].x!=='')out.push({t:null,x:'',w:'',wt:null});continue}
-  const m=line.match(WHO);let w='';let x=line;if(m){w=m[1].toLowerCase()==='both'?'ab':m[1].toLowerCase();x=line.slice(m[0].length)}
+  const m=line.match(WHO);let w='';let x=line;if(m){w=whoOf(m[1]);x=line.slice(m[0].length)}
   out.push({t:null,x,w,wt:null})}
  while(out.length&&out[out.length-1].x==='')out.pop();return out}
-const wordsText=lines=>lines.map(l=>l.x===''?'':(l.w?l.w+': ':'')+l.x).join('\n');
+const wordsText=lines=>lines.map(l=>l.x===''?'':(l.w?WL[l.w]+': ':'')+l.x).join('\n');
 /* a line split into what's said (words to time) and stage notes in brackets */
 function tokens(x){const out=[];for(const part of String(x).split(/(\[[^\]]*\])/)){if(!part)continue;if(/^\[.*\]$/.test(part))out.push({cue:part.slice(1,-1).trim()});else for(const w of part.split(/\s+/))if(w)out.push({w})}return out}
 const nWords=x=>tokens(x).filter(t=>t.w).length;
@@ -629,13 +631,13 @@ function toLrc(sg){const o=['[ti:'+sg.name+']','[re:backline]'];
  for(const l of sg.lines){if(l.t==null)continue;let body;
   if(l.wt&&l.wt.length){let i=0;body=tokens(l.x).map(t=>t.cue!==undefined?'['+t.cue+']':(l.wt[i]!=null?'<'+tStamp(l.wt[i++])+'>':(i++,''))+t.w).join(' ')}
   else body=l.x;
-  o.push('['+tStamp(l.t)+']'+(l.w&&l.x?l.w+': ':'')+body)}
+  o.push('['+tStamp(l.t)+']'+(l.w&&l.x?WL[l.w]+': ':'')+body)}
  return o.join('\n')+'\n'}
 function fromLrc(text){const out=[];const TS=/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g;let any=false;
  for(const raw of String(text).replace(/\r/g,'').split('\n')){const stamps=[];let m,last=0;TS.lastIndex=0;
   while((m=TS.exec(raw))&&m.index===last){stamps.push(+m[1]*60+parseFloat(m[2].replace(':','.')));last=TS.lastIndex}
   if(!stamps.length){if(/^\s*\[[a-z]+:.*\]\s*$/i.test(raw))continue;continue}
-  any=true;let body=raw.slice(last).trim();let w='';const wm=body.match(WHO);if(wm){w=wm[1].toLowerCase()==='both'?'ab':wm[1].toLowerCase();body=body.slice(wm[0].length)}
+  any=true;let body=raw.slice(last).trim();let w='';const wm=body.match(WHO);if(wm){w=whoOf(wm[1]);body=body.slice(wm[0].length)}
   // enhanced lrc: <mm:ss.xx> before each word
   const wt=[];let x=body;
   if(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/.test(body)){const parts=[];const re=/<(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)>\s*([^<\s]*)/g;let k;
@@ -648,7 +650,7 @@ function fromSrt(text){const ts=s=>{const m=String(s).match(/(?:(\d+):)?(\d{1,2}
  for(const b of String(text).replace(/\r/g,'').split(/\n\s*\n/)){const ls=b.split('\n').map(x=>x.trim()).filter(Boolean),k=ls.findIndex(l=>l.includes('-->'));if(k<0)continue;
   const[a,e]=ls[k].split('-->').map(ts);if(a==null)continue;let x=ls.slice(k+1).join(' ').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();if(!x)continue;
   if(lastEnd!=null&&a-lastEnd>=2&&out.length&&out[out.length-1].x!=='')out.push({t:Math.round(lastEnd*1000)/1000,x:'',w:'',wt:null});
-  let w='';const wm=x.match(WHO);if(wm){w=wm[1].toLowerCase()==='both'?'ab':wm[1].toLowerCase();x=x.slice(wm[0].length)}
+  let w='';const wm=x.match(WHO);if(wm){w=whoOf(wm[1]);x=x.slice(wm[0].length)}
   out.push({t:Math.round(a*1000)/1000,x,w,wt:null});lastEnd=e==null?a:e}
  return out.length?out:null}
 
@@ -753,7 +755,7 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
  function build(){roll.innerHTML='';els=[];manual=!!(sg&&sg.manual);lines=sg?(manual?sg.lines.slice():sg.lines.filter(l=>l.t!=null)):[];box.classList.toggle('manual',manual&&!!lines.length);
   empty.hidden=!!lines.length;empty.textContent=sg?(sg.lines.length?'the words aren\'t timed yet. time them on the song screen.':'no words for this one. add them on the song screen.'):'';
   for(const l of lines){const d=document.createElement('div');d.className='ln'+(l.x===''?' gap':'')+(l.w?' w'+l.w:'');
-   if(l.x===''){d.textContent='· · ·'}else{let h=l.w?'<i class="who '+l.w+'">'+l.w+'</i>':'';let wi=0;
+   if(l.x===''){d.textContent='· · ·'}else{let h=badge(l.w);let wi=0;
     for(const t of tokens(l.x))h+=t.cue!==undefined?'<span class="cue">'+esc(t.cue)+'</span>':'<span class="w" data-i="'+(wi++)+'">'+esc(t.w)+'</span> ';
     d.innerHTML=h;if(!l.wt||manual)d.classList.add('nowords')}
    roll.append(d);els.push(d)}cur=-2;lastW=-1;paintMine()}
@@ -1107,7 +1109,7 @@ $('#lrcOut').onclick=()=>{const sg=ed();if(!sg.lines.some(l=>l.t!=null))return t
 function paintLines(){const sg=ed(),ol=$('#lineList');ol.innerHTML='';
  sg.lines.forEach((l,i)=>{const li=document.createElement('li');li.dataset.i=i;if(l.w&&l.x!=='')li.className='w'+l.w;
   li.innerHTML='<span class="t'+(l.t==null?' none':'')+'">'+(l.t==null?'not timed':fmtC(l.t))+'</span><span class="nudge"><button data-a="dn" aria-label="Earlier">−</button><button data-a="up" aria-label="Later">+</button></span>'+
-   (l.x===''?'<span></span>':'<button class="whobtn" data-a="who" title="Who says it: tap to change">'+(l.w?'<i class="who '+l.w+'">'+l.w+'</i>':'–')+'</button>')+
+   (l.x===''?'<span></span>':'<button class="whobtn" data-a="who" title="Who says it: tap to change">'+(l.w?badge(l.w):'–')+'</button>')+
    '<span class="x'+(l.x===''?' gap':'')+'">'+(l.x===''?'gap':esc(l.x))+'</span><button data-a="go" title="Time from this line">▶</button>';
   li.querySelector('[data-a=dn]').onclick=()=>nudge(l,-.05);li.querySelector('[data-a=up]').onclick=()=>nudge(l,.05);
   const w=li.querySelector('[data-a=who]');if(w)w.onclick=()=>{l.w={'':'a',a:'b',b:'ab',ab:''}[l.w||''];saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();bcast('edit')};
@@ -1125,13 +1127,13 @@ function paintSync(){const sg=ed();$('#syncBox').classList.toggle('on',sync.on);
  const now=$('#syncNow');if(!sg||!sg.lines.length){now.innerHTML='<small>add the words below first, under words.</small>';return}
  if(!sync.on){const un=sg.lines.filter(l=>l.t==null).length,i=lineNow,lc=i>=0?sg.lines[i]:null;
   /* while it plays: the line you're on, in its vocalist's colour, and the next one */
-  if(lc&&paintLineNow.pl){const nx=sg.lines.slice(i+1).find(l=>l.t!=null);const one=l=>l.x===''?'· · ·':'<span class="w'+(l.w||'')+'">'+(l.w?'<i class="who '+l.w+'">'+l.w+'</i>':'')+esc(l.x)+'</span>';
+  if(lc&&paintLineNow.pl){const nx=sg.lines.slice(i+1).find(l=>l.t!=null);const one=l=>l.x===''?'· · ·':'<span class="w'+(l.w||'')+'">'+badge(l.w)+esc(l.x)+'</span>';
    now.innerHTML='<small>now</small>'+one(lc)+(nx?'<span class="nx">next: '+one(nx)+'</span>':'');return}
   now.innerHTML='<small>'+(un?un+' of '+sg.lines.length+' lines not timed yet.':'all '+sg.lines.length+' lines are timed.')+' play the song to see the words go by here.</small>';return}
  const l=sg.lines[sync.i];if(!l){now.innerHTML='<small>done.</small>';return}
  if(l.x===''){now.innerHTML='<small>tap where the words stop</small>gap';$('#tapBtn').textContent='tap · gap';return}
- if(sync.mode==='words'){const ws=tokens(l.x).filter(t=>t.w).map(t=>t.w);now.innerHTML='<small>tap on each word</small>'+ws.map((w,k)=>k===sync.j?'<b style="color:var(--acc);font-weight:500">'+esc(w)+'</b>':k<sync.j?'<span class="dim">'+esc(w)+'</span>':esc(w)).join(' ');$('#tapBtn').textContent='tap · a';}
- else{now.innerHTML='<small>tap when this line starts, on who says it</small><span class="w'+(l.w||'')+'">'+esc(l.x)+'</span>';$('#tapBtn').textContent='tap · a'}}
+ if(sync.mode==='words'){const ws=tokens(l.x).filter(t=>t.w).map(t=>t.w);now.innerHTML='<small>tap on each word</small>'+ws.map((w,k)=>k===sync.j?'<b style="color:var(--acc);font-weight:500">'+esc(w)+'</b>':k<sync.j?'<span class="dim">'+esc(w)+'</span>':esc(w)).join(' ');$('#tapBtn').textContent='tap · 1';}
+ else{now.innerHTML='<small>tap when this line starts, on who says it</small><span class="w'+(l.w||'')+'">'+esc(l.x)+'</span>';$('#tapBtn').textContent='tap · 1'}}
 async function startSync(i){const sg=ed();if(!sg||!sg.lines.length)return toast('add the words first.');
  sync.on=true;sync.i=i;sync.j=0;const prev=i>0?sg.lines[i-1].t:null;const from=i===0?0:Math.max(0,(prev!=null?prev:(sg.lines[i].t||0))-2);
  await playEd(from);paintSync();paintLineNow();$('#syncBox').scrollIntoView({block:'nearest',behavior:'smooth'})}
