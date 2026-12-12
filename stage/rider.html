@@ -212,7 +212,7 @@ function paintPlot(){const box=$('#plot');if(!box)return;const r=R;
 
 /* set length from a set in dep: the songs' lengths, plus a little talking between them */
 async function fromSet(){let sets=[],songs=new Map();
- try{const d=await new Promise((res,rej)=>{const q=indexedDB.open('dc-stage');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+ try{const d=await new Promise((res,rej)=>{const q=indexedDB.open('dc-stage',1);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio');if(!d.objectStoreNames.contains('sets'))d.createObjectStore('sets',{keyPath:'id'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
   const all=n=>new Promise((res)=>{try{const t=d.transaction(n,'readonly').objectStore(n).getAll();t.onsuccess=()=>res(t.result||[]);t.onerror=()=>res([])}catch(e){res([])}});
   sets=await all('sets');for(const s of await all('songs'))songs.set(s.id,s);d.close()}catch(e){}
  sets=sets.filter(s=>(s.items||[]).length);if(!sets.length)return toast('no sets in dep on this device yet.');
