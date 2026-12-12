@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="dep">
-<link rel="manifest" href="/studio.webmanifest">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="dep.">
+<link rel="manifest" href="/stage/dep.webmanifest">
 <script src="/stats.js" defer></script>
 <script src="/stage/qrcode.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
@@ -168,7 +168,7 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .lrnlv button{padding:8px 10px}
 .lrnpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 14px;margin:10px 0}
 .lrnpick label{display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:15px;color:var(--dim)}
-.lrnpick select{width:100%;font-size:17px;color:var(--ink)}
+.lrnpick select{width:100%;min-width:12em;min-height:48px;font-size:17px;color:var(--ink)}.lrnpick select:disabled{color:var(--dim);opacity:1}
 .lrnkey{margin:0 0 10px}
 #lSlip{min-height:96px;width:100%;font-size:22px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink);touch-action:none}
 #lSlip:disabled{opacity:.3}
@@ -224,6 +224,9 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .tonight button:hover{background:var(--face2)}
 .tonight .mk{font-weight:500;color:var(--ink)}.tonight .bad .mk,.tonight .bad b{color:var(--acc)}
 .tonight b{font-weight:500}
+.opt .need{font-weight:500;color:var(--acc);font-size:15px;margin-left:6px}
+.instbar{border:1px solid var(--ink);padding:12px 14px;margin:0 0 18px;font-size:17px}.instbar p{margin:0 0 10px}.instbar .bar{margin:0}
+#instOpt ol{margin:6px 0 0;padding-left:1.3em;font-size:16px;line-height:1.5}
 .tonight span.v{color:var(--dim);font-size:16px;text-align:right}
 @media (max-width:520px){.tonight button{grid-template-columns:1.6em minmax(0,1fr)}.tonight span.v{grid-column:2;text-align:left}}
 .ready{border:1px solid var(--ink);padding:14px 16px;margin:0 0 14px;font-size:19px;font-weight:500}
@@ -376,6 +379,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <!-- ============ set list ============ -->
 <main class="tabpane g" id="tSet" role="tabpanel" aria-labelledby="tb-set"><div class="wrap">
  <p class="lede">play your backing tracks live from this phone, tablet or laptop, straight into the pa. the words come up in time, for one voice or two. everything stays on this device and works with no signal.</p>
+ <div class="instbar" id="instBar" hidden role="region" aria-label="Install dep."><p>install dep. and it opens full screen from its own icon, with no signal.</p><div class="bar"><button class="ink" id="instGo">install dep.</button><button id="instNo">not now</button></div></div>
  <div class="drop" id="drop">
   <p>drop songs here, or</p>
   <div class="row"><button id="addBtn" class="ink">add songs</button></div>
@@ -521,6 +525,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <main class="tabpane g" id="tCheck" role="tabpanel" aria-labelledby="tb-check" hidden><div class="wrap">
  <h2>tonight</h2>
  <div class="tonight" id="tonight"><div class="now" id="tnNow" role="status">checking…</div><ul id="tnList"></ul></div>
+ <div class="opt" id="instOpt" hidden><span>on your home screen</span><button id="instBtn" class="ink" hidden>install dep.</button><small id="instNote"></small></div>
  <h2 id="readyH">ready check</h2>
  <div class="ready" id="readyBox" role="status">checking…</div>
  <ul class="checks" id="autoChecks"></ul>
@@ -586,6 +591,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <div class="opt"><span>left pedal (← or page up)</span><select id="pedL" aria-label="Left pedal"></select></div>
   <div class="opt"><span>right pedal (→ or page down)</span><select id="pedR" aria-label="Right pedal"></select>
    <small>most bluetooth page-turner pedals send these keys, so they just work.</small></div>
+  <div class="opt" id="keysOpt"><span>keyboard keys</span><small>on stage: <b>space</b> play, and stop with a fade · <b>→</b> or <b>page down</b> the right pedal · <b>←</b> or <b>page up</b> the left pedal · <b>c</b> cut · <b>l</b> loop · <b>w</b> sweep · <b>r</b> rewind · <b>e</b> echo out · <b>n</b> next song · <b>1</b>–<b>9</b> jump to that part · <b>enter</b> next line, <b>backspace</b> back a line · <b>a s d f g h j k</b> the pads · <b>t</b> click on or off · <b>[</b> and <b>]</b> key down or up · <b>esc</b> stop.<br>song screen: <b>space</b> play, <b>[</b> and <b>]</b> the key. learn: <b>space</b> start. the pedals and midi can do the click and the key too.</small></div>
  </div>
  <div class="opt"><span>headphone and lock-screen buttons</span><span class="seg" id="mediaSeg" role="group" aria-label="Headphone buttons"><button data-v="off">off</button><button data-v="play">play and stop</button><button data-v="all">and next, back</button></span>
   <small>off is safest: a bluetooth speaker can send play or pause when it connects. stop always fades. next and back only work while stopped.</small></div>
@@ -596,8 +602,8 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <small>while stopped, program 1 cues song 1, program 2 song 2, and so on. one you've learned above does that job instead.</small></div>
  <div class="opt"><span>midi start and stop</span><button id="runBtn" aria-pressed="false">play and stop</button>
   <small>a drum machine or laptop sending midi start plays the song, and stop fades it. off unless you want it.</small></div>
- <div class="opt"><span>phone remote</span><button id="rmBtn" aria-pressed="false">use a phone as a remote</button>
-  <small>play, stop, next, cut, loop, the parts and the pads from your phone, with the words and the set clock on it. scan the code with the phone's camera. both need the internet to find each other, through dep's relay (nothing is kept there); a press takes about a tenth of a second, and moves still land on the bar.</small>
+ <div class="opt"><span>phone remote <b class="need">needs the internet</b></span><button id="rmBtn" aria-pressed="false">use a phone as a remote</button>
+  <small><b>the one part of dep that needs the internet,</b> on this device and on the phone. everything else works with no signal. play, stop, next, cut, loop, the parts and the pads from your phone, with the words and the set clock on it. scan the code with the phone's camera. both need the internet to find each other, through dep's relay (nothing is kept there); a press takes about a tenth of a second, and moves still land on the bar.</small>
   <div id="rmBox" hidden><div class="qr" id="rmQr" role="img" aria-label="Code to scan with your phone"></div><p class="note" id="rmStat" aria-live="polite"></p>
    <div class="bar"><button id="rmCopy">copy the link</button><button id="rmNew" title="Phones with the old code stop working">new code</button></div></div></div>
 
@@ -685,7 +691,7 @@ const PROMPTER=new URLSearchParams(location.search).has('words');
 
 /* ---------- settings ---------- */
 const KEY='dc-stage';
-const DEF={mine:[],set:null,tab:'set',target:-14,mono:false,master:1,lat:null,size:1,show:'all',mirror:false,latch:'hold',cutMode:'silence',loopBars:2,rewTo:'top',swMode:'low',swBars:2,media:'off',pcSong:true,midiRun:false,click:false,clickSide:'both',clickVol:.5,slots:{},demoDone:false,pedL:'cut',pedR:'go',midi:{go:'n36',cut:'n37',loop:'n38',rewind:'n39',echo:'n40',stop:'n41',sweep:'n42',line:'n43',prev:'n52',pad0:'n44',pad1:'n45',pad2:'n46',pad3:'n47',pad4:'n48',pad5:'n49',pad6:'n50',pad7:'n51'},ticks:{},pads:null};
+const DEF={mine:[],set:null,tab:'set',target:-14,mono:false,master:1,lat:null,size:1,show:'all',mirror:false,latch:'hold',cutMode:'silence',loopBars:2,rewTo:'top',swMode:'low',swBars:2,media:'off',pcSong:true,midiRun:false,click:false,clickSide:'both',clickVol:.5,slots:{},demoDone:false,instHide:false,pedL:'cut',pedR:'go',midi:{go:'n36',cut:'n37',loop:'n38',rewind:'n39',echo:'n40',stop:'n41',sweep:'n42',line:'n43',prev:'n52',pad0:'n44',pad1:'n45',pad2:'n46',pad3:'n47',pad4:'n48',pad5:'n49',pad6:'n50',pad7:'n51'},ticks:{},pads:null};
 let S=JSON.parse(JSON.stringify(DEF));
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
 /* the drop pads: eight sounds, built in or your own */
@@ -773,6 +779,20 @@ function audio(){unmuteIOS();
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 const send=m=>{if(node)node.port.postMessage(m)};
 const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S.clickVol||.5});
+/* the first tap anywhere starts the sound, so play works at once (an iphone only lets sound start from a tap, and stops it when you leave the app) */
+['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{if(!ctx||ctx.state!=='running')audio().catch(()=>{})},{capture:true,passive:true}));
+/* installing: the browser's own install where it has one (chrome, edge, android), steps for an iphone or ipad, where there's none */
+const isHome=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+let instEv=null,instCan=false,offOK=false;
+async function checkOff(){try{offOK=!!(navigator.serviceWorker&&navigator.serviceWorker.controller&&await caches.match('/stage/')&&await caches.match('/stage/engine.js'))}catch(e){offOK=false}if(typeof paintTonight==='function')paintTonight()}
+function paintInstall(){const home=isHome(),o=$('#instOpt');if(!o)return;o.hidden=home;$('#instBtn').hidden=!instCan;
+ $('#instNote').innerHTML=instCan?'it opens full screen from its own icon and works with no signal. your sets and songs stay as they are.'
+  :isIOS?'<ol><li>open dep. in safari (other browsers on an iphone can\'t add it).</li><li>tap share: the square with the arrow.</li><li>tap add to home screen, then add.</li><li>open dep. from the new icon. it\'s full screen and works with no signal.</li></ol>'
+  :'look in your browser\'s menu for install or add to home screen. it then opens full screen from its own icon and works with no signal.';
+ $('#instBar').hidden=home||!instCan||!!S.instHide}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;instCan=true;paintInstall()});
+addEventListener('appinstalled',()=>{instEv=null;instCan=false;S.instHide=true;save();paintInstall();toast('dep. is installed. open it from its icon.')});
+async function doInstall(){if(!instEv)return;const e=instEv;instEv=null;instCan=false;try{await e.prompt();const c=await e.userChoice;if(c&&c.outcome!=='accepted')toast('not installed. you can install it any time from the check screen.')}catch(x){}paintInstall()}
 const playing=()=>at.play;
 /* where the engine is now, and where the crowd is (the sound delay later) */
 function pos(){let p=at.s;if(at.play&&!at.spin&&!at.pre&&ctx)p+=Math.max(0,ctx.currentTime-at.at)*(at.rate||1);return p}
@@ -1435,13 +1455,16 @@ function loopOff(){send({t:'loop',on:false});at.loop=null;paintMoves()}
 function rewind(){const sg=curSong();if(!at.play||!sg)return;let to=0;if(S.rewTo==='part'){const p=pos();for(const s of sg.sections)if(s.t<=p-.5)to=s.t}send({t:'spin',s:to});at.spin=true;paintMoves()}
 function echoOut(){if(!at.play)return;send({t:'echo'});at.echo=true;paintMoves()}
 function jumpTo(s){if(!at.play){send({t:'seek',s});at.s=s;at.at=ctx?ctx.currentTime:0;paintStage(true);return}send({t:'jump',s});at.jump=true;show.going=s;paintParts()}
-const ACTS={go:'play, or the next song when stopped',stop:'stop (fade out)',cut:'cut the beat',loop:'loop',sweep:'sweep',rewind:'rewind',echo:'echo out',next:'next song',prev:'last song (when stopped)',line:'next line (words on tap)',lineBack:'back a line',none:'nothing'};
+const ACTS={go:'play, or the next song when stopped',stop:'stop (fade out)',cut:'cut the beat',loop:'loop',sweep:'sweep',rewind:'rewind',echo:'echo out',next:'next song',prev:'last song (when stopped)',line:'next line (words on tap)',lineBack:'back a line',click:'click on or off',keyDn:'key down a semitone',keyUp:'key up a semitone',none:'nothing'};
+function toggleClick(){S.click=!S.click;save();audio().catch(()=>{});sendClick();paintOpts();paintTonight();toast(S.click?'click on'+(S.clickSide==='l'?', left only.':S.clickSide==='r'?', right only.':'.'):'click off.')}
+function keyStep(sg,d){if(!sg)return;const k=clamp((sg.key|0)+d,-6,6);if(k===(sg.key|0))return toast('key '+(k>0?'+':'')+k+' is as far as it goes.');sg.key=k;saveSong(sg);pushMeta(sg);if(sg===ed())paintSpeed();paintStage(true);toast(k?'key '+(k>0?'+':'−')+Math.abs(k)+'.':'back in the original key.')}
 const HOLDS={cut:[cutOn,cutOff],loop:[loopOn,loopOff],sweep:[swOn,swOff]};
 const pressed={};
 function press(a){if(a==='go'){if(at.play)return;if(show.ended||!curSong())return;goPlay()}
  else if(a==='stop'){const now=performance.now();if(at.play&&now-show.stopAt<2500)stopFade(.01);else stopFade(fo())}
  else if(a==='rewind')rewind();else if(a==='echo')echoOut();else if(a==='next'){if(!at.play)nextSong()}else if(a==='prev'){if(!at.play)prevSong()}
  else if(a==='line')nextLine(1);else if(a==='lineBack')nextLine(-1);
+ else if(a==='click')toggleClick();else if(a==='keyDn'||a==='keyUp')keyStep(curSong(),a==='keyUp'?1:-1);
  else if(/^pad\d$/.test(a))padPress(+a[3]);
  else if(HOLDS[a]){if(S.latch==='latch'){const on=a==='cut'?at.cut&&!at.back:a==='sweep'?at.sweep&&!at.swBack:!!at.loop;on?HOLDS[a][1]():HOLDS[a][0]()}else{pressed[a]=true;HOLDS[a][0]()}}}
 function release(a){if(/^pad\d$/.test(a)){padRelease(+a[3]);return}if(HOLDS[a]&&S.latch!=='latch'&&pressed[a]){pressed[a]=false;HOLDS[a][1]()}}
@@ -1533,11 +1556,11 @@ function trLines(sg){const all=sg.lines.map((l,i)=>({l,i})).filter(o=>o.l.t!=nul
  if(tr.part==='weak'){const w=trData(sg).weak;return all.filter(o=>w[o.i]&&o.l.x!=='')}
  if(tr.part==='all')return all;const k=+tr.part,sc=[...sg.sections].sort((a,b)=>a.t-b.t),a=sc[k],b=sc[k+1];if(!a)return all;
  return all.filter(o=>o.l.t>=a.t-.05&&(!b||o.l.t<b.t-.05))}
-function paintLearn(){const all=[...songs.values()].sort((a,b)=>a.name.localeCompare(b.name)),sel=$('#lSong');sel.innerHTML='';
+function paintLearn(){const all=[...songs.values()].sort((a,b)=>a.name.localeCompare(b.name)),sel=$('#lSong');sel.innerHTML='';sel.disabled=!all.length;$('#lPart').disabled=false;if(!all.length)sel.innerHTML='<option value="">no songs yet</option>';
  for(const x of all){const o=document.createElement('option');o.value=x.id;o.textContent=x.name;sel.append(o)}
  if(!edId||!songs.has(edId)){const its=items();edId=(its[show.idx]||its[0]||all[0]||{}).id||null}
  const sg=trSong(),none=$('#lNone');$('#lEd').hidden=true;none.hidden=false;
- if(!sg){none.textContent='add a song in the set list first.';$('#lPart').innerHTML='';return}
+ if(!sg){none.textContent='add a song in the set list first.';$('#lPart').innerHTML='<option value="">pick a song first</option>';$('#lPart').disabled=true;return}
  sel.value=edId;const ps=$('#lPart'),sc=[...sg.sections].sort((a,b)=>a.t-b.t),d=trData(sg),nw=Object.keys(d.weak).filter(i=>sg.lines[i]).length;
  ps.innerHTML='<option value="all">the whole song</option>'+sc.map((x,k)=>'<option value="'+k+'">'+esc(x.n)+' · '+fmtT(x.t)+'</option>').join('')+(nw?'<option value="weak">just the lines i slip on ('+nw+')</option>':'');
  if(![...ps.options].some(o=>o.value===tr.part))tr.part='all';ps.value=tr.part;
@@ -1610,13 +1633,14 @@ function trTick(){if(!tr.on)return;const sg=trSong();if(!sg){trStop();return}trP
 /* ---------- keys, pedals and midi ---------- */
 const keyAct=e=>{if(e.key===' ')return'space';if(e.key==='Escape')return'esc';if(e.key==='ArrowRight'||e.key==='PageDown'||e.key==='ArrowDown')return S.pedR;if(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp')return S.pedL;
  if(e.key==='Enter')return'line';if(e.key==='Backspace')return'lineBack';const k=e.key.toLowerCase(),pi=PAD_KEYS.indexOf(k);if(pi>=0&&k.length===1)return'pad'+pi;
- return{c:'cut',l:'loop',w:'sweep',r:'rewind',e:'echo',n:'next'}[k]||null};
+ return{c:'cut',l:'loop',w:'sweep',r:'rewind',e:'echo',n:'next',t:'click','[':'keyDn','-':'keyDn',']':'keyUp','=':'keyUp'}[k]||null};
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type!=='range'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;
  if(tab==='learn'){if(e.key===' '&&!(t&&t.tagName==='BUTTON')){e.preventDefault();if(!e.repeat)$('#lGo').click();return}
   if(tr.on&&(e.key==='Enter'||e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown')){e.preventDefault();if(!e.repeat)trSlip()}return}
  if(tab==='song'){if(sync.on&&(e.key===' '||e.key==='ArrowRight'||e.key==='PageDown'||e.key==='ArrowDown')){e.preventDefault();if(!e.repeat)tapSync();return}
   if(sync.on&&(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp'||e.key==='Backspace')){e.preventDefault();if(!e.repeat)backSync();return}
-  if(e.key===' '&&!(t&&t.tagName==='BUTTON')){e.preventDefault();if(!e.repeat)$('#sPlay').click()}return}
+  if(e.key===' '&&!(t&&t.tagName==='BUTTON')){e.preventDefault();if(!e.repeat)$('#sPlay').click()}
+  else if(/^[\[\]=-]$/.test(e.key)&&!e.repeat){e.preventDefault();keyStep(ed(),e.key===']'||e.key==='='?1:-1)}return}
  if(tab!=='stage')return;const a=keyAct(e);
  if(/^[1-9]$/.test(e.key)){const sg=curSong(),s=sg&&sg.sections[+e.key-1];if(s)jumpTo(s.t);return}
  if(!a)return;e.preventDefault();if(e.repeat)return;
@@ -1669,16 +1693,17 @@ function rmDo(m){if(m.t==='hello'){rmSend(true);return}
  else if(m.t==='layer'){const sg=curSong(),j=m.j|0;if(sg&&sg.layers&&sg.layers[j]){const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()}}
  setTimeout(()=>rmSend(true),120)}
 function rmQr(){try{const q=qrcode(0,'M');q.addData(rmLink());q.make();$('#rmQr').innerHTML=q.createSvgTag({cellSize:4,margin:4,scalable:true})}catch(e){$('#rmQr').textContent=''}}
+addEventListener('online',()=>{if(S.remote)rmPaint()});addEventListener('offline',()=>{if(S.remote)rmPaint()});
 function rmPaint(){$('#rmBtn').setAttribute('aria-pressed',!!S.remote);$('#rmBtn').textContent=S.remote?'phone remote on':'use a phone as a remote';$('#rmBox').hidden=!S.remote;
  const up=rm.ws&&rm.ws.readyState===1;
- $('#rmStat').textContent=!S.remote?'':!up?'connecting to the relay… (this laptop needs the internet)':rm.n?(rm.n>1?rm.n+' phones are':'a phone is')+' connected. scan again on another phone to add it.':'waiting for a phone: point its camera at the code and open the link. it keeps working next time, no need to scan again.';
+ $('#rmStat').textContent=!S.remote?'':!up?(navigator.onLine===false?'no internet here, so the phone remote can\'t connect. the rest of dep works as normal.':'connecting to the relay… (this laptop needs the internet)'):rm.n?(rm.n>1?rm.n+' phones are':'a phone is')+' connected. scan again on another phone to add it.':'waiting for a phone: point its camera at the code and open the link. it keeps working next time, no need to scan again.';
  const l=$('#stRemote');l.hidden=!S.remote;l.classList.toggle('on',!!(up&&rm.n));l.title=!up?'Phone remote: not connected to the relay':rm.n?'Phone remote connected':'Phone remote: waiting for a phone'}
 $('#rmBtn').onclick=()=>{if(S.remote){S.remote=false;save();if(rm.ws){const w=rm.ws;rm.ws=null;w.close()}rm.n=0;rmPaint();return}
  S.remote=true;save();audio().catch(()=>{});rmQr();rmConnect();rmPaint()};
 $('#rmCopy').onclick=()=>{navigator.clipboard.writeText(rmLink()).then(()=>toast('copied. open it on the phone.'),()=>toast(rmLink()))};
 $('#rmNew').onclick=()=>{if(!confirm('a new code stops any phone using the old one. go on?'))return;S.room=null;rmRoom();if(rm.ws){const w=rm.ws;rm.ws=null;w.close()}rm.n=0;rmQr();rmConnect();rmPaint()};
 if(S.remote&&!PROMPTER){rmQr();rmConnect()}rmPaint();
-function paintMidi(){const ul=$('#midiMap');ul.innerHTML='';for(const a of ['go','stop','cut','loop','sweep','rewind','echo','next','prev','line','lineBack','pad0','pad1','pad2','pad3','pad4','pad5','pad6','pad7']){const k=S.midi[a];const li=document.createElement('li');
+function paintMidi(){const ul=$('#midiMap');ul.innerHTML='';for(const a of ['go','stop','cut','loop','sweep','rewind','echo','next','prev','line','lineBack','click','keyDn','keyUp','pad0','pad1','pad2','pad3','pad4','pad5','pad6','pad7']){const k=S.midi[a];const li=document.createElement('li');
  li.innerHTML='<span>'+(ACTS[a]||'pad '+(+a[3]+1)+': '+esc(padName(+a[3])))+'</span><code>'+(k?(k[0]==='n'?'note '+k.slice(1):k[0]==='p'?'program '+(+k.slice(1)+1):'cc '+k.slice(1)):'–')+'</code><button'+(learn===a?' class="learn"':'')+'>'+(learn===a?'hit a pad…':'learn')+'</button>';
  li.querySelector('button').onclick=()=>{if(!(window.dcMidi&&dcMidi.on))$('#midiBtn').click();learn=learn===a?null:a;paintMidi()};ul.append(li)}}
 
@@ -1698,8 +1723,8 @@ async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const i
   const home=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   res.push(kept||home?['ok','your songs are kept on this device','nothing is uploaded.'+used]:['bad','this browser may clear your songs','safari deletes what a site keeps if you don\'t open it for 7 days. add it to your home screen (share, add to home screen) and they\'re kept.'+used])}
  res.push('wakeLock' in navigator?['ok','the screen stays on while you\'re on stage','']:['bad',"this browser can't keep the screen on",'turn off auto-lock: settings, display, auto-lock, never.']);
- const sw='serviceWorker' in navigator&&navigator.serviceWorker.controller;res.push(sw?['ok','works with no signal','']:['info','not saved for offline yet','open this page once more with signal and it\'s kept.']);
- const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;res.push(sa?['ok','running full screen from the home screen','']:['info','not on the home screen','on an iphone or ipad: share, add to home screen. it opens full screen.']);
+ res.push(offOK?['ok','works with no signal','everything dep needs is kept on this device, the demo song too.']:['info','not saved for offline yet','open this page once more with signal and it\'s kept.']);
+ res.push(isHome()?['ok','running full screen from the home screen','']:['info','not on the home screen',instCan?'press install dep. above. it opens full screen.':isIOS?'on an iphone or ipad: share, add to home screen. it opens full screen.':'your browser\'s menu has install or add to home screen. it opens full screen.']);
  res.push(S.lat!=null?['ok','sound delay set to '+S.lat+' ms','']:['info','sound delay on auto ('+Math.round(delay()*1000)+' ms)','fine for a cable. on bluetooth or airplay, measure it below.']);
  put()}
 function paintReady(res){const hand=HAND.every(h=>S.ticks[h[0]]),auto=!res.some(r=>r[0]==='bad'),box=$('#readyBox');
@@ -1710,8 +1735,8 @@ function paintTonight(){const box=$('#tnList');if(!box)return;const res=lastRes,
  now.className='now'+(res?(!bad&&!hand?' go':bad?' no':''):'');
  now.textContent=!res?'checking…':!bad&&!hand?'ready. go on stage.':bad?'not ready: '+bad+' thing'+(bad>1?'s':'')+' to sort'+(hand?', and '+hand+' to tick off':'')+'.':'nearly: '+hand+' thing'+(hand>1?'s':'')+' to tick off.';
  const its=items(),rows=[];
- const sw='serviceWorker' in navigator&&navigator.serviceWorker.controller,home=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- rows.push([sw&&home,'offline and home screen',sw?(home?'works with no signal, full screen':'works with no signal. not on the home screen'):'not saved for offline yet','#autoChecks']);
+ const sw=offOK,home=isHome();
+ rows.push([sw&&home,'offline and home screen',sw?(home?'works with no signal, full screen':'works with no signal. not on the home screen'):'not saved for offline yet',home?'#autoChecks':'#instOpt']);
  const split=S.clickSide==='l'||S.clickSide==='r';
  rows.push([null,'mono',split?'music mono on one side (split click)':S.mono?'on':'off, stereo','#soundH']);
  rows.push([S.target!=null,'loudness evening',S.target!=null?'on, every song to '+String(S.target).replace('-','−')+' lufs':'off: songs play as they are','#soundH']);
@@ -2026,6 +2051,8 @@ async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){
  if(r&&r.play&&Date.now()-r.at<6*3600e3){const st=sets.find(s=>s.id===r.set);if(st){set=st;S.set=st.id;show.idx=r.idx|0;show.resume=Math.max(0,(+r.s||0)-1);show.started=r.started||null;tab='stage';
   const rs=show.resume;setTimeout(()=>toast('the page closed mid-song. it\'s ready at '+fmtT(rs)+'. press play to carry on.'),400)}}
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');
+ $('#instGo').onclick=doInstall;$('#instBtn').onclick=doInstall;$('#instNo').onclick=()=>{S.instHide=true;save();paintInstall();toast('ok. it\'s on the check screen if you want it later.')};paintInstall();checkOff();
+ if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('controllerchange',checkOff);navigator.serviceWorker.ready.then(()=>setTimeout(checkOff,1500)).catch(()=>{})}
  media();paintHand();paintOpts();paintPadSet();showTab(['set','song','check','stage'].includes(tab)?tab:'set');sizeCv();
  if(!S.demoDone&&!songs.size){try{await makeDemo(true);if(tab==='set')paintSet();else if(tab==='stage'){paintStage(true);prepare().catch(()=>{})}toast('here\'s a demo song to try. press go on stage, then play.')}catch(e){S.demoDone=true;save()}}})();
 

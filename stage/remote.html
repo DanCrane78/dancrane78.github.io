@@ -59,8 +59,9 @@ let ws=null,host=false,st=null,wait=1000,ping=null;
 const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
 let ok=false;function status(){ok=!!(ws&&ws.readyState===1&&host);$('#st').classList.toggle('ok',ok);
- $('#stTxt').textContent=!ws||ws.readyState!==1?'connecting…':host?'on the laptop':'the laptop isn\'t open: open dep\'s stage on it';
+ $('#stTxt').textContent=navigator.onLine===false?'no internet on this phone. the remote needs it; dep on the laptop carries on without it.':!ws||ws.readyState!==1?'connecting… (the remote needs the internet on this phone and the laptop)':host?'on the laptop':'the laptop isn\'t open: open dep\'s stage on it';
  document.querySelectorAll('main button').forEach(b=>b.disabled=!ok);if(st){$('#prev').disabled=!ok||st.play;$('#next').disabled=!ok||st.play}}
+addEventListener('online',()=>{status();connect()});addEventListener('offline',()=>status());
 function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(RELAY+room+'?role=remote');status();
  ws.onopen=()=>{wait=1000;send({t:'hello'});clearInterval(ping);ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},25000);status()};
  ws.onmessage=e=>{if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
