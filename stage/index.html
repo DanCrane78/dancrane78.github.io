@@ -488,6 +488,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
  <div class="ready" id="readyBox" role="status">checking…</div>
  <ul class="checks" id="autoChecks"></ul>
  <ul class="checks" id="handChecks" style="margin-top:14px"></ul>
+ <div class="bar"><button id="riderBtn">technical rider for the venue</button><span class="dim" style="font-size:14px">your setup as a pdf to download or email: what you need on stage, the input list and a stage plot.</span></div>
  <div class="bar"><button id="chkRun">check again</button></div>
 
  <h2>sound</h2>
@@ -1210,7 +1211,7 @@ function paintLines(){const sg=ed(),ol=$('#lineList');ol.innerHTML='';
   const w=li.querySelector('[data-a=who]');if(w)w.onclick=()=>{l.w={'':'a',a:'b',b:'ab',ab:''}[l.w||''];saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();bcast('edit')};
   li.querySelector('[data-a=go]').onclick=()=>startSync(i);ol.append(li)});paintLineNow();if(!sync.on)paintSync()}
 function nudge(l,d){if(l.t==null)return;l.t=Math.max(0,Math.round((l.t+d)*1000)/1000);if(l.wt)l.wt=l.wt.map(x=>Math.max(0,Math.round((x+d)*1000)/1000));const sg=ed();saveSong(sg);paintLines();drawWave();bcast('edit')}
-$('#ppBtn').onclick=()=>{const sg=ed();if(sg)location.href='/stage/passport.html#song='+encodeURIComponent(sg.name)};$('#allDn').onclick=()=>shiftAll(-.1);$('#allUp').onclick=()=>shiftAll(.1);
+$('#riderBtn').onclick=()=>{location.href='/stage/rider.html'};$('#ppBtn').onclick=()=>{const sg=ed();if(sg)location.href='/stage/passport.html#song='+encodeURIComponent(sg.name)};$('#allDn').onclick=()=>shiftAll(-.1);$('#allUp').onclick=()=>shiftAll(.1);
 function shiftAll(d){const sg=ed();for(const l of sg.lines){if(l.t!=null)l.t=Math.max(0,Math.round((l.t+d)*1000)/1000);if(l.wt)l.wt=l.wt.map(x=>Math.max(0,Math.round((x+d)*1000)/1000))}saveSong(sg);paintLines();drawWave();bcast('edit')}
 let lineNow=-2;function paintLineNow(){const sg=ed();if(!sg)return;const t=at.id===sg.id?heard():-1;let i=-1;sg.lines.forEach((l,k)=>{if(l.t!=null&&l.t<=t)i=k});
  const pl=at.id===sg.id&&!!(at.play||edPlaying);if(i===lineNow&&!sync.on&&pl===paintLineNow.pl)return;lineNow=i;paintLineNow.pl=pl;$$('#lineList li').forEach((li,k)=>{li.classList.toggle('now',k===i);li.classList.toggle('next',sync.on&&k===sync.i)});if(!sync.on)paintSync()}

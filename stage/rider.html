@@ -1,0 +1,318 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml"><link rel="icon" href="/stage/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/stage/icon-180.png">
+<title>backline. rider</title>
+<meta name="description" content="backline. rider: your technical rider, kept as you set it up, as a pdf to download or email to the venue.">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* IDEA what you need from a venue, written once, kept, and sent in a click
+   COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for headings and anything to act on
+   TYPE Jost, lowercase throughout (names, numbers and what you type keep their own case). square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--ok:#4d6a3a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--ok:#a8c48f}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,select,input,textarea{font:inherit;color:inherit}
+button{text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}button:disabled{opacity:.4;cursor:default;transform:none}
+button.ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],input[type=url],textarea{background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 10px;min-height:44px;width:100%}
+input,textarea{text-transform:none}select{text-transform:lowercase}textarea{line-height:1.5;resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:inherit;text-underline-offset:3px}
+.g{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none}.brand a:hover{color:var(--acc)}.brand span{font-weight:400;color:var(--dim)}
+main{padding-top:18px;padding-bottom:90px}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:32px 0 10px}
+.note{color:var(--dim);font-size:15px;max-width:70ch;margin:6px 0 10px}.note b{color:var(--ink);font-weight:500}
+.dim{color:var(--dim)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px}
+.f{display:flex;flex-direction:column;gap:4px}.f>span{font-size:14px;color:var(--dim)}.f small{font-size:13px;color:var(--dim)}
+.f.wide{grid-column:1/-1}
+.seg{display:inline-flex;flex-wrap:wrap}.seg>button+button{border-left:0}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{border:1px solid var(--edge);padding:10px 44px 10px 10px;display:grid;gap:8px 10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));position:relative}
+.row .x{position:absolute;top:6px;right:4px;min-height:32px;min-width:32px;padding:2px 8px;border:0;background:transparent;font-size:20px;line-height:1}
+.row .mv{position:absolute;bottom:6px;right:4px;display:flex;flex-direction:column}.row .mv button{min-height:24px;min-width:32px;padding:0 6px;border:0;background:transparent;font-size:13px}
+.inl{display:grid;grid-template-columns:2.4em minmax(0,2fr) minmax(0,1.6fr) minmax(0,1fr) auto minmax(0,1.6fr) auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--edge)}
+.inl .n{font-variant-numeric:tabular-nums;color:var(--dim);text-align:right}
+.inl input[type=text]{min-height:38px;padding:6px 8px}
+.inl label{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--dim);white-space:nowrap}
+.inl .ctl{display:flex}.inl .ctl button{min-height:34px;min-width:30px;padding:0 6px;border:0;background:transparent}
+.inl.head{color:var(--dim);font-size:13px;border-bottom:1px solid var(--ink)}
+@media (max-width:700px){.inl{grid-template-columns:1.4em minmax(0,1fr) minmax(0,1fr) auto auto;gap:4px}.inl .ctl button{min-width:26px;padding:0 3px}.inl .stand,.inl .notes,.inl.head .stand,.inl.head .notes{display:none}}
+.plot{position:relative;border:1px solid var(--ink);background:var(--face);touch-action:none;user-select:none;-webkit-user-select:none}
+.plot svg{display:block;width:100%;height:auto}
+.plot svg .it{cursor:grab}.plot svg .it.sel rect,.plot svg .it.sel circle,.plot svg .it.sel path{stroke:var(--acc);stroke-width:3}
+.plot svg text{font-family:Jost,sans-serif;pointer-events:none}
+.pal{display:flex;flex-wrap:wrap;gap:6px}.pal button{min-height:38px;padding:4px 10px;font-size:15px}
+.sticky{position:sticky;bottom:0;z-index:15;background:var(--bg);border-top:1px solid var(--edge);padding-top:10px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+.sticky .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sticky .msg{margin-right:auto;color:var(--dim);font-size:14px}
+@media (max-width:560px){.sticky .msg{display:none}.sticky button{flex:1;padding:8px 6px}}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;z-index:60;max-width:90vw;font-size:15px}
+dialog{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:18px;max-width:min(600px,94vw);width:100%}
+dialog::backdrop{background:#231a15aa}
+.link{display:flex}.link input{flex:1;font-size:14px}.link button{border-left:0}
+</style>
+</head><body>
+<header class="top g"><div class="wrap">
+ <p class="brand"><a href="/stage/">backline.</a> <span>rider</span></p>
+ <label><select id="pick" aria-label="Which setup"></select></label>
+ <button id="new">new setup</button><button id="dup">copy it</button><button id="del">delete</button>
+</div></header>
+<main class="g"><div class="wrap" id="ed"></div></main>
+<div class="sticky g"><div class="wrap"><span class="msg" id="saved">saved on this device</span><button id="pv">look at it</button><button id="dl">download pdf</button><button id="em" class="ink">email it</button></div></div>
+<dialog id="mail"><form method="dialog" id="mailForm">
+ <h2 style="margin-top:0">email the rider</h2>
+ <div class="grid">
+  <label class="f wide"><span>to</span><input type="email" id="mTo" list="past" placeholder="promoter or sound engineer" autocomplete="email" multiple></label>
+  <label class="f"><span>the gig</span><input type="text" id="mGig" placeholder="night, venue"></label>
+  <label class="f"><span>date</span><input type="date" id="mDate"></label>
+  <label class="f wide"><span>message</span><textarea id="mMsg" rows="9"></textarea></label>
+ </div>
+ <p class="note" id="mHow"></p>
+ <div class="link" id="mLinkRow" hidden><input type="text" id="mLink" readonly aria-label="Link to the rider"><button type="button" id="mCopy">copy link</button></div>
+ <div class="bar"><button type="button" id="mShare" hidden>send the pdf…</button><button type="button" id="mDown">take the link down</button><button value="cancel" formnovalidate style="margin-left:auto">close</button><button type="button" class="ink" id="mGo">open in my email</button></div>
+</form></dialog>
+<datalist id="past"></datalist>
+<script src="/stage/jspdf.umd.min.js" defer></script>
+<script src="/stage/rider-fonts.js" defer></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+let tt;function toast(m){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
+const RELAY='https://backline-relay.dan-85a.workers.dev';
+const rnd=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',b=crypto.getRandomValues(new Uint8Array(n));return[...b].map(x=>a[x%a.length]).join('')};
+
+/* ---------- storage: every setup is kept on this device ---------- */
+let dbp;const open=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('backline-rider',1);r.onupgradeneeded=()=>r.result.createObjectStore('riders',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('riders',mode),r=fn(t.objectStore('riders'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+const dbAll=()=>tx('readonly',s=>s.getAll()),dbPut=v=>tx('readwrite',s=>s.put(v)),dbDel=id=>tx('readwrite',s=>s.delete(id));
+let riders=[],R=null,st;
+function save(){if(!R)return;R.updated=Date.now();clearTimeout(st);$('#saved').textContent='saving…';st=setTimeout(()=>dbPut(R).then(()=>$('#saved').textContent='saved on this device').catch(()=>$('#saved').textContent="couldn't save"),300)}
+const ROLES={mc:'mc / rapper',vox:'singer',poet:'spoken word',dj:'dj',hype:'hype person',keys:'keys',gtr:'guitar',bass:'bass',drums:'drums',other:'something else'};
+const MICS={wireless:'wireless mic',wired:'wired mic',own:'bringing my own mic',none:'no mic'};
+function blank(){const me=JSON.parse(localStorage.getItem('rider-me')||'{}');return{id:uid(),name:'my setup',act:me.act||'',contact:{name:me.name||'',phone:me.phone||'',email:me.email||'',web:me.web||''},
+ people:[{id:uid(),role:'mc',name:'',mic:'wireless',notes:''}],
+ play:{how:'laptop',note:'backline on a laptop: a stereo pair to the desk'},
+ times:{set:'30',changeover:'10',check:'line',arrive:''},
+ inputs:[],mon:{kind:'wedges',count:'1',notes:'vocals and the track, loud'},
+ stage:{size:'3 m wide, 2 m deep is enough',table:'a table about 1.2 m wide at waist height, at the back in the middle',power:'two mains sockets at the table',lights:'',film:'fine to film and photograph'},
+ plot:[],hosp:{guests:'2',rider:'water on stage, two drinks each',room:'somewhere to leave our bags',other:''},notes:'',sent:[],link:null,added:Date.now(),updated:Date.now()}}
+
+/* ---------- the input list, worked out from the line-up ---------- */
+function autoInputs(r){const out=[];const add=(source,mic,stand,phantom,notes)=>out.push({id:uid(),source,mic,stand,phantom:!!phantom,notes:notes||''});
+ const who=p=>(p.name?p.name+' · ':'')+ROLES[p.role];
+ for(const p of r.people){if(['mc','vox','poet','hype'].includes(p.role)){if(p.mic==='none')continue;
+   add('vocal: '+who(p),p.mic==='wireless'?'wireless sm58 or similar':p.mic==='own'?'my own mic':'sm58 or similar',p.mic==='wireless'?'':'tall boom',false,p.notes)}
+  else if(p.role==='dj')add('dj mixer L/R: '+(p.name||'dj'),'2 × di, or the mixer\'s outs','',false,'booth monitor please'+(p.notes?'. '+p.notes:''));
+  else if(p.role==='keys')add('keys L/R: '+(p.name||'keys'),'2 × di','',false,p.notes);
+  else if(p.role==='gtr')add('guitar: '+(p.name||''),'sm57 on the amp, or di','short',false,p.notes);
+  else if(p.role==='bass')add('bass: '+(p.name||''),'di','',true,p.notes);
+  else if(p.role==='drums')add('drums: '+(p.name||''),'kit mics as the house has them','',false,p.notes);
+  else if(p.role==='other')add(who(p),'','',false,p.notes)}
+ if(r.play.how==='laptop'||r.play.how==='phone')add('backing track L/R ('+(r.play.how==='laptop'?'laptop':'phone')+')','stereo di, or 2 × mono di','',false,'jack or 3.5 mm out from us. at the table');
+ return out}
+
+/* ---------- the stage plot: things you can drag. x and y are 0 to 1 across the stage, audience at the bottom ---------- */
+const KINDS={mic:{w:.06,h:.1,label:'mic'},wedge:{w:.11,h:.08,label:'wedge'},table:{w:.26,h:.14,label:'table'},dj:{w:.26,h:.14,label:'dj'},power:{w:.07,h:.07,label:'power'},di:{w:.07,h:.07,label:'di'},amp:{w:.1,h:.1,label:'amp'},drums:{w:.22,h:.24,label:'drums'},keys:{w:.22,h:.08,label:'keys'},riser:{w:.36,h:.24,label:'riser'}};
+function autoPlot(r){const it=[],add=(kind,x,y,label)=>it.push({id:uid(),kind,x,y,label:label||KINDS[kind].label});
+ const front=r.people.filter(p=>['mc','vox','poet','hype'].includes(p.role)&&p.mic!=='none');
+ front.forEach((p,i)=>{const x=(i+1)/(front.length+1);add('mic',x,.62,p.name||(front.length>1?'vox '+(i+1):'vox'));add('wedge',x,.86,'wedge'+(r.mon.kind==='iem'?' / iem':''))});
+ const dj=r.people.find(p=>p.role==='dj');
+ if(dj){add('dj',.5,.2,'dj'+(dj.name?': '+dj.name:''));add('power',.72,.2)}else if(r.play.how!=='none'){add('table',.5,.2,'table · '+(r.play.how==='phone'?'phone':'laptop'));add('power',.72,.2);add('di',.28,.2)}
+ r.people.filter(p=>['keys','gtr','bass','drums'].includes(p.role)).forEach((p,i)=>{const k=p.role==='drums'?'drums':p.role==='keys'?'keys':'amp';add(k,.15+i*.22,.38,p.name||ROLES[p.role])});
+ return it}
+
+/* ---------- the page ---------- */
+const F=(id,label,val,o={})=>'<label class="f'+(o.wide?' wide':'')+'"><span>'+label+'</span>'+(o.area?'<textarea id="'+id+'" rows="'+(o.rows||3)+'"'+(o.ph?' placeholder="'+esc(o.ph)+'"':'')+'>'+esc(val)+'</textarea>':'<input type="'+(o.type||'text')+'" id="'+id+'" value="'+esc(val)+'"'+(o.ph?' placeholder="'+esc(o.ph)+'"':'')+(o.ac?' autocomplete="'+o.ac+'"':' autocomplete="off"')+(o.num?' inputmode="numeric"':'')+'>')+(o.hint?'<small>'+o.hint+'</small>':'')+'</label>';
+function paint(){const r=R,ed=$('#ed');paintPick();if(!r){ed.innerHTML='';return}
+ ed.innerHTML='<p class="note" style="margin-top:0">what you need from a venue, written once. it\'s kept as you leave it, so next time you just change the gig and send it. keep a setup for each way you play: solo, with a dj, with the band.</p>'+
+ '<div class="grid">'+F('f-name','this setup is called',r.name,{ph:'solo, with dj…'})+'</div>'+
+ '<h2>who you are</h2><div class="grid">'+F('f-act','act name',r.act,{ph:'as on the poster'})+F('c-name','contact on the night',r.contact.name,{ac:'name'})+F('c-phone','their phone',r.contact.phone,{type:'tel',ac:'tel'})+F('c-email','email',r.contact.email,{type:'email',ac:'email'})+F('c-web','website or socials',r.contact.web,{ph:'@you'})+'</div>'+
+ '<h2>who\'s on stage</h2><div class="rows" id="people"></div><div class="bar"><button id="pAdd">add someone</button></div>'+
+ '<h2>the music</h2><div class="bar"><span class="seg" id="play"><button data-v="laptop">from a laptop</button><button data-v="phone">from a phone</button><button data-v="dj">the dj plays it</button><button data-v="live">all live</button><button data-v="none">no music</button></span></div>'+
+ '<div class="grid">'+F('p-note','how it connects',r.play.note,{wide:true,ph:'backline on a laptop: a stereo pair to the desk'})+'</div>'+
+ '<h2>timings</h2><div class="grid">'+F('t-set','set length (minutes)',r.times.set,{num:true})+F('t-change','changeover (minutes)',r.times.changeover,{num:true})+
+ '<label class="f"><span>soundcheck</span><select id="t-check"><option value="line">a line check is fine</option><option value="short">15 minutes</option><option value="full">a full soundcheck</option></select></label>'+F('t-arrive','we can be there',r.times.arrive,{ph:'from 6pm'})+'</div>'+
+ '<div class="bar"><button id="fromSet">set length from a set in backline</button></div>'+
+ '<h2>input list</h2><p class="note">what goes into the desk, channel by channel. it\'s filled in from who\'s on stage and the music; change anything.</p><div id="inputs"></div>'+
+ '<div class="bar"><button id="iAdd">add a line</button><button id="iAuto">fill it in again from the line-up</button></div>'+
+ '<h2>monitors</h2><div class="bar"><span class="seg" id="mon"><button data-v="wedges">wedges</button><button data-v="iem">in-ears</button><button data-v="either">either</button><button data-v="none">none needed</button></span></div>'+
+ '<div class="grid">'+F('m-count','how many mixes',r.mon.count,{num:true})+F('m-notes','what\'s in them',r.mon.notes,{ph:'vocals and the track, loud'})+'</div>'+
+ '<h2>the stage</h2><div class="grid">'+F('s-size','space needed',r.stage.size)+F('s-table','table',r.stage.table)+F('s-power','power',r.stage.power)+F('s-lights','lights',r.stage.lights,{ph:'anything, or leave it to the house'})+F('s-film','filming',r.stage.film)+'</div>'+
+ '<h2>stage plot</h2><p class="note">drag things where they go. the audience is at the bottom. tap one to rename it, or to take it off.</p>'+
+ '<div class="plot" id="plot"></div><div class="bar pal" id="pal">'+Object.entries(KINDS).map(([k,v])=>'<button data-k="'+k+'">+ '+v.label+'</button>').join('')+'<button id="plAuto" style="margin-left:auto">lay it out again from the line-up</button></div>'+
+ '<h2>hospitality</h2><div class="grid">'+F('h-guests','guest list',r.hosp.guests,{num:true,hint:'how many'})+F('h-rider','food and drink',r.hosp.rider)+F('h-room','dressing room',r.hosp.room)+F('h-other','anything else',r.hosp.other,{ph:'parking, load-in'})+'</div>'+
+ '<h2>notes for the sound engineer</h2>'+F('f-notes','',r.notes,{area:true,rows:4,ph:'the vocals sit on top of the track. we cut the music sometimes: that\'s on purpose.',wide:true});
+ const B=(id,obj,k)=>{const el=$('#'+id);el.oninput=()=>{obj[k]=el.value;if(obj===r.contact||k==='act'){const me={act:r.act,...r.contact};localStorage.setItem('rider-me',JSON.stringify(me))}save();if(id==='f-name')paintPick()}};
+ B('f-name',r,'name');B('f-act',r,'act');B('c-name',r.contact,'name');B('c-phone',r.contact,'phone');B('c-email',r.contact,'email');B('c-web',r.contact,'web');B('p-note',r.play,'note');
+ B('t-set',r.times,'set');B('t-change',r.times,'changeover');B('t-arrive',r.times,'arrive');B('m-count',r.mon,'count');B('m-notes',r.mon,'notes');
+ for(const k of['size','table','power','lights','film'])B('s-'+k,r.stage,k);for(const k of['guests','rider','room','other'])B('h-'+k,r.hosp,k);B('f-notes',r,'notes');
+ $('#t-check').value=r.times.check;$('#t-check').onchange=e=>{r.times.check=e.target.value;save()};
+ seg('#play',r.play.how,v=>{const was=r.play.how;r.play.how=v;const N={laptop:'backline on a laptop: a stereo pair to the desk',phone:'backline on a phone: a stereo pair to the desk',dj:'the dj plays the tracks from their decks',live:'everything is played live',none:''};if(!r.play.note||r.play.note===N[was])r.play.note=N[v];$('#p-note').value=r.play.note;refill();save()});
+ seg('#mon',r.mon.kind,v=>{r.mon.kind=v;save()});
+ $('#pAdd').onclick=()=>{r.people.push({id:uid(),role:'mc',name:'',mic:'wireless',notes:''});paintPeople();refill();save()};
+ $('#iAdd').onclick=()=>{r.inputs.push({id:uid(),source:'',mic:'',stand:'',phantom:false,notes:''});r.inputsEdited=true;paintInputs();save();const l=$$('#inputs .inl input');l.length&&l[l.length-5].focus()};
+ $('#iAuto').onclick=()=>{if(r.inputsEdited&&!confirm('fill the input list in again from who\'s on stage? your changes to it go.'))return;r.inputs=autoInputs(r);r.inputsEdited=false;paintInputs();save()};
+ $('#plAuto').onclick=()=>{if(r.plotEdited&&!confirm('lay the stage out again from the line-up? your changes to it go.'))return;r.plot=autoPlot(r);r.plotEdited=false;paintPlot();save()};
+ $$('#pal [data-k]').forEach(b=>b.onclick=()=>{r.plot.push({id:uid(),kind:b.dataset.k,x:.5,y:.45,label:KINDS[b.dataset.k].label});r.plotEdited=true;paintPlot();save()});
+ $('#fromSet').onclick=fromSet;
+ paintPeople();if(!r.inputs.length&&!r.inputsEdited)r.inputs=autoInputs(r);paintInputs();if(!r.plot.length&&!r.plotEdited)r.plot=autoPlot(r);paintPlot()}
+function seg(sel,val,fn){$$(sel+' button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===val);b.onclick=()=>{$$(sel+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)}})}
+/* when the line-up changes, the input list and the plot follow, unless you've changed them yourself */
+function refill(){if(!R.inputsEdited){R.inputs=autoInputs(R);paintInputs()}if(!R.plotEdited){R.plot=autoPlot(R);paintPlot()}}
+function paintPeople(){const r=R,box=$('#people');box.innerHTML='';
+ r.people.forEach((p,i)=>{const d=document.createElement('div');d.className='row';
+  d.innerHTML='<button class="x" aria-label="Remove">×</button><label class="f"><span>who</span><input type="text" data-k="name" value="'+esc(p.name)+'" placeholder="name" autocomplete="off"></label>'+
+  '<label class="f"><span>does</span><select data-k="role">'+Object.entries(ROLES).map(([k,v])=>'<option value="'+k+'"'+(p.role===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+  (['mc','vox','poet','hype'].includes(p.role)?'<label class="f"><span>mic</span><select data-k="mic">'+Object.entries(MICS).map(([k,v])=>'<option value="'+k+'"'+(p.mic===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label>':'')+
+  '<label class="f"><span>notes</span><input type="text" data-k="notes" value="'+esc(p.notes)+'" placeholder="moves about a lot, needs a stand…" autocomplete="off"></label>';
+  d.querySelectorAll('[data-k]').forEach(el=>{el[el.tagName==='SELECT'?'onchange':'oninput']=()=>{p[el.dataset.k]=el.value;save();if(el.tagName==='SELECT'){paintPeople();refill()}else{clearTimeout(paintPeople.t);paintPeople.t=setTimeout(refill,500)}}});
+  d.querySelector('.x').onclick=()=>{r.people.splice(i,1);paintPeople();refill();save()};box.append(d)})}
+function paintInputs(){const r=R,box=$('#inputs');if(!box)return;
+ box.innerHTML='<div class="inl head"><span>ch</span><span>what</span><span>mic or di</span><span class="stand">stand</span><span>48v</span><span class="notes">notes</span><span></span></div>';
+ r.inputs.forEach((x,i)=>{const d=document.createElement('div');d.className='inl';
+  d.innerHTML='<span class="n">'+(i+1)+'</span><input type="text" data-k="source" value="'+esc(x.source)+'" aria-label="What"><input type="text" data-k="mic" value="'+esc(x.mic)+'" aria-label="Mic or di"><input type="text" class="stand" data-k="stand" value="'+esc(x.stand)+'" aria-label="Stand"><label><input type="checkbox" data-k="phantom"'+(x.phantom?' checked':'')+' aria-label="Phantom power"></label><input type="text" class="notes" data-k="notes" value="'+esc(x.notes)+'" aria-label="Notes"><span class="ctl"><button data-a="up" aria-label="Up">↑</button><button data-a="rm" aria-label="Remove">×</button></span>';
+  d.querySelectorAll('[data-k]').forEach(el=>{el[el.type==='checkbox'?'onchange':'oninput']=()=>{x[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;r.inputsEdited=true;save()}});
+  d.querySelector('[data-a=up]').onclick=()=>{if(!i)return;r.inputs.splice(i-1,0,r.inputs.splice(i,1)[0]);r.inputsEdited=true;paintInputs();save()};
+  d.querySelector('[data-a=rm]').onclick=()=>{r.inputs.splice(i,1);r.inputsEdited=true;paintInputs();save()};box.append(d)})}
+/* the plot as svg. 1000 × 560 user units */
+const PW=1000,PH=560;let sel=null;
+function shape(it){const k=KINDS[it.kind]||KINDS.mic,w=k.w*PW,h=k.h*PH,x=it.x*PW,y=it.y*PH;
+ if(it.kind==='mic')return'<circle cx="'+x+'" cy="'+y+'" r="'+(h/2)+'" fill="var(--ink)" stroke="var(--ink)"/>';
+ if(it.kind==='wedge')return'<path d="M'+(x-w/2)+' '+(y+h/2)+'L'+(x-w/2+w*.15)+' '+(y-h/2)+'L'+(x+w/2-w*.15)+' '+(y-h/2)+'L'+(x+w/2)+' '+(y+h/2)+'Z" fill="var(--face2)" stroke="var(--ink)" stroke-width="2"/>';
+ return'<rect x="'+(x-w/2)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" fill="'+(it.kind==='riser'?'none':'var(--face2)')+'" stroke="var(--ink)" stroke-width="2"'+(it.kind==='riser'?' stroke-dasharray="8 6"':'')+'/>'}
+function labelY(it){const k=KINDS[it.kind]||KINDS.mic;return it.kind==='mic'?it.y*PH+k.h*PH/2+22:it.kind==='wedge'?it.y*PH+k.h*PH/2+22:it.y*PH+7}
+function paintPlot(){const box=$('#plot');if(!box)return;const r=R;
+ box.innerHTML='<svg viewBox="0 0 '+PW+' '+(PH+46)+'" role="img" aria-label="Stage plot"><rect x="0" y="0" width="'+PW+'" height="'+PH+'" fill="none"/>'+
+ '<text x="'+PW/2+'" y="'+(PH+32)+'" text-anchor="middle" font-size="22" fill="var(--dim)" letter-spacing="3">audience</text><line x1="0" y1="'+PH+'" x2="'+PW+'" y2="'+PH+'" stroke="var(--ink)" stroke-width="2"/>'+
+ r.plot.map(it=>'<g class="it'+(sel===it.id?' sel':'')+'" data-id="'+it.id+'">'+shape(it)+'<text x="'+it.x*PW+'" y="'+labelY(it)+'" text-anchor="middle" font-size="20" fill="var(--ink)">'+esc(it.label)+'</text></g>').join('')+'</svg>';
+ const svg=box.querySelector('svg');let drag=null;
+ const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x/PW,q.y/PH]};
+ svg.addEventListener('pointerdown',e=>{const g=e.target.closest('.it');if(!g)return;e.preventDefault();const it=r.plot.find(x=>x.id===g.dataset.id);if(!it)return;const[px,py]=at(e);drag={it,dx:it.x-px,dy:it.y-py,moved:false,g};svg.setPointerCapture(e.pointerId)});
+ svg.addEventListener('pointermove',e=>{if(!drag)return;const[px,py]=at(e),it=drag.it,nx=Math.max(.03,Math.min(.97,px+drag.dx)),ny=Math.max(.05,Math.min(.95,py+drag.dy));if(Math.abs(nx-it.x)+Math.abs(ny-it.y)>.004)drag.moved=true;it.x=nx;it.y=ny;
+  drag.g.innerHTML=shape(it)+'<text x="'+it.x*PW+'" y="'+labelY(it)+'" text-anchor="middle" font-size="20" fill="var(--ink)">'+esc(it.label)+'</text>'});
+ svg.addEventListener('pointerup',()=>{if(!drag)return;const it=drag.it;if(drag.moved){r.plotEdited=true;save()}else{const n=prompt('call it… (empty takes it off the stage)',it.label);if(n!==null){if(!n.trim())r.plot=r.plot.filter(x=>x!==it);else it.label=n.trim();r.plotEdited=true;save();paintPlot()}}drag=null})}
+
+/* set length from a set in backline: the songs' lengths, plus a little talking between them */
+async function fromSet(){let sets=[],songs=new Map();
+ try{const d=await new Promise((res,rej)=>{const q=indexedDB.open('dc-stage');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  const all=n=>new Promise((res)=>{try{const t=d.transaction(n,'readonly').objectStore(n).getAll();t.onsuccess=()=>res(t.result||[]);t.onerror=()=>res([])}catch(e){res([])}});
+  sets=await all('sets');for(const s of await all('songs'))songs.set(s.id,s);d.close()}catch(e){}
+ sets=sets.filter(s=>(s.items||[]).length);if(!sets.length)return toast('no sets in backline on this device yet.');
+ const names=sets.map((s,i)=>(i+1)+'. '+s.name).join('\n'),k=sets.length===1?0:(+prompt('which set?\n'+names,'1')||0)-1;const s=sets[k];if(!s)return;
+ let t=0,n=0;for(const it of s.items){if(it.skip)continue;const sg=songs.get(it.id);if(!sg)continue;t+=(sg.dur||0)/(sg.tempo||1);n++}
+ t+=Math.max(0,n-1)*(s.talk!=null?+s.talk:20);const m=Math.max(1,Math.ceil(t/60));R.times.set=String(m);$('#t-set').value=m;save();toast('"'+s.name+'": '+n+' songs, about '+m+' minutes with the talking between.')}
+
+/* ---------- the pdf ---------- */
+const INK=[35,26,21],DIM=[95,85,77],ACC=[138,82,64],RULE=[200,192,182];
+const CHECK={line:'a line check is fine',short:'a 15 minute soundcheck',full:'a full soundcheck'};
+const PLAY={laptop:'backing tracks from a laptop',phone:'backing tracks from a phone',dj:'the dj plays the tracks',live:'all live',none:'no music'};
+const MON={wedges:'wedges',iem:'in-ear monitors',either:'wedges or in-ears',none:'none needed'};
+function summary(r){const v=r.people.filter(p=>['mc','vox','poet','hype'].includes(p.role)&&p.mic!=='none'),wl=v.filter(p=>p.mic==='wireless').length,bits=[];
+ if(v.length)bits.push(v.length+' vocal mic'+(v.length>1?'s':'')+(wl===v.length?' (wireless)':wl?' ('+wl+' wireless)':''));
+ if(r.play.how==='laptop'||r.play.how==='phone')bits.push('a stereo di for the '+r.play.how+(r.stage.table?' at a table':''));
+ if(r.people.some(p=>p.role==='dj'))bits.push('a dj setup');
+ if(r.mon.kind!=='none')bits.push((+r.mon.count||1)+' '+(r.mon.kind==='iem'?'in-ear mix':'monitor mix')+(+r.mon.count>1?'es':''));
+ if(r.times.set)bits.push(r.times.set+' minute set');bits.push(CHECK[r.times.check]);return bits.join(', ')}
+async function makePdf(){if(!window.jspdf||!window.JOST){await new Promise(r=>setTimeout(r,400));if(!window.jspdf||!window.JOST)throw new Error('still loading')}
+ const r=R,{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});
+ doc.addFileToVFS('jost-r.ttf',JOST.r);doc.addFont('jost-r.ttf','jost','normal');doc.addFileToVFS('jost-m.ttf',JOST.m);doc.addFont('jost-m.ttf','jost','bold');
+ const W=210,M=16,CW=W-2*M,BOT=297-16;let y=M;
+ const font=(w,s,c)=>{doc.setFont('jost',w==='m'?'bold':'normal');doc.setFontSize(s);doc.setTextColor(...(c||INK))};
+ const need=h=>{if(y+h>BOT){doc.addPage();y=M;foot()}};
+ const foot=()=>{const p=doc.getNumberOfPages();font('r',8,DIM);doc.text((r.act||'technical rider')+' · technical rider · page '+p,M,297-8);doc.text('made with backline.',W-M,297-8,{align:'right'})};
+ const h2=t=>{need(14);y+=4;font('m',9,ACC);doc.setCharSpace(.3);doc.text(t.toLowerCase(),M,y);doc.setCharSpace(0);y+=2;doc.setDrawColor(...RULE);doc.setLineWidth(.2);doc.line(M,y,W-M,y);y+=5};
+ const para=(t,s=10,c)=>{if(!t)return;font('r',s,c);const ls=doc.splitTextToSize(String(t),CW);for(const l of ls){need(5);doc.text(l,M,y);y+=s*.45}y+=1.5};
+ const kv=(pairs)=>{const cw=CW/2-4;let col=0,rowH=0,y0=y;for(const[k,v]of pairs){if(!v)continue;const x=M+col*(CW/2);font('r',8,DIM);const vl=doc.splitTextToSize(String(v),cw);const h=4+vl.length*4.6;
+   if(col===0){need(h);y0=y}doc.text(k,x,y0);font('r',10.5);doc.text(vl,x,y0+4.6);rowH=Math.max(rowH,h);col++;if(col===2){y=y0+rowH+2;col=0;rowH=0}}if(col===1)y=y0+rowH+2};
+ const table=(cols,rows)=>{const tot=cols.reduce((a,c)=>a+c.w,0),xs=[];let x=M;for(const c of cols){xs.push(x);x+=c.w/tot*CW}
+  const head=()=>{need(9);font('m',8,DIM);cols.forEach((c,i)=>doc.text(c.t,xs[i]+(c.r?c.w/tot*CW-1:0),y,{align:c.r?'right':'left'}));y+=1.6;doc.setDrawColor(...INK);doc.setLineWidth(.3);doc.line(M,y,W-M,y);y+=4.4};head();
+  for(const row of rows){font('r',9.5);const cells=row.map((v,i)=>doc.splitTextToSize(String(v==null?'':v),cols[i].w/tot*CW-2.5));const h=Math.max(...cells.map(c=>c.length))*4.2+2;
+   if(y+h>BOT){doc.addPage();y=M;foot();head()}cells.forEach((c,i)=>{font(cols[i].b?'m':'r',9.5,cols[i].d?DIM:INK);doc.text(c,xs[i]+(cols[i].r?cols[i].w/tot*CW-1:0),y,{align:cols[i].r?'right':'left'})});
+   y+=h-2;doc.setDrawColor(...RULE);doc.setLineWidth(.2);doc.line(M,y-1.6,W-M,y-1.6);y+=2.4}y+=2};
+ foot();
+ font('m',26);doc.text(r.act||'your act',M,y+8);y+=13;font('r',11,DIM);doc.text('technical rider'+(r.name?' · '+r.name:'')+' · updated '+new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}),M,y);y+=6;
+ font('r',10.5,INK);const ct=[r.contact.name,r.contact.phone,r.contact.email,r.contact.web].filter(Boolean).join('   ·   ');if(ct){doc.text(doc.splitTextToSize(ct,CW),M,y);y+=6}
+ doc.setFillColor(222,214,202);const sm='in short: '+summary(r)+'.';font('r',10.5);const sl=doc.splitTextToSize(sm,CW-8);need(sl.length*4.8+7);doc.rect(M,y,CW,sl.length*4.8+5,'F');doc.text(sl,M+4,y+5.6);y+=sl.length*4.8+10;
+ h2('timings');const mins=v=>v?v+' minute'+(+v===1?'':'s'):'';kv([['set',mins(r.times.set)],['changeover',mins(r.times.changeover)],['soundcheck',CHECK[r.times.check]],['we can be there',r.times.arrive]]);
+ h2('on stage');table([{t:'who',w:3,b:1},{t:'does',w:2.4},{t:'mic',w:2.4},{t:'notes',w:4,d:1}],r.people.map(p=>[p.name||'—',ROLES[p.role],['mc','vox','poet','hype'].includes(p.role)?MICS[p.mic]:'—',p.notes]));
+ if(r.play.how!=='none'||r.play.note){font('r',10);para('the music: '+PLAY[r.play.how]+(r.play.note?'. '+r.play.note:'')+'.')}
+ h2('input list');table([{t:'ch',w:.6,d:1},{t:'what',w:4},{t:'mic or di',w:3.2},{t:'stand',w:1.6},{t:'48v',w:.9},{t:'notes',w:3.4,d:1}],r.inputs.map((x,i)=>[i+1,x.source,x.mic,x.stand,x.phantom?'yes':'',x.notes]));
+ h2('monitors');kv([['what',MON[r.mon.kind]],['mixes',r.mon.kind==='none'?'':r.mon.count],['in them',r.mon.notes]]);
+ h2('stage');kv([['space',r.stage.size],['table',r.stage.table],['power',r.stage.power],['lights',r.stage.lights],['filming',r.stage.film]]);
+ /* the plot, drawn as shapes */
+ if(r.plot.length){const ph=CW*.5;need(ph+22);h2('stage plot');const ox=M,oy=y,sx=CW,sy=ph;doc.setDrawColor(...INK);doc.setLineWidth(.35);doc.rect(ox,oy,sx,sy);
+  for(const it of r.plot){const k=KINDS[it.kind]||KINDS.mic,w=k.w*sx,h=k.h*sy,cx=ox+it.x*sx,cy=oy+it.y*sy;doc.setLineWidth(.3);doc.setDrawColor(...INK);
+   if(it.kind==='mic'){doc.setFillColor(...INK);doc.circle(cx,cy,h/2,'F')}
+   else if(it.kind==='wedge'){doc.setFillColor(222,214,202);doc.lines([[w*.15,-h],[w*.7,0],[w*.15,h],[-w,0]],cx-w/2,cy+h/2,[1,1],'FD',true)}
+   else{if(it.kind==='riser')doc.setLineDashPattern([1.5,1.2],0);doc.setFillColor(222,214,202);doc.rect(cx-w/2,cy-h/2,w,h,it.kind==='riser'?'S':'FD');doc.setLineDashPattern([],0)}
+   font('r',8);const ly=it.kind==='mic'||it.kind==='wedge'?cy+h/2+3.6:cy+1.2;doc.text(it.label,cx,ly,{align:'center',maxWidth:Math.max(w,24)})}
+  y=oy+sy+5;font('r',8,DIM);doc.setCharSpace(.4);doc.text('audience',ox+sx/2,y,{align:'center'});doc.setCharSpace(0);y+=5}
+ h2('hospitality');kv([['guest list',r.hosp.guests?r.hosp.guests+' people':''],['food and drink',r.hosp.rider],['dressing room',r.hosp.room],['anything else',r.hosp.other]]);
+ if(r.notes){h2('for the sound engineer');para(r.notes,10.5)}
+ const f=(r.act||'rider').trim()+' - technical rider'+(r.name&&r.name!=='my setup'?' ('+r.name+')':'');
+ return{doc,file:f.replace(/[\\/:*?"<>|]+/g,'').slice(0,90)}}
+async function pdfBlob(){const{doc,file}=await makePdf();return{blob:doc.output('blob'),file}}
+$('#dl').onclick=async()=>{try{const{doc,file}=await makePdf();const a=document.createElement('a');a.href=URL.createObjectURL(doc.output('blob'));a.download=file+'.pdf';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('downloaded: '+file+'.pdf')}catch(e){toast("couldn't make the pdf yet. try again in a moment.")}};
+$('#pv').onclick=async()=>{const w=window.open('','_blank');try{const{blob}=await pdfBlob();const u=URL.createObjectURL(blob);if(w)w.location=u;else location.href=u}catch(e){if(w)w.close();toast("couldn't make the pdf yet. try again in a moment.")}};
+
+/* ---------- email: a link to the pdf in your own email, or the pdf itself through the share sheet ---------- */
+async function upload(){const{blob,file}=await pdfBlob();if(!R.link)R.link={code:rnd(24),key:rnd(32)};
+ const r=await fetch(RELAY+'/d/'+R.link.code+'?name='+encodeURIComponent(file),{method:'PUT',headers:{'content-type':'application/pdf','x-key':R.link.key},body:blob});
+ if(r.status===403){R.link=null;return upload()}if(!r.ok)throw new Error('upload');save();return RELAY+'/d/'+R.link.code+'.pdf'}
+function msgFor(link){const r=R,gig=$('#mGig').value.trim(),d=$('#mDate').value?new Date($('#mDate').value+'T12:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'}):'';
+ return'Hi,\n\nhere\'s the technical rider for '+(r.act||'us')+(gig?' at '+gig:'')+(d?' on '+d:'')+':\n'+(link||'[the link goes here]')+'\n\nIn short: '+summary(r)+'.\n\n'+(r.contact.phone?'Any questions, call or text me on '+r.contact.phone+'.\n\n':'')+'Thanks,\n'+(r.contact.name||r.act||'')}
+let mailLink=null;
+$('#em').onclick=()=>{const r=R;if(!r)return;$('#mTo').value=$('#mTo').value||'';$('#past').innerHTML=(JSON.parse(localStorage.getItem('rider-sent')||'[]')).map(e=>'<option value="'+esc(e)+'">').join('');
+ mailLink=r.link?RELAY+'/d/'+r.link.code+'.pdf':null;$('#mMsg').value=msgFor(mailLink);$('#mMsg').dataset.auto=$('#mMsg').value;
+ $('#mLinkRow').hidden=!mailLink;$('#mLink').value=mailLink||'';$('#mDown').hidden=!r.link;
+ const f=new File([new Blob(['%PDF-'])],'x.pdf',{type:'application/pdf'});$('#mShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
+ $('#mHow').innerHTML='<b>open in my email</b> puts the latest pdf at a private link and writes the email for you in your own email app, ready to send. the link always gives the newest version, so if you change the rider and send it again, it\'s up to date.'+($('#mShare').hidden?'':' <b>send the pdf…</b> attaches the pdf itself, through your phone\'s share menu.');
+ $('#mail').showModal()};
+for(const id of['mGig','mDate'])$('#'+id).addEventListener('input',()=>{const m=$('#mMsg');if(m.value===m.dataset.auto){m.value=msgFor(mailLink);m.dataset.auto=m.value}});
+function remember(to){const p=JSON.parse(localStorage.getItem('rider-sent')||'[]');for(const e of to.split(/[,;\s]+/).filter(Boolean))if(!p.includes(e))p.unshift(e);localStorage.setItem('rider-sent',JSON.stringify(p.slice(0,30)))}
+const subject=()=>'Technical rider: '+(R.act||'')+($('#mGig').value.trim()?' – '+$('#mGig').value.trim():'');
+$('#mGo').onclick=async()=>{const b=$('#mGo'),to=$('#mTo').value.trim();b.disabled=true;b.textContent='getting it ready…';let link;
+ try{link=await upload()}catch(e){b.disabled=false;b.textContent='open in my email';return toast("couldn't put the pdf online. check the connection, or download it and attach it.")}
+ const m=$('#mMsg');if(m.value===m.dataset.auto||m.value.includes('[the link goes here]'))m.value=m.value===m.dataset.auto?msgFor(link):m.value.replace('[the link goes here]',link);else if(!m.value.includes(link))m.value+='\n\n'+link;
+ m.dataset.auto=m.value;mailLink=link;$('#mLinkRow').hidden=false;$('#mLink').value=link;$('#mDown').hidden=false;
+ if(to)remember(to);R.sent=[{to,gig:$('#mGig').value.trim(),date:$('#mDate').value,at:Date.now()},...(R.sent||[])].slice(0,50);save();
+ b.disabled=false;b.textContent='open in my email';
+ (window.__mailto||(u=>{location.href=u}))('mailto:'+encodeURIComponent(to).replace(/%40/g,'@').replace(/%2C/g,',')+'?subject='+encodeURIComponent(subject())+'&body='+encodeURIComponent(m.value))};
+$('#mShare').onclick=async()=>{try{const{blob,file}=await pdfBlob();const f=new File([blob],file+'.pdf',{type:'application/pdf'});const to=$('#mTo').value.trim();if(to)remember(to);
+ await navigator.share({files:[f],title:subject(),text:$('#mMsg').value.replace(/\n?\[the link goes here\]\n?/,'\n')})}catch(e){if(e&&e.name!=='AbortError')toast("couldn't open the share menu. download it instead.")}};
+$('#mCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#mLink').value);toast('link copied.')}catch(e){$('#mLink').select()}};
+$('#mDown').onclick=async()=>{if(!R.link)return;if(!confirm('take the link down? anyone you sent it to won\'t be able to open it any more.'))return;
+ try{await fetch(RELAY+'/d/'+R.link.code+'/gone',{method:'POST',headers:{'x-key':R.link.key}})}catch(e){return toast('no connection. try again.')}
+ R.link=null;save();mailLink=null;$('#mLinkRow').hidden=true;$('#mDown').hidden=true;$('#mMsg').value=msgFor(null);$('#mMsg').dataset.auto=$('#mMsg').value;toast('the link is down.')};
+
+/* ---------- setups ---------- */
+function paintPick(){const s=$('#pick');s.innerHTML=riders.map(r=>'<option value="'+r.id+'">'+esc(r.name||'setup')+'</option>').join('');if(R)s.value=R.id;$('#del').disabled=riders.length<2}
+$('#pick').onchange=e=>{R=riders.find(r=>r.id===e.target.value);localStorage.setItem('rider-last',R.id);paint();scrollTo(0,0)};
+$('#new').onclick=()=>{const r=blank();r.name='setup '+(riders.length+1);riders.push(r);R=r;dbPut(r);localStorage.setItem('rider-last',r.id);paint();scrollTo(0,0)};
+$('#dup').onclick=()=>{const r=JSON.parse(JSON.stringify(R));r.id=uid();r.name=(R.name||'setup')+' (copy)';r.link=null;r.sent=[];riders.push(r);R=r;dbPut(r);localStorage.setItem('rider-last',r.id);paint();toast('copied. change what\'s different.')};
+$('#del').onclick=async()=>{if(riders.length<2)return;if(!confirm('delete the setup "'+R.name+'"?'))return;if(R.link)try{await fetch(RELAY+'/d/'+R.link.code+'/gone',{method:'POST',headers:{'x-key':R.link.key}})}catch(e){}
+ await dbDel(R.id);riders=riders.filter(r=>r!==R);R=riders[0];paint()};
+dbAll().then(all=>{riders=all||[];if(!riders.length){const r=blank();riders.push(r);dbPut(r)}R=riders.find(r=>r.id===localStorage.getItem('rider-last'))||riders[0];paint()})
+ .catch(()=>{$('#ed').innerHTML='<p class="note">this browser won\'t let backline keep anything here. in a private window, open it in a normal one.</p>'});
+addEventListener('beforeunload',()=>{if(R){clearTimeout(st);dbPut(R)}});
+})();
+</script>
+</body></html>
