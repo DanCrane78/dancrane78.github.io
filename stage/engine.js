@@ -8,6 +8,9 @@
 // changing speed (overlap-add with a waveform-similarity search, so beats stay tight at small changes).
 // drop pads (tags, horns, sirens) play on top, on the next beat if asked. after the mix: mono (if asked),
 // the master level and a look-ahead limiter at -1 dB.
+// count-in and click: before a song starts it can count in a bar or two of clicks on its own beat grid, and a click can
+// follow the beat while it plays. the click goes to both sides, or to one side only: then the music is summed to mono on
+// the other side (split track), so the click can feed in-ears and stay out of the pa.
 // the page sends the songs and the moves; this sends back where the song is, every few blocks.
 
 const soft = v => { const a = Math.abs(v); return a < .9 ? v : Math.sign(v) * (.9 + .1 * Math.tanh((a - .9) / .1)) };
@@ -47,9 +50,11 @@ class StageEngine extends Base {
     // drop pads
     this.P = []; this.pi = []; this.padQ = []; this.kp = 1 - Math.exp(-1 / (.015 * sr));
     this.gr = 1; this.pk = 0; this.tick = 0; this.ev = []; this.ml = 0; this.mr = 0;
+    // click and count-in. pre: samples of count-in left before the song starts (its own position stays put meanwhile)
+    this.clk = { on: false, side: 'both', vol: .5 }; this.pre = 0; this.preBeat = null; this.bl = null;
     this.port.onmessage = e => this.msg(e.data);
   }
-  reset() { const c = this.cut; c.on = c.back = false; c.c = 0; const s = this.sw; s.on = s.back = false; s.amt = 0; this.loop = this.xf = this.jump = this.spin = this.seg = null; this.echo = null; this.lastBar = this.lastBeat = null; this.padQ.length = 0 }
+  reset() { const c = this.cut; c.on = c.back = false; c.c = 0; const s = this.sw; s.on = s.back = false; s.amt = 0; this.loop = this.xf = this.jump = this.spin = this.seg = null; this.echo = null; this.lastBar = this.lastBeat = null; this.padQ.length = 0; this.pre = 0; this.preBeat = null }
   fadeTo(v, to, secs, stop) { v.gt = to; v.step = Math.abs(to - v.g) / Math.max(1, secs * this.sr); v.stop = !!stop; if (v.step === 0) v.step = 1 }
   spb(v) { return 60 / v.bpm * this.sr }
   needSt(v) { return Math.abs(v.tempo - 1) > .001 || Math.abs(v.pr - 1) > .001 || v.tempoT != null }
@@ -77,8 +82,15 @@ class StageEngine extends Base {
         if (v && v !== w && v.on) { this.fadeTo(v, 0, .02, true); this.old = v }
         this.cur = w; w.h = Math.max(0, Math.min(w.N - 1, (m.s || 0) * sr)); w.on = false; w.g = 0; w.gt = 0; w.st = null; w.tempoT = null; this.reset(); break
       }
-      case 'play': if (v) { if (v.h >= v.N - 1) v.h = 0; v.on = true; this.fadeTo(v, 1, m.fade || .006, false) } break;
-      case 'stop': if (v && v.on) this.fadeTo(v, 0, m.fade || .01, true); break;
+      case 'play': if (v) {
+        if (v.h >= v.N - 1) v.h = 0;
+        // count in: whole bars of clicks that end on the bar line where the song's first full bar starts (a pickup plays under the last clicks)
+        const bars = Math.max(0, Math.min(4, m.count | 0));
+        if (bars) { const bar = 4 * this.spb(v), step = this.rate * v.tempo, d0 = (((v.off * sr - v.h) % bar) + bar) % bar, d = d0 > bar / 2 ? d0 - bar : d0; this.pre = Math.max(1, Math.round((bars * bar - d) / step)); this.preBeat = null; v.on = true; v.g = 0; v.gt = 0; this.preFade = m.fade || .006 }
+        else { v.on = true; this.fadeTo(v, 1, m.fade || .006, false) }
+      } break;
+      case 'stop': if (v && v.on) { if (this.pre > 0) { this.pre = 0; v.on = false; this.ev.push({ t: 'stopped', id: v.id }) } else this.fadeTo(v, 0, m.fade || .01, true) } break;
+      case 'click': for (const k of ['on', 'side', 'vol']) if (m[k] != null) this.clk[k] = m[k]; break;
       case 'seek': if (v) { v.h = Math.max(0, Math.min(v.N - 1, m.s * sr)); v.st = null; this.loop = this.jump = this.xf = this.spin = null; this.lastBar = this.lastBeat = null } break;
       case 'xfade': {
         const w = this.V.get(m.to); if (!w) break;
@@ -118,6 +130,9 @@ class StageEngine extends Base {
       case 'padoff': for (const p of this.pi) if (p.i === m.i) p.rel = true; this.padQ = this.padQ.filter(q => q.i !== m.i); break;
     }
   }
+  // a click: a short sine blip, higher and louder on the one
+  blip(one) { this.bl = { p: 0, n: 0, f: one ? 1600 : 1050, g: one ? 1 : .62, N: Math.round(.045 * this.sr) } }
+  clickS() { const b = this.bl; if (!b) return 0; const t = b.n / this.sr, v = Math.sin(b.p) * b.g * Math.min(1, b.n / 24) * Math.exp(-t / .012); b.p += 2 * Math.PI * b.f / this.sr; if (++b.n >= b.N) this.bl = null; return v }
   startPad(f) { for (const p of this.pi) if (p.i === f.i) p.rel = true; this.pi.push({ i: f.i, h: 0, g: f.vol, rel: false }) }
   rd(b, p) { const N = b.length; if (p < 0) p = 0; const i = p | 0; if (i >= N - 1) return i < N ? b[i] / 32768 : 0; const f = p - i; return (b[i] + (b[i + 1] - b[i]) * f) / 32768 }
   // every track of a song at one place; a bed song wraps round, crossfading its end into its start
@@ -201,7 +216,12 @@ class StageEngine extends Base {
       let l = 0, r = 0, send = 0;
       let v = this.cur;
       cut.c += ((cut.on ? 1 : 0) - cut.c) * this.kc;
-      if (v && v.on) {
+      if (v && v.on && this.pre > 0 && v === this.cur) {
+        // counting in: clicks on the song's own grid, running up to where it starts. nothing else moves
+        const spb = this.spb(v), step = (this.cur === v ? this.rate : 1) * v.tempo, vp = v.h - this.pre * step, bt = Math.floor((vp - v.off * sr) / spb);
+        if (this.preBeat === null || bt !== this.preBeat) { if (this.preBeat !== null || Math.abs((vp - v.off * sr) - bt * spb) < step * 2) this.blip(((bt % 4) + 4) % 4 === 0); this.preBeat = bt }
+        this.pre -= 1; if (this.pre <= 0) { this.pre = 0; this.lastBeat = bt; v.g = 0; this.fadeTo(v, 1, this.preFade || .006, false) }
+      } else if (v && v.on) {
         const spb = this.spb(v), bar = 4 * spb, b0 = v.off * sr;
         // a new bar: moves that wait for the bar line happen now
         let bi = Math.floor((v.h - b0) / bar);
@@ -216,6 +236,7 @@ class StageEngine extends Base {
           // a new beat: pads waiting for the beat play now
           const bt = Math.floor((v.h - b0) / spb);
           if (this.lastBeat !== null && bt !== this.lastBeat && this.padQ.length) { for (const f of this.padQ) this.startPad(f); this.padQ.length = 0 }
+          if (this.clk.on && this.lastBeat !== null && bt !== this.lastBeat && !this.echo && !this.spin) this.blip(((bt % 4) + 4) % 4 === 0);
           this.lastBeat = bt;
         }
         if (this.loop && v.h >= this.loop.b) { this.xf = { p: v.h, k: 0 }; v.h = this.loop.a + (v.h - this.loop.b); this.lastBar = Math.floor((v.h - b0) / bar); this.lastBeat = null }
@@ -268,8 +289,15 @@ class StageEngine extends Base {
           l += s.L[p.h] * p.g; r += s.R[p.h] * p.g; p.h++;
         }
       }
-      if (this.mono) l = r = (l + r) * .5;
-      l *= this.master; r *= this.master;
+      const ck = this.bl ? this.clickS() * this.clk.vol : 0;
+      if (this.clk.side === 'l' || this.clk.side === 'r') {
+        // split track: the music in mono on one side, the click alone on the other
+        const m = (l + r) * .5 * this.master;
+        if (this.clk.side === 'l') { l = ck; r = m } else { l = m; r = ck }
+      } else {
+        if (this.mono) l = r = (l + r) * .5;
+        l = l * this.master + ck; r = r * this.master + ck;
+      }
       // look-ahead limiter: never over -1 dB
       const pk = Math.max(Math.abs(l), Math.abs(r)), need = pk > this.ceil ? this.ceil / pk : 1;
       this.env += (need - this.env) * (need < this.env ? this.ka : this.kr);
@@ -287,7 +315,8 @@ class StageEngine extends Base {
       this.port.postMessage({ t: 'pos', id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h - lag)) / this.sr : 0, at: NOW() + n / this.sr,
         play: !!(v && v.on && !v.stop), cut: this.cut.on, back: this.cut.back, sweep: this.sw.on, swBack: this.sw.back, loop: this.loop ? [this.loop.a / this.sr, this.loop.b / this.sr] : null,
         jump: this.jump !== null, seg: !!this.seg, spin: !!this.spin, echo: !!this.echo, rate: this.rate * (v ? v.tempo : 1), tempo: v ? v.tempo : 1,
-        layers: v ? v.T.map(t => t.on) : [], pads: this.pi.filter(p => !p.rel).map(p => p.i), gr: this.gr, pk: this.pk });
+        layers: v ? v.T.map(t => t.on) : [], pads: this.pi.filter(p => !p.rel).map(p => p.i), gr: this.gr, pk: this.pk,
+        pre: this.pre > 0 && v ? this.pre / sr : 0, preBeat: this.pre > 0 ? this.preBeat : null });
       this.gr = 1; this.pk = 0;
     }
     return true;

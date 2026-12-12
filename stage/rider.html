@@ -65,6 +65,10 @@ h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:3
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;z-index:60;max-width:90vw;font-size:15px}
 dialog{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:18px;max-width:min(600px,94vw);width:100%}
 dialog::backdrop{background:#231a15aa}
+#look{max-width:min(880px,96vw);max-height:94vh;padding:0;overflow:hidden;display:none;flex-direction:column}#look[open]{display:flex}
+#look .lhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--edge)}#look .lhead b{font-weight:500;margin-right:auto}
+#lookPages{overflow:auto;padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--face2)}#lookPages canvas{display:block;border:1px solid var(--edge);background:#fff;max-width:100%}
+#lookPdf{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--edge);text-decoration:none}
 .link{display:flex}.link input{flex:1;font-size:14px}.link button{border-left:0}
 </style>
 </head><body>
@@ -75,6 +79,7 @@ dialog::backdrop{background:#231a15aa}
 </div></header>
 <main class="g"><div class="wrap" id="ed"></div></main>
 <div class="sticky g"><div class="wrap"><span class="msg" id="saved">saved on this device</span><button id="pv">look at it</button><button id="dl">download pdf</button><button id="em" class="ink">email it</button></div></div>
+<dialog id="look" aria-label="The rider"><div class="lhead"><b>your rider <span class="dim" id="lookN"></span></b><a id="lookPdf" href="#">open as a pdf</a><button id="lookX" class="ink">close</button></div><div id="lookPages"></div></dialog>
 <dialog id="mail"><form method="dialog" id="mailForm">
  <h2 style="margin-top:0">email the rider</h2>
  <div class="grid">
@@ -231,8 +236,8 @@ function summary(r){const v=r.people.filter(p=>['mc','vox','poet','hype'].includ
  if(r.people.some(p=>p.role==='dj'))bits.push('a dj setup');
  if(r.mon.kind!=='none')bits.push((+r.mon.count||1)+' '+(r.mon.kind==='iem'?'in-ear mix':'monitor mix')+(+r.mon.count>1?'es':''));
  if(r.times.set)bits.push(r.times.set+' minute set');bits.push(CHECK[r.times.check]);return bits.join(', ')}
-async function makePdf(){if(!window.jspdf||!window.JOST){await new Promise(r=>setTimeout(r,400));if(!window.jspdf||!window.JOST)throw new Error('still loading')}
- const r=R,{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});
+async function makePdf(_,rec){if(!window.jspdf||!window.JOST){await new Promise(r=>setTimeout(r,400));if(!window.jspdf||!window.JOST)throw new Error('still loading')}
+ const r=R,{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});const pages=rec?recordPdf(doc):null;
  doc.addFileToVFS('jost-r.ttf',JOST.r);doc.addFont('jost-r.ttf','jost','normal');doc.addFileToVFS('jost-m.ttf',JOST.m);doc.addFont('jost-m.ttf','jost','bold');
  const W=210,M=16,CW=W-2*M,BOT=297-16;let y=M;
  const font=(w,s,c)=>{doc.setFont('jost',w==='m'?'bold':'normal');doc.setFontSize(s);doc.setTextColor(...(c||INK))};
@@ -268,10 +273,36 @@ async function makePdf(){if(!window.jspdf||!window.JOST){await new Promise(r=>se
  h2('hospitality');kv([['guest list',r.hosp.guests?r.hosp.guests+' people':''],['food and drink',r.hosp.rider],['dressing room',r.hosp.room],['anything else',r.hosp.other]]);
  if(r.notes){h2('for the sound engineer');para(r.notes,10.5)}
  const f=(r.act||'rider').trim()+' - technical rider'+(r.name&&r.name!=='my setup'?' ('+r.name+')':'');
- return{doc,file:f.replace(/[\\/:*?"<>|]+/g,'').slice(0,90)}}
+ return{doc,pages,file:f.replace(/[\\/:*?"<>|]+/g,'').slice(0,90)}}
 async function pdfBlob(){const{doc,file}=await makePdf();return{blob:doc.output('blob'),file}}
 $('#dl').onclick=async()=>{try{const{doc,file}=await makePdf();const a=document.createElement('a');a.href=URL.createObjectURL(doc.output('blob'));a.download=file+'.pdf';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('downloaded: '+file+'.pdf')}catch(e){toast("couldn't make the pdf yet. try again in a moment.")}};
-$('#pv').onclick=async()=>{const w=window.open('','_blank');try{const{blob}=await pdfBlob();const u=URL.createObjectURL(blob);if(w)w.location=u;else location.href=u}catch(e){if(w)w.close();toast("couldn't make the pdf yet. try again in a moment.")}};
+/* look at it: the pdf drawn right here, page by page. a pdf in a new tab is blocked or blank on many phones and in an app
+   added to the home screen, so the drawing the pdf is made from is recorded as it's made, then drawn on the page */
+function recordPdf(doc){const pages=[[]],op=(k,a)=>pages[pages.length-1].push([k,a]);
+ const wrap=(name,fn)=>{const orig=doc[name].bind(doc);doc[name]=function(...a){fn?fn(a):op(name,a);return orig(...a)}};
+ for(const n of ['setFont','setFontSize','setTextColor','setCharSpace','setDrawColor','setFillColor','setLineWidth','setLineDashPattern','line','rect','circle','lines'])wrap(n);
+ wrap('text',a=>{let[s,x,y,o]=a;o=o||{};let ls=Array.isArray(s)?s.map(String):[String(s)];if(o.maxWidth)ls=doc.splitTextToSize(ls.join(' '),o.maxWidth);op('text',[ls,x,y,o.align||'left',doc.getFontSize()*(doc.getLineHeightFactor?doc.getLineHeightFactor():1.15)*25.4/72])});
+ wrap('addPage',()=>pages.push([]));return pages}
+function drawPage(cv,ops,wpx){const MMW=210,MMH=297,d=devicePixelRatio||1,k=wpx*d/MMW;cv.width=Math.round(wpx*d);cv.height=Math.round(wpx*d*MMH/MMW);cv.style.width=wpx+'px';cv.style.height=Math.round(wpx*MMH/MMW)+'px';
+ const g=cv.getContext('2d'),rgb=a=>'rgb('+a.slice(0,3).map(v=>Math.round(+v||0)).join(',')+')';g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+ let font='normal',size=16,tc='#000',fc='#000',dc='#000',lw=.2,dash=[],cs=0;
+ const style=s=>{s=String(s||'S').toUpperCase();return{f:s.includes('F'),s:s.includes('D')||s==='S'}};
+ const paint=s=>{const m=style(s);g.lineWidth=lw*k;g.setLineDash(dash.map(x=>x*k));g.fillStyle=fc;g.strokeStyle=dc;if(m.f)g.fill();if(m.s)g.stroke()};
+ for(const[n,a]of ops){
+  if(n==='setFont')font=a[1]||'normal';else if(n==='setFontSize')size=+a[0];else if(n==='setTextColor')tc=rgb(a);else if(n==='setFillColor')fc=rgb(a);else if(n==='setDrawColor')dc=rgb(a);
+  else if(n==='setLineWidth')lw=+a[0];else if(n==='setLineDashPattern')dash=a[0]||[];else if(n==='setCharSpace')cs=+a[0]||0;
+  else if(n==='line'){g.beginPath();g.moveTo(a[0]*k,a[1]*k);g.lineTo(a[2]*k,a[3]*k);paint('S')}
+  else if(n==='rect'){g.beginPath();g.rect(a[0]*k,a[1]*k,a[2]*k,a[3]*k);paint(a[4])}
+  else if(n==='circle'){g.beginPath();g.arc(a[0]*k,a[1]*k,a[2]*k,0,2*Math.PI);paint(a[3])}
+  else if(n==='lines'){const[segs,x,y,sc,st,closed]=a;let px=x,py=y;g.beginPath();g.moveTo(px*k,py*k);for(const s of segs){px+=s[0]*((sc&&sc[0])||1);py+=s[1]*((sc&&sc[1])||1);g.lineTo(px*k,py*k)}if(closed)g.closePath();paint(st)}
+  else if(n==='text'){const[ls,x,y,al,lh]=a;g.font=(font==='bold'?500:400)+' '+(size*25.4/72*k)+'px Jost,Futura,sans-serif';g.fillStyle=tc;g.textAlign=al==='right'?'right':al==='center'?'center':'left';g.textBaseline='alphabetic';
+   if('letterSpacing' in g)g.letterSpacing=(cs*k)+'px';ls.forEach((l,i)=>g.fillText(l,x*k,(y+i*lh)*k));if('letterSpacing' in g)g.letterSpacing='0px'}}}
+async function lookAt(){const dlg=$('#look'),box=$('#lookPages');box.innerHTML='<p class="note">drawing it…</p>';if(!dlg.open)dlg.showModal();
+ try{await document.fonts.load('400 16px Jost');await document.fonts.load('500 16px Jost')}catch(e){}
+ let pages,blob,file;try{const r=await makePdf(pages=>0,true);pages=r.pages;blob=r.doc.output('blob');file=r.file}catch(e){box.innerHTML='<p class="note">couldn\'t make the rider yet. close this and try again in a moment.</p>';return}
+ box.innerHTML='';const w=Math.min(box.clientWidth||600,820)-2;pages.forEach((ops,i)=>{const cv=document.createElement('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label','Page '+(i+1)+' of '+pages.length+' of the rider');drawPage(cv,ops,w);box.append(cv)});
+ $('#lookN').textContent=pages.length+' page'+(pages.length>1?'s':'');const a=$('#lookPdf');if(a.dataset.u)URL.revokeObjectURL(a.dataset.u);a.dataset.u=a.href=URL.createObjectURL(blob);a.download=file+'.pdf'}
+$('#pv').onclick=()=>lookAt();$('#lookX').onclick=()=>$('#look').close();$('#look').addEventListener('click',e=>{if(e.target===$('#look'))$('#look').close()});
 
 /* ---------- email: a link to the pdf in your own email, or the pdf itself through the share sheet ---------- */
 async function upload(){const{blob,file}=await pdfBlob();if(!R.link)R.link={code:rnd(24),key:rnd(32)};

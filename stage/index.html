@@ -23,11 +23,11 @@
 /* IDEA a backing track player you can trust on a dark stage: big targets, nothing happens by accident, the words in time
    COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding. the stage itself is always the ink (night) theme
    TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
-:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#3c5d76;--vab:#6b5c16}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}}
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#4a413a;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#3c5d76;--vab:#6b5c16}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}}
 .top.night{color:var(--ink)}
 html.onstage .toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
-.night{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}
+.night{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -42,12 +42,20 @@ select,input[type=text],input[type=number],textarea{background:var(--face);borde
 select{text-transform:lowercase;max-width:100%}
 textarea{width:100%;text-transform:none;line-height:1.5;resize:vertical}
 input[type=text]{text-transform:none}
-input[type=range]{accent-color:var(--acc)}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:44px;margin:0;padding:0 2px;width:min(100%,260px);vertical-align:middle;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--edge);border:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-8px;background:var(--acc);border:2px solid var(--bg);border-radius:0;box-shadow:none}
+input[type=range]::-moz-range-track{height:6px;background:var(--edge);border:0}
+input[type=range]::-moz-range-progress{height:6px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acc);border:2px solid var(--bg);border-radius:0}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 label{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 a{color:inherit;text-underline-offset:3px}
 .g{padding-left:max(6vw,16px,env(safe-area-inset-left,0px));padding-right:max(6vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1180px;margin:0 auto}
+
+h2,h3,.opt,[id]{scroll-margin-top:calc(var(--toph,64px) + 12px)}
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 .brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
@@ -64,7 +72,7 @@ h2:first-child{margin-top:0}
 main.tabpane{padding-top:18px;padding-bottom:64px}
 .lede{margin:0 0 18px;color:var(--dim);max-width:64ch}
 .dim{color:var(--dim)}
-.note{color:var(--dim);font-size:15px;max-width:70ch;margin:6px 0 10px}
+.note{color:var(--dim);font-size:16px;max-width:70ch;margin:6px 0 10px}
 .note b{color:var(--ink);font-weight:500}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
 .seg{display:inline-flex;flex-wrap:nowrap}
@@ -84,30 +92,32 @@ main.tabpane{padding-top:18px;padding-bottom:64px}
 .setlist li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--edge)}
 .setlist .n{font-weight:500;font-size:20px;color:var(--acc);font-variant-numeric:tabular-nums}
 .setlist .info b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.setlist .info small{color:var(--dim);font-size:14px}
+.setlist .info small{color:var(--dim);font-size:15px}
 .setlist .acts{display:flex;flex-wrap:nowrap}
 .setlist .acts button{min-width:44px;padding:8px}
 .setlist .acts button+button{border-left:0}
-.setlist .after{grid-column:2 / -1;font-size:14px;color:var(--dim)}
+.setlist .after{grid-column:2 / -1;font-size:15px;color:var(--dim)}
 .setlist .after{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .setlist .after select,.setlist .after input{min-height:36px;padding:4px 8px;font-size:14px}
 .setlist .after input{width:4.6em}
 .setlist li.skipped .info,.setlist li.skipped .n{opacity:.45}
 .setlist li.skipped .info b{text-decoration:line-through}
-.setlist li.empty{display:block;color:var(--dim);padding:16px 0}
+.setlist li.empty{display:block;color:var(--ink);padding:18px 0;font-size:18px;line-height:1.4}
+.setlist li.empty .bar{margin:12px 0 0}
 @media (max-width:560px){.setlist li{grid-template-columns:1.8em minmax(0,1fr)}.setlist .acts{grid-column:2}}
 .lib{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--edge)}
 .lib li{flex-wrap:wrap;row-gap:4px}.lib li>span:first-child{flex:1 1 9em;min-width:9em;font-weight:500}
-.lib li .in{flex:1 1 auto;font-size:13px;color:var(--dim);white-space:nowrap}
+.lib li .in{flex:1 1 auto;font-size:15px;color:var(--dim);white-space:nowrap}
 .lib li button{flex:none;min-height:36px;padding:4px 10px;font-size:14px}
 .lib li button+button{border-left:0}
 .lib li button.on{border-color:var(--acc);color:var(--acc)}
-.lib li.none{color:var(--dim);display:block}
-h2.sh{display:flex;align-items:baseline;gap:8px}h2.sh small{font-size:14px;font-weight:400}
+.lib li.none{color:var(--ink);display:block;font-size:17px;padding:12px 0}
+.lib .tag{display:inline-block;font-size:13px;font-weight:500;border:1px solid var(--acc);color:var(--acc);padding:0 6px;margin-left:6px;vertical-align:2px;letter-spacing:.04em}
+h2.sh{display:flex;align-items:baseline;gap:8px}h2.sh small{font-size:15px;font-weight:400}
 .sets{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scroll-snap-type:x proximity}
 .sets button{flex:none;width:min(220px,62vw);text-align:left;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:10px 12px;scroll-snap-align:start;min-height:0;white-space:normal}
 .sets button b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sets button small{font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sets button small{font-size:14px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sets button[aria-selected=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .sets button[aria-selected=true] b{color:var(--acc)}
 .sets button.add{justify-content:center;align-items:center;border-style:dashed;width:auto;padding:10px 18px}
@@ -121,13 +131,13 @@ h2.sh{display:flex;align-items:baseline;gap:8px}h2.sh small{font-size:14px;font-
 .setlist li.mark-up{box-shadow:inset 0 3px 0 var(--acc)}.setlist li.mark-dn{box-shadow:inset 0 -3px 0 var(--acc)}
 .lib li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--edge)}
 .lib li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-details summary{cursor:pointer;color:var(--dim);padding:10px 0;min-height:44px}
+details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 
 /* song */
 .deck{border:1px solid var(--edge)}
 .deck .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-bottom:1px solid var(--edge)}
 .deck .head input{flex:1;font-weight:500}
-.deck .time{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+.deck .time{color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums}
 .wave{position:relative;height:96px;cursor:pointer;touch-action:none}
 .wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--edge)}
@@ -156,13 +166,18 @@ details summary{cursor:pointer;color:var(--dim);padding:10px 0;min-height:44px}
 .lrn .g1{border-bottom:2px solid var(--dim)}.lrn .g1 i{font-style:normal;color:transparent}
 .lrn .pv .wa,.lrn .pv .wb,.lrn .pv .wab,.lrn .nx .wa,.lrn .nx .wb,.lrn .nx .wab{color:var(--dim)}
 .lrnlv button{padding:8px 10px}
+.lrnpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 14px;margin:10px 0}
+.lrnpick label{display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:15px;color:var(--dim)}
+.lrnpick select{width:100%;font-size:17px;color:var(--ink)}
+.lrnkey{margin:0 0 10px}
 #lSlip{min-height:96px;width:100%;font-size:22px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink);touch-action:none}
 #lSlip:disabled{opacity:.3}
-.lrnstat{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--dim);font-size:15px}
+.lrnstat{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--dim);font-size:16px}
 .lrnstat b{color:var(--ink);font-weight:500}
 .weak{list-style:none;margin:6px 0 0;padding:0}
 .weak li{display:flex;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid var(--edge);text-transform:none}
-.weak li span{flex:1}.weak li small{color:var(--dim);white-space:nowrap}
+.weak li span{flex:1}.weak li small{color:var(--dim);white-space:nowrap;font-size:15px}
+.weak li.dim{color:var(--ink);font-size:17px}
 .tapbtn{width:100%;min-height:110px;font-size:24px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink);touch-action:none}
 .tapbtn:disabled{opacity:.3}
 .syncnow{margin:10px 0;font-size:20px;min-height:1.5em;text-transform:none}
@@ -196,15 +211,27 @@ details summary{cursor:pointer;color:var(--dim);padding:10px 0;min-height:44px}
 .checks .ok .mk{background:var(--ink);color:var(--bg)}
 .checks .bad .mk{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .checks .info .mk{border-style:dashed}
-.checks li small{display:block;color:var(--dim);font-size:14px}
+.checks li small{display:block;color:var(--dim);font-size:15px}
 .checks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;flex-wrap:nowrap}
 .checks input[type=checkbox]{width:26px;height:26px;margin:0;flex:none;accent-color:var(--ink)}
+.tonight{border:1px solid var(--ink);margin:0 0 22px}
+.tonight .now{padding:14px 16px;font-size:21px;font-weight:500;border-bottom:1px solid var(--edge)}
+.tonight .now.go{background:var(--ink);color:var(--bg)}
+.tonight .now.no{background:var(--acc);color:var(--onb)}
+.tonight ul{list-style:none;margin:0;padding:0}
+.tonight li+li{border-top:1px solid var(--edge)}
+.tonight button{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;width:100%;text-align:left;border:0;background:transparent;padding:12px 16px;min-height:56px;font-size:17px}
+.tonight button:hover{background:var(--face2)}
+.tonight .mk{font-weight:500;color:var(--ink)}.tonight .bad .mk,.tonight .bad b{color:var(--acc)}
+.tonight b{font-weight:500}
+.tonight span.v{color:var(--dim);font-size:16px;text-align:right}
+@media (max-width:520px){.tonight button{grid-template-columns:1.6em minmax(0,1fr)}.tonight span.v{grid-column:2;text-align:left}}
 .ready{border:1px solid var(--ink);padding:14px 16px;margin:0 0 14px;font-size:19px;font-weight:500}
 .ready.go{background:var(--ink);color:var(--bg)}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px 24px}
 .opt{padding:8px 0;border-bottom:1px solid var(--edge)}
 .opt>span{display:block;margin-bottom:6px}
-.opt small{display:block;color:var(--dim);font-size:14px;margin-top:4px}
+.opt small{display:block;color:var(--dim);font-size:15px;margin-top:4px}
 .cal{border:1px solid var(--ink);padding:14px;margin-top:10px}
 .cal .tapbtn{min-height:90px}
 .midimap{list-style:none;margin:6px 0 0;padding:0}
@@ -242,7 +269,7 @@ html.locked .top{display:none}
 .st-song span{font-size:clamp(18px,3vw,26px);font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
 .st-prog{position:relative;height:clamp(52px,8svh,84px);border:1px solid var(--edge);touch-action:none}
 .st-prog canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.st-state{display:flex;gap:6px;align-items:center;min-height:22px;font-size:14px;color:var(--dim)}
+.st-state{display:flex;gap:6px;align-items:center;min-height:22px;font-size:15px;color:var(--dim)}
 .st-state .beats{margin-left:auto}
 .st-state .tag{border:1px solid var(--acc);color:var(--acc);padding:0 6px;white-space:nowrap;display:inline-block;margin:1px 0}
 .lyr{position:relative;overflow:hidden;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
@@ -258,7 +285,7 @@ html.locked .top{display:none}
 .lyr .ln.cur.nowords .w{opacity:1}
 .lyr .ln.cur .who{font-size:.42em;vertical-align:.5em}
 .lyr .cue{display:inline-block;font-size:.5em;vertical-align:.35em;border:1px solid currentColor;padding:0 .4em;margin:0 .3em 0 0;text-transform:lowercase;font-weight:400;opacity:.9}
-.lyr .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--dim);padding:16px}
+.lyr .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ink);padding:16px;font-size:19px}
 .cnt{display:inline-flex;align-items:center;gap:6px;color:var(--acc);font-size:15px}
 .cnt i{width:20px;height:20px;border:2px solid var(--acc);display:block}
 .cnt i.on{background:var(--acc)}
@@ -352,7 +379,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
  <div class="drop" id="drop">
   <p>drop songs here, or</p>
   <div class="row"><button id="addBtn" class="ink">add songs</button></div>
-  <p style="font-size:14px">mp3, wav, m4a, aiff, flac. the backing track, mixed in stereo. it stays on this device.</p>
+  <p style="font-size:15px">mp3, wav, m4a, aiff, flac. the backing track, mixed in stereo. it stays on this device.</p>
  </div>
  <h2 class="sh">your sets <small class="dim" id="setsN"></small></h2>
  <div class="sets" id="setCards" role="listbox" aria-label="Your sets"></div>
@@ -371,6 +398,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
  <h2>a copy of the set</h2>
  <p class="note">one file with this set, its songs, their words and timings. keep it as a backup, or send it to the other performer by airdrop, a message or email, and they open it here.</p>
  <div class="bar"><button id="bkOut">save the set as a file</button><button id="bkIn">open a set file</button></div>
+ <p class="note" id="bkStat" role="status" aria-live="polite"></p>
 
 </div></main>
 
@@ -405,14 +433,19 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
     <button id="theOne" title="Press on the first beat of a bar">this is the one</button>
    </div>
    <div class="ctl">
+    <span>count-in</span>
+    <span class="seg" id="ciSeg" role="group" aria-label="Count-in on stage"><button data-v="0">none</button><button data-v="1">1 bar</button><button data-v="2">2 bars</button></span>
+    <span class="dim" style="font-size:15px" id="ciNote">clicks on this song's beat before it starts on stage. where the click goes is on the check screen.</span>
+   </div>
+   <div class="ctl">
     <span>loudness <b id="sLoud" style="font-weight:500">–</b></span>
     <span class="seg" role="group" aria-label="Song level"><button id="trDn" aria-label="Quieter" title="Quieter">−</button><output id="trOut">0 db</output><button id="trUp" aria-label="Louder" title="Louder">+</button></span>
-    <span class="dim" style="font-size:14px">every song is levelled to the same loudness, so the sound person sets the fader once. nudge one here if it still sounds out.</span>
+    <span class="dim" style="font-size:15px">every song is levelled to the same loudness, so the sound person sets the fader once. nudge one here if it still sounds out.</span>
    </div>
    <div class="ctl">
     <span class="seg" role="group" aria-label="Speed on stage"><button id="tmDn" aria-label="Slower" title="Slower, same key">−</button><output id="tmOut">100%</output><button id="tmUp" aria-label="Faster" title="Faster, same key">+</button></span>
     <span class="seg" role="group" aria-label="Key"><button id="kyDn" aria-label="Lower" title="Lower, same speed">−</button><output id="kyOut">own key</output><button id="kyUp" aria-label="Higher" title="Higher, same speed">+</button></span>
-    <span class="dim" style="font-size:14px" id="tmNote">speed and key, each without changing the other.</span>
+    <span class="dim" style="font-size:15px" id="tmNote">speed and key, each without changing the other. the key goes up or down 6 semitones.</span>
    </div>
   </div>
   <p class="note">the tempo is found when a song is added. if the lights don't land on the beat, tap along or use <b>−</b> and <b>+</b>, and press <b>this is the one</b> on the first beat of a bar. cuts, loops and jumps on stage all land on bar lines, so this matters.</p>
@@ -466,7 +499,8 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 
 <!-- ============ learn ============ -->
 <main class="tabpane g" id="tLearn" role="tabpanel" aria-labelledby="tb-learn" hidden><div class="wrap">
- <div class="bar"><label>song <select id="lSong" aria-label="Which song"></select></label><label>what <select id="lPart" aria-label="Which part to learn"></select></label></div>
+ <div class="lrnpick"><label>song <select id="lSong" aria-label="Which song"></select></label><label>what to learn <select id="lPart" aria-label="Which part to learn"></select></label></div>
+ <p class="note lrnkey" id="lKey" hidden></p>
  <p class="note" id="lNone" hidden></p>
  <div id="lEd">
   <div class="lrn" id="lBox" aria-live="polite"><div class="pv" id="lPv"></div><div class="cur" id="lCur"></div><div class="nx" id="lNx"></div></div>
@@ -485,32 +519,39 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 
 <!-- ============ check ============ -->
 <main class="tabpane g" id="tCheck" role="tabpanel" aria-labelledby="tb-check" hidden><div class="wrap">
- <h2>ready check</h2>
+ <h2>tonight</h2>
+ <div class="tonight" id="tonight"><div class="now" id="tnNow" role="status">checking…</div><ul id="tnList"></ul></div>
+ <h2 id="readyH">ready check</h2>
  <div class="ready" id="readyBox" role="status">checking…</div>
  <ul class="checks" id="autoChecks"></ul>
  <ul class="checks" id="handChecks" style="margin-top:14px"></ul>
- <div class="bar"><button id="riderBtn">technical rider for the venue</button><span class="dim" style="font-size:14px">your setup as a pdf to download or email: what you need on stage, the input list and a stage plot.</span></div>
+ <div class="bar"><button id="riderBtn">technical rider for the venue</button><span class="dim" style="font-size:15px">your setup as a pdf to download or email: what you need on stage, the input list and a stage plot.</span></div>
  <div class="bar"><button id="chkRun">check again</button></div>
 
- <h2>sound</h2>
+ <h2 id="soundH">sound</h2>
  <div class="opts">
   <div class="opt"><span>level every song to</span>
    <span class="seg" id="tgtSeg" role="group" aria-label="Loudness"><button data-v="-16">−16</button><button data-v="-14">−14</button><button data-v="-11">−11</button><button data-v="off">off</button></span>
    <small>lufs. −14 suits most pas. louder songs come down, quiet ones go up (up to 12 db). a limiter stops anything going over.</small></div>
   <div class="opt"><span>mono</span><button id="monoBtn" aria-pressed="false">mono</button>
-   <small>many small pas and one-box speakers are mono. this sums left and right so nothing goes missing.</small></div>
+   <small id="monoNote">many small pas and one-box speakers are mono. this sums left and right so nothing goes missing.</small></div>
   <div class="opt" id="outWrap" hidden><span>sound out to</span><select id="outDev" aria-label="Sound out to"></select>
    <small>chrome and edge on a computer can send it to any output, such as a usb interface.</small></div>
   <div class="opt"><span>how loud out of here</span><input type="range" id="mstr" min="0" max="100" value="100" aria-label="Output level"> <span class="meter" aria-hidden="true"><i id="meter"></i></span>
    <small>keep it at the top and the device volume full, and let the desk do the rest. that's the cleanest signal.</small></div>
  </div>
 
- <h2>timing</h2>
+ <h2 id="timingH">timing</h2>
  <div class="opts">
   <div class="opt"><span>sound delay</span>
    <span class="seg" role="group" aria-label="Sound delay"><button id="latAuto" aria-pressed="true">auto</button><button id="latDn" aria-label="Less">−</button><output id="latOut">0 ms</output><button id="latUp" aria-label="More">+</button></span>
    <small>bluetooth adds about 0.1 to 0.3 s and airplay about 2 s between this screen and the speaker. set it so the words and lights match what the crowd hears. auto uses what the device reports.</small>
    <button id="calGo" style="margin-top:8px">tap along to measure it</button> <button id="micGo" style="margin-top:8px">measure it with the mic</button></div>
+  <div class="opt" id="clickOpt"><span>click</span><button id="clkBtn" aria-pressed="false">click on every beat</button>
+   <small>a click on the song's beat while it plays, louder on the one. off unless you want it. each song can also count in a bar or two before it starts: set that on the song screen, next to the tempo.</small></div>
+  <div class="opt"><span>the click and count-in go to</span><span class="seg" id="clkSide" role="group" aria-label="Where the click goes"><button data-v="both">both sides</button><button data-v="l">left only</button><button data-v="r">right only</button></span>
+   <small id="clkNote">both sides: in with the music, so the crowd hears it too. left or right only: the click goes to that side alone and the music goes to the other side in mono. send the click side to your in-ears and the music side to the pa.</small>
+   <span class="seg" id="clkVol" role="group" aria-label="Click level" style="margin-top:8px"><button data-v=".25">quiet</button><button data-v=".5">medium</button><button data-v=".9">loud</button></span></div>
  </div>
  <div class="cal" id="micBox" hidden>
   <p style="margin-top:0">put this device near the speaker you'll use, in a quiet room. it plays 10 clicks and listens for them. nothing is recorded or kept.</p>
@@ -644,7 +685,7 @@ const PROMPTER=new URLSearchParams(location.search).has('words');
 
 /* ---------- settings ---------- */
 const KEY='dc-stage';
-const DEF={mine:[],set:null,tab:'set',target:-14,mono:false,master:1,lat:null,size:1,show:'all',mirror:false,latch:'hold',cutMode:'silence',loopBars:2,rewTo:'top',swMode:'low',swBars:2,media:'off',pcSong:true,midiRun:false,pedL:'cut',pedR:'go',midi:{go:'n36',cut:'n37',loop:'n38',rewind:'n39',echo:'n40',stop:'n41',sweep:'n42',line:'n43',prev:'n52',pad0:'n44',pad1:'n45',pad2:'n46',pad3:'n47',pad4:'n48',pad5:'n49',pad6:'n50',pad7:'n51'},ticks:{},pads:null};
+const DEF={mine:[],set:null,tab:'set',target:-14,mono:false,master:1,lat:null,size:1,show:'all',mirror:false,latch:'hold',cutMode:'silence',loopBars:2,rewTo:'top',swMode:'low',swBars:2,media:'off',pcSong:true,midiRun:false,click:false,clickSide:'both',clickVol:.5,slots:{},demoDone:false,pedL:'cut',pedR:'go',midi:{go:'n36',cut:'n37',loop:'n38',rewind:'n39',echo:'n40',stop:'n41',sweep:'n42',line:'n43',prev:'n52',pad0:'n44',pad1:'n45',pad2:'n46',pad3:'n47',pad4:'n48',pad5:'n49',pad6:'n50',pad7:'n51'},ticks:{},pads:null};
 let S=JSON.parse(JSON.stringify(DEF));
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
 /* the drop pads: eight sounds, built in or your own */
@@ -728,12 +769,13 @@ function audio(){unmuteIOS();
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
    node.port.onmessage=e=>{const m=e.data;if(m.t==='pos')at=m;else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
-   send({t:'mix',mono:S.mono,master:S.master});firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
+   send({t:'mix',mono:S.mono,master:S.master});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 const send=m=>{if(node)node.port.postMessage(m)};
+const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S.clickVol||.5});
 const playing=()=>at.play;
 /* where the engine is now, and where the crowd is (the sound delay later) */
-function pos(){let p=at.s;if(at.play&&!at.spin&&ctx)p+=Math.max(0,ctx.currentTime-at.at)*(at.rate||1);return p}
+function pos(){let p=at.s;if(at.play&&!at.spin&&!at.pre&&ctx)p+=Math.max(0,ctx.currentTime-at.at)*(at.rate||1);return p}
 function delay(){if(S.lat!=null)return S.lat/1000;return ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0}
 function heard(){return pos()-(at.play?delay()*(at.rate||1):0)}
 function songGain(sg){const t=S.target==null||sg.lufs==null?0:clamp(S.target-sg.lufs,-24,12);return Math.pow(10,(t+(sg.trim||0))/20)}
@@ -803,6 +845,69 @@ async function addFiles(files){files=[...files].filter(Boolean);if(!files.length
   const sg=await addFile(f.name.replace(/\.[a-z0-9]+$/i,''),await f.arrayBuffer());if(sg){addToSet(sg.id);n++}}
  if(n)toast(n===1?'added. open the song screen to add the words.':'added '+n+' songs.');paintSet()}
 function addToSet(id){if(!set)newSet('my set');set.items.push({id,go:'wait'});saveSet()}
+/* ---------- the demo song: made here on first visit, so there's something to play straight away ----------
+   a short boom bap beat at 90 bpm (intro, verse, chorus, outro), words for two voices timed to the word, and a guide vocal layer
+   that hums the rhythm of the words. nothing is downloaded: it's synthesised in this browser, then kept like any other song */
+const DEMO_BPM=90,DEMO_BAR=4*60/DEMO_BPM,DEMO_SR=32000;
+const DEMO_LINES=[[2,'a','lights down low and the room goes quiet'],[3,'b','one, two, this is the demo, try it'],[4,'a','the words come up when it\'s time to say them'],[5,'b','my lines in blue, so i know when to play them'],
+ [6,'a','tap a part and it lands on the bar'],[7,'b','cut the beat, let them hear who we are'],[8,'a','loop it round while the crowd gets loud'],[9,'b','then echo out and take a bow'],
+ [10,'ab','[hands up] press play, we\'re on'],[11,'ab','the words come up in time'],[12,'ab','press play, we\'re on'],[13,'ab','and every word in line'],[14,null,'']];
+function demoWords(){const out=[];for(const[bar,w,x]of DEMO_LINES){const t=Math.round(bar*DEMO_BAR*1000)/1000;if(!x){out.push({t,x:'',w:'',wt:null});continue}
+  const n=nWords(x),step=Math.min(DEMO_BAR/8,DEMO_BAR*.86/n),lead=w==='ab'?DEMO_BAR/8:0,wt=[];for(let k=0;k<n;k++)wt.push(Math.round((t+lead+k*step)*1000)/1000);out.push({t,x,w,wt})}
+ return out}
+function demoNoise(c,len){const b=c.createBuffer(1,Math.round(len*c.sampleRate),c.sampleRate),d=b.getChannelData(0);let s=7;for(let i=0;i<d.length;i++){s=(s*16807)%2147483647;d[i]=s/1073741823.5-1}return b}
+async function demoRender(withVoice){const bars=16,len=bars*DEMO_BAR+2,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new OAC(withVoice?1:2,Math.round(len*DEMO_SR),DEMO_SR),out=c.createGain();out.gain.value=.9;out.connect(c.destination);
+ const nz=demoNoise(c,1.2),beat=DEMO_BAR/4,six=DEMO_BAR/16,swing=six*.18,hz=m=>440*Math.pow(2,(m-69)/12);
+ const env=(g,t,a,peak,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+d)};
+ if(withVoice){ // the guide: a hummed "ah" on every word, voice 1 lower, voice 2 higher, both together on the chorus
+  const fm=[[730,1090],[570,840],[640,1190],[500,950]];let wi=0;
+  for(const l of demoWords()){if(!l.wt)continue;const p=l.w==='b'?[57,57,59,57,55]:l.w==='ab'?[60,62,60,59,57]:[52,52,55,52,50];
+   l.wt.forEach((t0,k)=>{const d=Math.min(.3,(l.wt[k+1]||t0+.3)-t0)*.85,vs=l.w==='ab'?[0,7]:[0];for(const sh of vs){const o=c.createOscillator(),g=c.createGain(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),mix=c.createGain();
+     o.type='sawtooth';const f=hz(p[k%p.length]+sh-12+(l.w==='b'?5:0));o.frequency.setValueAtTime(f*1.03,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.04);
+     const v=fm[(wi+k)%fm.length];f1.type=f2.type='bandpass';f1.frequency.value=v[0];f2.frequency.value=v[1];f1.Q.value=6;f2.Q.value=8;
+     o.connect(f1);o.connect(f2);f1.connect(mix);f2.connect(mix);mix.gain.value=.9;mix.connect(g);g.connect(out);
+     g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.55/vs.length,t0+.015);g.gain.setValueAtTime(.5/vs.length,t0+d*.7);g.gain.linearRampToValueAtTime(0,t0+d);o.start(t0);o.stop(t0+d+.02)}});wi++}
+  return c.startRendering()}
+ // drums
+ const kick=t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(44,t+.11);o.connect(g);g.connect(out);env(g,t,.002,1,.42);o.start(t);o.stop(t+.5)};
+ const snare=t=>{const s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),og=c.createGain();s.buffer=nz;bp.type='bandpass';bp.frequency.value=1900;bp.Q.value=.8;s.connect(bp);bp.connect(g);g.connect(out);env(g,t,.001,.62,.16);s.start(t);s.stop(t+.3);
+  o.type='triangle';o.frequency.setValueAtTime(205,t);o.frequency.exponentialRampToValueAtTime(160,t+.06);o.connect(og);og.connect(out);env(og,t,.001,.32,.07);o.start(t);o.stop(t+.12)};
+ const hat=(t,open,v)=>{const s=c.createBufferSource(),hp=c.createBiquadFilter(),g=c.createGain(),pan=c.createStereoPanner?c.createStereoPanner():null;s.buffer=nz;hp.type='highpass';hp.frequency.value=7200;s.connect(hp);hp.connect(g);
+  if(pan){pan.pan.value=.25;g.connect(pan);pan.connect(out)}else g.connect(out);env(g,t,.001,(open?.17:.13)*v,open?.24:.035);s.start(t,Math.random()*.5);s.stop(t+.3)};
+ // keys: am7, fmaj7, cmaj7, g6, a soft electric piano with a slow wobble
+ const CH=[[57,60,64,67],[53,57,60,64],[48,55,59,64],[55,59,62,64]],ROOT=[45,41,48,43];
+ const keys=(t,ch,d,v)=>{for(const m of ch){for(const det of [-4,4]){const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter(),pan=c.createStereoPanner?c.createStereoPanner():null;
+   o.type='triangle';o2.type='sine';o.frequency.value=hz(m);o.detune.value=det;o2.frequency.value=hz(m+12);o2.detune.value=det;lp.type='lowpass';lp.frequency.value=1800;
+   const g2=c.createGain();g2.gain.value=.18;o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);if(pan){pan.pan.value=det<0?-.35:.35;g.connect(pan);pan.connect(out)}else g.connect(out);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06*v,t+.02);g.gain.exponentialRampToValueAtTime(.025*v,t+d*.6);g.gain.linearRampToValueAtTime(0,t+d);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)}}};
+ const bass=(t,m,d)=>{const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type='sine';o2.type='triangle';o.frequency.value=hz(m-12);o2.frequency.value=hz(m-12);lp.type='lowpass';lp.frequency.value=420;
+  const g2=c.createGain();g2.gain.value=.35;o.connect(g);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.42,t+.01);g.gain.setValueAtTime(.38,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d);o.start(t);o2.start(t);o.stop(t+d+.02);o2.stop(t+d+.02)};
+ const lead=(t,m,d)=>{const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type='square';o.frequency.value=hz(m);lp.type='lowpass';lp.frequency.setValueAtTime(2600,t);lp.frequency.exponentialRampToValueAtTime(700,t+d);o.connect(lp);lp.connect(g);g.connect(out);env(g,t,.005,.07,d);o.start(t);o.stop(t+d+.1)};
+ const MEL=[[0,76],[3,74],[6,72],[8,74],[11,72],[14,69]];
+ for(let b=0;b<bars;b++){const t0=b*DEMO_BAR,ci=b%4,intro=b<2,outro=b>=14,chorus=b>=10&&b<14;
+  keys(t0,CH[ci],DEMO_BAR*.98,intro||outro?1.1:1);
+  if(!intro&&!outro){for(const s of [0,7,10])if(!(s===7&&ci%2))kick(t0+s*six+(s%2?swing:0));if(ci%2)kick(t0+11*six+swing);snare(t0+4*six);snare(t0+12*six);
+   bass(t0,ROOT[ci],beat*1.4);bass(t0+7*six+swing,ROOT[ci],six*1.6);bass(t0+10*six,ROOT[ci]+(ci===3?2:0),beat*1.2)}
+  for(let s=0;s<16;s+=2)hat(t0+s*six+(s%4?swing:0),!intro&&s===14&&ci===3,intro||outro?.6:s%4?.75:1);
+  if(chorus)for(const[s,m]of MEL)lead(t0+s*six+(s%2?swing:0),m-(ci===1?2:ci===2?0:ci===3?-2:0),six*2.4)}
+ // a little vinyl crackle all the way through
+ {const s=c.createBufferSource(),b=c.createBuffer(2,Math.round(len*DEMO_SR),DEMO_SR);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let r=11+ch;for(let i=0;i<d.length;i++){r=(r*16807)%2147483647;const u=r/2147483647;d[i]=u<.0004?(u*5000-1)*.25:0}}s.buffer=b;s.connect(out);s.start(0)}
+ return c.startRendering()}
+/* 16-bit wav from a rendered buffer (one or two channels) */
+function wavFrom(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,buf=new ArrayBuffer(44+n*ch*2),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
+ const d=[];for(let k=0;k<ch;k++)d.push(b.getChannelData(k));let o=44;for(let i=0;i<n;i++)for(let k=0;k<ch;k++){const x=Math.max(-1,Math.min(1,d[k][i]));v.setInt16(o,Math.round(x*32767),true);o+=2}return buf}
+let demoBusy=null;
+async function makeDemo(put){if(demoBusy)return demoBusy;demoBusy=(async()=>{
+  const [mix,voice]=await Promise.all([demoRender(false),demoRender(true)]);
+  const id=uid(),gid=uid();let lufs=null;try{lufs=loudness(mix)}catch(e){}
+  const sg={id,name:'demo song (try me)',demo:true,dur:mix.length/mix.sampleRate,bpm:DEMO_BPM,off:0,lufs,trim:0,peaks:peaksOf(mix),wave:waveOf(mix),
+   sections:[{t:0,n:'intro'},{t:Math.round(2*DEMO_BAR*1000)/1000,n:'verse'},{t:Math.round(10*DEMO_BAR*1000)/1000,n:'chorus'},{t:Math.round(14*DEMO_BAR*1000)/1000,n:'outro'}],
+   lines:demoWords(),layers:[{id:gid,name:'guide vocal',beat:false,on:false,guide:true}],added:Date.now()};
+  await db.put('audio',wavFrom(mix),id);await db.put('audio',wavFrom(voice),gid);await saveSong(sg);
+  S.demoDone=true;save();if(put&&set&&!set.items.some(i=>song(i.id)&&song(i.id).demo))addToSet(id);return sg})();
+ try{return await demoBusy}finally{demoBusy=null}}
+const demoSong=()=>[...songs.values()].find(s=>s.demo);
 
 
 /* ---------- the words, drawn in time (on stage and in the words window) ---------- */
@@ -888,15 +993,17 @@ function paintTotal(){const its=items(),all=listed(),sk=all.length-its.length;le
 /* how long the rest of the set will take from song i (with r seconds of song i still to go): songs, gaps and crossfades, and the talking where a song waits */
 function planLeft(i,r){const its=items();if(i>=its.length)return 0;let t=r,talk=set.talk!=null?set.talk:20;
  for(let k=i;k<its.length;k++){const sg=song(its[k].id);if(k>i)t+=rdur(sg);if(k<its.length-1){const g=parseGo(its[k].go);t+=g.k==='next'?g.v:g.k==='fade'?-g.v:g.k==='mix'?-g.v*barOf(sg):talk}}return Math.max(0,t)}
-function paintFit(){const its=items(),el=$('#slotFit');$('#slotMin').value=set&&set.slot?set.slot:'';$('#talkS').value=set&&set.talk!=null?set.talk:20;
+function paintFit(){if(document.activeElement!==$('#slotMin'))$('#slotMin').value=set&&set.slot?set.slot:'';if(document.activeElement!==$('#talkS'))$('#talkS').value=set&&set.talk!=null?set.talk:20;paintFitText()}
+function paintFitText(){const its=items(),el=$('#slotFit');
  if(!set||!its.length){el.textContent='';el.classList.remove('over');return}const plan=planLeft(0,rdur(song(its[0].id))),slot=(set.slot||0)*60,talk=set.talk!=null?set.talk:20;
  const stops=its.slice(0,-1).filter(it=>parseGo(it.go).k==='wait').length;
  let x='the plan: '+fmtT(plan)+(stops&&talk?', with '+talk+' s of talking at '+(stops===1?'the one stop':'each of the '+stops+' stops'):'')+'.';
  if(slot){const d=slot-plan;x+=d>=0?' fits your '+set.slot+' minute'+(set.slot===1?'':'s')+' with '+fmtT(d)+' to spare.':' that runs '+fmtT(-d)+' over your '+set.slot+' minute'+(set.slot===1?'':'s')+': press skip on a song for tonight, or talk less.'}
  else x+=' put in your slot to see if it fits, and the stage clock counts down.';
  el.textContent=x;el.classList.toggle('over',!!slot&&plan>slot)}
-$('#slotMin').onchange=()=>{const v=Math.round(+$('#slotMin').value||0);set.slot=v>0?Math.min(300,v):0;saveSet();paintTotal()};
-$('#talkS').onchange=()=>{set.talk=Math.max(0,Math.min(600,Math.round(+$('#talkS').value||0)));saveSet();paintTotal()};
+function putSlot(fin){if(!set)return;const v=Math.round(+$('#slotMin').value||0);set.slot=v>0?Math.min(300,v):0;S.slots=S.slots||{};S.slots[set.id]=set.slot;save();saveSet();if(fin)paintTotal();else paintFitText()}
+$('#slotMin').oninput=()=>putSlot(false);$('#slotMin').onchange=()=>putSlot(true);$('#slotMin').onblur=()=>putSlot(true);
+$('#talkS').onchange=()=>{set.talk=Math.max(0,Math.min(600,Math.round(+$('#talkS').value||0)));saveSet();paintTotal()};$('#talkS').oninput=()=>{const v=$('#talkS').value;if(v==='')return;set.talk=Math.max(0,Math.min(600,Math.round(+v||0)));saveSet();paintFitText()};
 /* the stage clock: time since the first song, against the slot, in the accent colour if the plan runs over */
 function paintClock(){const el=$('#stClock'),el0=show.started?(Date.now()-show.started)/1000:0,slot=set&&set.slot?set.slot*60:0;
  if(!slot){el.textContent=fmtT(el0);el.classList.remove('over');el.title='Time since the first song started';return}
@@ -930,10 +1037,13 @@ function dragRow(h,it){h.onpointerdown=e=>{if(e.button>0)return;e.preventDefault
 function paintSet(){paintCards();
  const ss=$('#setSel');ss.innerHTML='';for(const s of sets){const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' ('+s.items.filter(i=>songs.has(i.id)).length+')';ss.append(o)}if(set)ss.value=set.id;
  const list=$('#setList');list.innerHTML='';const all=listed(),play=items();
- if(!all.length){const li=document.createElement('li');li.className='empty';li.textContent='no songs in this set yet. add new ones at the top, or ones you have from your songs below.';list.append(li)}
+ if(!all.length){const li=document.createElement('li'),d=demoSong();li.className='empty';
+  li.innerHTML='no songs in this set yet. add new ones at the top, or ones you have from your songs below. new here? try the demo song: it has words for two voices and marked parts.<div class="bar"><button class="ink" data-a="demo">'+(d?'put the demo song in this set':S.demoDone?'bring back the demo song':'try the demo song')+'</button></div>';
+  li.querySelector('[data-a=demo]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;let d=demoSong();if(!d){b.textContent='making the demo song…';try{d=await makeDemo(false)}catch(x){toast("couldn't make the demo song on this device.");b.disabled=false;return}}
+   addToSet(d.id);paintSet();toast('the demo song is in '+set.name+'. press go on stage, then play.')};list.append(li)}
  all.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li'),pi=play.indexOf(it);const timed=sg.lines.filter(l=>l.t!=null&&l.x!=='').length,words=sg.lines.filter(l=>l.x!=='').length;
   if(it.skip)li.className='skipped';li.dataset.i=i;
-  const t=sg.tempo||1,extra=(t!==1?' · '+Math.round(t*100)+'% speed':'')+(sg.key?' · key '+(sg.key>0?'+':'')+sg.key:'')+(sg.layers&&sg.layers.length?' · '+sg.layers.length+' layer'+(sg.layers.length>1?'s':''):'')+(sg.bed?' · loops':'')+(sg.manual?' · words on tap':'');
+  const t=sg.tempo||1,extra=(t!==1?' · '+Math.round(t*100)+'% speed':'')+(sg.key?' · key '+(sg.key>0?'+':'')+sg.key:'')+(sg.layers&&sg.layers.length?' · '+sg.layers.length+' layer'+(sg.layers.length>1?'s':''):'')+(sg.bed?' · loops':'')+(sg.manual?' · words on tap':'')+((sg.countin|0)?' · counts in '+sg.countin:'')+(sg.demo?' · demo':'');
   li.innerHTML='<span class="n">'+(it.skip?'–':pi+1)+'</span><div class="info"><b>'+esc(sg.name)+'</b><small>'+fmtT(rdur(sg))+' · '+Math.round(sg.bpm*t)+' bpm'+extra+' · '+(words?(timed===words?'words timed':timed?timed+' of '+words+' lines timed':'words not timed yet'):'no words yet')+(sg.sections.length?' · '+sg.sections.length+' part'+(sg.sections.length>1?'s':''):'')+'</small></div>'+
    '<div class="acts"><button data-a="up" aria-label="Move up" title="Move up"'+(i?'':' disabled')+'>↑</button><button data-a="dn" aria-label="Move down" title="Move down"'+(i<all.length-1?'':' disabled')+'>↓</button><button data-a="sk" aria-pressed="'+!!it.skip+'" title="Keep it in the set but pass over it tonight">skip</button><button data-a="ed" title="Parts and words">words</button><button data-a="rm" aria-label="Take out of the set" title="Take out of the set">×</button></div>';
   dragRow(li.querySelector('.n'),it);li.querySelector('.n').title='Drag to move';
@@ -949,14 +1059,14 @@ function paintSet(){paintCards();
  // songs you've added before that aren't in this set
  paintLib()}
 function paintLib(){const its=listed(),q=($('#libQ').value||'').trim().toLowerCase();
- const lib=[...songs.values()].sort((a,b)=>a.name.localeCompare(b.name));
- $('#libN').textContent=lib.length+'';$('#libFind').hidden=lib.length<8;const ul=$('#libList');ul.innerHTML='';
+ const lib=[...songs.values()].sort((a,b)=>(a.demo?1:0)-(b.demo?1:0)||a.name.localeCompare(b.name)),own=lib.filter(s=>!s.demo).length;
+ $('#libN').textContent=own?own+'':'';$('#libFind').hidden=lib.length<8;const ul=$('#libList');ul.innerHTML='';
  if(!lib.length){const li=document.createElement('li');li.className='none';li.textContent='no songs yet. add some at the top.';ul.append(li)}
  for(const s of lib){if(q&&!s.name.toLowerCase().includes(q))continue;const here=its.some(i=>i.id===s.id),n=sets.filter(st=>st.items.some(i=>i.id===s.id)).length,li=document.createElement('li');
-  li.innerHTML='<span>'+esc(s.name)+'</span><span class="in">'+fmtT(rdur(s))+' · '+(n?'in '+n+' set'+(n>1?'s':''):'in no set')+'</span><button data-a="add" class="'+(here?'on':'')+'" aria-pressed="'+here+'" title="'+(here?'Take it out of this set':'Add it to the end of this set')+'">'+(here?'✓ in this set':'+ add')+'</button><button data-a="ed" title="Parts and words">words</button><button data-a="del" title="Delete this song from this device">delete</button>';
+  li.innerHTML='<span>'+esc(s.name)+(s.demo?'<span class="tag" title="Made by dep to try it out. Delete it any time.">demo</span>':'')+'</span><span class="in">'+fmtT(rdur(s))+' · '+(n?'in '+n+' set'+(n>1?'s':''):'in no set')+'</span><button data-a="add" class="'+(here?'on':'')+'" aria-pressed="'+here+'" title="'+(here?'Take it out of this set':'Add it to the end of this set')+'">'+(here?'✓ in this set':'+ add')+'</button><button data-a="ed" title="Parts and words">words</button><button data-a="del" title="Delete this song from this device">delete</button>';
   li.querySelector('[data-a=add]').onclick=()=>{if(here){const cur=curItem();set.items=set.items.filter(i=>i.id!==s.id);saveSet();refollow(cur);toast('taken out of '+set.name+'. it\'s still in your songs.')}else{addToSet(s.id);toast('added to '+set.name+'.')}paintSet()};
   li.querySelector('[data-a=ed]').onclick=()=>{edId=s.id;showTab('song')};
-  li.querySelector('[data-a=del]').onclick=async()=>{if(!confirm('delete "'+s.name+'" from this device? it comes out of every set.'))return;
+  li.querySelector('[data-a=del]').onclick=async()=>{if(!confirm(s.demo?'delete the demo song? you can bring it back from an empty set any time.':'delete "'+s.name+'" from this device? it comes out of every set.'))return;
    songs.delete(s.id);await db.del('songs',s.id).catch(()=>{});await db.del('audio',s.id).catch(()=>{});for(const l of s.layers||[])await db.del('audio',l.id).catch(()=>{});
    for(const st of sets){const n=st.items.length;st.items=st.items.filter(i=>i.id!==s.id);if(st.items.length!==n)db.put('sets',st).catch(()=>{})}
    if(inWorklet.has(s.id)){inWorklet.delete(s.id);send({t:'free',id:s.id})}paintSet()};ul.append(li)}
@@ -989,7 +1099,7 @@ function paintSong(){const all=[...songs.values()].sort((a,b)=>a.name.localeComp
  for(const s of all){const o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.append(o)}
  if(!edId||!songs.has(edId)){const its=items();edId=(its[show.idx]||its[0]||all[0]||{}).id||null}
  $('#songNone').hidden=!!edId;$('#songEd').hidden=!edId;if(!edId)return;sel.value=edId;const sg=ed();
- $('#sName').value=sg.name;paintTempo();paintTrim();paintSpeed();paintLayers();paintSpoken();$('#lyrText').value=wordsText(sg.lines);paintSecs();paintLines();paintSync();sizeCv();drawWave()}
+ $('#sName').value=sg.name;paintCount();paintTempo();paintTrim();paintSpeed();paintLayers();paintSpoken();$('#lyrText').value=wordsText(sg.lines);paintSecs();paintLines();paintSync();sizeCv();drawWave()}
 $('#songSel').onchange=e=>{stopEd();edId=e.target.value;sync.on=false;paintSong()};
 $('#sName').onchange=e=>{const sg=ed();sg.name=e.target.value.trim().toLowerCase()||sg.name;saveSong(sg);bcast('edit')};
 /* the song screen plays through the same engine. it takes over from the stage until you go back */
@@ -1011,10 +1121,13 @@ let taps=[];$('#tapT').onclick=()=>{const now=performance.now();if(taps.length&&
 $('#theOne').onclick=()=>{if(!(edPlaying&&at.play))return toast('play the song, then press this on the first beat of a bar.');const bar=4*60/ed().bpm;setTempo(ed().bpm,edT()%bar);toast('got it. that beat is the one.')};
 const edT=()=>at.id===edId?heard():0;
 function paintTrim(){const sg=ed();$('#trOut').textContent=(sg.trim>0?'+':'')+sg.trim+' db';$('#sLoud').textContent=sg.lufs==null?'not measured':sg.lufs+' lufs'+(S.target!=null?' → '+(Math.round((sg.lufs+clamp(S.target-sg.lufs,-24,12)+sg.trim)*10)/10):'')}
+/* count-in on stage: 0, 1 or 2 bars of click before the song starts */
+function paintCount(){const sg=ed();segPick('#ciSeg',sg.countin|0,v=>{sg.countin=+v;saveSong(sg);paintCount();toast(+v?'it counts in '+v+' bar'+(+v>1?'s':'')+' on stage.':'no count-in.')});
+ $('#ciNote').textContent=(sg.countin|0)?(sg.countin*4)+' clicks on this song\'s beat before it starts on stage'+(sg.bed?' (not while it loops as a bed)':'')+'. it goes to '+({both:'both sides',l:'the left side only',r:'the right side only'}[S.clickSide]||'both sides')+': change that on the check screen.':'clicks on this song\'s beat before it starts on stage. where the click goes is on the check screen.'}
 /* speed and key on stage, each without the other */
-function paintSpeed(){const sg=ed(),t=sg.tempo||1,k=sg.key||0;$('#tmOut').textContent=Math.round(t*100)+'%';$('#kyOut').textContent=k?'key '+(k>0?'+':'−')+Math.abs(k):'own key';
- $('#tmNote').textContent=t===1&&!k?'speed and key, each without changing the other.':'on stage: '+Math.round(sg.bpm*t*10)/10+' bpm, '+fmtT(rdur(sg))+(k?', '+Math.abs(k)+' semitone'+(Math.abs(k)>1?'s ':' ')+(k>0?'up':'down'):'')+'. small changes sound cleanest.'}
-function setSpeed(t,k){const sg=ed();sg.tempo=clamp(Math.round(t*100)/100,.8,1.2);sg.key=clamp(k,-4,4);saveSong(sg);pushMeta(sg);paintSpeed()}
+function paintSpeed(){const sg=ed(),t=sg.tempo||1,k=sg.key||0;$('#tmOut').textContent=Math.round(t*100)+'%';$('#kyOut').textContent=k?'key '+(k>0?'+':'−')+Math.abs(k):'own key';$('#kyDn').disabled=k<=-6;$('#kyUp').disabled=k>=6;
+ $('#tmNote').textContent=t===1&&!k?'speed and key, each without changing the other. the key goes up or down 6 semitones.':'on stage: '+Math.round(sg.bpm*t*10)/10+' bpm, '+fmtT(rdur(sg))+(k?', '+Math.abs(k)+' semitone'+(Math.abs(k)>1?'s ':' ')+(k>0?'up':'down'):'')+'. small changes sound cleanest.'}
+function setSpeed(t,k){const sg=ed();sg.tempo=clamp(Math.round(t*100)/100,.8,1.2);sg.key=clamp(k,-6,6);saveSong(sg);pushMeta(sg);paintSpeed()}
 $('#tmDn').onclick=()=>{const sg=ed();setSpeed((sg.tempo||1)-.01,sg.key||0)};$('#tmUp').onclick=()=>{const sg=ed();setSpeed((sg.tempo||1)+.01,sg.key||0)};
 $('#kyDn').onclick=()=>{const sg=ed();setSpeed(sg.tempo||1,(sg.key||0)-1)};$('#kyUp').onclick=()=>{const sg=ed();setSpeed(sg.tempo||1,(sg.key||0)+1)};
 /* layers */
@@ -1269,7 +1382,7 @@ async function goPlay(){const sg=curSong();if(!sg)return toast('add songs to the
  if(show.ended){show.ended=false;show.idx=0}
  if(!(await prepare()))return;
  if(at.id!==sg.id){send({t:'cue',id:sg.id,s:0})}
- send({t:'play',fade:sg.fadeIn||0});at.play=true;at.at=ctx.currentTime;show.fadeFired=false;if(!show.started)show.started=Date.now();wake(true);paintStage(true)}
+ const ci=sg.bed?0:(sg.countin|0);send({t:'play',fade:sg.fadeIn||0,count:ci});at.play=true;at.at=ctx.currentTime;if(ci)at.pre=1;show.fadeFired=false;if(!show.started)show.started=Date.now();wake(true);paintStage(true)}
 function stopFade(sec){if(!at.play)return;send({t:'stop',fade:sec});show.stopAt=performance.now();toast(sec>.1?'fading out…':'stopped.')}
 async function toSong(i,play){const its=items();if(!its.length)return;clearWait();i=clamp(i,0,its.length-1);
  if(at.play)send({t:'stop',fade:.03});show.idx=i;show.fadeFired=false;show.ended=false;await new Promise(r=>setTimeout(r,40));at.play=false;
@@ -1380,7 +1493,7 @@ function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of 
  const tap=S.latch==='latch'?' · tap':'';
  $('#loopLen').textContent=(S.loopBars==='part'?'this part':S.loopBars+' bar'+(S.loopBars>1?'s':''))+tap;$('#rewTo').textContent=S.rewTo==='part'?"to this part":'to the top';
  $('#swLen').textContent=(S.swMode==='high'?'thin':'muffle')+' · '+S.swBars+(S.latch==='latch'?' · tap':'');
- const tags=[];if(at.cut)tags.push(at.back?'cut: back on the next bar':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opens on the next bar':'sweep');if(at.loop)tags.push('looping');if(at.jump)tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
+ const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: back on the next bar':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opens on the next bar':'sweep');if(at.loop)tags.push('looping');if(at.jump)tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
  if(sg&&sg.manual)tags.push('words move when you tap');if(sg&&((sg.tempo||1)!==1||sg.key))tags.push((sg.tempo&&sg.tempo!==1?Math.round(sg.tempo*100)+'%':'')+(sg.key?' key '+(sg.key>0?'+':'−')+Math.abs(sg.key):''));
  $('#stTags').innerHTML=tags.map(t=>'<span class="tag">'+t+'</span>').join(' ')}
 let paintSig='',lineSig='';
@@ -1436,6 +1549,7 @@ function paintLearn(){const all=[...songs.values()].sort((a,b)=>a.name.localeCom
  segPick('#lLv',d.lv,v=>{d.lv=+v;saveSong(sg);trPaintLines(true);trPaintStat()});
  const g=(sg.layers||[]).findIndex(l=>l.guide);$('#lGuide').hidden=g<0;$('#lGuide').setAttribute('aria-pressed',g>=0&&edGuide);
  $('#lGo').textContent=tr.on?'stop':'start';$('#lSlip').disabled=!tr.on;
+ {const k=sg.key||0,tm=sg.tempo||1,lk=$('#lKey');lk.hidden=!k&&tm===1;lk.innerHTML=k||tm!==1?'it plays '+(k?'in <b>key '+(k>0?'+':'−')+Math.abs(k)+'</b>':'')+(k&&tm!==1?' at ':'')+(tm!==1?'<b>'+Math.round(tm*100)+'% speed</b>':'')+', as on stage. change it on the song screen.':''}
  trPaintLines(true);trPaintStat();trPaintWeak()}
 $('#lSong').onchange=e=>{trStop();edId=e.target.value;sync.on=false;tr.part='all';paintLearn()};
 $('#lPart').onchange=e=>{const was=tr.on;trStop();tr.part=e.target.value;paintLearn();if(was)trStart()};
@@ -1578,6 +1692,7 @@ async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const i
  else{res.push(['info','opening every song…','']);put();let bad=[];await audio().catch(()=>{});
   for(const it of its){if(n!==checking)return;const ab=await db.get('audio',it.id).catch(()=>null);if(!ab){bad.push(song(it.id).name);continue}if(!inWorklet.has(it.id)){try{await decode(ab.slice(0))}catch(e){bad.push(song(it.id).name)}}}
   res.pop();res.push(bad.length?['bad',bad.length+" song"+(bad.length>1?'s':'')+" won't open",esc(bad.join(', '))+'. add '+(bad.length>1?'them':'it')+' again.']:['ok','all '+its.length+' songs open','set: '+esc(set.name)+', '+fmtT(its.reduce((a,i)=>a+song(i.id).dur,0))+' of music.'])}
+ if(its.some(it=>song(it.id).demo))res.push(['info','the demo song is in this set','take it out before the show, or skip it for tonight in the set list.']);
  const timed=its.filter(it=>song(it.id).lines.some(l=>l.t!=null)).length;if(its.length)res.push(['info',timed+' of '+its.length+' songs have timed words',timed<its.length?'the others show no words on stage.':'']);
  {await keepSongs();let used='';try{const e=await navigator.storage.estimate();used=' they take up '+(e.usage>1e9?(e.usage/1e9).toFixed(1)+' gb':Math.round(e.usage/1e6)+' mb')+' here.'}catch(e){}
   const home=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -1588,14 +1703,38 @@ async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const i
  res.push(S.lat!=null?['ok','sound delay set to '+S.lat+' ms','']:['info','sound delay on auto ('+Math.round(delay()*1000)+' ms)','fine for a cable. on bluetooth or airplay, measure it below.']);
  put()}
 function paintReady(res){const hand=HAND.every(h=>S.ticks[h[0]]),auto=!res.some(r=>r[0]==='bad'),box=$('#readyBox');
- box.classList.toggle('go',hand&&auto);box.textContent=hand&&auto?'ready. go on stage.':!auto?'not ready yet. see below.':'nearly. tick off the list below.'}
+ box.classList.toggle('go',hand&&auto);box.textContent=hand&&auto?'ready. go on stage.':!auto?'not ready yet. see below.':'nearly. tick off the list below.';lastRes=res;paintTonight()}
+/* tonight: the few things that matter, at a glance, each one taking you to its detail below */
+let lastRes=null;
+function paintTonight(){const box=$('#tnList');if(!box)return;const res=lastRes,hand=HAND.filter(h=>!S.ticks[h[0]]).length,bad=res?res.filter(r=>r[0]==='bad').length:0,now=$('#tnNow');
+ now.className='now'+(res?(!bad&&!hand?' go':bad?' no':''):'');
+ now.textContent=!res?'checking…':!bad&&!hand?'ready. go on stage.':bad?'not ready: '+bad+' thing'+(bad>1?'s':'')+' to sort'+(hand?', and '+hand+' to tick off':'')+'.':'nearly: '+hand+' thing'+(hand>1?'s':'')+' to tick off.';
+ const its=items(),rows=[];
+ const sw='serviceWorker' in navigator&&navigator.serviceWorker.controller,home=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ rows.push([sw&&home,'offline and home screen',sw?(home?'works with no signal, full screen':'works with no signal. not on the home screen'):'not saved for offline yet','#autoChecks']);
+ const split=S.clickSide==='l'||S.clickSide==='r';
+ rows.push([null,'mono',split?'music mono on one side (split click)':S.mono?'on':'off, stereo','#soundH']);
+ rows.push([S.target!=null,'loudness evening',S.target!=null?'on, every song to '+String(S.target).replace('-','−')+' lufs':'off: songs play as they are','#soundH']);
+ if(its.length){const plan=planLeft(0,rdur(song(its[0].id))),slot=(set.slot||0)*60;
+  rows.push([slot?plan<=slot:null,'set length',fmtT(plan)+(slot?(plan<=slot?' of your '+set.slot+' min slot. '+fmtT(slot-plan)+' spare':', '+fmtT(plan-slot)+' over your '+set.slot+' min slot'):'. no slot set'),'#set']);}
+ else rows.push([false,'set length','no songs in this set','#set']);
+ const ci=its.filter(it=>song(it.id).countin|0).length;
+ rows.push([null,'click',(S.click?'on, ':'off, ')+(split?'to the '+(S.clickSide==='l'?'left':'right')+' only':'both sides')+(ci?'. '+ci+' song'+(ci>1?'s':'')+' count in':''),'#clickOpt']);
+ if(hand)rows.push([false,'by hand',hand+' of '+HAND.length+' still to tick','#handChecks']);
+ box.innerHTML=rows.map(([ok,k,v,go])=>'<li class="'+(ok===false?'bad':'')+'"><button data-go="'+go+'"><span class="mk">'+(ok===true?'✓':ok===false?'!':'·')+'</span><b>'+k+'</b><span class="v">'+esc(v)+'</span></button></li>').join('');
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='#set'){showTab('set');setTimeout(()=>$('#slotMin').scrollIntoView({block:'center'}),50);return}const el=$(g);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})})}
 function paintHand(){const ul=$('#handChecks');ul.innerHTML='';for(const[k,t,s]of HAND){const li=document.createElement('li');li.innerHTML='<label><input type="checkbox"'+(S.ticks[k]?' checked':'')+'><span>'+t+'<small>'+s+'</small></span></label>';
  li.querySelector('input').onchange=e=>{S.ticks[k]=e.target.checked;save();runChecks()};ul.append(li)}}
 $('#chkRun').onclick=runChecks;
 /* sound */
 function segPick(sel,val,fn){$$(sel+' button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v)===String(val));b.onclick=()=>fn(b.dataset.v)})}
-function paintOpts(){segPick('#tgtSeg',S.target==null?'off':S.target,v=>{S.target=v==='off'?null:+v;save();for(const id of inWorklet.keys()){const sg=song(id);if(sg)pushMeta(sg)}paintOpts();if(edId&&ed())paintTrim()});
+function paintOpts(){segPick('#tgtSeg',S.target==null?'off':S.target,v=>{S.target=v==='off'?null:+v;save();for(const id of inWorklet.keys()){const sg=song(id);if(sg)pushMeta(sg)}paintOpts();paintTonight();if(edId&&ed())paintTrim()});
  $('#monoBtn').setAttribute('aria-pressed',S.mono);$('#mstr').value=Math.round(S.master*100);
+ const split=S.clickSide==='l'||S.clickSide==='r';$('#monoBtn').disabled=split;
+ $('#monoNote').textContent=split?'the click is on the '+(S.clickSide==='l'?'left':'right')+' side only, so the music is already mono on the '+(S.clickSide==='l'?'right':'left')+'. mono comes back when the click goes to both sides.':'many small pas and one-box speakers are mono. this sums left and right so nothing goes missing.';
+ $('#clkBtn').setAttribute('aria-pressed',!!S.click);$('#clkBtn').textContent=S.click?'click on every beat: on':'click on every beat';
+ segPick('#clkSide',S.clickSide||'both',v=>{S.clickSide=v;save();sendClick();paintOpts();toast(v==='both'?'the click goes in with the music, both sides.':'click on the '+(v==='l'?'left':'right')+', music in mono on the '+(v==='l'?'right':'left')+'.')});
+ segPick('#clkVol',String(+S.clickVol||.5),v=>{S.clickVol=+v;save();sendClick();paintOpts()});
  segPick('#sizeSeg',S.size,v=>{S.size=+v;save();paintOpts();paintStage(true)});segPick('#showSeg',S.show,v=>{S.show=v;save();paintOpts();paintStage(true)});
  $('#mirBtn').setAttribute('aria-pressed',S.mirror);
  segPick('#latchSeg',S.latch,v=>{S.latch=v;save();paintOpts()});segPick('#cutSeg',S.cutMode,v=>{S.cutMode=v;save();paintOpts()});
@@ -1604,7 +1743,8 @@ function paintOpts(){segPick('#tgtSeg',S.target==null?'off':S.target,v=>{S.targe
  segPick('#mediaSeg',S.media,v=>{S.media=v;save();media();if(v!=='off')unmuteIOS();paintOpts()});
  for(const[id,k]of [['#pedL','pedL'],['#pedR','pedR']]){const s=$(id);s.innerHTML=Object.entries(ACTS).map(([v,t])=>'<option value="'+v+'"'+(S[k]===v?' selected':'')+'>'+t+'</option>').join('');s.onchange=()=>{S[k]=s.value;save()}}
  $('#latAuto').setAttribute('aria-pressed',S.lat==null);$('#latOut').textContent=(S.lat==null?Math.round(delay()*1000):S.lat)+' ms';paintMidi();paintMidiOpts();paintMoves()}
-$('#monoBtn').onclick=()=>{S.mono=!S.mono;save();send({t:'mix',mono:S.mono});paintOpts()};
+$('#monoBtn').onclick=()=>{S.mono=!S.mono;save();send({t:'mix',mono:S.mono});paintOpts();paintTonight()};
+$('#clkBtn').onclick=()=>{S.click=!S.click;save();audio().catch(()=>{});sendClick();paintOpts();paintTonight()};
 $('#mstr').oninput=e=>{S.master=+e.target.value/100;save();send({t:'mix',master:S.master})};
 $('#mirBtn').onclick=()=>{S.mirror=!S.mirror;save();paintOpts();paintStage(true)};
 $('#latAuto').onclick=()=>{S.lat=S.lat==null?Math.round(delay()*1000):null;save();paintOpts()};
@@ -1808,15 +1948,20 @@ $('#padFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
 
 /* a copy of the set as one file: the set, its songs, words and timings, and the audio */
 const MAGIC='DCSTAGE1';
-$('#bkOut').onclick=async()=>{const its=listed();if(!its.length)return toast('add songs to the set first.');toast('making the file…');
+$('#bkOut').onclick=async()=>{const its=listed(),st=$('#bkStat');if(!its.length)return toast('add songs to the set first.');toast('making the file…');st.textContent='making the file…';
+ const btn=$('#bkOut');btn.disabled=true;
+ try{await saveSetFile(its,st)}catch(e){const m="couldn't save the set file"+(e&&e.name==='QuotaExceededError'?': this device is full.':'. try again, or free up some space.');toast(m);st.textContent=m}
+ finally{btn.disabled=false}};
+async function saveSetFile(its,st){
  const sgs=its.map(it=>song(it.id)),blobs=[],meta=[];
  for(const sg of sgs)for(const k of [sg.id,...(sg.layers||[]).map(l=>l.id)]){const ab=await db.get('audio',k).catch(()=>null);if(ab){blobs.push(ab);meta.push({k,n:ab.byteLength})}}
  const json=new TextEncoder().encode(JSON.stringify({v:1,app:'backline',set:{name:set.name,items:its.map(i=>({...i}))},songs:sgs,blobs:meta}));
  const head=new Uint8Array(12);head.set(new TextEncoder().encode(MAGIC));new DataView(head.buffer).setUint32(8,json.length,true);
  const name=(set.name.replace(/[\/\\:*?"<>|]/g,'').trim()||'set')+'.stage',file=new File([head,json,...blobs],name,{type:'application/octet-stream'});
- if((isIOS||/Android/.test(navigator.userAgent))&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:set.name});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const mb=file.size<1e6?'under 1 mb':Math.round(file.size/1e6)+' mb',when=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}).toLowerCase();
+ if((isIOS||/Android/.test(navigator.userAgent))&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:set.name});toast('sent '+name+'.');st.textContent='sent '+name+' ('+mb+') at '+when+'.';return}catch(e){if(e&&e.name==='AbortError'){toast('not sent.');st.textContent='not sent. press save the set as a file to try again.';return}}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
- toast('saved '+name+' ('+Math.round(file.size/1e6)+' mb).')};
+ toast('saved '+name+' ('+mb+'). it\'s in your downloads.');st.textContent='saved '+name+' ('+mb+') to your downloads at '+when+'.'}
 $('#bkIn').onclick=()=>$('#bkFile').click();
 $('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await openSetFile(f)}catch(x){toast("couldn't open that file. is it a stage set file?")}};
 async function openSetFile(f){const ab=await f.arrayBuffer(),u=new Uint8Array(ab);if(ab.byteLength<12||new TextDecoder().decode(u.subarray(0,8))!==MAGIC)return toast("that isn't a stage set file.");
@@ -1863,7 +2008,7 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
 (function loop(){requestAnimationFrame(loop);const now=performance.now();
  if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t,60/(sg.bpm*(at.tempo||1)));drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
   {const m=$('#stMidi');m.hidden=!(window.dcMidi&&dcMidi.on);m.classList.toggle('on',now-midiLit<200)}
-  if(now-lastPaint>250){lastPaint=now;paintStage(false);paintClock()}
+  if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock()}
   if(now-lastResume>1000){lastResume=now;saveResume()}}
  else if(tab==='song'&&ed()){if(edPlaying||at.play)drawWave();paintLineNow();if(at.id===edId)beats($('#sBeats'),ed(),heard());if(edPlaying&&!at.play&&now-lastPaint>300){lastPaint=now;paintEdPlay()}}
  else if(tab==='learn')trTick();
@@ -1876,10 +2021,13 @@ let kept=null;
 async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){kept=await navigator.storage.persisted();if(!kept)kept=await navigator.storage.persist()}}catch(e){}return kept}
 (async()=>{keepSongs();try{songs=new Map((await db.all('songs')).map(s=>[s.id,s]));sets=await db.all('sets')}catch(e){toast("this browser won't store songs (private browsing?). they'll go when you close it.")}
  set=sets.find(s=>s.id===S.set)||sets[0]||null;if(!set)newSet('my set');
+ for(const st of sets){const k=S.slots&&S.slots[st.id];if(k&&!st.slot){st.slot=k;db.put('sets',st).catch(()=>{})}}
  let r=null;try{r=JSON.parse(localStorage.getItem(RK)||'null')}catch(e){}
  if(r&&r.play&&Date.now()-r.at<6*3600e3){const st=sets.find(s=>s.id===r.set);if(st){set=st;S.set=st.id;show.idx=r.idx|0;show.resume=Math.max(0,(+r.s||0)-1);show.started=r.started||null;tab='stage';
   const rs=show.resume;setTimeout(()=>toast('the page closed mid-song. it\'s ready at '+fmtT(rs)+'. press play to carry on.'),400)}}
- media();paintHand();paintOpts();paintPadSet();showTab(['set','song','check','stage'].includes(tab)?tab:'set');sizeCv()})();
+ document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');
+ media();paintHand();paintOpts();paintPadSet();showTab(['set','song','check','stage'].includes(tab)?tab:'set');sizeCv();
+ if(!S.demoDone&&!songs.size){try{await makeDemo(true);if(tab==='set')paintSet();else if(tab==='stage'){paintStage(true);prepare().catch(()=>{})}toast('here\'s a demo song to try. press go on stage, then play.')}catch(e){S.demoDone=true;save()}}})();
 
 })();
 </script>
