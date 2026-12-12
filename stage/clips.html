@@ -61,6 +61,7 @@ h2:first-child{margin-top:4px}
 .fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:0;max-height:300px;overflow:auto;border-bottom:1px solid var(--edge)}
 .fonts button{margin:0 -1px -1px 0;text-transform:none;text-align:left;padding:6px 10px;min-height:60px;line-height:1.1}
 .fonts button b{display:block;font-weight:normal;font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fonts .rm{position:absolute;top:0;right:0;min-height:28px;min-width:28px;padding:0 6px;border:0;background:transparent;font:18px/1 Jost,sans-serif}.fonts button{position:relative}.fonts.drop{outline:2px dashed var(--acc);outline-offset:2px}
 .fonts button small{display:block;font:13px Jost,sans-serif;text-transform:lowercase;color:var(--dim);margin-top:3px}.fonts button[aria-pressed=true] small{color:inherit;opacity:.75}
 .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
 .looks button{padding:0;text-align:left;min-height:0;position:relative}
@@ -121,7 +122,8 @@ dialog::backdrop{background:#231a15aa}
 
    <h2>font</h2>
    <div class="fonts" id="fonts"></div>
-   <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2,font/*" hidden>
+   <div class="bar"><button id="addFont">add your own font (.ttf, .otf)</button><span class="note" style="margin:0">or drop a font file on the list. it stays on this device.</span></div>
+   <input type="file" id="fontFile" multiple hidden>
 
    <h2>words</h2>
    <div class="grid">
@@ -266,15 +268,18 @@ const FONTS=[
  {id:'shrikhand',n:'shrikhand',f:'shrikhand-400.woff2'},
  {id:'rubik',n:'rubik mono',f:'rubik-mono-one-400.woff2'},
  {id:'monoton',n:'monoton',f:'monoton-400.woff2'},
- {id:'own',n:'your own font…',f:null}];
+ ];
+/* your own fonts: kept in this device's storage, as many as you like */
+let OWN=[];
+const allFonts=()=>FONTS.concat(OWN);
 const fontLoads=new Map();
 const fam=id=>'clip-'+id;
-function loadFont(id){if(fontLoads.has(id))return fontLoads.get(id);const F=FONTS.find(x=>x.id===id);let p;
+function loadFont(id){if(fontLoads.has(id))return fontLoads.get(id);const F=allFonts().find(x=>x.id===id);let p;
  if(!F)p=Promise.reject(new Error('no font'));
- else if(id==='own')p=media.get('font').then(rec=>{if(!rec)throw new Error('no own font');const ff=new FontFace(fam('own'),rec.buf);document.fonts.add(ff);F.n=rec.name||'your own font';return ff.load()});
+ else if(F.buf){const ff=new FontFace(fam(id),F.buf);document.fonts.add(ff);p=ff.load()}
  else{const ff=new FontFace(fam(id),'url('+(F.f.startsWith('/')?F.f:'/stage/fonts/'+F.f)+')',F.wr?{weight:F.wr}:{});document.fonts.add(ff);p=ff.load()}
  p=p.catch(e=>{fontLoads.delete(id);throw e});fontLoads.set(id,p);return p}
-const fontDesc=(id,px)=>{const F=FONTS.find(x=>x.id===id)||FONTS[0];return (F.dw||'normal')+' '+px.toFixed(1)+'px "'+fam(F.id)+'", Jost, sans-serif'};
+const fontDesc=(id,px)=>{const F=allFonts().find(x=>x.id===id)||FONTS[0];return (F.dw||'normal')+' '+px.toFixed(1)+'px "'+fam(F.id)+'", Jost, sans-serif'};
 
 /* ---------- styles: how the words move ---------- */
 const STYLES=[
@@ -702,20 +707,33 @@ function paintLooks(){const box=$('#looks');const all=[...LOOKS.map(x=>({...x,l:
  box.innerHTML=all.map(x=>{const l=x.l,bgc=l.bgType==='gradient'?'linear-gradient(135deg,'+l.bg+','+l.bg2+')':l.bg;
   return '<button data-look="'+esc(x.id)+'" title="'+esc(x.n)+'"><span class="sw" style="background:'+bgc+';color:'+l.fg+';font-family:'+fam(l.font)+',Jost">'+
    (l.case==='upper'?'AB':'ab')+'<span style="color:'+l.hi+'">c</span></span><span class="nm">'+esc(x.n)+'</span>'+(x.mine?'<span class="rm" data-rm="'+esc(x.id)+'" role="button" aria-label="forget '+esc(x.n)+'">×</span>':'')+'</button>'}).join('');
- const used=new Set(all.map(x=>x.l.font));for(const f of used)if(f!=='own')loadFont(f).catch(()=>{});
+ const used=new Set(all.map(x=>x.l.font));for(const f of used)loadFont(f).catch(()=>{});
  paintLook()}
 
 /* ---------- wiring ---------- */
 $('#styles').innerHTML=STYLES.map(s=>'<button data-v="'+s.id+'">'+s.n+'<small>'+s.d+'</small></button>').join('');
-$('#fonts').innerHTML=FONTS.map(f=>'<button data-v="'+f.id+'"><b style="font-family:'+fam(f.id)+',Jost'+(f.dw?';font-weight:'+f.dw:'')+'">'+(f.id==='own'?'+ Aa':'Aa bars')+'</b><small>'+esc(f.n)+'</small></button>').join('');
+function paintFonts(){$('#fonts').innerHTML=allFonts().map(f=>'<button data-v="'+f.id+'"'+(f.buf?' title="your font: '+esc(f.n)+'"':'')+'><b style="font-family:'+fam(f.id)+',Jost'+(f.dw?';font-weight:'+f.dw:'')+'">Aa bars</b><small>'+esc(f.n)+(f.buf?' (yours)':'')+'</small>'+(f.buf?'<span class="rm" data-rm="'+f.id+'" role="button" aria-label="remove '+esc(f.n)+'">×</span>':'')+'</button>').join('');paintLook();previewFonts()}
+/* the previews in the list load every font once the list is near the screen */
+let fontIO=null;function previewFonts(){if(fontIO)return;const go=()=>{for(const f of allFonts())loadFont(f.id).catch(()=>{})};if(!('IntersectionObserver' in window))return go();fontIO=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){fontIO.disconnect();go()}},{rootMargin:'400px'});fontIO.observe($('#fonts'))}
 $('#styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;L().style=b.dataset.v;changed()};
-$('#fonts').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.v;
- if(id==='own'){const rec=await media.get('font');if(!rec||e.shiftKey||L().font==='own'){$('#fontFile').click();return}}
- L().font=id;changed()};
-$('#fontFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const buf=await f.arrayBuffer();
- try{const ff=new FontFace('clip-test-'+Date.now(),buf);await ff.load()}catch(x){return toast("that file isn't a font this browser can read.")}
- await media.put('font',{buf,name:f.name.replace(/\.[a-z0-9]+$/i,'')});fontLoads.delete('own');document.fonts.forEach(ff=>{if(ff.family===fam('own')||ff.family==='"'+fam('own')+'"')document.fonts.delete(ff)});
- await loadFont('own').catch(()=>{});$('#fonts [data-v=own] small').textContent=FONTS.find(x=>x.id==='own').n;L().font='own';changed()};
+$('#fonts').onclick=async e=>{const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();const F=OWN.find(x=>x.id===rm.dataset.rm);if(!F||!confirm('remove the font "'+F.n+'" from this device?'))return;
+  OWN=OWN.filter(x=>x!==F);await media.put('fonts',OWN.map(x=>({id:x.id,n:x.n,buf:x.buf})));if(L().font===F.id){L().font='jost'}for(const sv of C.saved)if(sv.l.font===F.id)sv.l.font='jost';save();paintFonts();changed();return}
+ const b=e.target.closest('button');if(!b)return;L().font=b.dataset.v;changed()};
+/* adding fonts: .ttf, .otf, .woff or .woff2, picked or dropped. checked by actually loading them */
+async function addFonts(files){let n=0,last=null;
+ for(const f of files){if(!/\.(ttf|otf|woff2?|ttc)$/i.test(f.name)&&!/font/.test(f.type)){toast(f.name+" isn't a font file (.ttf, .otf, .woff).");continue}
+  if(f.size>15e6){toast(f.name+' is too big for a font.');continue}
+  const buf=await f.arrayBuffer();try{const ff=new FontFace('clip-test-'+Date.now(),buf);await ff.load()}catch(x){toast("couldn't read "+f.name+" as a font.");continue}
+  const name=f.name.replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ').trim().slice(0,32)||'my font';
+  const old=OWN.find(x=>x.n===name);if(old){OWN=OWN.filter(x=>x!==old);fontLoads.delete(old.id)}
+  const F={id:'u'+Date.now().toString(36)+n,n:name,buf};OWN.push(F);last=F;n++}
+ if(!n)return;try{await media.put('fonts',OWN.map(x=>({id:x.id,n:x.n,buf:x.buf})))}catch(x){toast("couldn't keep the font on this device.")}
+ await loadFont(last.id).catch(()=>{});paintFonts();L().font=last.id;changed();toast(n>1?n+' fonts added.':'added: '+last.n);
+ const btn=$('#fonts [data-v="'+last.id+'"]');if(btn)btn.scrollIntoView({block:'nearest'})}
+$('#addFont').onclick=()=>$('#fontFile').click();
+$('#fontFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFonts(fs)};
+const fz=$('#fonts');fz.addEventListener('dragover',e=>{e.preventDefault();fz.classList.add('drop')});fz.addEventListener('dragleave',()=>fz.classList.remove('drop'));
+fz.addEventListener('drop',e=>{e.preventDefault();fz.classList.remove('drop');addFonts([...e.dataTransfer.files])});
 $$('.seg[data-k]').forEach(s=>s.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const k=s.dataset.k,v=b.dataset.v;
  if(k==='bgType'&&v==='picture'&&(!PIC||L().bgType==='picture')){$('#picFile').click();if(!PIC)return}
  if(k==='bgType'&&v==='video'&&(!VID||L().bgType==='video')){$('#vidFile').click();if(!VID)return}
@@ -818,8 +836,10 @@ window.__clips={frame:(t)=>{tPos=t;draw()},state:()=>({C,CT,lines:LINES.length,s
 (async()=>{try{dep=await depDb();songs=((await dget(dep,'songs'))||[]).filter(s=>(s.lines||[]).some(l=>l.t!=null&&l.x)).sort((a,b)=>(a.name||'').localeCompare(b.name||''))}catch(e){songs=[]}
  const rp=await media.get('picture');if(rp)await setPic(rp.blob).catch(()=>{});const rv=await media.get('video');if(rv){await setVid(rv.blob).catch(()=>{});VIDCREDIT=rv.credit||null}
  if((L().bgType==='picture'&&!PIC)||(L().bgType==='video'&&!VID))L().bgType='colour';
- if(L().font==='own'&&!(await media.get('font')))L().font='jost';
- const ownF=await media.get('font');if(ownF){FONTS.find(x=>x.id==='own').n=ownF.name||'your own font';$('#fonts [data-v=own] small').textContent=FONTS.find(x=>x.id==='own').n}
+ OWN=((await media.get('fonts'))||[]).filter(x=>x&&x.buf);
+ const old=await media.get('font');if(old&&old.buf){OWN.push({id:'own',n:old.name||'my font',buf:old.buf});await media.put('fonts',OWN.map(x=>({id:x.id,n:x.n,buf:x.buf}))).catch(()=>{});await media.del('font')}
+ if(!allFonts().some(x=>x.id===L().font))L().font='jost';
+ paintFonts();
  $('#tArtist').value=C.artist||'';paintSongs();paintLooks();
  const want=decodeURIComponent((location.hash.match(/song=([^&]+)/)||[])[1]||'');const byName=want&&songs.find(s=>s.name===want||s.id===want);
  await loadFont(L().font).catch(()=>{});await openSong(byName?byName.id:C.song);thumbsSoon()})();
