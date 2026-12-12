@@ -4,8 +4,8 @@
 <script src="/stats.js" defer></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml"><link rel="icon" href="/stage/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/stage/icon-180.png">
-<title>backline. rider</title>
-<meta name="description" content="backline. rider: your technical rider, kept as you set it up, as a pdf to download or email to the venue.">
+<title>dep. rider</title>
+<meta name="description" content="dep. rider: your technical rider, kept as you set it up, as a pdf to download or email to the venue.">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
@@ -69,7 +69,7 @@ dialog::backdrop{background:#231a15aa}
 </style>
 </head><body>
 <header class="top g"><div class="wrap">
- <p class="brand"><a href="/stage/">backline.</a> <span>rider</span></p>
+ <p class="brand"><a href="/stage/">dep.</a> <span>rider</span></p>
  <label><select id="pick" aria-label="Which setup"></select></label>
  <button id="new">new setup</button><button id="dup">copy it</button><button id="del">delete</button>
 </div></header>
@@ -109,7 +109,7 @@ const ROLES={mc:'mc / rapper',vox:'singer',poet:'spoken word',dj:'dj',hype:'hype
 const MICS={wireless:'wireless mic',wired:'wired mic',own:'bringing my own mic',none:'no mic'};
 function blank(){const me=JSON.parse(localStorage.getItem('rider-me')||'{}');return{id:uid(),name:'my setup',act:me.act||'',contact:{name:me.name||'',phone:me.phone||'',email:me.email||'',web:me.web||''},
  people:[{id:uid(),role:'mc',name:'',mic:'wireless',notes:''}],
- play:{how:'laptop',note:'backline on a laptop: a stereo pair to the desk'},
+ play:{how:'laptop',note:'dep on a laptop: a stereo pair to the desk'},
  times:{set:'30',changeover:'10',check:'line',arrive:''},
  inputs:[],mon:{kind:'wedges',count:'1',notes:'vocals and the track, loud'},
  stage:{size:'3 m wide, 2 m deep is enough',table:'a table about 1.2 m wide at waist height, at the back in the middle',power:'two mains sockets at the table',lights:'',film:'fine to film and photograph'},
@@ -147,10 +147,10 @@ function paint(){const r=R,ed=$('#ed');paintPick();if(!r){ed.innerHTML='';return
  '<h2>who you are</h2><div class="grid">'+F('f-act','act name',r.act,{ph:'as on the poster'})+F('c-name','contact on the night',r.contact.name,{ac:'name'})+F('c-phone','their phone',r.contact.phone,{type:'tel',ac:'tel'})+F('c-email','email',r.contact.email,{type:'email',ac:'email'})+F('c-web','website or socials',r.contact.web,{ph:'@you'})+'</div>'+
  '<h2>who\'s on stage</h2><div class="rows" id="people"></div><div class="bar"><button id="pAdd">add someone</button></div>'+
  '<h2>the music</h2><div class="bar"><span class="seg" id="play"><button data-v="laptop">from a laptop</button><button data-v="phone">from a phone</button><button data-v="dj">the dj plays it</button><button data-v="live">all live</button><button data-v="none">no music</button></span></div>'+
- '<div class="grid">'+F('p-note','how it connects',r.play.note,{wide:true,ph:'backline on a laptop: a stereo pair to the desk'})+'</div>'+
+ '<div class="grid">'+F('p-note','how it connects',r.play.note,{wide:true,ph:'dep on a laptop: a stereo pair to the desk'})+'</div>'+
  '<h2>timings</h2><div class="grid">'+F('t-set','set length (minutes)',r.times.set,{num:true})+F('t-change','changeover (minutes)',r.times.changeover,{num:true})+
  '<label class="f"><span>soundcheck</span><select id="t-check"><option value="line">a line check is fine</option><option value="short">15 minutes</option><option value="full">a full soundcheck</option></select></label>'+F('t-arrive','we can be there',r.times.arrive,{ph:'from 6pm'})+'</div>'+
- '<div class="bar"><button id="fromSet">set length from a set in backline</button></div>'+
+ '<div class="bar"><button id="fromSet">set length from a set in dep</button></div>'+
  '<h2>input list</h2><p class="note">what goes into the desk, channel by channel. it\'s filled in from who\'s on stage and the music; change anything.</p><div id="inputs"></div>'+
  '<div class="bar"><button id="iAdd">add a line</button><button id="iAuto">fill it in again from the line-up</button></div>'+
  '<h2>monitors</h2><div class="bar"><span class="seg" id="mon"><button data-v="wedges">wedges</button><button data-v="iem">in-ears</button><button data-v="either">either</button><button data-v="none">none needed</button></span></div>'+
@@ -165,7 +165,7 @@ function paint(){const r=R,ed=$('#ed');paintPick();if(!r){ed.innerHTML='';return
  B('t-set',r.times,'set');B('t-change',r.times,'changeover');B('t-arrive',r.times,'arrive');B('m-count',r.mon,'count');B('m-notes',r.mon,'notes');
  for(const k of['size','table','power','lights','film'])B('s-'+k,r.stage,k);for(const k of['guests','rider','room','other'])B('h-'+k,r.hosp,k);B('f-notes',r,'notes');
  $('#t-check').value=r.times.check;$('#t-check').onchange=e=>{r.times.check=e.target.value;save()};
- seg('#play',r.play.how,v=>{const was=r.play.how;r.play.how=v;const N={laptop:'backline on a laptop: a stereo pair to the desk',phone:'backline on a phone: a stereo pair to the desk',dj:'the dj plays the tracks from their decks',live:'everything is played live',none:''};if(!r.play.note||r.play.note===N[was])r.play.note=N[v];$('#p-note').value=r.play.note;refill();save()});
+ seg('#play',r.play.how,v=>{const was=r.play.how;r.play.how=v;const N={laptop:'dep on a laptop: a stereo pair to the desk',phone:'dep on a phone: a stereo pair to the desk',dj:'the dj plays the tracks from their decks',live:'everything is played live',none:''};if(!r.play.note||r.play.note===N[was])r.play.note=N[v];$('#p-note').value=r.play.note;refill();save()});
  seg('#mon',r.mon.kind,v=>{r.mon.kind=v;save()});
  $('#pAdd').onclick=()=>{r.people.push({id:uid(),role:'mc',name:'',mic:'wireless',notes:''});paintPeople();refill();save()};
  $('#iAdd').onclick=()=>{r.inputs.push({id:uid(),source:'',mic:'',stand:'',phantom:false,notes:''});r.inputsEdited=true;paintInputs();save();const l=$$('#inputs .inl input');l.length&&l[l.length-5].focus()};
@@ -210,12 +210,12 @@ function paintPlot(){const box=$('#plot');if(!box)return;const r=R;
   drag.g.innerHTML=shape(it)+'<text x="'+it.x*PW+'" y="'+labelY(it)+'" text-anchor="middle" font-size="20" fill="var(--ink)">'+esc(it.label)+'</text>'});
  svg.addEventListener('pointerup',()=>{if(!drag)return;const it=drag.it;if(drag.moved){r.plotEdited=true;save()}else{const n=prompt('call it… (empty takes it off the stage)',it.label);if(n!==null){if(!n.trim())r.plot=r.plot.filter(x=>x!==it);else it.label=n.trim();r.plotEdited=true;save();paintPlot()}}drag=null})}
 
-/* set length from a set in backline: the songs' lengths, plus a little talking between them */
+/* set length from a set in dep: the songs' lengths, plus a little talking between them */
 async function fromSet(){let sets=[],songs=new Map();
  try{const d=await new Promise((res,rej)=>{const q=indexedDB.open('dc-stage');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
   const all=n=>new Promise((res)=>{try{const t=d.transaction(n,'readonly').objectStore(n).getAll();t.onsuccess=()=>res(t.result||[]);t.onerror=()=>res([])}catch(e){res([])}});
   sets=await all('sets');for(const s of await all('songs'))songs.set(s.id,s);d.close()}catch(e){}
- sets=sets.filter(s=>(s.items||[]).length);if(!sets.length)return toast('no sets in backline on this device yet.');
+ sets=sets.filter(s=>(s.items||[]).length);if(!sets.length)return toast('no sets in dep on this device yet.');
  const names=sets.map((s,i)=>(i+1)+'. '+s.name).join('\n'),k=sets.length===1?0:(+prompt('which set?\n'+names,'1')||0)-1;const s=sets[k];if(!s)return;
  let t=0,n=0;for(const it of s.items){if(it.skip)continue;const sg=songs.get(it.id);if(!sg)continue;t+=(sg.dur||0)/(sg.tempo||1);n++}
  t+=Math.max(0,n-1)*(s.talk!=null?+s.talk:20);const m=Math.max(1,Math.ceil(t/60));R.times.set=String(m);$('#t-set').value=m;save();toast('"'+s.name+'": '+n+' songs, about '+m+' minutes with the talking between.')}
@@ -237,7 +237,7 @@ async function makePdf(){if(!window.jspdf||!window.JOST){await new Promise(r=>se
  const W=210,M=16,CW=W-2*M,BOT=297-16;let y=M;
  const font=(w,s,c)=>{doc.setFont('jost',w==='m'?'bold':'normal');doc.setFontSize(s);doc.setTextColor(...(c||INK))};
  const need=h=>{if(y+h>BOT){doc.addPage();y=M;foot()}};
- const foot=()=>{const p=doc.getNumberOfPages();font('r',8,DIM);doc.text((r.act||'technical rider')+' · technical rider · page '+p,M,297-8);doc.text('made with backline.',W-M,297-8,{align:'right'})};
+ const foot=()=>{const p=doc.getNumberOfPages();font('r',8,DIM);doc.text((r.act||'technical rider')+' · technical rider · page '+p,M,297-8);doc.text('made with dep.',W-M,297-8,{align:'right'})};
  const h2=t=>{need(14);y+=4;font('m',9,ACC);doc.setCharSpace(.3);doc.text(t.toLowerCase(),M,y);doc.setCharSpace(0);y+=2;doc.setDrawColor(...RULE);doc.setLineWidth(.2);doc.line(M,y,W-M,y);y+=5};
  const para=(t,s=10,c)=>{if(!t)return;font('r',s,c);const ls=doc.splitTextToSize(String(t),CW);for(const l of ls){need(5);doc.text(l,M,y);y+=s*.45}y+=1.5};
  const kv=(pairs)=>{const cw=CW/2-4;let col=0,rowH=0,y0=y;for(const[k,v]of pairs){if(!v)continue;const x=M+col*(CW/2);font('r',8,DIM);const vl=doc.splitTextToSize(String(v),cw);const h=4+vl.length*4.6;
@@ -311,7 +311,7 @@ $('#dup').onclick=()=>{const r=JSON.parse(JSON.stringify(R));r.id=uid();r.name=(
 $('#del').onclick=async()=>{if(riders.length<2)return;if(!confirm('delete the setup "'+R.name+'"?'))return;if(R.link)try{await fetch(RELAY+'/d/'+R.link.code+'/gone',{method:'POST',headers:{'x-key':R.link.key}})}catch(e){}
  await dbDel(R.id);riders=riders.filter(r=>r!==R);R=riders[0];paint()};
 dbAll().then(all=>{riders=all||[];if(!riders.length){const r=blank();riders.push(r);dbPut(r)}R=riders.find(r=>r.id===localStorage.getItem('rider-last'))||riders[0];paint()})
- .catch(()=>{$('#ed').innerHTML='<p class="note">this browser won\'t let backline keep anything here. in a private window, open it in a normal one.</p>'});
+ .catch(()=>{$('#ed').innerHTML='<p class="note">this browser won\'t let dep keep anything here. in a private window, open it in a normal one.</p>'});
 addEventListener('beforeunload',()=>{if(R){clearTimeout(st);dbPut(R)}});
 })();
 </script>

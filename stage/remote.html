@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="backline remote">
+<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="dep remote">
 <meta name="robots" content="noindex">
-<title>backline remote</title>
+<title>dep remote</title>
 <link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/stage/icon-180.png">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2")}
-/* backline remote: a phone that works the stage on the laptop. same look as the stage: ink, paper, brick; square, flat, lowercase */
+/* dep remote: a phone that works the stage on the laptop. same look as the stage: ink, paper, brick; square, flat, lowercase */
 :root{color-scheme:dark;--bg:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -38,7 +38,7 @@ h2{font-weight:500;font-size:13px;letter-spacing:.12em;color:var(--acc);margin:1
 .warn{margin:8px 0 0;padding:8px 10px;border:1px solid var(--acc);color:var(--acc);font-size:14px}
 [hidden]{display:none!important}
 </style></head><body>
-<div class="msg" id="noRoom" hidden>open this from the laptop: in backline, go to <b>check</b>, then <b>phone remote</b>, and scan the code with this phone's camera.</div>
+<div class="msg" id="noRoom" hidden>open this from the laptop: in dep, go to <b>check</b>, then <b>phone remote</b>, and scan the code with this phone's camera.</div>
 <main id="ui">
  <div class="top"><span class="st" id="st"><i></i><span id="stTxt">looking for the laptop…</span></span><span id="clock"></span></div>
  <p class="warn" id="asleep" hidden>if play doesn't start it: click once anywhere on the laptop. a browser won't play sound until someone has touched the page.</p>
@@ -59,7 +59,7 @@ let ws=null,host=false,st=null,wait=1000,ping=null;
 const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
 let ok=false;function status(){ok=!!(ws&&ws.readyState===1&&host);$('#st').classList.toggle('ok',ok);
- $('#stTxt').textContent=!ws||ws.readyState!==1?'connecting…':host?'on the laptop':'the laptop isn\'t open: open backline\'s stage on it';
+ $('#stTxt').textContent=!ws||ws.readyState!==1?'connecting…':host?'on the laptop':'the laptop isn\'t open: open dep\'s stage on it';
  document.querySelectorAll('main button').forEach(b=>b.disabled=!ok);if(st){$('#prev').disabled=!ok||st.play;$('#next').disabled=!ok||st.play}}
 function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(RELAY+room+'?role=remote');status();
  ws.onopen=()=>{wait=1000;send({t:'hello'});clearInterval(ping);ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},25000);status()};

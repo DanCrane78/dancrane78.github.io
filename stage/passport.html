@@ -5,8 +5,8 @@
 <script src="/stage/qrcode.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml"><link rel="icon" href="/stage/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/stage/icon-180.png">
-<title>backline. passport</title>
-<meta name="description" content="backline. passport: every song's codes, splits, licences and registrations in one place, with a check for what's missing or doesn't match.">
+<title>dep. passport</title>
+<meta name="description" content="dep. passport: every song's codes, splits, licences and registrations in one place, with a check for what's missing or doesn't match.">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
@@ -127,7 +127,7 @@ dialog td+td{text-align:right}
 </style>
 </head><body>
 <header class="top g"><div class="wrap">
- <p class="brand"><a href="/stage/">backline.</a> <span>passport</span></p>
+ <p class="brand"><a href="/stage/">dep.</a> <span>passport</span></p>
  <button id="add" class="ink">add a song</button>
  <button id="exp">back up</button>
  <button id="imp">restore</button>
@@ -135,7 +135,7 @@ dialog td+td{text-align:right}
 </div></header>
 <main class="g"><div class="wrap lay" id="lay">
  <section class="cat" aria-label="Your songs">
-  <p class="note" style="margin-top:0">every song's codes, splits, licences and where it's registered, in one place. backline checks it for what's missing or doesn't match, the main reason royalties never arrive. it stays on this device: back it up now and then.</p>
+  <p class="note" style="margin-top:0">every song's codes, splits, licences and where it's registered, in one place. dep checks it for what's missing or doesn't match, the main reason royalties never arrive. it stays on this device: back it up now and then.</p>
   <ul id="list"></ul>
   <div class="bar"><button id="csv">catalogue as a spreadsheet</button></div>
  </section>
@@ -150,7 +150,7 @@ dialog td+td{text-align:right}
  <div class="link"><input type="text" id="phLink" readonly aria-label="The signing link"><button type="button" id="phCopy">copy</button></div>
  <div class="bar"><button type="button" id="phShare" hidden>send it…</button></div>
  <div class="wait" id="phWait" aria-live="polite"><i></i><span></span></div>
- <p class="note">they don't need backline or an account. they see the split, tick to agree and sign with a finger, and it comes back here: keep this page open, or come back later and it'll be waiting. if you change a share or the title before they sign, their link shows the new split.</p>
+ <p class="note">they don't need dep or an account. they see the split, tick to agree and sign with a finger, and it comes back here: keep this page open, or come back later and it'll be waiting. if you change a share or the title before they sign, their link shows the new split.</p>
  <div class="bar"><button class="ink" value="close" style="margin-left:auto">done</button></div>
 </form></dialog>
 <dialog id="sign"><form method="dialog" id="signForm">
@@ -390,7 +390,7 @@ function trimmed(){const w=pad.width,h=pad.height,d=pg.getImageData(0,0,w,h).dat
 $('#sgGo').onclick=()=>{if(!signing||!cur)return;signing.sig={img:trimmed(),at:new Date().toISOString(),terms:terms(cur),as:signing.name};save(cur);$('#sign').close();toast(signing.name+' signed.');signing=null;paintWriters();refresh()};
 
 /* ---------- signing from their own phone ----------
-   the split goes to backline's relay under a code for this song, with a key only this passport knows.
+   the split goes to dep's relay under a code for this song, with a key only this passport knows.
    the writer opens backline-relay…/sign#<code>/<writer> (from the QR or the link), signs, and the signature waits there
    until this page collects it. once everyone has signed, the relay is told to forget it all */
 const SIGNAT='https://backline-relay.dan-85a.workers.dev';
@@ -447,31 +447,31 @@ function printSheet(sg){const p=$('#print'),d=new Date().toLocaleDateString(unde
  (sg.masters.length?'<h2>the recording</h2><table><tr><th>owner</th><th class="n">share</th></tr>'+sg.masters.map(m=>'<tr><td>'+esc(m.name)+'</td><td class="n">'+num(m.share)+'%</td></tr>').join('')+'</table>':'')+
  (sg.beat.on?'<h2>the beat</h2><table><tr><th>producer</th><th>licence</th><th>bought</th><th>streams allowed</th><th>terms</th></tr><tr><td>'+esc(sg.beat.producer)+'</td><td>'+esc(LIC[sg.beat.type])+'</td><td>'+esc(sg.beat.bought)+'</td><td>'+(sg.beat.type==='exclusive'?'—':esc(sg.beat.cap)||'unlimited')+'</td><td>'+esc(sg.beat.note)+'</td></tr></table>':'')+
  (sg.samples.length?'<h2>samples</h2><table><tr><th>sample</th><th>part</th><th>owner</th><th>cleared</th><th>agreed</th></tr>'+sg.samples.map(s=>'<tr><td>'+esc(s.what)+'</td><td>'+esc(s.from)+'</td><td>'+esc(s.owner)+'</td><td>'+esc(CLR[s.cleared])+'</td><td>'+esc(s.note)+'</td></tr>').join('')+'</table>':'')+
- '<p class="foot">each signature agrees to the shares of the song above. it is a record of what was agreed, not legal advice: for a big deal, have a lawyer look at it. made with backline. passport.</p>';
+ '<p class="foot">each signature agrees to the shares of the song above. it is a record of what was agreed, not legal advice: for a big deal, have a lawyer look at it. made with dep. passport.</p>';
  const un=sg.writers.filter(w=>!(w.sig&&w.sig.terms===terms(sg))).length;if(un)toast(un+' writer'+(un>1?'s haven\'t':' hasn\'t')+' signed yet: they can sign on the paper.');
  setTimeout(()=>window.print(),un?600:50)}
 
 /* ---------- back up, restore, and the catalogue as a spreadsheet ---------- */
 function download(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const stamp=()=>new Date().toISOString().slice(0,10);
-$('#exp').onclick=()=>{if(!songs.length)return toast('nothing to back up yet.');download('backline-passport-'+stamp()+'.json','application/json',JSON.stringify({app:'backline passport',v:1,saved:new Date().toISOString(),songs},null,1));toast('saved. keep it somewhere safe, like your email or a drive.')};
+$('#exp').onclick=()=>{if(!songs.length)return toast('nothing to back up yet.');download('dep-passport-'+stamp()+'.json','application/json',JSON.stringify({app:'dep passport',v:1,saved:new Date().toISOString(),songs},null,1));toast('saved. keep it somewhere safe, like your email or a drive.')};
 $('#imp').onclick=()=>$('#impFile').click();
-$('#impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){return toast("that file isn't a backline passport backup.")}
- const list=Array.isArray(d&&d.songs)?d.songs:null;if(!list)return toast("that file isn't a backline passport backup.");let n=0,k=0;
+$('#impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){return toast("that file isn't a dep passport backup.")}
+ const list=Array.isArray(d&&d.songs)?d.songs:null;if(!list)return toast("that file isn't a dep passport backup.");let n=0,k=0;
  for(const s of list){if(!s||typeof s.id!=='string')continue;const b=Object.assign(blank(),s);const have=songs.find(x=>x.id===b.id);if(have&&(have.updated||0)>(b.updated||0)){k++;continue}
   if(have)Object.assign(have,b);else songs.push(b);await dbPut(have||b);n++}
  paintList();if(cur)paintEd();toast(n+' song'+(n===1?'':'s')+' restored'+(k?', '+k+' kept as they were (newer here)':'')+'.')};
 const cell=v=>{v=String(v==null?'':v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 $('#csv').onclick=()=>{if(!songs.length)return toast('no songs yet.');const rows=[['title','artist','released','isrc','iswc','upc','PRO work number','writers (share, PRO, ipi)','recording owners','beat','samples','to fix']];
  for(const s of songs)rows.push([s.title,s.artist,s.released,s.isrc,s.iswc,s.upc,s.work,s.writers.map(w=>w.name+' '+num(w.share)+'%'+(w.pro?' '+w.pro:'')+(w.ipi?' '+w.ipi:'')).join('; '),s.masters.map(m=>m.name+' '+num(m.share)+'%').join('; '),s.beat.on?(s.beat.producer+' · '+LIC[s.beat.type]):'',s.samples.map(x=>x.what+' ('+CLR[x.cleared]+')').join('; '),allChecks(s).length]);
- download('backline-catalogue-'+stamp()+'.csv','text/csv','﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n'))};
+ download('dep-catalogue-'+stamp()+'.csv','text/csv','﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n'))};
 
-/* ---------- start: open the song named in the link (from backline's song screen), or the last one ---------- */
+/* ---------- start: open the song named in the link (from dep's song screen), or the last one ---------- */
 const dl=document.createElement('datalist');dl.id='pros';dl.innerHTML=PROS.map(p=>'<option value="'+p+'">').join('')+'<option value="none yet">';document.body.append(dl);
 dbAll().then(all=>{songs=all||[];const h=decodeURIComponent(location.hash.slice(1));let id=null;
  if(h.startsWith('song=')){const t=h.slice(5).trim(),have=songs.find(s=>nm(s.title)===nm(t));if(have)id=have.id;else if(t){const sg=blank(t);songs.push(sg);dbPut(sg);id=sg.id}}
  else if(songs.some(s=>s.id===h))id=h;
- paintList();for(const sg of songs)if(sg.room)collect(sg);if(id)openSong(id);else if(innerWidth>860&&songs.length){openSong([...songs].sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id)}else paintEd()}).catch(()=>{$('#list').innerHTML='<li class="empty">this browser won\'t let backline keep anything here. in a private window, open it in a normal one.</li>'});
+ paintList();for(const sg of songs)if(sg.room)collect(sg);if(id)openSong(id);else if(innerWidth>860&&songs.length){openSong([...songs].sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id)}else paintEd()}).catch(()=>{$('#list').innerHTML='<li class="empty">this browser won\'t let dep keep anything here. in a private window, open it in a normal one.</li>'});
 addEventListener('beforeunload',()=>{for(const id in saveT){clearTimeout(saveT[id]);const s=songs.find(x=>x.id===id);if(s)dbPut(s)}});
 /* signatures only stay valid if the screen size changes don't wipe a half-drawn one: resize only when the dialog opens */
 })();

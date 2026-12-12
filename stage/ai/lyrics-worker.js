@@ -1,4 +1,4 @@
-/* backline: pull the words out of a recording with whisper, running in this browser.
+/* dep: pull the words out of a recording with whisper, running in this browser.
    the model downloads once from hugging face (about 80 mb for "quick", 250 mb for "better") and is kept by the browser, so after that it works with no signal.
    in:  {audio: Float32Array at 16 khz mono, model: 'quick'|'better', lang: 'en'|'' }
    out: {t:'progress', what, pct} … then {t:'done', words:[{w, s, e}]} or {t:'error', msg} */
