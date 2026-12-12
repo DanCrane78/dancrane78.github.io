@@ -1,15 +1,15 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="/studio.webmanifest">
+<link rel="manifest" href="/clips/clips.webmanifest">
 <script src="/stats.js" defer></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
-<link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml"><link rel="icon" href="/stage/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/stage/icon-180.png">
-<title>dep. clips</title>
-<meta name="description" content="dep. clips: lyric videos from your songs, with the words in time. lots of styles, fonts and backgrounds, made as an mp4 for reels, tiktok, shorts or youtube.">
-<link rel="preload" href="/stage/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
-<style>@font-face{font-family:"Jost";font-weight:100 900;font-display:swap;src:url("/stage/fonts/jost.woff2") format("woff2")}</style>
+<link rel="icon" href="/clips/icon-small.svg" type="image/svg+xml"><link rel="icon" href="/clips/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/clips/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="clips">
+<title>clips. lyric videos</title>
+<meta name="description" content="clips: lyric videos from your songs, with the words in time. lots of styles, fonts and backgrounds, made as an mp4 for reels, tiktok, shorts or youtube.">
+<link rel="preload" href="/clips/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:100 900;font-display:swap;src:url("/clips/fonts/jost.woff2") format("woff2")}</style>
 <style>
-/* IDEA a lyric video from a song that's already timed in dep: pick the lines, pick a look, get an mp4
+/* IDEA clips: a lyric video from a song that's already timed in dep (read from dep's storage on this device), or any audio with a timed .lrc: pick the lines, pick a look, get an mp4
    COLOUR (the page) paper #e8e2d8, ink #231a15, brick #8a5240. the videos themselves can be any colour
    TYPE Jost, lowercase. square corners, hairline rules, no shadows or gradients on the page */
 :root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--ok:#4d6a3a}
@@ -89,11 +89,11 @@ dialog::backdrop{background:#231a15aa}
 </style>
 </head><body>
 <header class="top g"><div class="wrap">
- <p class="brand"><a href="/stage/">dep.</a> <span>clips</span></p>
+ <p class="brand">clips. <span>lyric videos</span></p>
  <select id="song" aria-label="Which song"></select>
 </div></header>
 <main class="g"><div class="wrap">
- <div class="empty" id="none" hidden>no songs with timed words here yet. in <a href="/stage/">dep</a>, add a song and time its words (or pull them with the lyric pull), then come back. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button id="ownBtn2" class="ink">a track of your own…</button></div></div>
+ <div class="empty" id="none" hidden>clips makes lyric videos from songs whose words are timed. it uses the songs in <a href="/stage/">dep</a> on this device: add a song there and time its words (or pull them with the lyric pull), and it shows up here. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button id="ownBtn2" class="ink">a track of your own…</button></div></div>
  <div class="cols" id="app" hidden>
   <div class="stagecol">
    <div class="seg fill" id="fmt" role="group" aria-label="Shape"><button data-v="9:16">9:16<span class="lg"> reels, tiktok</span></button><button data-v="4:5">4:5<span class="lg"> feed</span></button><button data-v="1:1">1:1</button><button data-v="16:9">16:9<span class="lg"> youtube</span></button></div>
@@ -240,7 +240,7 @@ function fromLrc(text){const out=[];const TS=/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3}
   for(const t of stamps)out.push({t,x,w,wt:wt.length&&wt.length===nWords(x)?wt.slice():null})}
  if(!any)return null;out.sort((a,b)=>a.t-b.t);return out}
 
-/* ---------- fonts: all free to use (sil open font licence or apache), kept in /stage/fonts ---------- */
+/* ---------- fonts: all free to use (sil open font licence or apache), kept in /clips/fonts ---------- */
 const FONTS=[
  {id:'jost',n:'jost',f:'jost.woff2',dw:500,wr:'100 900'},
  {id:'jostb',n:'jost bold',f:'jost.woff2',dw:700,wr:'100 900'},
@@ -277,7 +277,7 @@ const fam=id=>'clip-'+id;
 function loadFont(id){if(fontLoads.has(id))return fontLoads.get(id);const F=allFonts().find(x=>x.id===id);let p;
  if(!F)p=Promise.reject(new Error('no font'));
  else if(F.buf){const ff=new FontFace(fam(id),F.buf);document.fonts.add(ff);p=ff.load()}
- else{const ff=new FontFace(fam(id),'url('+(F.f.startsWith('/')?F.f:'/stage/fonts/'+F.f)+')',F.wr?{weight:F.wr}:{});document.fonts.add(ff);p=ff.load()}
+ else{const ff=new FontFace(fam(id),'url('+(F.f.startsWith('/')?F.f:'/clips/fonts/'+F.f)+')',F.wr?{weight:F.wr}:{});document.fonts.add(ff);p=ff.load()}
  p=p.catch(e=>{fontLoads.delete(id);throw e});fontLoads.set(id,p);return p}
 const fontDesc=(id,px)=>{const F=allFonts().find(x=>x.id===id)||FONTS[0];return (F.dw||'normal')+' '+px.toFixed(1)+'px "'+fam(F.id)+'", Jost, sans-serif'};
 
@@ -633,13 +633,13 @@ let warmT;function warm(){clearTimeout(warmT);warmT=setTimeout(()=>{mix().then((
 /* ---------- making the mp4 ---------- */
 let busy=null,outBlob=null,outName='';
 const loadScript=u=>new Promise((res,rej)=>{if(document.querySelector('script[src="'+u+'"]'))return res();const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error("couldn't load the video maker. are you online?"));document.head.append(s)});
-async function encoder(){await loadScript('/stage/vendor/mediabunny.min.js');return window.Mediabunny}
+async function encoder(){await loadScript('/clips/vendor/mediabunny.min.js');return window.Mediabunny}
 async function make(){const M=await encoder().catch(e=>{throw e});const q=C.q==='720'?2/3:1,OW=Math.round(W*q/2)*2,OH=Math.round(H*q/2)*2,fps=30;
  $('#eStat').textContent='reading the sound…';const buf=await mix();
  let vcodec=null;for(const c of ['avc','vp9']){try{if(await M.canEncodeVideo(c,{width:OW,height:OH}))vcodec=c}catch(e){}if(vcodec)break}
  if(!vcodec||typeof VideoEncoder==='undefined')return realtime(OW,OH,fps,buf);
  const mp4=vcodec==='avc';let acodec=mp4?'aac':'opus';
- if(mp4&&!(await M.canEncodeAudio('aac').catch(()=>false))){$('#eStat').textContent='getting the sound encoder…';await loadScript('/stage/vendor/mediabunny-aac-encoder.min.js');window.MediabunnyAacEncoder.registerAacEncoder()}
+ if(mp4&&!(await M.canEncodeAudio('aac').catch(()=>false))){$('#eStat').textContent='getting the sound encoder…';await loadScript('/clips/vendor/mediabunny-aac-encoder.min.js');window.MediabunnyAacEncoder.registerAacEncoder()}
  if(!mp4&&!(await M.canEncodeAudio('opus').catch(()=>false)))throw new Error("this browser can't make video files. try chrome, edge or safari.");
  const out=new M.Output({format:mp4?new M.Mp4OutputFormat({fastStart:'in-memory'}):new M.WebMOutputFormat(),target:new M.BufferTarget()});
  const oc=document.createElement('canvas');oc.width=OW;oc.height=OH;const ox=oc.getContext('2d',{alpha:false});
