@@ -1,0 +1,411 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml"><link rel="icon" href="/stage/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/stage/icon-180.png">
+<title>backline. passport</title>
+<meta name="description" content="backline. passport: every song's codes, splits, licences and registrations in one place, with a check for what's missing or doesn't match.">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* IDEA the paperwork behind a song, kept in one place, so the money finds its way back
+   COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything that needs fixing
+   TYPE Jost, lowercase throughout (codes and names keep their own case). square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--ok:#4d6a3a;--onb:#e8e2d8}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--ok:#a8c48f;--onb:#231a15}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,select,input,textarea{font:inherit;color:inherit}
+button{text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+button.ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input[type=text],input[type=number],input[type=date],input[type=email],textarea{background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 10px;min-height:44px;width:100%}
+input,textarea{text-transform:none}
+select{text-transform:lowercase}
+textarea{line-height:1.5;resize:vertical}
+input.code{text-transform:uppercase;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+input.bad{border-color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:inherit;text-underline-offset:3px}
+.g{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none}.brand a:hover{color:var(--acc)}.brand span{font-weight:400;color:var(--dim)}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:30px 0 10px}
+.note{color:var(--dim);font-size:15px;max-width:70ch;margin:6px 0 10px}
+.note b{color:var(--ink);font-weight:500}
+.dim{color:var(--dim)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+main{padding-top:18px;padding-bottom:80px}
+.lay{display:grid;grid-template-columns:280px minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:860px){.lay{grid-template-columns:minmax(0,1fr)}.lay.open .cat{display:none}.lay:not(.open) .ed{display:none}}
+@media (min-width:861px){#back{display:none}}
+.cat ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--edge)}
+.cat li button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--edge);padding:10px 8px;background:transparent}
+.cat li button:hover{background:var(--face2)}
+.cat li button[aria-current=true]{background:var(--face2);box-shadow:inset 3px 0 0 var(--ink)}
+.cat li b{display:block;font-weight:500;text-transform:none}
+.cat li small{color:var(--dim)}
+.cat li small.st-fix{color:var(--acc)}.cat li small.st-good{color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f>span{font-size:14px;color:var(--dim)}
+.f small{font-size:13px;color:var(--dim)}
+.f small.err{color:var(--acc)}
+.fix{border:1px solid var(--edge);padding:12px 14px;margin:6px 0 0}
+.fix.all{border-color:var(--ok)}
+.fix ul{list-style:none;margin:0;padding:0}
+.fix li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--edge);align-items:baseline}
+.fix li:last-child{border-bottom:0}
+.fix li i{font-style:normal;flex:0 0 auto;width:1.2em;text-align:center}
+.fix li.bad i{color:var(--acc)}.fix li.warn i{color:var(--dim)}
+.fix li span{flex:1;text-transform:none}
+.fix li button{min-height:32px;padding:2px 10px;font-size:14px;flex:0 0 auto}
+.fix h3{margin:0 0 6px;font-weight:500;font-size:16px}
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{border:1px solid var(--edge);padding:12px;display:grid;gap:10px 12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));position:relative}
+.row .x{position:absolute;top:6px;right:6px;min-height:32px;min-width:32px;padding:2px 8px;border:0;background:transparent;font-size:20px;line-height:1}
+.row .wide{grid-column:1/-1}
+.sum{font-weight:500}.sum.off{color:var(--acc)}.sum.on{color:var(--ok)}
+.sig{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sig img{height:44px;max-width:180px;background:#fff;border:1px solid var(--edge)}
+.sig .stale{color:var(--acc)}
+.regs{list-style:none;margin:0;padding:0;border-top:1px solid var(--edge)}
+.regs li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--edge)}
+.regs li input[type=checkbox]{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ink)}
+.regs li .what b{font-weight:500;text-transform:none}
+.regs li .what small{display:block;color:var(--dim);font-size:14px}
+.regs li .more{grid-column:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.regs li.done .what b{text-decoration:line-through;text-decoration-color:var(--dim)}
+.seg{display:inline-flex;flex-wrap:wrap}.seg>button+button{border-left:0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;z-index:60;max-width:90vw;font-size:15px}
+dialog{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:18px;max-width:min(560px,94vw);width:100%}
+dialog::backdrop{background:#231a15aa}
+dialog table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}
+dialog td{padding:4px 0;border-bottom:1px solid var(--edge);text-transform:none}
+dialog td+td{text-align:right}
+#pad{display:block;width:100%;height:170px;background:#fff;border:1px solid var(--ink);touch-action:none;cursor:crosshair}
+.agree{display:flex;gap:10px;align-items:flex-start;margin:10px 0;text-transform:none}
+.agree input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--ink)}
+.empty{border:1px dashed var(--edge);padding:28px;text-align:center;color:var(--dim)}
+#print{display:none}
+@media print{
+ @page{margin:16mm}
+ body{background:#fff;color:#000;text-transform:none;font-size:11pt}
+ .top,main,.toast,dialog{display:none!important}
+ #print{display:block!important}
+ #print h1{font-size:20pt;font-weight:500;margin:0 0 2pt}
+ #print h2{color:#000;letter-spacing:.08em;font-size:10pt;margin:16pt 0 4pt;text-transform:lowercase}
+ #print .sub{color:#444;margin:0 0 10pt}
+ #print table{width:100%;border-collapse:collapse}
+ #print th,#print td{border-bottom:.5pt solid #999;padding:4pt 4pt 4pt 0;text-align:left;vertical-align:bottom;font-size:10pt}
+ #print th{font-weight:500;color:#444;font-size:9pt}
+ #print td.n{text-align:right}
+ #print img{height:34pt;max-width:140pt}
+ #print .line{display:inline-block;width:110pt;border-bottom:.5pt solid #000;height:24pt}
+ #print .codes{display:grid;grid-template-columns:repeat(4,1fr);gap:6pt}
+ #print .codes div span{display:block;color:#444;font-size:8.5pt}
+ #print .foot{margin-top:18pt;color:#444;font-size:8.5pt}
+}
+</style>
+</head><body>
+<header class="top g"><div class="wrap">
+ <p class="brand"><a href="/stage/">backline.</a> <span>passport</span></p>
+ <button id="add" class="ink">add a song</button>
+ <button id="exp">back up</button>
+ <button id="imp">restore</button>
+ <input type="file" id="impFile" accept=".json,application/json" hidden>
+</div></header>
+<main class="g"><div class="wrap lay" id="lay">
+ <section class="cat" aria-label="Your songs">
+  <p class="note" style="margin-top:0">every song's codes, splits, licences and where it's registered, in one place. backline checks it for what's missing or doesn't match, the main reason royalties never arrive. it stays on this device: back it up now and then.</p>
+  <ul id="list"></ul>
+  <div class="bar"><button id="csv">catalogue as a spreadsheet</button></div>
+ </section>
+ <section class="ed" id="ed" aria-label="This song"></section>
+</div></main>
+<div id="print"></div>
+<dialog id="sign"><form method="dialog" id="signForm">
+ <p style="margin:0" class="dim" id="sgSong"></p>
+ <h2 style="margin-top:6px" id="sgWho"></h2>
+ <table id="sgTable"></table>
+ <label class="agree"><input type="checkbox" id="sgOk"><span id="sgText"></span></label>
+ <canvas id="pad" aria-label="Sign here"></canvas>
+ <div class="bar"><button type="button" id="sgClear">clear</button><span class="dim" style="font-size:14px;margin-right:auto">sign with a finger or the mouse</span><button value="cancel" formnovalidate>cancel</button><button type="button" class="ink" id="sgGo" disabled>sign</button></div>
+</form></dialog>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+let tt;function toast(m){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2800)}
+
+/* ---------- storage: one indexeddb store, a song per record ---------- */
+const DB='backline-passport';let dbp;
+const open=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('songs',mode),r=fn(t.objectStore('songs'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+const dbAll=()=>tx('readonly',s=>s.getAll()),dbPut=v=>tx('readwrite',s=>s.put(v)),dbDel=id=>tx('readwrite',s=>s.delete(id));
+let songs=[],cur=null;const saveT={};
+function save(sg){sg.updated=Date.now();clearTimeout(saveT[sg.id]);saveT[sg.id]=setTimeout(()=>dbPut(sg).catch(()=>toast("couldn't save. is the storage full?")),250)}
+function blank(title){return{id:uid(),title:title||'',artist:'',released:'',region:localStorage.getItem('pp-region')||'uk',isrc:'',iswc:'',upc:'',work:'',label:'',
+ writers:[],masters:[],beat:{on:false,producer:'',type:'basic',bought:'',cap:'',streams:'',price:'',note:''},samples:[],regs:{},notes:'',added:Date.now(),updated:Date.now()}}
+
+/* ---------- the codes, and how to tell a typo from a real one ---------- */
+const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function isrcOk(s){return/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(clean(s))}
+const isrcFmt=s=>{const c=clean(s);return c.length===12?c.slice(0,2)+'-'+c.slice(2,5)+'-'+c.slice(5,7)+'-'+c.slice(7):s};
+/* iswc: T, nine digits, a check digit. the check is 1 + each digit times its place, and what takes that up to the next ten */
+function iswcOk(s){const c=clean(s);if(!/^T\d{10}$/.test(c))return false;let n=1;for(let i=0;i<9;i++)n+=(i+1)*+c[i+1];return(10-n%10)%10===+c[10]}
+const iswcFmt=s=>{const c=clean(s);return c.length===11?'T-'+c.slice(1,4)+'.'+c.slice(4,7)+'.'+c.slice(7,10)+'-'+c[10]:s};
+/* upc / ean barcode: 12 or 13 digits, the last a check digit, weights 3 and 1 from the right */
+function upcOk(s){const c=String(s||'').replace(/\D/g,'');if(!/^\d{12,13}$/.test(c))return false;let n=0;const b=c.slice(0,-1).split('').reverse();b.forEach((d,i)=>n+=+d*(i%2?1:3));return(10-n%10)%10===+c.slice(-1)}
+const ipiOk=s=>/^\d{9,11}$/.test(String(s||'').replace(/\D/g,''))&&String(s||'').replace(/[\s.-]/g,'').length===String(s||'').replace(/\D/g,'').length;
+const nm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const sum=a=>Math.round(a.reduce((t,x)=>t+num(x.share),0)*100)/100;
+/* what a signature agrees to: the title and every writer's name and share. change any and it needs signing again */
+const terms=sg=>nm(sg.title)+'|'+sg.writers.map(w=>nm(w.name)+':'+num(w.share)).sort().join(',');
+
+/* ---------- where a song gets registered, by country ---------- */
+const PROS=['PRS for Music','ASCAP','BMI','SESAC','GMR','SOCAN','APRA AMCOS','GEMA','SACEM','IMRO','STIM','SAMRO','JASRAC','KODA','TONO','BUMA/STEMRA','SIAE','SGAE'];
+const REGS=[
+ {k:'dist',r:['uk','us','other'],n:'your distributor',s:'distrokid, cd baby, tunecore, amuse… they give the recording its isrc and the release its upc. put every writer and producer in the credits, spelled as below.',ref:'release or upc'},
+ {k:'prs',r:['uk'],n:'PRS for Music',s:'the song, for writers: radio, streams, gigs, tv. each writer\'s share and their ipi. you get an iswc back.',url:'https://www.prsformusic.com',ref:'work number',song:1},
+ {k:'mcps',r:['uk'],n:'MCPS',s:'mechanicals: every copy streamed or sold. through your publisher, or join as a writer-publisher.',url:'https://www.prsformusic.com',ref:'work number',song:1},
+ {k:'ppl',r:['uk'],n:'PPL',s:'the recording, for the people on it and whoever owns it: radio, tv, played in public. register the isrc and every performer.',url:'https://www.ppluk.com',ref:'isrc or ppl id'},
+ {k:'pro',r:['us'],n:'your PRO (ASCAP, BMI, SESAC or GMR)',s:'the song, for writers: radio, streams, gigs. each writer\'s share and their ipi. you get an iswc back.',url:'https://www.ascap.com',ref:'work id',song:1},
+ {k:'mlc',r:['us','uk','other'],n:'The MLC',s:'us streaming mechanicals. if you have a publisher or admin, they do this; with neither, sign up yourself (free). writers anywhere can.',url:'https://www.themlc.com',ref:'song code',song:1},
+ {k:'sx',r:['us','uk','other'],n:'SoundExchange',s:'us digital radio (siriusxm, pandora) for the recording: the featured artist and the owner. free. outside the us, ppl or your own society may cover it for you.',url:'https://www.soundexchange.com',ref:'isrc'},
+ {k:'cmo',r:['other'],n:'your country\'s songwriter society',s:'the song, for writers: socan, apra amcos, gema, sacem… each writer\'s share and their ipi.',ref:'work number',song:1},
+ {k:'nr',r:['other'],n:'your country\'s recording society',s:'the recording, for performers and the owner: radio, tv, played in public.',ref:'isrc'},
+ {k:'lyr',r:['uk','us','other'],n:'lyrics (Musixmatch)',s:'so the words show up on spotify, apple music and instagram, and the song can be found by its lines.',url:'https://www.musixmatch.com',ref:''},
+ {k:'cid',r:['uk','us','other'],n:'youtube content id',s:'money from other people\'s videos using the song. usually switched on at your distributor. leave it off for a beat you leased.',ref:''}];
+const regsFor=sg=>REGS.filter(r=>r.r.includes(sg.region));
+const regOf=(sg,k)=>sg.regs[k]||(sg.regs[k]={done:false,ref:'',as:'',at:''});
+
+/* ---------- the check: what's missing or doesn't match ---------- */
+function check(sg){const out=[],bad=(m,w)=>out.push({l:'bad',m,w}),warn=(m,w)=>out.push({l:'warn',m,w});
+ const released=!!sg.released;
+ if(!sg.title.trim())bad('the song has no title.','song');
+ if(!sg.writers.length)bad('nobody is down as writing it. add every writer and producer who gets a share of the song.','writers');
+ else{const t=sum(sg.writers);if(t!==100)bad('the song\'s split adds up to '+t+'%, not 100%.','writers');
+  for(const w of sg.writers){const who=w.name.trim()||'a writer';
+   if(!w.name.trim())bad('a writer has no name.','writers');
+   if(!num(w.share))warn(who+' has no share.','writers');
+   if(!w.pro||/none/i.test(w.pro))warn(who+' isn\'t with a PRO, so nobody collects their performance royalties for this song.','writers');
+   else if(!w.ipi)warn(who+' has no ipi number. it\'s on their '+w.pro+' account, and it\'s how the money finds them.','writers');
+   if(w.ipi&&!ipiOk(w.ipi))bad(who+'\'s ipi "'+w.ipi+'" doesn\'t look right: it\'s 9 to 11 digits.','writers');
+   if(!w.sig)warn(who+' hasn\'t signed the split.','writers');else if(w.sig.terms!==terms(sg))bad(who+' signed before the title or the splits changed. they need to sign again.','writers')}}
+ if(!sg.masters.length)warn('who owns the recording? if it\'s you, add yourself at 100%.','masters');
+ else{const t=sum(sg.masters);if(t!==100)bad('the recording\'s ownership adds up to '+t+'%, not 100%.','masters')}
+ if(sg.isrc&&!isrcOk(sg.isrc))bad('the isrc "'+sg.isrc+'" isn\'t a real one: two letters, three letters or numbers, then seven numbers.','codes');
+ else if(!sg.isrc&&released)warn('no isrc. your distributor gave the recording one: it\'s in your release details.','codes');
+ if(sg.iswc&&!iswcOk(sg.iswc))bad('the iswc "'+sg.iswc+'" has a typo: its last digit doesn\'t check out.','codes');
+ if(sg.upc&&!upcOk(sg.upc))bad('the upc "'+sg.upc+'" has a typo: its last digit doesn\'t check out.','codes');
+ if(sg.beat.on){const b=sg.beat,cap=num(b.cap),st=num(b.streams);
+  if(!b.producer.trim())warn('who made the beat?','beat');
+  if(b.type!=='exclusive'&&cap){if(st>=cap)bad('the beat lease allows '+cap.toLocaleString()+' streams and you\'re at '+st.toLocaleString()+'. upgrade it with '+(b.producer||'the producer')+' before it\'s taken down.','beat');
+   else if(st>=cap*.8)warn('you\'re at '+Math.round(st/cap*100)+'% of the beat lease\'s '+cap.toLocaleString()+' streams. time to talk to '+(b.producer||'the producer')+' about an upgrade.','beat')}
+  if(b.type!=='exclusive'&&sg.regs.cid&&sg.regs.cid.done)bad('content id is on, but the beat is leased. others can lease it too, so their videos get claimed. switch it off.','regs');
+  if(b.producer.trim()&&!sg.writers.some(w=>nm(w.name)===nm(b.producer)))warn((b.producer)+' made the beat but isn\'t in the split. if the licence gives them a share of the song, add them.','writers')}
+ for(const s of sg.samples){const what=s.what.trim()||'a sample';
+  if(s.cleared==='no')bad(what+' isn\'t cleared. a song with an uncleared sample can be taken down, and the money held back.','samples');
+  else if(s.cleared==='asked')warn(what+': waiting to hear back. don\'t release until it\'s cleared.','samples')}
+ for(const r of regsFor(sg)){const g=sg.regs[r.k];
+  if(g&&g.done&&g.as&&nm(g.as)!==nm(sg.title))bad('registered at '+r.n+' as "'+g.as+'", not "'+sg.title+'". the titles need to match, or the money doesn\'t find the song.','regs');
+  else if(released&&!(g&&g.done))warn('not registered with '+r.n+' yet.','regs')}
+ return out}
+/* across the whole catalogue: the same person spelled two ways, or with two different numbers */
+function crossCheck(sg){const out=[];const mine=sg.writers.filter(w=>w.name.trim());
+ for(const o of songs){if(o.id===sg.id)continue;for(const w of o.writers){if(!w.name.trim())continue;
+  for(const m of mine){
+   if(m.ipi&&w.ipi&&clean(m.ipi)===clean(w.ipi)&&nm(m.name)!==nm(w.name))out.push({l:'bad',m:'"'+m.name+'" has the same ipi as "'+w.name+'" on '+(o.title||'another song')+'. one person should be spelled one way everywhere.',w:'writers'});
+   else if(nm(m.name)===nm(w.name)&&m.ipi&&w.ipi&&clean(m.ipi)!==clean(w.ipi))out.push({l:'bad',m:m.name+' has ipi '+m.ipi+' here but '+w.ipi+' on '+(o.title||'another song')+'. one of them is wrong.',w:'writers'});
+   else if(nm(m.name)===nm(w.name)&&m.pro&&w.pro&&nm(m.pro)!==nm(w.pro))out.push({l:'warn',m:m.name+' is with '+m.pro+' here but '+w.pro+' on '+(o.title||'another song')+'.',w:'writers'})}}}
+ const seen=new Set();return out.filter(x=>!seen.has(x.m)&&seen.add(x.m))}
+const allChecks=sg=>[...check(sg),...crossCheck(sg)];
+
+/* ---------- the catalogue ---------- */
+function paintList(){const ul=$('#list');ul.innerHTML='';
+ if(!songs.length){ul.innerHTML='<li class="empty">no songs yet. add one to start.</li>';return}
+ for(const sg of [...songs].sort((a,b)=>(a.title||'~').localeCompare(b.title||'~'))){const c=allChecks(sg),nb=c.filter(x=>x.l==='bad').length,li=document.createElement('li');
+  li.innerHTML='<button'+(cur&&cur.id===sg.id?' aria-current="true"':'')+'><b>'+esc(sg.title||'untitled')+'</b><small>'+esc(sg.artist||'')+(sg.artist?' · ':'')+'</small><small class="'+(c.length?'st-fix':'st-good')+'">'+(c.length?(nb?nb+' to fix':'')+(nb&&c.length>nb?', ':'')+(c.length>nb?(c.length-nb)+' to check':''):'all in order')+'</small></button>';
+  li.firstChild.onclick=()=>openSong(sg.id);ul.append(li)}}
+function openSong(id){cur=songs.find(s=>s.id===id)||null;$('#lay').classList.toggle('open',!!cur);paintEd();paintList();if(cur)history.replaceState(null,'','#'+cur.id);scrollTo(0,0)}
+$('#add').onclick=()=>{const sg=blank();songs.push(sg);dbPut(sg);openSong(sg.id);setTimeout(()=>{const t=$('#f-title');t&&t.focus()},50)};
+
+/* ---------- one song ---------- */
+const F=(id,label,val,o={})=>'<label class="f'+(o.wide?' wide':'')+'"><span>'+label+'</span><input type="'+(o.type||'text')+'" id="'+id+'" value="'+esc(val)+'"'+(o.cls?' class="'+o.cls+'"':'')+(o.ph?' placeholder="'+esc(o.ph)+'"':'')+(o.list?' list="'+o.list+'"':'')+(o.step?' step="'+o.step+'" min="0" inputmode="decimal"':'')+' autocomplete="off"><small id="'+id+'-m">'+(o.hint||'')+'</small></label>';
+function paintEd(){const ed=$('#ed');if(!cur){ed.innerHTML=songs.length?'<p class="empty">pick a song, or add one.</p>':'';return}const sg=cur;
+ ed.innerHTML='<div class="bar" style="margin-top:0"><button id="back">all songs</button><button id="print1" class="ink">split sheet (print or save as pdf)</button><button id="del" style="margin-left:auto">delete</button></div>'+
+ '<div id="fix"></div>'+
+ '<h2 id="s-song">the song</h2><div class="grid">'+F('f-title','title',sg.title,{ph:'as it appears on spotify'})+F('f-artist','artist',sg.artist)+F('f-released','release date',sg.released,{type:'date',hint:'leave it empty until it\'s out'})+
+ '<label class="f"><span>where you\'re based</span><select id="f-region"><option value="uk">the uk</option><option value="us">the us</option><option value="other">somewhere else</option></select><small>sets which places it should be registered</small></label></div>'+
+ '<h2 id="s-codes">codes</h2><p class="note">copy them in from your distributor and your PRO. a typo in one of these is enough for the money to go astray, so each is checked as you type.</p><div class="grid">'+
+ F('f-isrc','isrc · the recording',sg.isrc,{cls:'code',ph:'GB-ABC-25-00001',hint:'from your distributor'})+F('f-iswc','iswc · the song',sg.iswc,{cls:'code',ph:'T-123.456.789-0',hint:'from your PRO, after you register the song'})+
+ F('f-upc','upc · the release',sg.upc,{cls:'code',ph:'12 or 13 digits',hint:'the release\'s barcode'})+F('f-work','PRO work number',sg.work,{cls:'code',hint:'the song\'s number at PRS, ASCAP…'})+F('f-label','label',sg.label,{hint:'if it\'s yours, your label name or your own'})+'</div>'+
+ '<h2 id="s-writers">who wrote it · the song</h2><p class="note">everyone who gets a share of the song itself: words, melody and the beat. agree it before you release, and have each person sign. the shares must add up to 100%.</p><div class="rows" id="wRows"></div>'+
+ '<div class="bar"><button id="wAdd">add a writer</button><button id="wEven">split it evenly</button><span class="sum" id="wSum"></span></div>'+
+ '<h2 id="s-masters">who owns the recording · the master</h2><p class="note">a separate thing from the song: who owns this recording of it. usually you, your label, or whoever paid for the session.</p><div class="rows" id="mRows"></div>'+
+ '<div class="bar"><button id="mAdd">add an owner</button><span class="sum" id="mSum"></span></div>'+
+ '<h2 id="s-beat">the beat</h2><div class="bar"><span class="seg" id="bOn"><button data-v="0">my own, or made in the room</button><button data-v="1">bought or leased</button></span></div><div id="bBox"></div>'+
+ '<h2 id="s-samples">samples</h2><p class="note">anything taken from another record. each one needs clearing twice: the recording (usually a label) and the song (usually a publisher).</p><div class="rows" id="sRows"></div><div class="bar"><button id="sAdd">add a sample</button></div>'+
+ '<h2 id="s-regs">where it\'s registered</h2><p class="note">tick each as you do it. put in the title exactly as you typed it there: if it\'s different here, you\'ll be told.</p><ul class="regs" id="regs"></ul>'+
+ '<h2>notes</h2><textarea id="f-notes" rows="4" placeholder="anything else: who to chase, what was agreed, where the contract is">'+esc(sg.notes)+'</textarea>';
+ $('#f-region').value=sg.region;
+ const bind=(id,k,fn)=>{const el=$('#'+id);el.oninput=()=>{sg[k]=el.value;save(sg);if(fn)fn();refresh()}};
+ bind('f-title','title');bind('f-artist','artist');bind('f-released','released');bind('f-label','label');bind('f-work','work');bind('f-notes','notes');
+ $('#f-region').onchange=e=>{sg.region=e.target.value;localStorage.setItem('pp-region',sg.region);save(sg);paintRegs();refresh()};
+ for(const[k,ok,fmt]of[['isrc',isrcOk,isrcFmt],['iswc',iswcOk,iswcFmt],['upc',upcOk,null]]){const el=$('#f-'+k);
+  el.oninput=()=>{sg[k]=el.value.trim();save(sg);codeMark(k,ok);refresh()};el.onblur=()=>{if(fmt&&ok(el.value)){el.value=fmt(el.value);sg[k]=el.value;save(sg)}};codeMark(k,ok)}
+ $('#back').onclick=()=>{cur=null;$('#lay').classList.remove('open');history.replaceState(null,'',location.pathname);paintEd();paintList()};
+ $('#del').onclick=async()=>{if(!confirm('delete "'+(sg.title||'untitled')+'" and everything in it, signatures too? this can\'t be undone.'))return;await dbDel(sg.id);songs=songs.filter(s=>s!==sg);cur=null;$('#lay').classList.remove('open');paintEd();paintList();toast('deleted.')};
+ $('#print1').onclick=()=>printSheet(sg);
+ $('#wAdd').onclick=()=>{sg.writers.push({id:uid(),name:'',role:'writer',share:'',pro:'',ipi:'',pub:'',email:'',sig:null});save(sg);paintWriters();refresh();const r=$$('#wRows .row');r.length&&r[r.length-1].querySelector('input').focus()};
+ $('#wEven').onclick=()=>{const n=sg.writers.length;if(!n)return;const each=Math.floor(10000/n)/100;sg.writers.forEach((w,i)=>w.share=String(i===0?Math.round((100-each*(n-1))*100)/100:each));save(sg);paintWriters();refresh()};
+ $('#mAdd').onclick=()=>{sg.masters.push({id:uid(),name:sg.masters.length?'':(sg.artist||''),share:sg.masters.length?'':'100'});save(sg);paintMasters();refresh()};
+ $('#sAdd').onclick=()=>{sg.samples.push({id:uid(),what:'',from:'',cleared:'no',owner:'',note:''});save(sg);paintSamples();refresh()};
+ paintWriters();paintMasters();paintBeat();paintSamples();paintRegs();paintFix()}
+function codeMark(k,ok){const el=$('#f-'+k),m=$('#f-'+k+'-m'),v=el.value.trim(),badv=!!v&&!ok(v);el.classList.toggle('bad',badv);
+ const hint={isrc:'from your distributor',iswc:'from your PRO, after you register the song',upc:'the release\'s barcode'}[k];
+ m.className=badv?'err':'';m.textContent=badv?{isrc:'not a real isrc: check for a typo',iswc:'the check digit doesn\'t match: there\'s a typo',upc:'the check digit doesn\'t match: there\'s a typo'}[k]:v?'looks right':hint}
+function refresh(){paintFix();paintSums();paintList()}
+function paintSums(){if(!cur)return;const a=sum(cur.writers),b=sum(cur.masters),ws=$('#wSum'),ms=$('#mSum');
+ if(ws){ws.textContent=cur.writers.length?a+'% of 100%':'';ws.className='sum '+(a===100?'on':'off')}
+ if(ms){ms.textContent=cur.masters.length?b+'% of 100%':'';ms.className='sum '+(b===100?'on':'off')}
+ $$('#wRows .row').forEach((r,i)=>{const w=cur.writers[i];if(w)paintSig(r.querySelector('.sig'),w)})}
+function paintFix(){if(!cur)return;const c=allChecks(cur),box=$('#fix');if(!box)return;
+ if(!c.length){box.className='fix all';box.innerHTML='<h3>all in order</h3><span class="dim">nothing missing, nothing that doesn\'t match. keep it that way as it gets registered.</span>';return}
+ const nb=c.filter(x=>x.l==='bad').length;box.className='fix';
+ box.innerHTML='<h3>'+(nb?nb+' to fix':'')+(nb&&c.length>nb?', ':'')+(c.length>nb?(c.length-nb)+' to check':'')+'</h3><ul>'+[...c].sort((a,b)=>(a.l==='bad'?0:1)-(b.l==='bad'?0:1)).map(x=>'<li class="'+x.l+'"><i>'+(x.l==='bad'?'✕':'·')+'</i><span>'+esc(x.m)+'</span><button data-w="'+x.w+'">show me</button></li>').join('')+'</ul>';
+ $$('#fix [data-w]').forEach(b=>b.onclick=()=>{const t=$('#s-'+b.dataset.w);t&&t.scrollIntoView({behavior:'smooth',block:'start'})})}
+
+/* writers: name, role, share, PRO, ipi, publisher, signature */
+function paintWriters(){const sg=cur,box=$('#wRows');box.innerHTML='';
+ if(!sg.writers.length)box.innerHTML='<p class="empty">no writers yet.</p>';
+ sg.writers.forEach((w,i)=>{const r=document.createElement('div');r.className='row';
+  r.innerHTML='<button class="x" aria-label="Remove">×</button>'+
+  '<label class="f"><span>name</span><input type="text" data-k="name" value="'+esc(w.name)+'" placeholder="as on their PRO account" autocomplete="off"></label>'+
+  '<label class="f"><span>what they did</span><select data-k="role">'+['writer','producer','writer and producer','lyricist','composer'].map(x=>'<option'+(w.role===x?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+
+  '<label class="f"><span>share of the song %</span><input type="number" data-k="share" value="'+esc(w.share)+'" step="0.01" min="0" max="100" inputmode="decimal"></label>'+
+  '<label class="f"><span>PRO</span><input type="text" data-k="pro" value="'+esc(w.pro)+'" list="pros" placeholder="PRS for Music, ASCAP…" autocomplete="off"></label>'+
+  '<label class="f"><span>ipi number</span><input type="text" data-k="ipi" class="code" value="'+esc(w.ipi)+'" inputmode="numeric" autocomplete="off"></label>'+
+  '<label class="f"><span>publisher</span><input type="text" data-k="pub" value="'+esc(w.pub)+'" placeholder="none, or who" autocomplete="off"></label>'+
+  '<label class="f"><span>email</span><input type="email" data-k="email" value="'+esc(w.email)+'" autocomplete="off"></label>'+
+  '<div class="wide sig"></div>';
+  r.querySelectorAll('[data-k]').forEach(el=>{const ev=el.tagName==='SELECT'?'onchange':'oninput';el[ev]=()=>{w[el.dataset.k]=el.value;if(el.dataset.k==='ipi')el.classList.toggle('bad',!!el.value&&!ipiOk(el.value));save(sg);refresh()};if(el.dataset.k==='ipi')el.classList.toggle('bad',!!el.value&&!ipiOk(el.value))});
+  r.querySelector('.x').onclick=()=>{if((w.name||w.sig)&&!confirm('remove '+(w.name||'this writer')+' from the split?'))return;sg.writers.splice(i,1);save(sg);paintWriters();refresh()};
+  box.append(r);paintSig(r.querySelector('.sig'),w)});paintSums()}
+function paintSig(el,w){if(!el)return;const sg=cur,ok=w.sig&&w.sig.terms===terms(sg);
+ el.innerHTML=w.sig?'<img alt="Signature of '+esc(w.name)+'" src="'+w.sig.img+'"><span class="'+(ok?'dim':'stale')+'">'+(ok?'signed '+new Date(w.sig.at).toLocaleDateString():'signed before the splits changed')+'</span><button>'+(ok?'sign again':'sign again')+'</button>':'<button class="ink">sign</button><span class="dim" style="font-size:14px">hand them this, or sign together on this device</span>';
+ el.querySelector('button').onclick=()=>openSign(w)}
+
+function paintMasters(){const sg=cur,box=$('#mRows');box.innerHTML='';
+ if(!sg.masters.length)box.innerHTML='<p class="empty">no owners yet.</p>';
+ sg.masters.forEach((m,i)=>{const r=document.createElement('div');r.className='row';
+  r.innerHTML='<button class="x" aria-label="Remove">×</button><label class="f"><span>who</span><input type="text" data-k="name" value="'+esc(m.name)+'" autocomplete="off"></label><label class="f"><span>share of the recording %</span><input type="number" data-k="share" value="'+esc(m.share)+'" step="0.01" min="0" max="100" inputmode="decimal"></label>';
+  r.querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{m[el.dataset.k]=el.value;save(sg);refresh()});
+  r.querySelector('.x').onclick=()=>{sg.masters.splice(i,1);save(sg);paintMasters();refresh()};box.append(r)});paintSums()}
+
+const LIC={basic:'basic lease',premium:'premium lease',unlimited:'unlimited lease',exclusive:'exclusive',custom:'something else'};
+function paintBeat(){const sg=cur,b=sg.beat;$$('#bOn button').forEach(x=>{x.setAttribute('aria-pressed',String(x.dataset.v==='1')===String(!!b.on));x.onclick=()=>{b.on=x.dataset.v==='1';save(sg);paintBeat();refresh()}});
+ const box=$('#bBox');if(!b.on){box.innerHTML='';return}
+ box.innerHTML='<div class="grid">'+F('b-producer','producer',b.producer)+'<label class="f"><span>licence</span><select id="b-type">'+Object.entries(LIC).map(([k,v])=>'<option value="'+k+'"'+(b.type===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+  F('b-bought','bought on',b.bought,{type:'date'})+F('b-price','paid',b.price,{ph:'£30'})+
+  (b.type==='exclusive'?'':F('b-cap','streams allowed',b.cap,{type:'number',step:1,hint:'in the licence. empty if unlimited'})+F('b-streams','streams so far',b.streams,{type:'number',step:1,hint:'add up spotify, apple, youtube… now and then'}))+
+  '</div><label class="f" style="margin-top:10px"><span>what the licence says</span><textarea id="b-note" rows="3" placeholder="the producer\'s share of the song, credit wording, where the contract is">'+esc(b.note)+'</textarea></label>'+
+  (b.type!=='exclusive'?'<p class="note">a lease isn\'t yours alone: others can lease the same beat, and if it\'s sold as an exclusive you usually keep your lease only until it runs out. keep content id off for this one.</p>':'');
+ for(const k of['producer','bought','price','cap','streams','note']){const el=$('#b-'+k);if(el)el.oninput=()=>{b[k]=el.value;save(sg);refresh()}}
+ $('#b-type').onchange=e=>{b.type=e.target.value;save(sg);paintBeat();refresh()}}
+
+const CLR={no:'not yet',asked:'asked, waiting',yes:'cleared',replayed:'replayed, so just the song'};
+function paintSamples(){const sg=cur,box=$('#sRows');box.innerHTML='';
+ if(!sg.samples.length)box.innerHTML='<p class="empty">no samples.</p>';
+ sg.samples.forEach((s,i)=>{const r=document.createElement('div');r.className='row';
+  r.innerHTML='<button class="x" aria-label="Remove">×</button><label class="f"><span>what</span><input type="text" data-k="what" value="'+esc(s.what)+'" placeholder="song, artist" autocomplete="off"></label>'+
+  '<label class="f"><span>which part</span><input type="text" data-k="from" value="'+esc(s.from)+'" placeholder="the horn stab at 1:12" autocomplete="off"></label>'+
+  '<label class="f"><span>cleared</span><select data-k="cleared">'+Object.entries(CLR).map(([k,v])=>'<option value="'+k+'"'+(s.cleared===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+  '<label class="f"><span>who owns it</span><input type="text" data-k="owner" value="'+esc(s.owner)+'" placeholder="label, publisher" autocomplete="off"></label>'+
+  '<label class="f wide"><span>what was agreed</span><input type="text" data-k="note" value="'+esc(s.note)+'" placeholder="fee, their share, who you spoke to" autocomplete="off"></label>';
+  r.querySelectorAll('[data-k]').forEach(el=>{el[el.tagName==='SELECT'?'onchange':'oninput']=()=>{s[el.dataset.k]=el.value;save(sg);refresh()}});
+  r.querySelector('.x').onclick=()=>{sg.samples.splice(i,1);save(sg);paintSamples();refresh()};box.append(r)})}
+
+function paintRegs(){const sg=cur,ul=$('#regs');ul.innerHTML='';
+ for(const r of regsFor(sg)){const g=regOf(sg,r.k),li=document.createElement('li');li.className=g.done?'done':'';
+  li.innerHTML='<input type="checkbox" aria-label="'+esc(r.n)+' done"'+(g.done?' checked':'')+'><div class="what"><b>'+esc(r.n)+'</b>'+(r.url?' · <a href="'+r.url+'" target="_blank" rel="noopener">go there</a>':'')+'<small>'+esc(r.s)+'</small></div>'+
+  '<div class="more"><label class="f"><span>title as registered</span><input type="text" data-k="as" value="'+esc(g.as)+'" placeholder="'+esc(sg.title)+'" autocomplete="off"></label>'+(r.ref?'<label class="f"><span>'+esc(r.ref)+'</span><input type="text" data-k="ref" value="'+esc(g.ref)+'" autocomplete="off"></label>':'')+'<label class="f"><span>done on</span><input type="date" data-k="at" value="'+esc(g.at)+'"></label></div>';
+  li.querySelector('input[type=checkbox]').onchange=e=>{g.done=e.target.checked;if(g.done&&!g.at)g.at=new Date().toISOString().slice(0,10);if(g.done&&!g.as)g.as=sg.title;save(sg);paintRegs();refresh()};
+  li.querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{g[el.dataset.k]=el.value;save(sg);refresh()});ul.append(li)}}
+
+/* ---------- signing: each writer agrees to the split, with their own hand ---------- */
+let signing=null,inked=false;
+function openSign(w){const sg=cur;if(!w.name.trim())return toast('put their name in first.');if(sum(sg.writers)!==100)return toast('the split has to add up to 100% before anyone signs.');
+ signing=w;$('#sgSong').textContent=(sg.title||'untitled')+(sg.artist?' · '+sg.artist:'');$('#sgWho').textContent='sign as '+w.name;
+ $('#sgTable').innerHTML=sg.writers.map(x=>'<tr><td>'+esc(x.name)+' <span class="dim">· '+esc(x.role)+'</span></td><td>'+num(x.share)+'%</td></tr>').join('');
+ $('#sgText').textContent='I, '+w.name+', agree that these are the shares of "'+(sg.title||'untitled')+'", and that mine is '+num(w.share)+'%.';
+ $('#sgOk').checked=false;$('#sign').showModal();sizePad();clearPad();goOk()}
+const pad=$('#pad'),pg=pad.getContext('2d');let drawing=false,last=null;
+function sizePad(){const r=pad.getBoundingClientRect(),d=devicePixelRatio||1;pad.width=Math.round(r.width*d);pad.height=Math.round(r.height*d);pg.setTransform(d,0,0,d,0,0);pg.lineWidth=2.4;pg.lineCap='round';pg.lineJoin='round';pg.strokeStyle='#231a15'}
+function clearPad(){pg.save();pg.setTransform(1,0,0,1,0,0);pg.clearRect(0,0,pad.width,pad.height);pg.restore();inked=false;goOk()}
+const pt=e=>{const r=pad.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);drawing=true;last=pt(e);pg.beginPath();pg.arc(last[0],last[1],1.2,0,7);pg.fillStyle='#231a15';pg.fill()});
+pad.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);pg.beginPath();pg.moveTo(last[0],last[1]);pg.lineTo(p[0],p[1]);pg.stroke();last=p;inked=true;goOk()});
+['pointerup','pointercancel'].forEach(t=>pad.addEventListener(t,()=>{drawing=false}));
+function goOk(){$('#sgGo').disabled=!($('#sgOk').checked&&inked)}
+$('#sgOk').onchange=goOk;$('#sgClear').onclick=clearPad;
+/* keep just the inked part, small, as a png */
+function trimmed(){const w=pad.width,h=pad.height,d=pg.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;
+ for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(d[(y*w+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ const m=8,sx=Math.max(0,x0-m),sy=Math.max(0,y0-m),sw=Math.min(w,x1+m)-sx,sh=Math.min(h,y1+m)-sy,k=Math.min(1,120/sh),c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));const g=c.getContext('2d');g.drawImage(pad,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/png')}
+$('#sgGo').onclick=()=>{if(!signing||!cur)return;signing.sig={img:trimmed(),at:new Date().toISOString(),terms:terms(cur),as:signing.name};save(cur);$('#sign').close();toast(signing.name+' signed.');signing=null;paintWriters();refresh()};
+
+/* ---------- the split sheet, to print or save as a pdf ---------- */
+function printSheet(sg){const p=$('#print'),d=new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+ const code=(l,v)=>'<div><span>'+l+'</span>'+(esc(v)||'—')+'</div>';
+ p.innerHTML='<h1>'+esc(sg.title||'untitled')+'</h1><p class="sub">split sheet'+(sg.artist?' · '+esc(sg.artist):'')+' · '+d+'</p>'+
+ '<div class="codes">'+code('isrc',sg.isrc)+code('iswc',sg.iswc)+code('upc',sg.upc)+code('PRO work number',sg.work)+'</div>'+
+ '<h2>the song</h2><table><tr><th>writer</th><th>role</th><th class="n">share</th><th>PRO</th><th>ipi</th><th>publisher</th><th>signed</th><th>date</th></tr>'+
+ sg.writers.map(w=>{const ok=w.sig&&w.sig.terms===terms(sg);return'<tr><td>'+esc(w.name)+'</td><td>'+esc(w.role)+'</td><td class="n">'+num(w.share)+'%</td><td>'+esc(w.pro)+'</td><td>'+esc(w.ipi)+'</td><td>'+esc(w.pub)+'</td><td>'+(ok?'<img alt="" src="'+w.sig.img+'">':'<span class="line"></span>')+'</td><td>'+(ok?new Date(w.sig.at).toLocaleDateString():'<span class="line" style="width:50pt"></span>')+'</td></tr>'}).join('')+
+ '<tr><td></td><td></td><td class="n"><b>'+sum(sg.writers)+'%</b></td><td colspan="5"></td></tr></table>'+
+ (sg.masters.length?'<h2>the recording</h2><table><tr><th>owner</th><th class="n">share</th></tr>'+sg.masters.map(m=>'<tr><td>'+esc(m.name)+'</td><td class="n">'+num(m.share)+'%</td></tr>').join('')+'</table>':'')+
+ (sg.beat.on?'<h2>the beat</h2><table><tr><th>producer</th><th>licence</th><th>bought</th><th>streams allowed</th><th>terms</th></tr><tr><td>'+esc(sg.beat.producer)+'</td><td>'+esc(LIC[sg.beat.type])+'</td><td>'+esc(sg.beat.bought)+'</td><td>'+(sg.beat.type==='exclusive'?'—':esc(sg.beat.cap)||'unlimited')+'</td><td>'+esc(sg.beat.note)+'</td></tr></table>':'')+
+ (sg.samples.length?'<h2>samples</h2><table><tr><th>sample</th><th>part</th><th>owner</th><th>cleared</th><th>agreed</th></tr>'+sg.samples.map(s=>'<tr><td>'+esc(s.what)+'</td><td>'+esc(s.from)+'</td><td>'+esc(s.owner)+'</td><td>'+esc(CLR[s.cleared])+'</td><td>'+esc(s.note)+'</td></tr>').join('')+'</table>':'')+
+ '<p class="foot">each signature agrees to the shares of the song above. it is a record of what was agreed, not legal advice: for a big deal, have a lawyer look at it. made with backline. passport.</p>';
+ const un=sg.writers.filter(w=>!(w.sig&&w.sig.terms===terms(sg))).length;if(un)toast(un+' writer'+(un>1?'s haven\'t':' hasn\'t')+' signed yet: they can sign on the paper.');
+ setTimeout(()=>window.print(),un?600:50)}
+
+/* ---------- back up, restore, and the catalogue as a spreadsheet ---------- */
+function download(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const stamp=()=>new Date().toISOString().slice(0,10);
+$('#exp').onclick=()=>{if(!songs.length)return toast('nothing to back up yet.');download('backline-passport-'+stamp()+'.json','application/json',JSON.stringify({app:'backline passport',v:1,saved:new Date().toISOString(),songs},null,1));toast('saved. keep it somewhere safe, like your email or a drive.')};
+$('#imp').onclick=()=>$('#impFile').click();
+$('#impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){return toast("that file isn't a backline passport backup.")}
+ const list=Array.isArray(d&&d.songs)?d.songs:null;if(!list)return toast("that file isn't a backline passport backup.");let n=0,k=0;
+ for(const s of list){if(!s||typeof s.id!=='string')continue;const b=Object.assign(blank(),s);const have=songs.find(x=>x.id===b.id);if(have&&(have.updated||0)>(b.updated||0)){k++;continue}
+  if(have)Object.assign(have,b);else songs.push(b);await dbPut(have||b);n++}
+ paintList();if(cur)paintEd();toast(n+' song'+(n===1?'':'s')+' restored'+(k?', '+k+' kept as they were (newer here)':'')+'.')};
+const cell=v=>{v=String(v==null?'':v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+$('#csv').onclick=()=>{if(!songs.length)return toast('no songs yet.');const rows=[['title','artist','released','isrc','iswc','upc','PRO work number','writers (share, PRO, ipi)','recording owners','beat','samples','to fix']];
+ for(const s of songs)rows.push([s.title,s.artist,s.released,s.isrc,s.iswc,s.upc,s.work,s.writers.map(w=>w.name+' '+num(w.share)+'%'+(w.pro?' '+w.pro:'')+(w.ipi?' '+w.ipi:'')).join('; '),s.masters.map(m=>m.name+' '+num(m.share)+'%').join('; '),s.beat.on?(s.beat.producer+' · '+LIC[s.beat.type]):'',s.samples.map(x=>x.what+' ('+CLR[x.cleared]+')').join('; '),allChecks(s).length]);
+ download('backline-catalogue-'+stamp()+'.csv','text/csv','﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n'))};
+
+/* ---------- start: open the song named in the link (from backline's song screen), or the last one ---------- */
+const dl=document.createElement('datalist');dl.id='pros';dl.innerHTML=PROS.map(p=>'<option value="'+p+'">').join('')+'<option value="none yet">';document.body.append(dl);
+dbAll().then(all=>{songs=all||[];const h=decodeURIComponent(location.hash.slice(1));let id=null;
+ if(h.startsWith('song=')){const t=h.slice(5).trim(),have=songs.find(s=>nm(s.title)===nm(t));if(have)id=have.id;else if(t){const sg=blank(t);songs.push(sg);dbPut(sg);id=sg.id}}
+ else if(songs.some(s=>s.id===h))id=h;
+ paintList();if(id)openSong(id);else if(innerWidth>860&&songs.length){openSong([...songs].sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id)}else paintEd()}).catch(()=>{$('#list').innerHTML='<li class="empty">this browser won\'t let backline keep anything here. in a private window, open it in a normal one.</li>'});
+addEventListener('beforeunload',()=>{for(const id in saveT){clearTimeout(saveT[id]);const s=songs.find(x=>x.id===id);if(s)dbPut(s)}});
+/* signatures only stay valid if the screen size changes don't wipe a half-drawn one: resize only when the dialog opens */
+})();
+</script>
+</body></html>

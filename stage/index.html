@@ -456,6 +456,10 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <p class="note">tap along in the box under the waveform at the top. here you can fix a line, or press its <b>▶</b> to time from there.</p>
   <ol class="lines" id="lineList"></ol>
   <div class="bar"><span class="dim">move every line</span><span class="seg"><button id="allDn">−0.1 s</button><button id="allUp">+0.1 s</button></span></div>
+
+  <h2>paperwork</h2>
+  <p class="note">its codes, who gets what share, the beat licence, any samples and where it's registered, with a check for anything missing or that doesn't match: all in <b>passport</b>.</p>
+  <div class="bar"><button id="ppBtn">open this song's passport</button></div>
  </div>
 </div></main>
 
@@ -1206,7 +1210,7 @@ function paintLines(){const sg=ed(),ol=$('#lineList');ol.innerHTML='';
   const w=li.querySelector('[data-a=who]');if(w)w.onclick=()=>{l.w={'':'a',a:'b',b:'ab',ab:''}[l.w||''];saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();bcast('edit')};
   li.querySelector('[data-a=go]').onclick=()=>startSync(i);ol.append(li)});paintLineNow();if(!sync.on)paintSync()}
 function nudge(l,d){if(l.t==null)return;l.t=Math.max(0,Math.round((l.t+d)*1000)/1000);if(l.wt)l.wt=l.wt.map(x=>Math.max(0,Math.round((x+d)*1000)/1000));const sg=ed();saveSong(sg);paintLines();drawWave();bcast('edit')}
-$('#allDn').onclick=()=>shiftAll(-.1);$('#allUp').onclick=()=>shiftAll(.1);
+$('#ppBtn').onclick=()=>{const sg=ed();if(sg)location.href='/stage/passport.html#song='+encodeURIComponent(sg.name)};$('#allDn').onclick=()=>shiftAll(-.1);$('#allUp').onclick=()=>shiftAll(.1);
 function shiftAll(d){const sg=ed();for(const l of sg.lines){if(l.t!=null)l.t=Math.max(0,Math.round((l.t+d)*1000)/1000);if(l.wt)l.wt=l.wt.map(x=>Math.max(0,Math.round((x+d)*1000)/1000))}saveSong(sg);paintLines();drawWave();bcast('edit')}
 let lineNow=-2;function paintLineNow(){const sg=ed();if(!sg)return;const t=at.id===sg.id?heard():-1;let i=-1;sg.lines.forEach((l,k)=>{if(l.t!=null&&l.t<=t)i=k});
  const pl=at.id===sg.id&&!!(at.play||edPlaying);if(i===lineNow&&!sync.on&&pl===paintLineNow.pl)return;lineNow=i;paintLineNow.pl=pl;$$('#lineList li').forEach((li,k)=>{li.classList.toggle('now',k===i);li.classList.toggle('next',sync.on&&k===sync.i)});if(!sync.on)paintSync()}
