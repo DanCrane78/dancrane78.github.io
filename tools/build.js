@@ -163,6 +163,7 @@ const BAD = [
   [/19 sep(tember)? 2024|2024-09-19/i, "monuments is " + DC.fmt(DC.albums.find((a) => a.id === "monuments").date)],
   [/\[(date|venue|photographer|tbc)[^\]]*\]|\btbc\b|lorem ipsum|TODO:/i, "placeholder text"],
   [/youtube\.com\/@massivecranes\b/i, "the youtube handle is @massive_cranes"],
+  [/bookings@massivecranes\.com/i, "there is no bookings@ mailbox: use dan@massivecranes.com"],
   [/href="#(presave|presave-link|epk|private-stream|press-photos)"/, "dead anchor"],
   [/(canonical|og:url|og:image|twitter:image)"[^>]*dancrane78\.github\.io/i, "meta tag points at the old address"],
 ];

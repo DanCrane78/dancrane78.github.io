@@ -18,7 +18,7 @@ node tools/build.js
 It writes the lists into the pages between `<!--#name-->` and `<!--/name-->` markers (homepage: start here, tools, live, archive; `/discography/`; the tools on `/links/`), fills `data-fact` and `data-presave` elements, rebuilds `sitemap.xml`, then checks every page for wrong dates ("spring 2027", the wrong Monuments date), placeholder text, dead in-page anchors, the wrong YouTube handle and share tags that point at the old address. The press kit reads the same file in the browser (see the end of `epk/content.js`).
 
 - **Pre-save.** While `next.presaveUrl` is empty, every pre-save button reads "hear it first." and goes to the mailing list. Paste the link in and rebuild: they become "pre-save stay home." / "pre-save oh well.".
-- **Shows.** Add upcoming dates to `shows` with a ticket link; past ones drop off by themselves at the next build. With none, the live section shows the "booking shows for february 2027" panel with bookings@massivecranes.com.
+- **Shows.** Add upcoming dates to `shows` with a ticket link; past ones drop off by themselves at the next build. With none, the live section shows the "booking shows for february 2027" panel with dan@massivecranes.com (there is no bookings@ mailbox).
 - **Mailing list.** One Kit form (`kitForm`, 10227105) is used on the homepage ("stay in.", also reachable as `/#free-song`), the links page and the press kit.
 
 ## Preview locally

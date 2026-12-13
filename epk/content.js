@@ -197,7 +197,7 @@ window.EPK = {
   },
 
   // ── LIVE ─────────────────────────────────────────────────────
-  liveText: "Here's a puzzle. How does music made for sitting down work on a stage? Dan Crane has tested it in both kinds of room: London clubs with Helen Fisher on keys, and a big stage with O.S.T.R. in front of a full room. It turns out quiet travels further than you'd think. Booking shows now for February 2027: bookings@massivecranes.com.",
+  liveText: "Here's a puzzle. How does music made for sitting down work on a stage? Dan Crane has tested it in both kinds of room: London clubs with Helen Fisher on keys, and a big stage with O.S.T.R. in front of a full room. It turns out quiet travels further than you'd think. Booking shows now for February 2027: dan@massivecranes.com.",
   liveVideo: { url: "", caption: "Dan Crane live" },   // TODO: YouTube or Vimeo link
   shows: [
     { date: "Feb 2027", venue: "stay home. launch show", city: "planned" },
@@ -249,7 +249,7 @@ window.EPK = {
 
   // ── CONTACT ──────────────────────────────────────────────────
   contact: {
-    blurb: "Bookings: bookings@massivecranes.com. Press and label enquiries:",
+    blurb: "Booking, press and label enquiries:",
     email: "dan@massivecranes.com",
     instagram: "massive_cranes",
   },

@@ -25,7 +25,7 @@ var DC = {
 
   site: "https://massivecranes.com",
   email: "dan@massivecranes.com",
-  bookings: "bookings@massivecranes.com",
+  bookings: "dan@massivecranes.com",   // there is no bookings@ mailbox: bookings go to dan@
 
   // ── NEXT ─────────────────────────────────────────────────────
   next: {
@@ -126,7 +126,7 @@ var DC = {
     "120 rap fest",
   ],
   // for promoters. check this before sending it to anyone.
-  liveSetup: "dan on vocals over backing tracks played from dep., his own stage app. helen fisher joins on keys when she can. tech spec and stage plot from bookings.",
+  liveSetup: "dan on vocals over backing tracks played from dep., his own stage app. helen fisher joins on keys when she can. tech spec and stage plot from dan@massivecranes.com.",
   liveVideo: "",             // a youtube link to a live clip; the live section shows it once it's here
 
   // ── WHERE TO LISTEN, WATCH AND BUY ───────────────────────────
