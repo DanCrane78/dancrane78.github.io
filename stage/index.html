@@ -228,12 +228,14 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .takes{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--edge)}.takes li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--edge);font-size:16px}.takes li.none{display:block;font-size:17px;color:var(--ink)}.takes b{font-weight:500}
 #lRec.rec{background:var(--acc);color:var(--onb);border-color:var(--acc)}
 @media (max-width:520px){.takes li{grid-template-columns:1fr 1fr 2.3em}.takes li>span{grid-column:1/-1}}
-.cd{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:14px;padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.cd{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr) auto;gap:14px;padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));overflow:hidden}
 .cd[hidden]{display:none}
 .cd-top{display:flex;gap:8px;align-items:center;font-size:16px;color:var(--dim)}.cd-top span{margin-right:auto}.cd-top button{min-height:44px}
 .cd-now{display:flex;flex-direction:column;gap:2px}.cd-now span,.cd-next span{font-size:17px;color:var(--dim)}.cd-now b{font-weight:500;font-size:clamp(22px,5vw,40px);line-height:1.15}
 .cd-left{font-size:clamp(110px,34vw,min(360px,40vh));line-height:.95;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.cd.soon .cd-left{color:var(--acc)}.cd.ready .cd-left{color:var(--dim)}
+.cd.soon .cd-left{color:var(--acc)}
+.cd-part{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:14px;align-items:baseline;border-top:1px solid var(--edge);padding-top:10px}.cd-part[hidden]{display:none}
+.cd-part .pn{font-weight:500;font-size:clamp(24px,6vw,48px);line-height:1.1}.cd-part b{font-weight:500;font-size:clamp(40px,11vw,96px);line-height:1;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2}.cd-part .pt{font-size:17px;color:var(--dim)}.cd-part.soon b{color:var(--acc)}.cd.ready .cd-left{color:var(--dim)}
 .cd-next{border-top:1px solid var(--edge);padding-top:12px;display:flex;flex-direction:column;gap:2px}.cd-next b{font-weight:500;font-size:clamp(26px,6.5vw,52px);line-height:1.15}.cd-next b span{color:var(--dim);font-weight:400;font-size:.6em}
 .cd-rest{list-style:none;margin:0;padding:0;overflow:auto;font-size:19px;color:var(--dim)}.cd-rest li{padding:6px 0;border-top:1px solid var(--edge)}.cd-rest li span{font-size:16px}
 .cd-foot{display:flex;gap:12px;align-items:center;font-size:18px}.cd-foot span{margin-right:auto}#cdPlay{min-height:64px;min-width:9em;font-size:22px;background:var(--ink);color:var(--bg);border-color:var(--ink)}#cdPlay.playing{background:var(--face);color:var(--ink)}
@@ -682,6 +684,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <div id="cdView" class="night cd g" hidden role="region" aria-label="Countdown">
  <div class="cd-top"><span id="cdSet"></span><button id="cdWin" title="Open the countdown in its own window, for a second screen">window</button><button id="cdBack">← stage</button></div>
  <div class="cd-now"><span id="cdLbl"></span><b id="cdName"></b><div class="cd-left" id="cdLeft" aria-live="off">–</div></div>
+ <div class="cd-part" id="cdPart" hidden aria-label="This part"></div>
  <div class="cd-next"><span id="cdNextL">next</span><b id="cdNext"></b></div>
  <ol class="cd-rest" id="cdRest"></ol>
  <div class="cd-foot"><span id="cdSetLeft"></span><button id="cdPlay" class="hold">play</button></div>
@@ -1065,16 +1068,21 @@ function cdModel(){const its=items(),i=show.idx,sg=curSong(),m={at:Date.now(),se
  const rest=its.slice(i+1).map(it=>{const s=song(it.id);return{name:s.name,dur:rdur(s)}}),p=at.id===sg.id?Math.max(0,heard()):(show.resume||0),tp=sg.tempo||1;
  m.name=sg.name;m.dur=rdur(sg);m.left=Math.max(0,(sg.dur-p)/tp);m.rate=at.play&&at.id===sg.id&&!at.spin&&!at.pre?(at.rate||tp)/tp:0;
  m.state=show.ended?'end':at.pre>0&&at.play?'pre':at.play&&at.id===sg.id?'play':'ready';m.pre=at.pre>0?(at.preBeat==null?1:((at.preBeat%4)+4)%4+1):0;
+ {const sc=[...(sg.sections||[])].sort((a,b)=>a.t-b.t),tot={},seen={};sc.forEach(s=>tot[s.n]=(tot[s.n]||0)+1);
+  const named=sc.map(s=>{seen[s.n]=(seen[s.n]||0)+1;return{t:s.t,n:tot[s.n]>1?s.n+' '+seen[s.n]:s.n}});let k=-1;named.forEach((s,j)=>{if(s.t<=p+.02)k=j});
+  if(named.length){const end=k+1<named.length?named[k+1].t:sg.dur;m.part=k<0?{name:'before '+named[0].n,left:(named[0].t-p)/tp,next:named[0].n}:{name:named[k].n,left:Math.max(0,(end-p)/tp),next:k+1<named.length?named[k+1].n:null}}}
  m.next=rest[0]||null;m.rest=rest.slice(1);m.setLeft=(show.ended?0:m.left)+rest.reduce((a,r)=>a+r.dur,0);m.num=i+1;m.of=its.length;return m}
 function cdPaint(m){const left=m.state==='play'?Math.max(0,m.left-(Date.now()-m.at)/1000*m.rate):m.left,v=$('#cdView');
  const L=$('#cdLeft'),lbl=$('#cdLbl');$('#cdSet').textContent=m.set||'';
- if(m.state==='none'){lbl.textContent='nothing in this set yet';$('#cdName').textContent='';L.textContent='–';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';return}
- if(m.state==='end'){lbl.textContent="that's the set";$('#cdName').textContent='';L.textContent='done';$('#cdNextL').textContent='';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';v.classList.remove('soon','ready');return}
+ if(m.state==='none'){$('#cdPart').hidden=true;lbl.textContent='nothing in this set yet';$('#cdName').textContent='';L.textContent='–';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';return}
+ if(m.state==='end'){$('#cdPart').hidden=true;lbl.textContent="that's the set";$('#cdName').textContent='';L.textContent='done';$('#cdNextL').textContent='';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';v.classList.remove('soon','ready');return}
  lbl.textContent=m.state==='pre'?'counting in · '+m.pre:m.state==='play'?'left in song '+m.num+' of '+m.of:'ready · song '+m.num+' of '+m.of;
  $('#cdName').textContent=m.name;L.textContent=fmtT(m.state==='play'?Math.ceil(left-.001):left);v.classList.toggle('soon',m.state==='play'&&left<=30);v.classList.toggle('ready',m.state!=='play'&&m.state!=='pre');
+ {const pt=$('#cdPart'),q=m.part;pt.hidden=!q||m.state==='end';if(q&&m.state!=='end'){const pl=m.state==='play'?Math.max(0,q.left-(Date.now()-m.at)/1000*m.rate):q.left;
+   pt.innerHTML='<span class="pn">'+esc(q.name)+'</span><b>'+fmtT(m.state==='play'?Math.ceil(pl-.001):pl)+'</b><span class="pt">'+(q.next?'then '+esc(q.next):'to the end')+'</span>';pt.classList.toggle('soon',m.state==='play'&&pl<=8&&pl>0)}}
  $('#cdNextL').textContent=m.next?'next':'';$('#cdNext').innerHTML=m.next?esc(m.next.name)+' <span>'+fmtT(m.next.dur)+'</span>':'the last song';
  $('#cdRest').innerHTML=m.rest.map(r=>'<li>'+esc(r.name)+' <span>'+fmtT(r.dur)+'</span></li>').join('');
- const sl=m.state==='play'?m.setLeft-(m.left-left):m.setLeft;$('#cdSetLeft').textContent='set left '+fmtT(sl)+(m.slot&&m.started?' · slot ends in '+fmtT(m.slot-(Date.now()-m.started)/1000):'');
+ const sl=m.state==='play'?m.setLeft-(m.left-left):m.setLeft;$('#cdSetLeft').textContent='set left '+fmtT(m.state==='play'?Math.ceil(sl-.001):sl)+(m.slot&&m.started?' · slot ends in '+fmtT(m.slot-(Date.now()-m.started)/1000):'');
  const pb=$('#cdPlay');if(pb){pb.textContent=m.state==='play'||m.state==='pre'?'hold to stop':'play';pb.classList.toggle('playing',m.state==='play'||m.state==='pre')}}
 function cdShow(on){show.cd=on;S.cd=on;save();$('#cdView').hidden=!on;$('#cdBtn').setAttribute('aria-pressed',on);if(on)cdPaint(cdModel())}
 $('#cdBtn').onclick=()=>cdShow(!show.cd);$('#cdBack').onclick=()=>cdShow(false);$('#cdWin2').onclick=()=>$('#cdWin').click();
