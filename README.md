@@ -1,40 +1,18 @@
-# Dan Crane: massivecranes.com
+# Dan Crane: crumbs. and the free music tools
 
-The whole of **https://massivecranes.com**: the homepage, `/links/`, `/discography/`, the press kit (`/epk/`), **crumbs.** (`/crumbs/`) and every free music tool. Plain HTML, CSS and a little JS. This repo is the only source; the old `dancrane78/massivecranes` and `dancrane78/epk` repos are retired.
+**https://dancrane78.github.io** hosts **crumbs.** (`/crumbs/`) and every free music tool: drums, sampler, songmaker, bass, chords, pads, voice, doodle, jam, tape, fx, chop, greysunday, ident, and **dep.** at `/stage/` (`/dep/` forwards there). Plain HTML, CSS and a little JS, served by GitHub Pages from `main`.
 
-## Where it's served
+The main site, **https://massivecranes.com** (homepage, `/links/`, `/discography/`, the press kit `/epk/`), is built from the `dancrane78/massivecranes` repo, with the one data file for release facts (`data/releases.js`). The tools stay here on purpose: work people save in a tool is kept by their browser against this address, so moving the tools would strand it. Moving them is a separate job for later.
 
-- **massivecranes.com is GitHub Pages**, served from `main` of this repo. The `CNAME` file holds the domain. Push to `main` and it's live in a minute or two. (It moved off Netlify in December 2026.)
-- **dancrane78.github.io** forwards to massivecranes.com by itself (GitHub does this for any user site with a custom domain), so old links and Instagram posts land on the same page at the new address. Each page also has a one-line script that does the same, as a fallback.
-- **Short links** (`/press`, `/presskit`, `/tools`, `/free-song`, `/signup`, `/hear-it-first`, `/listen`, `/shop`, `/vinyl`, `/youtube`, `/instagram`, `/spotify`) are small forwarding pages written by `node tools/build.js` from the `SHORT` list in it. Add one there and rebuild. `/make` forwards to crumbs. `404.html` is the "not here." page.
-- **The check.** `.github/workflows/check.yml` runs `node tools/build.js` on every push and pull request, and fails if a page disagrees with the data file or the pages weren't rebuilt after a data change.
-
-## One place for facts: `data/releases.js`
-
-Release dates, the next album, the pre-save link, the albums (dates, catalogue numbers, credits, lyrics links, tracklists), the singles, shows, past venues, the live set-up line, profile links and the tools list all live in **`data/releases.js`**. After changing it, run:
-
-```bash
-node tools/build.js
-```
-
-It writes the lists into the pages, writes the short-link pages between `<!--#name-->` and `<!--/name-->` markers (homepage: start here, tools, live, archive; `/discography/`; the tools on `/links/`), fills `data-fact` and `data-presave` elements, rebuilds `sitemap.xml`, then checks every page for wrong dates ("spring 2027", the wrong Monuments date), placeholder text, dead in-page anchors, the wrong YouTube handle and share tags that point at the old address. The press kit reads the same file in the browser (see the end of `epk/content.js`).
-
-- **Pre-save.** While `next.presaveUrl` is empty, every pre-save button reads "hear it first." and goes to the mailing list. Paste the link in and rebuild: they become "pre-save stay home." / "pre-save oh well.".
-- **Shows.** Add upcoming dates to `shows` with a ticket link; past ones drop off by themselves at the next build. With none, the live section shows the "booking shows for february 2027" panel with dan@massivecranes.com (there is no bookings@ mailbox).
-- **Mailing list.** One Kit form (`kitForm`, 10227105) is used on the homepage ("stay in.", also reachable as `/#free-song`), the links page and the press kit.
+- `/`, `/links/`, `/discography/` and `/epk/` here are small pages that forward to the same place on massivecranes.com.
+- Every tool carries the same frame (`frame.js`): a "dan crane." link home to massivecranes.com, a crumbs. link, and the footer line "made by dan crane of massive cranes … hear the music".
+- `404.html` is the "not here." page. The tools load their font from `/fonts/`.
 
 ## Preview locally
 
 ```bash
-python3 -m http.server 8000   # open http://localhost:8000
+python3 -m http.server 8000   # open http://localhost:8000/crumbs/
 ```
-
-## Useful links
-
-- Mailing list / free song: https://massivecranes.com/#stay-in (or https://massivecranes.com/free-song)
-- Links page for bios: https://massivecranes.com/links/
-- Press kit: https://massivecranes.com/epk/
-- Free music tools: https://massivecranes.com/crumbs/
 
 ## The music tools
 

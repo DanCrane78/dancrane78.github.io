@@ -26,15 +26,15 @@
         brand.appendChild(c);
       }
       if (!wrap.querySelector(".dcf-home")) {
-        var h = document.createElement("a"); h.href = "/"; h.className = "dcf-home"; h.textContent = "dan crane."; h.title = "dan crane of massive cranes: home";
+        var h = document.createElement("a"); h.href = "https://massivecranes.com/"; h.className = "dcf-home"; h.textContent = "dan crane."; h.title = "dan crane of massive cranes: home";
         wrap.appendChild(h);
       }
     }
     if (!document.querySelector(".dcf-foot")) {
       var f = document.createElement("footer");
       f.className = "dcf-foot";
-      f.innerHTML = "<p>made by <b>dan crane of massive cranes</b>. the tools are free; the songs are why they exist. <a class=\"dcf-listen\" href=\"/#start\">hear the music →</a></p>" +
-        "<nav aria-label=\"site\"><a href=\"/crumbs/\">crumbs.</a><a href=\"/\">home</a><a href=\"/#stay-in\">hear it first</a></nav>";
+      f.innerHTML = "<p>made by <b>dan crane of massive cranes</b>. the tools are free; the songs are why they exist. <a class=\"dcf-listen\" href=\"https://massivecranes.com/#listen\">hear the music →</a></p>" +
+        "<nav aria-label=\"site\"><a href=\"/crumbs/\">crumbs.</a><a href=\"https://massivecranes.com/\">home</a><a href=\"https://massivecranes.com/#stay-in\">hear it first</a></nav>";
       document.body.appendChild(f);
     }
   }
