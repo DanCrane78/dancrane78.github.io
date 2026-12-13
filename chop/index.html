@@ -1,0 +1,314 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="chop">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>chop · dan crane.</title>
+<meta name="description" content="dan crane's chop. drop in a loop, it's cut on the beat into slices on pads, and you play them back in a new order. flip it makes a new pattern for you. free, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dan crane.">
+<meta property="og:title" content="chop a loop, flip it · dan crane.">
+<meta property="og:description" content="dan crane's chop. drop in a loop, it's cut on the beat into slices on pads, and you play them back in a new order. flip it makes a new pattern for you. free, in your browser.">
+<meta property="og:url" content="https://dancrane78.github.io/chop/">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* IDEA a loop, cut on the beat, back together in a new order
+   COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding
+   TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--onb:#e8e2d8}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#e8e2d8}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.g{padding-left:max(6vw,16px,env(safe-area-inset-left,0px));padding-right:max(6vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none;color:var(--dim);font-weight:400}
+.brand a:hover{color:var(--acc)}
+.top .ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.top .rec[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
+@media (max-width:640px){.brand{flex-basis:100%}.top .wrap{gap:6px}.top button{padding:8px 9px}}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0 0 10px}
+main{padding-top:18px;padding-bottom:56px}
+.lede{margin:0 0 18px;color:var(--dim);max-width:62ch}
+section.step{margin-bottom:26px}
+/* chop */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--ink);padding:24px 16px;text-align:center;min-height:150px}
+.drop.over{background:var(--face2)}.drop p{margin:0;color:var(--dim)}.drop .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ink{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+.deck{border:1px solid var(--edge)}
+.deck .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-bottom:1px solid var(--edge)}
+.deck .name{font-weight:500;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.wave{position:relative;height:110px;cursor:pointer;touch-action:manipulation}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--edge)}
+.ctl small{color:var(--dim);font-size:15px;flex-basis:100%}
+.seg{display:inline-flex;flex-wrap:nowrap}.seg button+button,.seg button+output,.seg output+button{border-left:0}
+.seg output{display:inline-flex;align-items:center;justify-content:center;min-width:5.6em;border:1px solid var(--edge);padding:0 8px;font-variant-numeric:tabular-nums;font-weight:500}
+.lab{color:var(--dim);font-size:15px}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:480px}
+a{color:var(--ink)}a:hover{color:var(--acc)}
+.pad{position:relative;aspect-ratio:1/1;min-height:64px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:8px 10px;font-size:22px;font-weight:500;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.pad small{font-size:14px;font-weight:400;color:var(--dim)}
+.pad.lit{background:var(--acc);border-color:var(--acc);color:var(--onb)}.pad.lit small{color:var(--onb)}
+.pad:disabled{opacity:.3}
+.play-area{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.play-area{grid-template-columns:1fr}}
+.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px;margin:0 0 10px}
+@media (max-width:700px){.steps{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.stp{min-height:52px;padding:4px 0;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+.stp.beat{border-color:var(--ink)}.stp.empty{color:var(--dim);font-weight:400}
+.stp.sel{outline:3px solid var(--acc);outline-offset:-3px}
+.stp.now{background:var(--acc);border-color:var(--acc);color:var(--onb)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.big{min-width:110px;font-weight:500}
+.note{color:var(--dim);font-size:16px;margin:0 0 12px;max-width:62ch}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;max-width:min(92vw,520px);z-index:50;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
+</style>
+</head>
+<body>
+
+<header class="top g"><div class="wrap">
+ <h1 class="brand">chop. <a href="/crumbs/">crumbs.</a></h1>
+ <button id="openBtn" title="Open a sample from this device (o)">open a sample</button>
+ <button id="midiBtn" aria-pressed="false">midi</button>
+ <button id="saveWav" class="ink" disabled title="Save the flip as a wav file">save the flip</button>
+</div></header>
+
+<main class="g"><div class="wrap">
+<p class="lede">drop in a loop or a sample. it's cut on the beat into slices, the slices go on pads, and you play them back in a new order. press <b>flip it</b> and it makes a new pattern from the chops for you.</p>
+
+<section class="step" aria-labelledby="h1">
+ <h2 id="h1">the sample</h2>
+ <div class="drop" id="drop">
+  <p>drop a sample here, or</p>
+  <div class="row"><button id="pick">open a sample</button><button id="demo" class="ink">try one we made</button></div>
+  <p style="font-size:15px">mp3, wav, m4a. a loop of 1, 2, 4 or 8 bars chops best. it stays on your device.</p>
+ </div>
+ <div class="deck" id="deck" hidden>
+  <div class="head"><span class="name" id="name"></span><button id="change">change it</button></div>
+  <div class="wave" id="wave" role="img" aria-label="The sample, with its chop lines. Tap a slice to hear it."><canvas id="wcv"></canvas></div>
+  <div class="ctl">
+   <span class="lab">it's</span>
+   <span class="seg" role="group" aria-label="How many bars the sample is"><button data-bars="1">1 bar</button><button data-bars="2">2</button><button data-bars="4">4</button><button data-bars="8">8</button></span>
+   <output class="lab" id="srcBpm"></output>
+  </div>
+  <div class="ctl">
+   <span class="lab">chop</span>
+   <span class="seg" role="group" aria-label="Even slices"><button data-n="4">4</button><button data-n="8">8</button><button data-n="16">16</button></span>
+   <button id="hits" aria-pressed="false" title="Cut where the hits are instead of evenly">at the hits</button>
+   <small>even slices land on the beat. at the hits cuts where each sound starts. tap a slice on the waveform to hear it.</small>
+  </div>
+ </div>
+</section>
+
+<section class="step" aria-labelledby="h2" id="playSec" hidden>
+ <h2 id="h2">play it</h2>
+ <div class="play-area">
+  <div>
+   <div class="pads" id="pads" role="group" aria-label="Pads: one slice each"></div>
+   <p class="note" style="margin-top:10px">keys <kbd>1 2 3 4</kbd> <kbd>q w e r</kbd> <kbd>a s d f</kbd> <kbd>z x c v</kbd> play the pads. a midi pad controller works too, from note 36.</p>
+  </div>
+  <div>
+   <div class="bar">
+    <button id="play" class="big ink" aria-pressed="false">▶ play</button>
+    <button id="flip" title="A new pattern from the chops (f)">flip it</button>
+    <button id="write" aria-pressed="false" title="Pads you hit while it plays go into the pattern">write</button>
+    <button id="clear">clear</button>
+   </div>
+   <div class="steps" id="steps" role="group" aria-label="The pattern: 16 steps"></div>
+   <p class="note" id="stepHelp">tap a step, then a pad, to put that slice there. tap the step again to empty it. or press <b>write</b> and play the pads while it loops.</p>
+   <div class="bar">
+    <span class="seg" role="group" aria-label="Tempo"><button id="bpmDn" aria-label="Slower">−</button><output id="bpm">90 bpm</output><button id="bpmUp" aria-label="Faster">+</button></span>
+    <button id="bpmSrc" title="Back to the sample's own tempo">the sample's tempo</button>
+   </div>
+   <div class="bar">
+    <button id="mono" aria-pressed="true" title="A new slice cuts off the last one, like a classic chop">one at a time</button>
+    <button id="pitch" aria-pressed="false" title="Slices follow the tempo, getting higher when faster, like speeding up a record">speed and pitch together</button>
+   </div>
+   <p class="note">one at a time cuts each slice off when the next one plays, the classic chopped sound. turn it off to let slices ring over each other. for fine editing, moving chop lines and building whole beats, open the sample in the <a href="/sampler/">sampler</a>.</p>
+  </div>
+ </div>
+</section>
+</div></main>
+<input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aif,.aiff,.flac,.ogg" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2600)};
+const K='dc-chop',KEYS='1234qwerasdfzxcv';
+const S=Object.assign({bars:2,n:8,hits:false,pattern:null,bpm:null,mono:true,pitch:false,name:'',demo:false},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+if(!Array.isArray(S.pattern)||S.pattern.length!==16)S.pattern=Array(16).fill(-1);
+
+/* ---------- audio. the first tap anywhere starts it (an iphone only lets sound start from a tap) ---------- */
+let ctx=null,out=null,buf=null,slices=[0],playing=false;
+function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});out=ctx.createGain();out.gain.value=.9;out.connect(ctx.destination);
+  const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}return ctx}
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>audio(),{capture:true,passive:true}));
+
+/* ---------- the store: the sample's own bytes in indexeddb, the rest in localstorage ---------- */
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('dc-chop',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function putFile(v){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(v,'sample');t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
+async function getFile(){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('files').objectStore('files').get('sample');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+
+/* ---------- a sample to try: two bars of keys and drums, made on the device ---------- */
+async function makeDemo(){const sr=44100,bpm=90,beat=60/bpm,len=8*beat,c=new OfflineAudioContext(2,Math.round(sr*len),sr),bus=c.createGain(),lp=c.createBiquadFilter();
+ lp.type='lowpass';lp.frequency.value=7000;bus.connect(lp);lp.connect(c.destination);bus.gain.value=.8;
+ const noise=(()=>{const b=c.createBuffer(1,sr,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b})();
+ const mtof=m=>440*Math.pow(2,(m-69)/12);
+ const keys=(t,notes,d)=>{for(const m of notes){for(const [type,g0,det] of [['sine',.07,0],['triangle',.025,6]]){const o=c.createOscillator(),g=c.createGain(),tr=c.createGain(),lfo=c.createOscillator();o.type=type;o.frequency.value=mtof(m);o.detune.value=det;
+   lfo.frequency.value=5.2;tr.gain.value=.25;lfo.connect(tr);const tg=c.createGain();tg.gain.value=1;tr.connect(tg.gain);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0,t+.01);g.gain.exponentialRampToValueAtTime(g0*.35,t+.5);g.gain.exponentialRampToValueAtTime(.0005,t+d);
+   o.connect(g);g.connect(tg);tg.connect(bus);o.start(t);o.stop(t+d+.05);lfo.start(t);lfo.stop(t+d+.05)}}};
+ const kick=t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g);g.connect(bus);o.start(t);o.stop(t+.45)};
+ const snare=t=>{const n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=noise;f.type='bandpass';f.frequency.value=1800;f.Q.value=.7;g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);n.connect(f);f.connect(g);g.connect(bus);n.start(t,Math.random()*.5);n.stop(t+.25);
+  const o=c.createOscillator(),og=c.createGain();o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(160,t+.08);og.gain.setValueAtTime(.3,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og);og.connect(bus);o.start(t);o.stop(t+.12)};
+ const hat=(t,v)=>{const n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=noise;f.type='highpass';f.frequency.value=7500;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);n.connect(f);f.connect(g);g.connect(bus);n.start(t,Math.random()*.5);n.stop(t+.06)};
+ const bell=(t,m)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=mtof(m);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(bus);o.start(t);o.stop(t+1)};
+ const CH=[[50,57,60,64,69],[55,59,62,65,69],[52,55,59,62,67],[57,61,64,67,71]];
+ CH.forEach((ch,i)=>keys(i*2*beat,ch,2*beat-.02));
+ for(let b=0;b<8;b++){const t=b*beat;if(b%4===0||b%4===2&&b!==2)kick(t);if(b===2.5)kick(t);if(b%2===1)snare(t);hat(t,.18);hat(t+beat/2,.1)}
+ kick(2.5*beat);kick(6.75*beat);
+ [[1.5,74],[3.5,76],[5.5,79],[7.25,77],[7.5,76]].forEach(([b,m])=>bell(b*beat,m));
+ const r=await c.startRendering();return{buf:r,bars:2,name:'two bars we made (90 bpm)'}}
+
+/* ---------- loading ---------- */
+async function decode(bytes){audio();return await ctx.decodeAudioData(bytes.slice(0))}
+function guessBars(d){let best=2,bd=1e9;for(const b of [1,2,4,8]){const bpm=b*4*60/d,dist=bpm<70?(70-bpm)*2:bpm>160?(bpm-160)*2:Math.abs(bpm-92);if(dist<bd){bd=dist;best=b}}return best}
+async function useBuffer(b,name,keep){buf=b;S.name=name;if(!keep){S.bars=guessBars(b.duration);S.bpm=null;S.pattern=Array(16).fill(-1)}save();
+ $('#drop').hidden=true;$('#deck').hidden=false;$('#playSec').hidden=false;$('#name').textContent=name;$('#saveWav').disabled=false;rechop();if(!keep||S.pattern.every(v=>v<0))flip(true);paintAll()}
+async function openFile(f){if(!f)return;try{const bytes=await f.arrayBuffer();const b=await decode(bytes);if(b.duration<.2)return toast('that sample is too short to chop.');if(b.duration>60)toast('that\'s long for a sample. a loop of a few bars chops best.',3500);
+  S.demo=false;await putFile({name:f.name,bytes});await useBuffer(b,f.name.replace(/\.[^.]+$/,''),false)}catch(e){toast("couldn't open that one. try an mp3, wav or m4a.")}}
+async function openDemo(){toast('making it…');const d=await makeDemo();S.demo=true;await putFile(null);await useBuffer(d.buf,d.name,false);S.bars=2;save();paintAll();toast('two bars of keys and drums. press play, then flip it.')}
+
+/* ---------- chopping ---------- */
+const srcBpm=()=>buf?S.bars*4*60/buf.duration:90;
+const bpm=()=>S.bpm||Math.round(srcBpm()*10)/10;
+function onsets(b,max){const d=b.getChannelData(0),d2=b.numberOfChannels>1?b.getChannelData(1):d,sr=b.sampleRate,hop=Math.round(sr*.01),n=Math.floor(d.length/hop),e=new Float32Array(n);
+ for(let i=0;i<n;i++){let s=0;for(let j=i*hop;j<(i+1)*hop;j++){const v=(d[j]+d2[j])/2;s+=v*v}e[i]=Math.sqrt(s/hop)}
+ const fl=new Float32Array(n);for(let i=1;i<n;i++)fl[i]=Math.max(0,e[i]-e[i-1]);let m=0;for(const v of fl)m+=v;m/=n;let sd=0;for(const v of fl)sd+=(v-m)**2;sd=Math.sqrt(sd/n);
+ const pk=[];for(let i=2;i<n-1;i++)if(fl[i]>m+1.2*sd&&fl[i]>=fl[i-1]&&fl[i]>=fl[i+1])pk.push([i,fl[i]]);
+ pk.sort((a,b)=>b[1]-a[1]);const out=[0],gap=.09;for(const [i] of pk){const t=Math.max(0,i*hop/sr-.005);if(out.every(o=>Math.abs(o-t)>gap))out.push(t);if(out.length>=max)break}return out.sort((a,b)=>a-b)}
+function rechop(){if(!buf)return;slices=S.hits?onsets(buf,16):Array.from({length:S.n},(_,i)=>i*buf.duration/S.n);
+ S.pattern=S.pattern.map(v=>v>=slices.length?v%slices.length:v);save()}
+const sEnd=i=>i+1<slices.length?slices[i+1]:buf.duration;
+
+/* ---------- playing a slice. one at a time: the next one cuts the last off ---------- */
+let voice=null;
+function playSlice(i,when,c,dest,state){c=c||ctx;dest=dest||out;state=state||{v:null};if(!buf||i<0||i>=slices.length)return state;
+ const s0=slices[i],len=sEnd(i)-s0,rate=S.pitch?bpm()/srcBpm():1,src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.playbackRate.value=rate;
+ const real=len/rate;g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(1,when+.003);g.gain.setValueAtTime(1,when+Math.max(.004,real-.006));g.gain.linearRampToValueAtTime(0,when+real);
+ src.connect(g);g.connect(dest);src.start(when,s0,len+.01);src.stop(when+real+.02);
+ if(S.mono&&state.v){const p=state.v;try{p.g.gain.cancelScheduledValues(when);p.g.gain.setValueAtTime(p.g.gain.value,when);p.g.gain.linearRampToValueAtTime(0,when+.005);p.src.stop(when+.01)}catch(e){}}
+ state.v={src,g};return state}
+const live={v:null};
+function hit(i){if(!buf||i>=slices.length)return;audio();playSlice(i,ctx.currentTime+.005,ctx,out,live);lightPad(i);
+ if(selStep>=0){S.pattern[selStep]=i;save();selStep=(selStep+1)%16;paintSteps()}
+ else if(writeOn&&playing){const sd=60/bpm()/4,el=ctx.currentTime-loopStart,k=Math.round(el/sd)%16;S.pattern[(k+16)%16]=i;save();paintSteps()}}
+
+/* ---------- the pattern: a lookahead scheduler on the audio clock ---------- */
+let nextT=0,step=0,timer=0,loopStart=0,writeOn=false,selStep=-1;const q=[];
+function sched(){const sd=60/bpm()/4;while(nextT<ctx.currentTime+.12){const v=S.pattern[step];if(v>=0)playSlice(v,nextT,ctx,out,live);q.push({step,t:nextT});if(step===0)loopStart=nextT;step=(step+1)%16;nextT+=sd}}
+function play(){if(!buf)return;audio();playing=true;step=0;nextT=ctx.currentTime+.06;loopStart=nextT;sched();timer=setInterval(sched,25);paintPlay()}
+function stop(){playing=false;clearInterval(timer);q.length=0;if(live.v){try{live.v.g.gain.setTargetAtTime(0,ctx.currentTime,.01);live.v.src.stop(ctx.currentTime+.06)}catch(e){}live.v=null}paintPlay();paintSteps()}
+function paintPlay(){const b=$('#play');b.textContent=playing?'■ stop':'▶ play';b.setAttribute('aria-pressed',playing)}
+
+/* ---------- flip it: a pattern that grooves. a hit on the one, the rest on rhythms that work, slices that run on or repeat ---------- */
+const RHY=['x..x..x...x.x...','x.......x.x.....','x..x..x.x..x..x.','x...x.x...x..x..','x.x...x.x...x...','x..x...x..x.x...','x...x..xx...x.x.','x..x..x.x.x.x...'];
+function flip(quiet){const n=slices.length;if(!n)return;const r=RHY[Math.floor(Math.random()*RHY.length)],pal=[0];const want=Math.min(n,3+Math.floor(Math.random()*3));
+ while(pal.length<want){const k=Math.floor(Math.random()*n);if(!pal.includes(k))pal.push(k)}
+ const p=Array(16).fill(-1);let prev=-1;
+ for(let i=0;i<16;i++){if(r[i]!=='x')continue;let v;if(i===0)v=0;else{const u=Math.random();v=u<.3?prev:u<.55?(prev+1)%n:pal[Math.floor(Math.random()*pal.length)]}p[i]=v;prev=v;
+  if(i<15&&r[i+1]!=='x'&&Math.random()<.12){p[i+1]=v;i++}}
+ S.pattern=p;save();paintSteps();if(!quiet)toast('flipped. press flip it again for another.')}
+
+/* ---------- drawing ---------- */
+const wcv=$('#wcv');let peaks=null;
+function sizeCv(){const r=wcv.getBoundingClientRect(),d=devicePixelRatio||1;wcv.width=Math.max(1,Math.round(r.width*d));wcv.height=Math.max(1,Math.round(r.height*d));peaks=null;drawWave()}
+function drawWave(lit){if(!buf)return;const g=wcv.getContext('2d'),W=wcv.width,H=wcv.height,cs=getComputedStyle(document.documentElement),ink=cs.getPropertyValue('--ink'),acc=cs.getPropertyValue('--acc'),dim=cs.getPropertyValue('--dim');
+ if(!peaks||peaks.length!==W){peaks=new Float32Array(W);const d=buf.getChannelData(0),per=d.length/W;for(let x=0;x<W;x++){let m=0;const a=Math.floor(x*per),b=Math.floor((x+1)*per);for(let i=a;i<b;i+=4){const v=Math.abs(d[i]);if(v>m)m=v}peaks[x]=m}}
+ g.clearRect(0,0,W,H);const D=buf.duration,d=devicePixelRatio||1;
+ if(lit!=null&&lit<slices.length){g.fillStyle=acc;g.globalAlpha=.22;const a=slices[lit]/D*W,b=sEnd(lit)/D*W;g.fillRect(a,0,b-a,H);g.globalAlpha=1}
+ g.fillStyle=ink;for(let x=0;x<W;x++){const h=Math.max(1,peaks[x]*H*.86);g.fillRect(x,(H-h)/2,1,h)}
+ g.fillStyle=acc;g.font=(13*d)+'px Jost,sans-serif';g.textBaseline='top';
+ slices.forEach((t,i)=>{const x=Math.round(t/D*W);g.fillRect(x,0,Math.max(1,d*1.5),H);g.fillText(String(i+1),x+4*d,3*d)});}
+let litT=0,litI=null;
+function lightPad(i){const p=$('#pads').children[i];if(p){p.classList.add('lit');clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove('lit'),140)}litI=i;litT=performance.now();drawWave(i)}
+function paintPads(){const box=$('#pads');box.innerHTML='';for(let i=0;i<16;i++){const b=document.createElement('button');b.className='pad';const has=i<slices.length;b.disabled=!has;
+  b.innerHTML=(i+1)+'<small>'+KEYS[i]+'</small>';b.setAttribute('aria-label','Pad '+(i+1)+(has?'':' (no slice)'));
+  b.addEventListener('pointerdown',e=>{e.preventDefault();hit(i)});b.addEventListener('click',e=>{if(e.detail===0)hit(i)});box.append(b)}}
+function paintSteps(){const box=$('#steps');if(box.children.length!==16){box.innerHTML='';for(let i=0;i<16;i++){const b=document.createElement('button');b.className='stp'+(i%4===0?' beat':'');
+   b.onclick=()=>{if(selStep===i){S.pattern[i]=-1;save();selStep=-1}else selStep=i;paintSteps()};box.append(b)}}
+ [...box.children].forEach((b,i)=>{const v=S.pattern[i];b.textContent=v>=0?String(v+1):'·';b.classList.toggle('empty',v<0);b.classList.toggle('sel',selStep===i);
+  b.setAttribute('aria-label','Step '+(i+1)+': '+(v>=0?'slice '+(v+1):'empty')+(selStep===i?', picked: press a pad':''))})}
+function paintAll(){$$('[data-bars]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bars===S.bars));$$('[data-n]').forEach(b=>b.setAttribute('aria-pressed',!S.hits&&+b.dataset.n===S.n));
+ $('#hits').setAttribute('aria-pressed',S.hits);$('#srcBpm').textContent=buf?'so about '+Math.round(srcBpm())+' bpm':'';
+ $('#bpm').textContent=Math.round(bpm())+' bpm';$('#bpmSrc').disabled=!S.bpm;$('#mono').setAttribute('aria-pressed',S.mono);$('#pitch').setAttribute('aria-pressed',S.pitch);$('#write').setAttribute('aria-pressed',writeOn);
+ paintPads();paintSteps();paintPlay();sizeCv()}
+
+/* ---------- save the flip: two times round, made off the clock ---------- */
+async function saveWav(){if(!buf)return;const b=$('#saveWav');b.disabled=true;b.textContent='making it…';
+ try{const sr=44100,sd=60/bpm()/4,loops=2,len=16*sd*loops+1,c=new OfflineAudioContext(2,Math.ceil(sr*len),sr),st={v:null};
+  for(let l=0;l<loops;l++)for(let i=0;i<16;i++){const v=S.pattern[i];if(v>=0)playSlice(v,(l*16+i)*sd,c,c.destination,st)}
+  const r=await c.startRendering(),n=Math.ceil(16*sd*loops*sr),ab=new ArrayBuffer(44+n*4),dv=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');dv.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*4,true);dv.setUint16(32,4,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*4,true);
+  const L=r.getChannelData(0),R=r.getChannelData(1);for(let i=0;i<n;i++){dv.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);dv.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));a.download=(S.name||'chop').replace(/[\\/:*?"<>|]+/g,'').slice(0,60)+' flip '+Math.round(bpm())+'bpm.wav';document.body.append(a);a.click();a.remove();
+  toast('saved: two times round at '+Math.round(bpm())+' bpm. it\'s in your downloads.')}catch(e){toast("couldn't make the wav on this device.")}
+ finally{b.disabled=false;b.textContent='save the flip'}}
+
+/* ---------- wiring ---------- */
+$('#pick').onclick=$('#openBtn').onclick=$('#change').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';stop();openFile(f)};
+$('#demo').onclick=()=>{stop();openDemo()};
+const drop=$('#drop');addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer&&e.dataTransfer.files[0];if(f){stop();openFile(f)}});
+$$('[data-bars]').forEach(b=>b.onclick=()=>{S.bars=+b.dataset.bars;S.bpm=null;save();paintAll()});
+$$('[data-n]').forEach(b=>b.onclick=()=>{S.n=+b.dataset.n;S.hits=false;rechop();save();paintAll()});
+$('#hits').onclick=()=>{S.hits=!S.hits;rechop();save();paintAll();toast(S.hits?slices.length+' slices, cut where the hits are.':'back to even slices.')};
+$('#wave').addEventListener('pointerdown',e=>{if(!buf)return;const r=wcv.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*buf.duration;let i=0;slices.forEach((s,k)=>{if(s<=t)i=k});hit(i)});
+$('#play').onclick=()=>playing?stop():play();
+$('#flip').onclick=()=>flip(false);
+$('#write').onclick=()=>{writeOn=!writeOn;selStep=-1;paintAll();toast(writeOn?'write is on: pads you hit while it plays go into the pattern.':'write is off.')};
+$('#clear').onclick=()=>{S.pattern=Array(16).fill(-1);selStep=-1;save();paintSteps();toast('cleared. tap a step and a pad, or press flip it.')};
+const setBpm=v=>{S.bpm=Math.max(50,Math.min(200,Math.round(v)));save();paintAll()};
+$('#bpmDn').onclick=()=>setBpm(bpm()-1);$('#bpmUp').onclick=()=>setBpm(bpm()+1);$('#bpmSrc').onclick=()=>{S.bpm=null;save();paintAll()};
+$('#mono').onclick=()=>{S.mono=!S.mono;save();paintAll()};$('#pitch').onclick=()=>{S.pitch=!S.pitch;save();paintAll()};
+$('#saveWav').onclick=saveWav;
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;
+ const k=e.key.toLowerCase(),i=KEYS.indexOf(k);
+ if(e.key===' '){e.preventDefault();if(buf)playing?stop():play()}
+ else if(i>=0&&k.length===1){if(buf){e.preventDefault();hit(i)}}
+ else if(k==='f'&&buf)flip(false);else if(k==='o')$('#file').click();else if(k==='escape'){selStep=-1;paintSteps()}});
+addEventListener('keyup',e=>{const t=e.target;if(e.key===' '&&!(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')))e.preventDefault()});
+// w is a pad key, so write has no key of its own
+if(window.dcMidi)dcMidi.attach((n,v,on)=>{if(on){const i=n-36;if(i>=0&&i<16)hit(i)}},{buttons:[$('#midiBtn')],toast});
+addEventListener('resize',sizeCv);
+(function loop(){requestAnimationFrame(loop);if(!ctx)return;
+ while(q.length&&q[0].t<=ctx.currentTime){const s=q.shift();$$('.stp').forEach((b,i)=>b.classList.toggle('now',playing&&i===s.step));const v=S.pattern[s.step];if(v>=0)lightPad(v)}
+ if(litI!=null&&performance.now()-litT>160){litI=null;drawWave()}})();
+/* open what was here last time */
+(async()=>{paintSteps();const f=await getFile();
+ if(f&&f.bytes){try{const b=await (new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100,44100)).decodeAudioData(f.bytes.slice(0));await useBuffer(b,S.name||f.name,true);return}catch(e){}}
+ if(S.demo){const d=await makeDemo();await useBuffer(d.buf,d.name,true)}})();
+})();
+</script>
+</body></html>

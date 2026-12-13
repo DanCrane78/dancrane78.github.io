@@ -1,0 +1,273 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#231a15" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="grey sunday">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>the grey sunday beat machine · dan crane.</title>
+<meta name="description" content="dan crane's grey sunday beat machine. a drum machine with no drums: the kit is a skip lid, bus doors, a letterbox, the toaster, the kettle, rain on the wheelie bin, a mug and the tap. free, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dan crane.">
+<meta property="og:title" content="the grey sunday beat machine · dan crane.">
+<meta property="og:description" content="dan crane's grey sunday beat machine. a drum machine with no drums: the kit is a skip lid, bus doors, a letterbox, the toaster, the kettle, rain on the wheelie bin, a mug and the tap. free, in your browser.">
+<meta property="og:url" content="https://dancrane78.github.io/greysunday/">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* IDEA a drum machine where the kit is a wet british sunday: household and street sounds, made live
+   COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding
+   TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--onb:#e8e2d8}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#e8e2d8}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.g{padding-left:max(6vw,16px,env(safe-area-inset-left,0px));padding-right:max(6vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none;color:var(--dim);font-weight:400}
+.brand a:hover{color:var(--acc)}
+.top .ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.top .rec[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
+@media (max-width:640px){.brand{flex-basis:100%}.top .wrap{gap:6px}.top button{padding:8px 9px}}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0 0 10px}
+main{padding-top:18px;padding-bottom:56px}
+.lede{margin:0 0 18px;color:var(--dim);max-width:62ch}
+section.step{margin-bottom:26px}
+/* the grey sunday beat machine: always the dark brown room, whatever the phone's theme */
+:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15}
+a{color:var(--ink)}a:hover{color:var(--acc)}
+.ink{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+.top .play{min-width:104px;font-weight:500}
+.top .rec[aria-pressed=true]{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--onb)!important}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.presets button{min-height:48px}
+#rummage{background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}#rummage:hover{filter:brightness(1.08)}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px 18px;margin:0 0 14px;align-items:end}
+.knobs label{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--dim)}
+.knobs label b{font-weight:500;color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;background:var(--acc);border:0;border-radius:0}
+input[type=range]::-moz-range-track{height:6px;background:var(--edge)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;background:var(--acc);border:0;border-radius:0}
+.grid{display:flex;flex-direction:column;gap:6px;margin:0 0 16px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center}
+.row .who{min-height:44px;text-align:left;padding:6px 10px;font-size:15px;line-height:1.2}
+.cells{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.cell{min-height:44px;padding:0}
+.cell.q{border-left:2px solid var(--ink)}
+.cell[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.cell.now{background:#d39a8352;box-shadow:inset 0 0 0 2px var(--acc)}
+.cell.now[aria-pressed=true]{background:var(--acc);border-color:var(--acc);box-shadow:none}
+.head16{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px}.head16 .cells span{text-align:center;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.head16 .cells span.now{color:var(--acc);font-weight:500}
+@media (max-width:700px){.row,.head16{grid-template-columns:1fr}.head16 .lab{display:none}.cells{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.cell{min-height:42px}.cell.q8{border-left:2px solid var(--ink)}.row .who{min-height:40px;border:0;padding:4px 0;background:transparent}.row{gap:2px;margin-bottom:6px}}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:640px;margin:0 0 10px}
+.pad{min-height:76px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;padding:8px 10px;font-size:16px;line-height:1.2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.pad small{font-size:14px;color:var(--dim)}.pad.lit{background:var(--acc);border-color:var(--acc);color:var(--onb)}.pad.lit small{color:var(--onb)}
+@media (max-width:420px){.pad{min-height:70px;font-size:15px}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.note{color:var(--dim);font-size:16px;margin:0 0 12px;max-width:66ch}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;max-width:min(92vw,520px);z-index:50;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
+</style>
+</head>
+<body>
+
+<header class="top g"><div class="wrap">
+ <h1 class="brand">grey sunday. <a href="/crumbs/">crumbs.</a></h1>
+ <button id="play" class="play ink" aria-pressed="false" title="Play or stop (space)">▶ play</button>
+ <button id="rec" class="rec" aria-pressed="false" title="Record the beat as it plays and save it as a file">● record</button>
+</div></header>
+
+<main class="g"><div class="wrap">
+<p class="lede">a drum machine with no drums. the kit is a skip lid, the bus doors, a letterbox, the toaster, the kettle, rain on the wheelie bin, a mug and a spoon, and the tap. press play.</p>
+
+<section class="step" aria-labelledby="h1">
+ <h2 id="h1">the beat</h2>
+ <div class="presets" role="group" aria-label="Beats to start from">
+  <button data-p="rainy tuesday">rainy tuesday</button><button data-p="bus stop">bus stop</button><button data-p="kitchen 7am">kitchen 7am</button><button data-p="skip day">skip day</button>
+  <button id="rummage" title="A new beat that still grooves (r)">rummage</button>
+  <button id="clear">clear</button>
+ </div>
+ <div class="grid" id="grid" role="group" aria-label="The steps: a row for each sound, 16 steps each"></div>
+</section>
+
+<section class="step" aria-labelledby="h2">
+ <h2 id="h2">the room</h2>
+ <div class="knobs">
+  <label>tempo <b id="bpmOut">86 bpm</b><input type="range" id="bpm" min="60" max="160" step="1" value="86" aria-label="Tempo"></label>
+  <label>swing <b id="swOut">none</b><input type="range" id="swing" min="0" max="60" step="1" value="0" aria-label="Swing"></label>
+  <label>volume <b id="volOut">80%</b><input type="range" id="vol" min="0" max="100" step="1" value="80" aria-label="Volume"></label>
+  <div><button id="echo" aria-pressed="false" title="A short echo, like clapping in a tiled hallway">hallway echo</button></div>
+ </div>
+</section>
+
+<section class="step" aria-labelledby="h3">
+ <h2 id="h3">the kit</h2>
+ <div class="pads" id="pads" role="group" aria-label="Tap a sound to hear it"></div>
+ <p class="note">tap a sound to hear it, or press <kbd>1</kbd> to <kbd>8</kbd>. <kbd>space</kbd> plays and stops, <kbd>r</kbd> rummages. every sound is made in your browser as it plays: there are no recordings in here.</p>
+ <p class="note">your beat saves itself in this browser. <b>record</b> saves what plays as a sound file, to send or drop into the <a href="/songmaker/">song maker</a> or the <a href="/sampler/">sampler</a>.</p>
+</section>
+</div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2600)};
+const K='dc-greysunday';
+const KIT=[['skip lid','the big one'],['bus doors','hiss, thunk'],['letterbox','flap'],['toaster pop','pop'],['kettle click','click'],['rain on the bin','patter'],['mug & spoon','clink'],['tap drip','drip']];
+
+/* ---------- presets. x: a hit. rows: skip, bus, letterbox, toaster, kettle, rain, mug, drip ---------- */
+const P={
+ 'rainy tuesday':{bpm:86,swing:18,rows:['x.....x...x.....','................','..x...x...x...x.','....x.......x...','x.x.x.x.x.x.x.x.','.x.x.x.x.x.xxx.x','.......x.......x','...x.......x..x.']},
+ 'bus stop':{bpm:96,swing:8,rows:['x.......x.x.....','....x.......x...','x.x.x.x.x.x.x.x.','..............x.','..x...x...x...x.','................','......x.........','...........x....']},
+ 'kitchen 7am':{bpm:104,swing:22,rows:['x.........x.....','...............x','.......x.......x','....x.......x...','x.x.x.x.x.x.x.xx','................','..x...x...x..x..','.x.....x.x......']},
+ 'skip day':{bpm:78,swing:12,rows:['x..x..x...x.x...','....x.......x...','..x...x...x...x.','................','................','x.x.x.x.x.x.x.x.','...............x','......x.........']}};
+const fromRows=r=>r.map(s=>[...s].map(c=>c==='x'));
+const S=Object.assign({pat:null,bpm:86,swing:18,vol:80,echo:false,name:'rainy tuesday'},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+if(!Array.isArray(S.pat)||S.pat.length!==8||S.pat.some(r=>!Array.isArray(r)||r.length!==16))S.pat=fromRows(P['rainy tuesday'].rows);
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+
+/* ---------- the sounds. each one builds itself from oscillators and noise, on whatever audio context it's given ---------- */
+const NZ=new WeakMap();
+function noise(c){let b=NZ.get(c);if(!b){b=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;NZ.set(c,b)}return b}
+function env(g,t,a,pk,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+function tone(c,o,t,dest,type,f,pk,a,d,f2){const s=c.createOscillator(),g=c.createGain();s.type=type;s.frequency.setValueAtTime(f,t);if(f2)s.frequency.exponentialRampToValueAtTime(f2,t+a+d*.6);env(g,t,a,pk,d);s.connect(g);g.connect(dest);s.start(t);s.stop(t+a+d+.05);return s}
+function hiss(c,t,dest,ft,f,q,pk,a,d,f2){const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=noise(c);fl.type=ft;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+a+d);fl.Q.value=q;env(g,t,a,pk,d);s.connect(fl);fl.connect(g);g.connect(dest);s.start(t,Math.random()*1.5);s.stop(t+a+d+.05);return g}
+const SND=[
+ // 1 skip lid: a heavy steel lid landing. a low thud for the weight, a clang of out-of-tune steel partials that sag as they ring, then a smaller bounce
+ (c,t,d)=>{tone(c,0,t,d,'sine',78,.78,.002,.34,42);hiss(c,t,d,'lowpass',800,.7,.45,.001,.07);
+  const P=[[187,.2,.95],[303,.16,.8],[441,.13,.62],[617,.1,.5],[869,.08,.4],[1163,.06,.32],[1489,.045,.24],[2011,.035,.16]];
+  for(const [f,g,dd] of P)tone(c,0,t,d,'triangle',f,g,.001,dd,f*.982);hiss(c,t,d,'bandpass',2700,2,.14,.001,.22,1900);
+  const b=t+.075;tone(c,0,b,d,'sine',70,.3,.002,.12,45);for(const [f,g,dd] of P.slice(1,6))tone(c,0,b,d,'triangle',f*1.01,g*.35,.001,dd*.35)},
+ // 2 bus doors: the pneumatic hiss that closes down as the doors move, then the rubber edges meeting with a soft thunk
+ (c,t,d)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=noise(c);f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(4200,t);f.frequency.exponentialRampToValueAtTime(1500,t+.42);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.34,t+.04);g.gain.linearRampToValueAtTime(.2,t+.3);g.gain.exponentialRampToValueAtTime(.0001,t+.46);s.connect(f);f.connect(g);g.connect(d);s.start(t,Math.random());s.stop(t+.5);
+  hiss(c,t,d,'highpass',6500,.7,.07,.02,.28);const k=t+.4;tone(c,0,k,d,'sine',96,.55,.003,.13,58);hiss(c,k,d,'lowpass',420,.8,.32,.002,.06)},
+ // 3 letterbox: the sprung flap slapping shut and chattering on its spring: a run of bright clicks, each one quieter and closer, over a little metal ring
+ (c,t,d)=>{const H=[[0,1],[.024,.66],[.043,.45],[.058,.3],[.07,.18]];for(const [o,a] of H){hiss(c,t+o,d,'bandpass',4300,1.3,.36*a,.0005,.016);
+   for(const [f,g] of [[2350,.05],[3710,.035],[5230,.025]])tone(c,0,t+o,d,'sine',f,g*a,.0005,.05)}
+  const tw=c.createOscillator(),lf=c.createOscillator(),lg=c.createGain(),g=c.createGain();tw.type='triangle';tw.frequency.value=540;lf.frequency.value=38;lg.gain.value=30;lf.connect(lg);lg.connect(tw.frequency);env(g,t,.002,.04,.16);tw.connect(g);g.connect(d);tw.start(t);lf.start(t);tw.stop(t+.2);lf.stop(t+.2)},
+ // 4 toaster pop: the catch letting go, a springy boing as the rack shoots up, and the thin steel case ringing after it
+ (c,t,d)=>{tone(c,0,t,d,'sine',250,.5,.001,.07,92);hiss(c,t,d,'highpass',3200,.7,.22,.0005,.01);
+  const sp=c.createOscillator(),lf=c.createOscillator(),lg=c.createGain(),g=c.createGain();sp.type='triangle';sp.frequency.setValueAtTime(320,t);sp.frequency.exponentialRampToValueAtTime(410,t+.2);lf.frequency.value=21;lg.gain.value=55;lf.connect(lg);lg.connect(sp.frequency);env(g,t,.003,.12,.24);sp.connect(g);g.connect(d);sp.start(t);lf.start(t);sp.stop(t+.3);lf.stop(t+.3);
+  for(const [f,gg,dd] of [[1870,.05,.5],[2930,.035,.36],[4120,.025,.26]])tone(c,0,t+.012,d,'sine',f,gg,.001,dd)},
+ // 5 kettle click: a plastic switch going down and latching: two short, dry, boxy clicks
+ (c,t,d)=>{hiss(c,t,d,'bandpass',2600,1.4,1.3,.0004,.007);tone(c,0,t,d,'square',1300,.06,.0005,.012);hiss(c,t+.011,d,'bandpass',1700,1.6,.8,.0004,.011)},
+ // 6 rain on the wheelie bin: a scatter of drops, each a bright tick of noise and a little plastic "tok", through the hollow ring of the bin's lid
+ (c,t,d)=>{const box=c.createBiquadFilter(),air=c.createBiquadFilter();box.type='peaking';box.frequency.value=520;box.gain.value=9;box.Q.value=4;air.type='highpass';air.frequency.value=260;box.connect(air);air.connect(d);
+  for(let i=0;i<11;i++){const o=Math.random()*.16,a=(.35+Math.random()*.65)*(.45+.55*Math.sin(Math.PI*Math.min(1,o/.16)));
+   hiss(c,t+o,box,'bandpass',1500+Math.random()*2800,1.6,.75*a,.0004,.009+Math.random()*.012);tone(c,0,t+o,box,'sine',480+Math.random()*420,.2*a,.0006,.022,300)}},
+ // 7 mug & spoon: a teaspoon tapping a china mug: a bright click and a short ceramic ring of a few stretched partials
+ (c,t,d,p)=>{const f=1580*(p||1);hiss(c,t,d,'highpass',5200,.7,.14,.0003,.005);for(const [m,g,dd] of [[1,.18,.42],[2.41,.1,.24],[3.93,.065,.15],[5.6,.04,.09]])tone(c,0,t,d,'sine',f*m,g,.0008,dd)},
+ // 8 tap drip: a drop hitting water: a sine that bends sharply upwards as the bubble closes, with a faint ring after
+ (c,t,d,p)=>{const f=430*(p||1);tone(c,0,t,d,'sine',f,.36,.001,.085,f*2.7);tone(c,0,t+.03,d,'sine',f*2.7,.05,.002,.12);hiss(c,t,d,'bandpass',2600,3,.05,.0003,.004)}];
+/* the mug and the tap play a little tune: their pitch depends on the step they fall on */
+const SC=[1,1.122,1.335,1.498,1.782,2];const pitchAt=(r,st)=>r===6?SC[[0,2,4,1,3,5,2,0][st%8]]:r===7?SC[[2,4,0,3,1,4,5,2][(st>>1)%8]]:1;
+
+/* ---------- the room: volume, a gentle squeeze, and the hallway: two early reflections off tiles and a short bright echo ---------- */
+function room(c){const inp=c.createGain(),vol=c.createGain(),comp=c.createDynamicsCompressor(),send=c.createGain();comp.threshold.value=-14;comp.ratio.value=3;comp.attack.value=.003;comp.release.value=.15;
+ inp.connect(vol);vol.connect(comp);comp.connect(c.destination);vol.connect(send);
+ const taps=[.019,.033].map((dt,i)=>{const dl=c.createDelay(.1),g=c.createGain();dl.delayTime.value=dt;g.gain.value=.32-.1*i;send.connect(dl);dl.connect(g);g.connect(comp);return g});
+ const dl=c.createDelay(1),fb=c.createGain(),hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),wet=c.createGain();dl.delayTime.value=.135;fb.gain.value=.42;hp.type='highpass';hp.frequency.value=320;lp.type='lowpass';lp.frequency.value=3600;wet.gain.value=.38;
+ send.connect(dl);dl.connect(hp);hp.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(wet);wet.connect(comp);
+ const r={inp,comp,setVol:v=>vol.gain.setTargetAtTime(v,c.currentTime,.02),setEcho:on=>send.gain.setTargetAtTime(on?1:0,c.currentTime,.02)};r.setVol(S.vol/100*.9);send.gain.value=S.echo?1:0;return r}
+
+/* ---------- audio. the first tap anywhere starts it: an iphone only lets sound start from a tap ---------- */
+let ctx=null,R=null;
+function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});R=room(ctx);const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}return ctx}
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>audio(),{capture:true,passive:true}));
+function hitNow(r){audio();SND[r](ctx,ctx.currentTime+.005,R.inp,pitchAt(r,lastStep<0?0:lastStep));lightPad(r)}
+
+/* ---------- the sequencer: a lookahead scheduler on the audio clock. swing pushes every other step late ---------- */
+let playing=false,nextT=0,step=0,timer=0,lastStep=-1;const q=[];
+const sd=()=>60/S.bpm/4;
+function sched(){while(nextT<ctx.currentTime+.12){const t=nextT+(step%2?S.swing/100*sd()*.66:0);for(let r=0;r<8;r++)if(S.pat[r][step])SND[r](ctx,t,R.inp,pitchAt(r,step));q.push({step,t});step=(step+1)%16;nextT+=sd()}}
+function play(){audio();if(playing)return;playing=true;step=0;nextT=ctx.currentTime+.06;sched();timer=setInterval(sched,25);paintPlay()}
+function stop(){playing=false;clearInterval(timer);q.length=0;lastStep=-1;paintNow(-1);paintPlay();if(recOn)recStop()}
+function paintPlay(){const b=$('#play');b.textContent=playing?'■ stop':'▶ play';b.setAttribute('aria-pressed',playing)}
+
+/* ---------- rummage: a new beat that grooves. the skip lid anchors the one, a snare-ish sound takes 2 and 4, a hat keeps time, and the mug and the tap only speak off the beat ---------- */
+const chance=p=>Math.random()<p;
+function rummage(){const p=Array.from({length:8},()=>Array(16).fill(false));
+ p[0][0]=true;for(const [s,pr] of [[8,.45],[10,.5],[6,.3],[3,.22],[11,.2],[14,.15]])if(chance(pr))p[0][s]=true;
+ const sn=chance(.55)?3:1;p[sn][4]=p[sn][12]=true;if(chance(.25))p[sn===3?1:3][12]=true;if(chance(.2))p[sn][15]=true;
+ const hat=chance(.5)?4:2,oth=hat===4?2:4;for(let s=0;s<16;s+=2)if(chance(.92))p[hat][s]=true;for(let s=1;s<16;s+=2)if(chance(.22))p[hat][s]=true;for(const s of [2,6,10,14])if(chance(.3))p[oth][s]=true;
+ const rain=Math.random();if(rain>.66){for(let s=0;s<16;s++)if(chance(.7))p[5][s]=true}else if(rain>.33){for(let s=1;s<16;s+=2)p[5][s]=chance(.85)}
+ for(const r of [6,7]){const n=1+Math.floor(Math.random()*3);for(let k=0;k<n;k++){const s=[3,7,11,15,5,13,9,1][Math.floor(Math.random()*(chance(.7)?4:8))];p[r][s]=true}}
+ S.pat=p;S.name='';save();paintGrid();paintPresets();toast('a new one from the cupboard. rummage again for another.')}
+function loadPreset(n){const pr=P[n];S.pat=fromRows(pr.rows);S.bpm=pr.bpm;S.swing=pr.swing;S.name=n;save();paintAll();toast(n+'. '+pr.bpm+' bpm.')}
+
+/* ---------- record: what plays, saved as a file. where a browser can't record, four times round is made as a wav instead ---------- */
+let rec=null,recOn=false,recT0=0,recDest=null,chunks=[];
+function mime(){if(!window.MediaRecorder)return null;for(const m of ['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'])if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return ''}
+function fname(ext){return 'grey sunday - '+(S.name||'rummaged')+' '+S.bpm+'bpm.'+ext}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function recStart(){audio();const m=mime();if(m===null)return renderWav();
+ if(!recDest){recDest=ctx.createMediaStreamDestination();R.comp.connect(recDest)}
+ try{rec=new MediaRecorder(recDest.stream,m?{mimeType:m}:undefined)}catch(e){return renderWav()}
+ chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{const type=rec.mimeType||m||'audio/webm',ext=/mp4/.test(type)?'m4a':/ogg/.test(type)?'ogg':'webm';const blob=new Blob(chunks,{type});if(blob.size<1000){toast('nothing was recorded. try again.');return}
+  download(blob,fname(ext));toast('saved '+fname(ext)+'. it\'s in your downloads.',3500)};
+ rec.start(250);recOn=true;recT0=performance.now();if(!playing)play();paintRec()}
+function recStop(){if(rec&&rec.state!=='inactive')rec.stop();recOn=false;paintRec()}
+function paintRec(){const b=$('#rec');b.setAttribute('aria-pressed',recOn);b.textContent=recOn?'■ save · '+Math.floor((performance.now()-recT0)/1000)+'s':'● record'}
+async function renderWav(){toast('making it…');try{const sr=44100,loops=4,len=16*sd()*loops+1.2,c=new OfflineAudioContext(2,Math.ceil(sr*len),sr),r=room(c);
+  for(let l=0;l<loops;l++)for(let s=0;s<16;s++){const t=(l*16+s)*sd()+(s%2?S.swing/100*sd()*.66:0);for(let k=0;k<8;k++)if(S.pat[k][s])SND[k](c,t,r.inp,pitchAt(k,s))}
+  const b=await c.startRendering(),n=b.length,ab=new ArrayBuffer(44+n*4),v=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+  const L=b.getChannelData(0),Rr=b.getChannelData(1);for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,Rr[i]))*32767,true)}
+  download(new Blob([ab],{type:'audio/wav'}),fname('wav'));toast('this browser can\'t record as it plays, so here\'s four times round as a wav.',4000)}catch(e){toast("couldn't make the file on this device.")}}
+
+/* ---------- drawing ---------- */
+function paintGrid(){const g=$('#grid');if(!g.children.length){
+  const h=document.createElement('div');h.className='head16';h.innerHTML='<span class="lab"></span><div class="cells" aria-hidden="true">'+Array.from({length:16},(_,i)=>'<span>'+(i%4===0?i/4+1:'·')+'</span>').join('')+'</div>';g.append(h);
+  KIT.forEach(([n],r)=>{const row=document.createElement('div');row.className='row';row.innerHTML='<button class="who" title="Hear it ('+(r+1)+')">'+n+'</button><div class="cells"></div>';
+   row.querySelector('.who').onclick=()=>hitNow(r);const cs=row.querySelector('.cells');
+   for(let s=0;s<16;s++){const b=document.createElement('button');b.className='cell'+(s%4===0&&s?' q':'')+(s===8?' q8':'');b.setAttribute('aria-label',n+', step '+(s+1));
+    b.onclick=()=>{S.pat[r][s]=!S.pat[r][s];S.name='';save();b.setAttribute('aria-pressed',S.pat[r][s]);paintPresets();if(S.pat[r][s]&&!playing){audio();SND[r](ctx,ctx.currentTime+.005,R.inp,pitchAt(r,s))}};cs.append(b)}
+   g.append(row)})}
+ $$('.row').forEach((row,r)=>[...row.querySelectorAll('.cell')].forEach((b,s)=>b.setAttribute('aria-pressed',S.pat[r][s])))}
+function paintNow(st){$$('.row').forEach(row=>{const cs=row.querySelectorAll('.cell');cs.forEach((b,s)=>b.classList.toggle('now',s===st))});$$('.head16 .cells span').forEach((e,s)=>e.classList.toggle('now',s===st))}
+function paintPads(){const box=$('#pads');box.innerHTML='';KIT.forEach(([n,w],r)=>{const b=document.createElement('button');b.className='pad';b.innerHTML=n+'<small>'+(r+1)+' · '+w+'</small>';
+  b.addEventListener('pointerdown',e=>{e.preventDefault();hitNow(r)});b.addEventListener('click',e=>{if(e.detail===0)hitNow(r)});box.append(b)})}
+function lightPad(r){const p=$('#pads').children[r];if(!p)return;p.classList.add('lit');clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove('lit'),130)}
+function paintPresets(){$$('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===S.name))}
+function paintKnobs(){$('#bpm').value=S.bpm;$('#bpmOut').textContent=S.bpm+' bpm';$('#swing').value=S.swing;$('#swOut').textContent=S.swing?S.swing+'%':'none';
+ $('#vol').value=S.vol;$('#volOut').textContent=S.vol+'%';$('#echo').setAttribute('aria-pressed',S.echo)}
+function paintAll(){paintGrid();paintPresets();paintKnobs()}
+
+/* ---------- wiring ---------- */
+$('#play').onclick=()=>playing?stop():play();
+$('#rec').onclick=()=>recOn?recStop():recStart();
+$$('[data-p]').forEach(b=>b.onclick=()=>loadPreset(b.dataset.p));
+$('#rummage').onclick=rummage;
+$('#clear').onclick=()=>{S.pat=Array.from({length:8},()=>Array(16).fill(false));S.name='';save();paintGrid();paintPresets();toast('cleared. tap the squares, or rummage.')};
+$('#bpm').oninput=e=>{S.bpm=+e.target.value;save();paintKnobs()};
+$('#swing').oninput=e=>{S.swing=+e.target.value;save();paintKnobs()};
+$('#vol').oninput=e=>{S.vol=+e.target.value;save();paintKnobs();if(R)R.setVol(S.vol/100*.9)};
+$('#echo').onclick=()=>{S.echo=!S.echo;save();paintKnobs();audio();R.setEcho(S.echo);toast(S.echo?'hallway echo on.':'echo off.')};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type!=='range'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
+ if(e.key===' '){e.preventDefault();playing?stop():play()}else if(/^[1-8]$/.test(e.key))hitNow(+e.key-1);else if(e.key.toLowerCase()==='r')rummage()});
+addEventListener('keyup',e=>{if(e.key===' ')e.preventDefault()});
+(function loop(){requestAnimationFrame(loop);if(!ctx)return;let s=null;while(q.length&&q[0].t<=ctx.currentTime)s=q.shift();if(s&&playing){lastStep=s.step;paintNow(s.step);for(let r=0;r<8;r++)if(S.pat[r][s.step])lightPad(r)}if(recOn)paintRec()})();
+paintPads();paintAll();
+window.__gs={get ctx(){return ctx},get playing(){return playing},get step(){return lastStep},S,SND,room};
+})();
+</script>
+</body></html>
