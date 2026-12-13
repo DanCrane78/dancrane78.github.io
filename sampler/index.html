@@ -1,7 +1,9 @@
-<!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8">
+<script>/* the tools live at massivecranes.com now. work saved in a browser stays with the address it was made on, so anyone with saved work on the old github.io address can stay there and finish it; everyone else goes straight to the new address */(function(){if(!/\.github\.io$/.test(location.hostname))return;var u='https://massivecranes.com'+location.pathname+location.search+location.hash,k=0;try{k=localStorage.length}catch(e){}if(!k){location.replace(u);return}addEventListener('DOMContentLoaded',function(){var b=document.createElement('p');b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;margin:0;padding:10px 16px;background:#231a15;color:#e8e2d8;font:500 14px/20px Jost,system-ui,sans-serif;text-align:center';b.innerHTML='these tools now live at <a style="color:#d39a83" href="'+u+'">massivecranes.com</a>. your saved work is on this old address, so export it here first.';document.body.appendChild(b)})})()</script>
+<link rel="canonical" href="https://massivecranes.com/sampler/"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="sampler">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<script src="/stats.js" defer></script><script src="/frame.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -12,13 +14,13 @@
 <meta property="og:site_name" content="dan crane.">
 <meta property="og:title" content="chop a sample. · dan crane.">
 <meta property="og:description" content="dan crane's sampler. load a sound, slice it onto pads and play it. free, in your browser.">
-<meta property="og:url" content="https://dancrane78.github.io/sampler/">
-<meta property="og:image" content="https://dancrane78.github.io/img/og/og-sampler.jpg">
+<meta property="og:url" content="https://massivecranes.com/sampler/">
+<meta property="og:image" content="https://massivecranes.com/img/og/og-sampler.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="dan crane's sampler: a waveform chopped into slices above a grid of pads.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-sampler.jpg">
+<meta name="twitter:image" content="https://massivecranes.com/img/og/og-sampler.jpg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>html.dcboot body{visibility:hidden}</style>
@@ -1658,7 +1660,7 @@ async function fsGet(url){const u=new URL(url);if(!u.searchParams.has('token'))u
  if(r.status===404&&u.pathname.endsWith('/search/text/')){u.pathname=u.pathname.replace('/search/text/','/search/');r=await fetch(u)}return r}
 async function fsSearch(more){clearTimeout(fsT);const q=$('#fsQ').value.trim();renderFsKey();if(!q){renderFind();return}if(!FSK){renderFind();return}const id=++fsReq;let url;
  if(more&&fsNext)url=fsNext;else{FSR=[];fsNext=null;fsCount=null;const pr=new URLSearchParams({query:q,page_size:'40',fields:'id,name,username,license,duration,previews,tags',sort:$('#fsSort').value});const f=[];if(fsKind==='one')f.push('duration:[0 TO 3]');if(fsKind==='loop')f.push('tag:loop');if(f.length)pr.set('filter',f.join(' '));url='https://freesound.org/apiv2/search/text/?'+pr;fsNote='searching freesound…';renderFind()}
- let r;try{r=await fsGet(url)}catch(e){if(id!==fsReq)return;fsNote="couldn't reach freesound from this page. on the claude.ai preview outside sites can be blocked; open <a href=\"https://dancrane78.github.io/sampler/\" target=\"_blank\" rel=\"noopener\">dancrane78.github.io/sampler</a> instead.";renderFind();return}
+ let r;try{r=await fsGet(url)}catch(e){if(id!==fsReq)return;fsNote="couldn't reach freesound from this page. on the claude.ai preview outside sites can be blocked; open <a href=\"https://massivecranes.com/sampler/\" target=\"_blank\" rel=\"noopener\">massivecranes.com/sampler</a> instead.";renderFind();return}
  if(id!==fsReq)return;
  if(r.status===401||r.status===403){fsNote="freesound didn't accept that key. paste it again below.";FSK='';try{localStorage.removeItem('dc-fs-key')}catch(_){}renderFsKey();renderFind();return}
  if(!r.ok){let m='';try{m=(await r.json()).detail||''}catch(_){}fsNote='freesound search failed'+(m?': '+esc(String(m).toLowerCase()):` (${r.status})`)+'.';renderFind();return}

@@ -1,36 +1,38 @@
-# Dan Crane: fan site
+# Dan Crane: massivecranes.com
 
-The fan-facing website at **https://dancrane78.github.io/**. Plain HTML, CSS and a little JS, hosted free on GitHub Pages. No build step.
+The whole of **https://massivecranes.com**: the homepage, `/links/`, `/discography/`, the press kit (`/epk/`), **crumbs.** (`/crumbs/`) and every free music tool. Plain HTML, CSS and a little JS. This repo is the only source; the old `dancrane78/massivecranes` and `dancrane78/epk` repos are retired.
 
-## Where the content comes from
+## Where it's served
 
-Most of the page reads the press kit's `content.js` (repo `dancrane78/epk`, live at `/epk/`): the album, bio, players, videos, records, shows, photos, links and the free-song text and Kit form. **Edit it there once, and both sites update.** Images and the Jost font are also loaded from the press kit.
+- **massivecranes.com (Netlify)** serves this repo as it is. `netlify.toml` sets the build (`node tools/build.js`, which fails the deploy if a page disagrees with the data file), caching headers and the publish folder; `_redirects` has the short links (`/press`, `/tools`, `/free-song`, `/shop`, `/listen`, `/youtube`…) and the old `/make` address. Netlify uses `404.html` for anything missing.
+- **dancrane78.github.io (GitHub Pages)** still serves the same files, but every page sends visitors to the same address on massivecranes.com (a one-line script at the top of each page). The tools are the exception for people who already have work saved on the old address, because browsers keep saved work per address: they stay, and see a line pointing to the new address. Everyone else goes straight across.
 
-The few things only this site needs are in **`fan.js`**:
+## One place for facts: `data/releases.js`
 
-| Setting | What it does |
-|---|---|
-| `tagline` | Line under the album title at the top |
-| `release` | When the album is out, in your words (now "coming spring 2027"). While it has text it replaces the press kit's date and hides the countdown; set it to `""` to use the press kit's date and countdown again |
-| `freeSong` | `true` shows the free-song sign-up; set `false` once the 250 are gone |
-| `shop` | The shop cards (leave a `url` empty to hide one) |
-| `pressLine` | The line in "about" that links to the press kit |
+Release dates, the next album, the pre-save link, the albums (dates, catalogue numbers, credits, lyrics links, tracklists), the singles, shows, past venues, the live set-up line, profile links and the tools list all live in **`data/releases.js`**. After changing it, run:
 
-The link preview (what shows when the address is shared) is at the top of `index.html`.
+```bash
+node tools/build.js
+```
+
+It writes the lists into the pages between `<!--#name-->` and `<!--/name-->` markers (homepage: start here, tools, live, archive; `/discography/`; the tools on `/links/`), fills `data-fact` and `data-presave` elements, rebuilds `sitemap.xml`, then checks every page for wrong dates ("spring 2027", the wrong Monuments date), placeholder text, dead in-page anchors, the wrong YouTube handle and share tags that point at the old address. The press kit reads the same file in the browser (see the end of `epk/content.js`).
+
+- **Pre-save.** While `next.presaveUrl` is empty, every pre-save button reads "hear it first." and goes to the mailing list. Paste the link in and rebuild: they become "pre-save stay home." / "pre-save oh well.".
+- **Shows.** Add upcoming dates to `shows` with a ticket link; past ones drop off by themselves at the next build. With none, the live section shows the "booking shows for february 2027" panel with bookings@massivecranes.com.
+- **Mailing list.** One Kit form (`kitForm`, 10227105) is used on the homepage ("stay in.", also reachable as `/#free-song`), the links page and the press kit.
 
 ## Preview locally
 
-The site loads files from `/epk/`, so preview it with the press kit next to it:
-
 ```bash
-mkdir -p /tmp/site && cp -r . /tmp/site/ && ln -s /path/to/epk /tmp/site/epk
-cd /tmp/site && python3 -m http.server 8000   # open http://localhost:8000
+python3 -m http.server 8000   # open http://localhost:8000
 ```
 
 ## Useful links
 
-- Free song sign-up: https://dancrane78.github.io/#free-song (for Instagram, Linktree and stories)
-- Press kit: https://dancrane78.github.io/epk/
+- Mailing list / free song: https://massivecranes.com/#stay-in (or https://massivecranes.com/free-song)
+- Links page for bios: https://massivecranes.com/links/
+- Press kit: https://massivecranes.com/epk/
+- Free music tools: https://massivecranes.com/crumbs/
 
 ## The music tools
 
@@ -63,7 +65,9 @@ cd /tmp/site && python3 -m http.server 8000   # open http://localhost:8000
 
 ## Visit counter
 
-The short link https://dancrane78.github.io/make goes to crumbs (`make/index.html` redirects to `/crumbs/`).
+The short link https://massivecranes.com/make goes to crumbs (`make/index.html` redirects to `/crumbs/`, and so does `_redirects`).
+
+**The frame round the tools.** `frame.js` (loaded by every tool) adds a "dan crane." home link to the tool's header, a crumbs. link where a header has none, and one footer line: made by dan crane of massive cranes, with "hear the music" (to `/#start`), crumbs., home and the mailing list. Edit it once to change all of them.
 
 `stats.js` loads [GoatCounter](https://www.goatcounter.com) on the home page and the three tools. It uses no cookies and stores nothing personal. Besides page opens it counts what people do in the tools, as events: `share-link` (made a beat link), `open-shared-beat` (someone opened one), `share-mix`, `export-wav`, `to-song-maker` and `save-file`, each with the tool's name (for example `export-wav/songmaker`). The button ids are listed in `ACTIONS` in `stats.js`; other code can call `dcCount(name, title)`. In the drum machine `stats.js` loads without `defer` so it sees a shared link before the page tidies it away. The dashboard is at https://dancrane78.goatcounter.com. To use a different account name, change `CODE` in `stats.js`. The counter does not run on localhost.
 
