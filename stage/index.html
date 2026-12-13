@@ -225,6 +225,19 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .tonight .mk{font-weight:500;color:var(--ink)}.tonight .bad .mk,.tonight .bad b{color:var(--acc)}
 .tonight b{font-weight:500}
 .opt .need{font-weight:500;color:var(--acc);font-size:15px;margin-left:6px}
+.takes{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--edge)}.takes li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--edge);font-size:16px}.takes li.none{display:block;font-size:17px;color:var(--ink)}.takes b{font-weight:500}
+#lRec.rec{background:var(--acc);color:var(--onb);border-color:var(--acc)}
+@media (max-width:520px){.takes li{grid-template-columns:1fr 1fr 2.3em}.takes li>span{grid-column:1/-1}}
+.cd{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:14px;padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.cd[hidden]{display:none}
+.cd-top{display:flex;gap:8px;align-items:center;font-size:16px;color:var(--dim)}.cd-top span{margin-right:auto}.cd-top button{min-height:44px}
+.cd-now{display:flex;flex-direction:column;gap:2px}.cd-now span,.cd-next span{font-size:17px;color:var(--dim)}.cd-now b{font-weight:500;font-size:clamp(22px,5vw,40px);line-height:1.15}
+.cd-left{font-size:clamp(110px,34vw,min(360px,40vh));line-height:.95;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cd.soon .cd-left{color:var(--acc)}.cd.ready .cd-left{color:var(--dim)}
+.cd-next{border-top:1px solid var(--edge);padding-top:12px;display:flex;flex-direction:column;gap:2px}.cd-next b{font-weight:500;font-size:clamp(26px,6.5vw,52px);line-height:1.15}.cd-next b span{color:var(--dim);font-weight:400;font-size:.6em}
+.cd-rest{list-style:none;margin:0;padding:0;overflow:auto;font-size:19px;color:var(--dim)}.cd-rest li{padding:6px 0;border-top:1px solid var(--edge)}.cd-rest li span{font-size:16px}
+.cd-foot{display:flex;gap:12px;align-items:center;font-size:18px}.cd-foot span{margin-right:auto}#cdPlay{min-height:64px;min-width:9em;font-size:22px;background:var(--ink);color:var(--bg);border-color:var(--ink)}#cdPlay.playing{background:var(--face);color:var(--ink)}
+.counter .cd-foot button,.counter #cdWin,.counter #cdBack{display:none}
 .instbar{border:1px solid var(--ink);padding:12px 14px;margin:0 0 18px;font-size:17px}.instbar p{margin:0 0 10px}.instbar .bar{margin:0}
 #instOpt ol{margin:6px 0 0;padding-left:1.3em;font-size:16px;line-height:1.5}
 .tonight span.v{color:var(--dim);font-size:16px;text-align:right}
@@ -518,6 +531,10 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <button id="lSlip" disabled>slipped</button>
   <div class="lrnstat" id="lStat"></div>
   <p class="note">it goes round and round. rap along, and press <b>slipped</b> (or enter, or a pedal) when you trip or blank on a line. a run with no slips hides more of the words next time round, until you're doing it from memory. the hidden words show up just after you should have said them, so you know if you got them right. lines you slip on get more help, and you can drill just those.</p>
+  <h2>takes</h2>
+  <p class="note">record yourself over this part and hear it straight back, in time with the beat. wear headphones, so the mic only hears you. keep the best one as the song's guide vocal. takes go when you close dep, unless you keep one.</p>
+  <div class="bar"><button id="lRec" aria-pressed="false">● record a take</button></div>
+  <ul class="takes" id="lTakes"></ul>
   <h2>lines you slip on</h2>
   <ul class="weak" id="lWeak"></ul>
   <div class="bar"><button id="lClear">start fresh</button></div>
@@ -577,7 +594,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <div class="opt"><span>this screen shows</span><span class="seg" id="showSeg" role="group" aria-label="Whose lines"><button data-v="all">everyone</button><button data-v="a">vocalist 1</button><button data-v="b">vocalist 2</button></span>
    <small>the other lines stay, faded, so you know where you are.</small></div>
   <div class="opt"><span>mirror</span><button id="mirBtn" aria-pressed="false">mirror the words</button><small>for a teleprompter glass.</small></div>
-  <div class="opt"><span>second screen</span><button id="promptBtn">open the words window</button>
+  <div class="opt"><span>second screen</span><button id="promptBtn">open the words window</button><button id="cdWin2">open the countdown window</button>
    <small>a window with only the words, in time. drag it onto a second screen or a monitor, or open it on this device for vocalist 2. each window has its own size and whose lines.</small></div>
  </div>
 
@@ -631,7 +648,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <!-- ============ on stage ============ -->
 <main class="tabpane night" id="tStage" role="tabpanel" aria-labelledby="tb-stage" hidden>
  <div class="stage g">
-  <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stRemote" hidden title="A phone remote">phone</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
+  <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stRemote" hidden title="A phone remote">phone</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="cdBtn" aria-pressed="false" title="A big countdown to the end of this song, and what's next">countdown</button><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
   <div class="st-prog" id="stProg" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
   <div class="st-state"><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
@@ -662,6 +679,13 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 </div>
 
 <!-- ============ the words window ============ -->
+<div id="cdView" class="night cd g" hidden role="region" aria-label="Countdown">
+ <div class="cd-top"><span id="cdSet"></span><button id="cdWin" title="Open the countdown in its own window, for a second screen">window</button><button id="cdBack">← stage</button></div>
+ <div class="cd-now"><span id="cdLbl"></span><b id="cdName"></b><div class="cd-left" id="cdLeft" aria-live="off">–</div></div>
+ <div class="cd-next"><span id="cdNextL">next</span><b id="cdNext"></b></div>
+ <ol class="cd-rest" id="cdRest"></ol>
+ <div class="cd-foot"><span id="cdSetLeft"></span><button id="cdPlay" class="hold">play</button></div>
+</div>
 <div id="tPrompt" class="night g" hidden>
  <div class="bar"><b id="pmName">waiting for the stage…</b><span class="cnt" id="pmCnt" hidden></span>
   <select id="pmShow" aria-label="Whose lines"><option value="all">everyone</option><option value="a">vocalist 1</option><option value="b">vocalist 2</option></select>
@@ -690,11 +714,11 @@ const fmtT=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%6
 const fmtC=s=>{if(s==null)return'–';s=Math.max(0,s);return Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const PROMPTER=new URLSearchParams(location.search).has('words');
+const PROMPTER=new URLSearchParams(location.search).has('words'),COUNTER=new URLSearchParams(location.search).has('count');
 
 /* ---------- settings ---------- */
 const KEY='dc-stage';
-const DEF={mine:[],set:null,tab:'set',target:-14,mono:false,master:1,lat:null,size:1,show:'all',mirror:false,latch:'hold',cutMode:'silence',loopBars:2,rewTo:'top',swMode:'low',swBars:2,media:'off',pcSong:true,midiRun:false,click:false,clickSide:'both',clickVol:.5,slots:{},demoDone:false,instHide:false,pedL:'cut',pedR:'go',midi:{go:'n36',cut:'n37',loop:'n38',rewind:'n39',echo:'n40',stop:'n41',sweep:'n42',line:'n43',prev:'n52',pad0:'n44',pad1:'n45',pad2:'n46',pad3:'n47',pad4:'n48',pad5:'n49',pad6:'n50',pad7:'n51'},ticks:{},pads:null};
+const DEF={mine:[],set:null,tab:'set',target:-14,mono:false,master:1,lat:null,size:1,show:'all',mirror:false,latch:'hold',cutMode:'silence',loopBars:2,rewTo:'top',swMode:'low',swBars:2,media:'off',pcSong:true,midiRun:false,click:false,clickSide:'both',clickVol:.5,slots:{},demoDone:false,instHide:false,cd:false,pedL:'cut',pedR:'go',midi:{go:'n36',cut:'n37',loop:'n38',rewind:'n39',echo:'n40',stop:'n41',sweep:'n42',line:'n43',prev:'n52',pad0:'n44',pad1:'n45',pad2:'n46',pad3:'n47',pad4:'n48',pad5:'n49',pad6:'n50',pad7:'n51'},ticks:{},pads:null};
 let S=JSON.parse(JSON.stringify(DEF));
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
 /* the drop pads: eight sounds, built in or your own */
@@ -962,6 +986,13 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
 
 /* ---------- the words window: follows the stage over a broadcast channel ---------- */
 const bc='BroadcastChannel' in window?new BroadcastChannel('dc-stage'):null;
+if(COUNTER){
+ document.documentElement.classList.add('counter');document.querySelectorAll('.tabpane').forEach(e=>e.hidden=true);document.querySelector('.top').hidden=true;document.querySelector('#cdView').hidden=false;document.title='countdown · dep.';
+ let m={state:'none',at:Date.now()},last=0;document.querySelector('#cdLbl').textContent=bc?'waiting for the stage… open dep\'s stage on this device.':"this browser can't open a countdown window. use countdown on the stage.";
+ if(bc){bc.onmessage=e=>{const d=e.data;if(d&&d.t==='cd'){m=d.m;last=Date.now();cdPaint(m)}};bc.postMessage({t:'hello'})}
+ setInterval(()=>{if(last&&Date.now()-last>5000&&m.state==='play')m.state='ready';if(last)cdPaint(m)},200);
+ return;
+}
 if(PROMPTER){
  document.documentElement.classList.add('prompter');$('#tPrompt').hidden=false;$$('.tabpane').forEach(e=>e.hidden=true);
  const PK='dc-stage-words';let P={show:'all',size:1,mirror:false};try{Object.assign(P,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){}
@@ -984,12 +1015,12 @@ if(PROMPTER){
 
 /* ---------- tabs ---------- */
 let tab=S.tab||'set';
-function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;tab=t;S.tab=t;save();
+function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;tab=t;S.tab=t;save();if(t!=='stage'&&show.cd){show.cd=false;$('#cdView').hidden=true;$('#cdBtn').setAttribute('aria-pressed',false)}
  for(const b of $$('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
  $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tLearn').hidden=t!=='learn';$('#tCheck').hidden=t!=='check';$('#tStage').hidden=t!=='stage';
  document.documentElement.classList.toggle('onstage',t==='stage');$('.top').classList.toggle('night',t==='stage');
  $$('meta[name=theme-color]').forEach(m=>m.setAttribute('content',t==='stage'?'#231a15':(m.media.includes('dark')?'#231a15':'#e8e2d8')));
- if(t!=='learn'&&tr.on)trStop();if(t==='song')paintSong();if(t==='learn')paintLearn();if(t==='check')runChecks();if(t==='set')paintSet();
+ if(t!=='learn'){if(tr.on||rec.on)trStop();stopTake()}if(t==='song')paintSong();if(t==='learn')paintLearn();if(t==='check')runChecks();if(t==='set')paintSet();
  if(t==='stage'){stageEnter()}else stageLeave();
  scrollTo(0,0)}
 $$('.tabs [role=tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
@@ -1028,6 +1059,27 @@ function putSlot(fin){if(!set)return;const v=Math.round(+$('#slotMin').value||0)
 $('#slotMin').oninput=()=>putSlot(false);$('#slotMin').onchange=()=>putSlot(true);$('#slotMin').onblur=()=>putSlot(true);
 $('#talkS').onchange=()=>{set.talk=Math.max(0,Math.min(600,Math.round(+$('#talkS').value||0)));saveSet();paintTotal()};$('#talkS').oninput=()=>{const v=$('#talkS').value;if(v==='')return;set.talk=Math.max(0,Math.min(600,Math.round(+v||0)));saveSet();paintFitText()};
 /* the stage clock: time since the first song, against the slot, in the accent colour if the plan runs over */
+/* ---------- countdown: the time left in this song, big, and what's next. the stage's keys, pedals and midi keep working under it ---------- */
+function cdModel(){const its=items(),i=show.idx,sg=curSong(),m={at:Date.now(),set:set?set.name:'',started:show.started||null,slot:set&&set.slot?set.slot*60:0};
+ if(!sg){m.state='none';return m}
+ const rest=its.slice(i+1).map(it=>{const s=song(it.id);return{name:s.name,dur:rdur(s)}}),p=at.id===sg.id?Math.max(0,heard()):(show.resume||0),tp=sg.tempo||1;
+ m.name=sg.name;m.dur=rdur(sg);m.left=Math.max(0,(sg.dur-p)/tp);m.rate=at.play&&at.id===sg.id&&!at.spin&&!at.pre?(at.rate||tp)/tp:0;
+ m.state=show.ended?'end':at.pre>0&&at.play?'pre':at.play&&at.id===sg.id?'play':'ready';m.pre=at.pre>0?(at.preBeat==null?1:((at.preBeat%4)+4)%4+1):0;
+ m.next=rest[0]||null;m.rest=rest.slice(1);m.setLeft=(show.ended?0:m.left)+rest.reduce((a,r)=>a+r.dur,0);m.num=i+1;m.of=its.length;return m}
+function cdPaint(m){const left=m.state==='play'?Math.max(0,m.left-(Date.now()-m.at)/1000*m.rate):m.left,v=$('#cdView');
+ const L=$('#cdLeft'),lbl=$('#cdLbl');$('#cdSet').textContent=m.set||'';
+ if(m.state==='none'){lbl.textContent='nothing in this set yet';$('#cdName').textContent='';L.textContent='–';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';return}
+ if(m.state==='end'){lbl.textContent="that's the set";$('#cdName').textContent='';L.textContent='done';$('#cdNextL').textContent='';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';v.classList.remove('soon','ready');return}
+ lbl.textContent=m.state==='pre'?'counting in · '+m.pre:m.state==='play'?'left in song '+m.num+' of '+m.of:'ready · song '+m.num+' of '+m.of;
+ $('#cdName').textContent=m.name;L.textContent=fmtT(m.state==='play'?Math.ceil(left-.001):left);v.classList.toggle('soon',m.state==='play'&&left<=30);v.classList.toggle('ready',m.state!=='play'&&m.state!=='pre');
+ $('#cdNextL').textContent=m.next?'next':'';$('#cdNext').innerHTML=m.next?esc(m.next.name)+' <span>'+fmtT(m.next.dur)+'</span>':'the last song';
+ $('#cdRest').innerHTML=m.rest.map(r=>'<li>'+esc(r.name)+' <span>'+fmtT(r.dur)+'</span></li>').join('');
+ const sl=m.state==='play'?m.setLeft-(m.left-left):m.setLeft;$('#cdSetLeft').textContent='set left '+fmtT(sl)+(m.slot&&m.started?' · slot ends in '+fmtT(m.slot-(Date.now()-m.started)/1000):'');
+ const pb=$('#cdPlay');if(pb){pb.textContent=m.state==='play'||m.state==='pre'?'hold to stop':'play';pb.classList.toggle('playing',m.state==='play'||m.state==='pre')}}
+function cdShow(on){show.cd=on;S.cd=on;save();$('#cdView').hidden=!on;$('#cdBtn').setAttribute('aria-pressed',on);if(on)cdPaint(cdModel())}
+$('#cdBtn').onclick=()=>cdShow(!show.cd);$('#cdBack').onclick=()=>cdShow(false);$('#cdWin2').onclick=()=>$('#cdWin').click();
+$('#cdWin').onclick=()=>{const w=open('/stage/?count','dccount','popup,width=900,height=640');if(!w)toast("the browser didn't open a window. allow pop-ups for this site.");bcastNow(true)};
+holdBtn($('#cdPlay'),500,()=>at.play,()=>at.play?stopFade(fo()):goPlay(),'hold to stop. it fades out.');
 function paintClock(){const el=$('#stClock'),el0=show.started?(Date.now()-show.started)/1000:0,slot=set&&set.slot?set.slot*60:0;
  if(!slot){el.textContent=fmtT(el0);el.classList.remove('over');el.title='Time since the first song started';return}
  const its=items(),sg=its[show.idx]&&song(its[show.idx].id);let rem=0;if(sg)rem=at.id===sg.id&&(at.play||at.s>0)?Math.max(0,(sg.dur-pos())/(sg.tempo||1)):rdur(sg);
@@ -1580,8 +1632,8 @@ function paintLearn(){const all=[...songs.values()].sort((a,b)=>a.name.localeCom
  const g=(sg.layers||[]).findIndex(l=>l.guide);$('#lGuide').hidden=g<0;$('#lGuide').setAttribute('aria-pressed',g>=0&&edGuide);
  $('#lGo').textContent=tr.on?'stop':'start';$('#lSlip').disabled=!tr.on;
  {const k=sg.key||0,tm=sg.tempo||1,lk=$('#lKey');lk.hidden=!k&&tm===1;lk.innerHTML=k||tm!==1?'it plays '+(k?'in <b>key '+(k>0?'+':'−')+Math.abs(k)+'</b>':'')+(k&&tm!==1?' at ':'')+(tm!==1?'<b>'+Math.round(tm*100)+'% speed</b>':'')+', as on stage. change it on the song screen.':''}
- trPaintLines(true);trPaintStat();trPaintWeak()}
-$('#lSong').onchange=e=>{trStop();edId=e.target.value;sync.on=false;tr.part='all';paintLearn()};
+ trPaintLines(true);trPaintStat();trPaintWeak();paintTakes()}
+$('#lSong').onchange=e=>{trStop();stopTake();edId=e.target.value;sync.on=false;tr.part='all';paintLearn()};
 $('#lPart').onchange=e=>{const was=tr.on;trStop();tr.part=e.target.value;paintLearn();if(was)trStart()};
 $('#lGuide').onclick=()=>{edGuide=!edGuide;sendGuide();paintGuide();$('#lGuide').setAttribute('aria-pressed',edGuide)};
 /* how much of a line to hide. lines you slip on get more help */
@@ -1619,23 +1671,73 @@ async function trStart(){const sg=trSong();if(!sg)return;tr.lines=trLines(sg);if
 const trBar=()=>4*60/(trSong().bpm||90);
 async function trRound(){const sg=trSong(),ls=tr.lines;if(tr.drill){const o=ls[tr.k%ls.length];tr.from=Math.max(0,o.l.t-Math.min(2.5,trBar()));tr.to=o.end+.3}
  else{tr.from=Math.max(0,ls[0].l.t-trBar());tr.to=ls[ls.length-1].end+.3}
- tr.next=performance.now()+400;await playEd(tr.from)}
-function trStop(){if(!tr.on)return;tr.on=false;tr.lines=[];stopEd();if(tab==='learn')paintLearn()}
+ tr.next=Infinity;await playEd(tr.from);tr.next=performance.now()+400}
+function trStop(){if(rec.on){finishTake();return}if(!tr.on)return;tr.on=false;tr.lines=[];stopEd();if(tab==='learn')paintLearn()}
 function trSlip(){if(!tr.on)return;const sg=trSong();let i=tr.cur;if(i<0){const t=heard(),p=[...tr.lines].reverse().find(o=>o.l.t<=t);i=p?p.i:-1}
  if(i<0)return;if(navigator.vibrate)navigator.vibrate(15);const d=trData(sg);if(!tr.slips.has(i)){tr.slips.add(i);d.weak[i]=(d.weak[i]||0)+1;saveSong(sg)}
  const b=$('#lSlip');b.textContent='got it. keep going';clearTimeout(trSlip.t);trSlip.t=setTimeout(()=>b.textContent='slipped',900);trPaintLines(true);trPaintStat();trPaintWeak()}
 $('#lGo').onclick=()=>tr.on?trStop():trStart();
 $('#lSlip').addEventListener('pointerdown',e=>{e.preventDefault();trSlip()});
 /* end of a round: a clean one hides more next time and eases off the lines you had trouble with */
-async function trEnd(){const sg=trSong(),d=trData(sg),clean=!tr.slips.size;
+async function trEnd(){if(tr.take){finishTake();return}const sg=trSong(),d=trData(sg),clean=!tr.slips.size;
  if(tr.drill){const o=tr.lines[tr.k%tr.lines.length];if(clean&&d.weak[o.i]){d.weak[o.i]--;if(!d.weak[o.i])delete d.weak[o.i]}tr.k++;
   saveSong(sg);tr.slips=new Set();tr.pass++;tr.lines=trLines(sg);if(!tr.lines.length){toast('every line you slipped on is clean now.');trStop();tr.part='all';paintLearn();return}}
  else{if(clean){d.clean=(d.clean||0)+1;for(const o of tr.lines)if(d.weak[o.i]){d.weak[o.i]--;if(!d.weak[o.i])delete d.weak[o.i]}
    if(d.lv<4){d.lv++;toast('clean run. now: '+LV[d.lv]+'.')}else toast('clean from memory. you know it.')}
   else toast(tr.slips.size+' slip'+(tr.slips.size>1?'s':'')+'. again, same level.');saveSong(sg);tr.slips=new Set();tr.pass++}
  segPick('#lLv',d.lv,v=>{d.lv=+v;saveSong(sg);trPaintLines(true);trPaintStat()});trPaintStat();trPaintWeak();if(tr.on)await trRound()}
-function trTick(){if(!tr.on)return;const sg=trSong();if(!sg){trStop();return}trPaintLines(false);
+function trTick(){snapTake();if(!tr.on)return;const sg=trSong();if(!sg){trStop();return}trPaintLines(false);
  if(performance.now()<tr.next)return;const t=heard();if(t>=tr.to||(!at.play&&at.id===sg.id)){tr.next=performance.now()+1e9;trEnd()}}
+
+/* ---------- takes: record yourself over the part you're learning, hear it back in time, keep the best as the guide vocal ----------
+   the mic is stamped on the audio clock, and the delay out to your ears and back in through the mic (the sound delay on the check
+   screen, plus what the mic reports) is taken off, so a take lines up with the beat as you heard it. takes stay until dep is closed. */
+const rec={on:false,stream:null,node:null,mute:null,src:null,chunks:[],L:0,snap:null,from:0,to:0,sg:null},takes=[];let takeSrc=null,takeN=0;
+async function startTake(){const sg=trSong();if(!sg)return;if(rec.on)return;stopTake();if(tr.on)trStop();
+ try{await audio()}catch(e){return}
+ if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return toast("this browser can't use the mic.");
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){return toast("the mic wasn't allowed, so it can't record. allow it in the browser's settings for this site.")}
+ const t0=stream.getAudioTracks()[0],inLat=(t0&&t0.getSettings&&t0.getSettings().latency)||0;
+ if(rate!==1){rate=1;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='1'))}
+ rec.stream=stream;rec.src=ctx.createMediaStreamSource(stream);rec.node=new AudioWorkletNode(ctx,'stage-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});rec.mute=ctx.createGain();rec.mute.gain.value=0;
+ rec.src.connect(rec.node);rec.node.connect(rec.mute);rec.mute.connect(ctx.destination);rec.chunks=[];rec.node.port.onmessage=e=>{if(rec.on)rec.chunks.push(e.data)};
+ rec.L=delay()+inLat;rec.snap=null;rec.sg=sg;rec.on=true;rec.node.port.postMessage({on:true});tr.take=true;paintTakes();
+ await trStart();if(!tr.on){endRec();tr.take=false;paintTakes();return}rec.from=tr.from;rec.to=tr.to}
+function snapTake(){if(rec.on&&at.play&&at.id===(rec.sg&&rec.sg.id)&&!at.pre)rec.snap={s:at.s,c:at.at,r:at.rate||1}}
+function endRec(){rec.on=false;try{rec.node&&rec.node.port.postMessage({on:false});rec.src&&rec.src.disconnect();rec.node&&rec.node.disconnect();rec.mute&&rec.mute.disconnect()}catch(e){}
+ if(rec.stream)rec.stream.getTracks().forEach(t=>t.stop());rec.stream=rec.src=rec.node=rec.mute=null}
+function finishTake(){if(!rec.on)return;const sg=rec.sg,snap=rec.snap,ch=rec.chunks;endRec();tr.take=false;if(tr.on){tr.on=false;tr.lines=[];stopEd()}
+ if(!snap||!ch.length){paintLearn();paintTakes();return toast('nothing recorded. try again.')}
+ const sr=ctx.sampleRate,R=snap.r,tStart=snap.c+(rec.from-snap.s)/R,last=ch[ch.length-1],secs=Math.min((rec.to-rec.from)/R,last.t+last.x.length/sr-rec.L-tStart);
+ if(!(secs>1.5)){paintLearn();paintTakes();return toast('too short to keep. record a bit more.')}
+ const buf=new Float32Array(Math.round(secs*sr));let pk=0;
+ for(const c of ch){const i0=Math.round((c.t-rec.L-tStart)*sr);for(let j=0;j<c.x.length;j++){const i=i0+j;if(i>=0&&i<buf.length){buf[i]=c.x[j];const a=Math.abs(c.x[j]);if(a>pk)pk=a}}}
+ if(pk<.003){paintLearn();paintTakes();return toast("the mic didn't hear anything. check it's not muted, and try again.")}
+ const g=Math.min(8,.7/pk);if(g>1)for(let i=0;i<buf.length;i++)buf[i]*=g;
+ takes.unshift({n:++takeN,id:sg.id,buf,sr,from:rec.from,R,key:sg.key|0,secs,at:Date.now()});while(takes.filter(t=>t.id===sg.id).length>5){const i=takes.map(t=>t.id).lastIndexOf(sg.id);takes.splice(i,1)}
+ paintLearn();paintTakes();toast('take '+takeN+' kept. press hear it.')}
+function stopTake(){if(takeSrc){try{takeSrc.stop()}catch(e){}takeSrc=null;clearTimeout(stopTake.t);stopEd();paintTakes()}}
+async function hearTake(tk){if(rec.on)return;stopTake();if(tr.on)trStop();const sg=trSong();if(!sg||sg.id!==tk.id)return;
+ if((sg.tempo||1)!==tk.R||(sg.key|0)!==tk.key)toast('the speed or key has changed since this take, so it may not line up.');
+ if(rate!==1){rate=1;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='1'))}
+ await playEd(tk.from);const t0=performance.now();while(performance.now()-t0<1500){if(at.play&&at.id===sg.id&&!at.pre&&Math.abs(at.s-tk.from)<1)break;await sleep(15)}
+ const b=ctx.createBuffer(1,tk.buf.length,tk.sr);b.copyToChannel(tk.buf,0);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);
+ const st=at.at+(tk.from-at.s)/(at.rate||1),now=ctx.currentTime;s.start(Math.max(now,st),Math.max(0,now-st));takeSrc=s;tk.playing=true;
+ s.onended=()=>{if(takeSrc===s){takeSrc=null;stopEd()}tk.playing=false;paintTakes()};paintTakes()}
+async function keepTake(tk){const sg=trSong();if(!sg||sg.id!==tk.id)return;
+ if(tk.R!==1||tk.key)return toast('to keep a take as the guide, record it at 100% speed in the original key (song screen), so it fits the song as it is.');
+ if((sg.layers||[]).some(l=>l.guide)&&!confirm('swap the guide vocal for take '+tk.n+'?'))return;
+ stopTake();await keepGuide(sg,tk.buf,-tk.from,tk.sr,Math.round(sg.dur*tk.sr));toast('take '+tk.n+' is the guide vocal now. turn it on with guide vocal.');paintLearn()}
+function paintTakes(){const ul=$('#lTakes');if(!ul)return;const sg=trSong(),b=$('#lRec');
+ b.textContent=rec.on?'■ stop the take':'● record a take';b.classList.toggle('rec',rec.on);b.setAttribute('aria-pressed',rec.on);$('#lGo').disabled=rec.on;
+ const mine=sg?takes.filter(t=>t.id===sg.id):[];ul.innerHTML='';
+ if(!mine.length){ul.innerHTML='<li class="none">no takes yet. press record a take and rap the part. it plays once, with the words.</li>';return}
+ for(const tk of mine){const li=document.createElement('li');
+  li.innerHTML='<span><b>take '+tk.n+'</b> · '+fmtT(tk.secs)+' from '+fmtT(tk.from)+' · '+new Date(tk.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}).toLowerCase()+'</span><button data-a="hear">'+(tk.playing?'■ stop':'▶ hear it')+'</button><button data-a="keep" title="Keep this take as the song\'s guide vocal">keep as the guide</button><button data-a="rm" aria-label="Throw away take '+tk.n+'">×</button>';
+  li.querySelector('[data-a=hear]').onclick=()=>tk.playing?stopTake():hearTake(tk);li.querySelector('[data-a=keep]').onclick=()=>keepTake(tk);
+  li.querySelector('[data-a=rm]').onclick=()=>{if(tk.playing)stopTake();takes.splice(takes.indexOf(tk),1);paintTakes()};ul.append(li)}}
+$('#lRec').onclick=()=>rec.on?finishTake():startTake();
+window.__dep={startTake,finishTake,rec,takes,paintTakes,get takeSrc(){return takeSrc},get at(){return at},trSong:()=>trSong(),get sr(){return ctx&&ctx.sampleRate},audioLen:async id=>{const ab=await db.get('audio',id);return ab?ab.byteLength:0}};
 
 /* ---------- keys, pedals and midi ---------- */
 const keyAct=e=>{if(e.key===' ')return'space';if(e.key==='Escape')return'esc';if(e.key==='ArrowRight'||e.key==='PageDown'||e.key==='ArrowDown')return S.pedR;if(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp')return S.pedL;
@@ -2027,7 +2129,7 @@ async function wake(on){wantWake=on;try{if(on&&!wl&&navigator.wakeLock&&document
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wantWake)wake(true);if(ctx&&ctx.state!=='running'&&at.play)ctx.resume().catch(()=>{})}});
 
 /* ---------- tell the words window where we are ---------- */
-let lastB=0;function bcastNow(force){if(!bc)return;const now=Date.now();if(!force&&now-lastB<120)return;lastB=now;const sg=at.id?song(at.id):null;
+let lastB=0;function bcastNow(force){if(!bc)return;const now=Date.now();if(!force&&now-lastB<120)return;lastB=now;const sg=at.id?song(at.id):null;try{bc.postMessage({t:'cd',m:cdModel()})}catch(e){}
  bc.postMessage({t:'now',id:sg?sg.id:null,s:heard(),play:at.play&&!at.spin,rate:at.rate||1,at:now,beat:sg?60/(sg.bpm*(at.tempo||1)):0,line:show.line})}
 function bcast(t){if(bc&&edId)bc.postMessage({t,id:edId})}
 if(bc)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')bcastNow(true)};
@@ -2040,7 +2142,7 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
 (function loop(){requestAnimationFrame(loop);const now=performance.now();
  if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t,60/(sg.bpm*(at.tempo||1)));drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
   {const m=$('#stMidi');m.hidden=!(window.dcMidi&&dcMidi.on);m.classList.toggle('on',now-midiLit<200)}
-  if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock()}
+  if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock();if(show.cd)cdPaint(cdModel())}
   if(now-lastResume>1000){lastResume=now;saveResume()}}
  else if(tab==='song'&&ed()){if(edPlaying||at.play)drawWave();paintLineNow();if(at.id===edId)beats($('#sBeats'),ed(),heard());if(edPlaying&&!at.play&&now-lastPaint>300){lastPaint=now;paintEdPlay()}}
  else if(tab==='learn')trTick();
@@ -2060,7 +2162,7 @@ async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');
  $('#instGo').onclick=doInstall;$('#instBtn').onclick=doInstall;$('#instNo').onclick=()=>{S.instHide=true;save();paintInstall();toast('ok. it\'s on the check screen if you want it later.')};paintInstall();checkOff();
  if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('controllerchange',checkOff);navigator.serviceWorker.ready.then(()=>setTimeout(checkOff,1500)).catch(()=>{})}
- media();paintHand();paintOpts();paintPadSet();showTab(['set','song','check','stage'].includes(tab)?tab:'set');sizeCv();
+ media();paintHand();paintOpts();paintPadSet();showTab(['set','song','check','stage'].includes(tab)?tab:'set');if(S.cd&&tab==='stage')cdShow(true);sizeCv();
  if(!S.demoDone&&!songs.size){try{await makeDemo(true);if(tab==='set')paintSet();else if(tab==='stage'){paintStage(true);prepare().catch(()=>{})}toast('here\'s a demo song to try. press go on stage, then play.')}catch(e){S.demoDone=true;save()}}})();
 
 })();
