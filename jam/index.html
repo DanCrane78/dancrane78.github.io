@@ -1,7 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<link rel="canonical" href="https://dancrane78.github.io/jam/">
+<meta property="og:image" content="https://dancrane78.github.io/img/make/jam-room.jpg"><meta property="og:image:width" content="800"><meta property="og:image:height" content="500"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://dancrane78.github.io/img/make/jam-room.jpg"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="bass maker">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/studio-sounds.js"></script>
+<script src="/stats.js" defer></script><script src="/frame.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/studio-sounds.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -13,9 +15,9 @@
 <meta property="og:title" content="start the band. · dan crane.">
 <meta property="og:description" content="dan crane's jam room. your drum beat, bass line, pad sound and doodled tune play together as a band, in one key. bring parts in and out, call a fill or a breakdown, and play along. free, in your browser.">
 <meta property="og:url" content="https://dancrane78.github.io/jam/">
-<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<link rel="preload" href="/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
 <style>
 /* VOICE warm, playful, never babyish: every control is a picture or one plain word
    IDEA the parts you made in the other tools play together as a band, and you conduct it live
@@ -243,7 +245,11 @@ const SC7=()=>S.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
 const deg=d=>S.root+SC7()[((d%7)+7)%7]+12*Math.floor(d/7);
 const PROGS={major:[['pop',[0,4,5,3],'I V vi IV'],['sunny',[0,3,0,4],'I IV I V'],['dreamy',[0,5,3,4],'I vi IV V'],['soul',[5,3,0,4],'vi IV I V']],
  minor:[['epic',[0,5,2,6],'i VI III VII'],['moody',[0,3,4,0],'i iv v i'],['drive',[0,6,5,6],'i VII VI VII'],['film',[0,3,6,2],'i iv VII III']]};
-const prog=()=>PROGS[S.minor?'minor':'major'][S.prog%4];
+/* your chords: the chord maker's four, when they're in the same feel (major or minor) as the jam */
+let yourChords=null;
+function readChords(){try{const c=JSON.parse(localStorage.getItem('dc-chords')||'null');return c&&Array.isArray(c.prog)&&c.prog.length===4&&c.prog.every(d=>d>=0&&d<7)?c:null}catch(e){return null}}
+const chordsFit=()=>!!yourChords&&!!yourChords.minor===S.minor;
+const prog=()=>S.prog===4&&chordsFit()?['your chords',yourChords.prog,'from the chord maker']:PROGS[S.minor?'minor':'major'][S.prog%4];
 /* a chord on a scale step, its notes kept between g3 and f#4 so the changes move smoothly */
 function chordNotes(d){return [d,d+2,d+4].map(x=>55+(((deg(x)-55)%12)+12)%12).sort((a,b)=>a-b)}
 function chordName(d){const r=deg(d),t=deg(d+2)-r,f=deg(d+4)-r;return nn(r)+(t===3&&f===6?'°':t===3?'m':'')}
@@ -253,7 +259,7 @@ const lowRoot=d=>33+(((deg(d)-33)%12)+12)%12;
 
 /* ---------- the parts the other tools saved ---------- */
 let yourDrums=null,yourBass=null,yourDoodle=null,yourPads=null;
-function readOthers(){yourDrums=SND.readDrums();yourBass=SND.readBass();yourDoodle=SND.readDoodle();yourPads=SND.readPads()}
+function readOthers(){yourDrums=SND.readDrums();yourBass=SND.readBass();yourDoodle=SND.readDoodle();yourPads=SND.readPads();yourChords=readChords()}
 const usePads=()=>S.chordSrc==='yours'&&!!yourPads;
 readOthers();
 const GROOVES={
@@ -375,7 +381,7 @@ btnRow($('#chordSrc'),[['soft','soft pad'],['yours','your pad sound']],v=>{readO
 btnRow($('#style'),[['long','long'],['pulse','pulse'],['stab','stab']],v=>{S.style=v;paintAll();save()});
 btnRow($('#mode'),[['maj','major'],['min','minor']],v=>{S.minor=v==='min';byHand();pubKey();paintAll();save()});
 btnRow($('#lead'),SND.LEADS.filter(l=>['musicbox','flute','marimba','synth'].includes(l[0])),v=>{S.lead=v;paintAll();save();audio();const t=ctx.currentTime+.01;SND.lead(ctx,G.live,S.lead,t,t+.25,padMidi(5),.7)});
-function paintProg(){btnRow($('#prog'),PROGS[S.minor?'minor':'major'].map(([n,,r],i)=>[String(i),n,r]),v=>{S.prog=+v;paintAll();save()})}
+function paintProg(){const L=PROGS[S.minor?'minor':'major'].map(([n,,r],i)=>[String(i),n,r]);if(chordsFit())L.push(['4','your chords','the four from the chord maker']);btnRow($('#prog'),L,v=>{S.prog=+v;paintAll();save()})}
 $('#kDn').onclick=()=>{S.root=(S.root+11)%12;byHand();pubKey();paintAll();save()};
 $('#kUp').onclick=()=>{S.root=(S.root+1)%12;byHand();pubKey();paintAll();save()};
 $('#vol').addEventListener('input',e=>{S.vol=+e.target.value;if(master)master.gain.setTargetAtTime(S.vol*S.vol*.75,ctx.currentTime,.05);save()});
@@ -459,6 +465,9 @@ $('#toSong').onclick=async()=>{readOthers();if(!anyOn())return toast('bring a pa
  catch(e){console.error(e);toast("couldn't send it: "+(e&&e.message||e));btn.disabled=false}};
 
 {const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='jam room'&&!studioMatches(v))matchStudio(v,true)}
+/* /jam/?chords: opened from the chord maker, so play its chords in its key and tempo */
+if(/[?&]chords\b/.test(location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}const c=readChords();
+ if(c){S.root=clamp(c.root|0,0,11);S.minor=!!c.minor;S.bpm=clamp(Math.round(c.bpm)||S.bpm,50,200);S.prog=4;S.on.chords=true;yourChords=c;save();setTimeout(()=>toast('your chords from the chord maker, in '+keyLabel(studioK())+'. press play.'),300)}}
 paintAll();paintPlay();paintMoves();requestAnimationFrame(frame);
 })();
 </script>

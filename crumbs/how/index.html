@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>make a song in crumbs. a walkthrough</title>
+  <meta name="description" content="make a whole song with the free crumbs music tools, in seven steps: a beat, four chords, a bass line, a tune, the band, the song, and sharing it. no lessons needed.">
+  <link rel="canonical" href="https://dancrane78.github.io/crumbs/how/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="crumbs.">
+  <meta property="og:title" content="make a song in crumbs.">
+  <meta property="og:description" content="seven steps, from a beat to a song you can send. free, in your browser, nothing to install.">
+  <meta property="og:url" content="https://dancrane78.github.io/crumbs/how/">
+  <meta property="og:image" content="https://dancrane78.github.io/img/how/5-jam.jpg">
+  <meta property="og:image:width" content="1400">
+  <meta property="og:image:height" content="875">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://dancrane78.github.io/img/how/5-jam.jpg">
+  <meta name="theme-color" content="#e8e2d8">
+  <link rel="manifest" href="/crumbs/crumbs.webmanifest">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/crumbs/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="crumbs.">
+  <link rel="preload" href="/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/site.css">
+  <style>
+    .cbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px var(--gutter); border-bottom: 1px solid var(--rule); }
+    .cbar__mark { display: inline-flex; align-items: center; gap: 12px; font-weight: 500; font-size: 22px; letter-spacing: -.02em; text-decoration: none; color: var(--ink); }
+    .cbar__mark img { width: 34px; height: 34px; display: block; }
+    .cbar__by { font-size: 15px; color: var(--muted); text-decoration: none; }
+    .cbar__by:hover { color: var(--brick); }
+    .cfoot { max-width: var(--max); margin: var(--gap) auto 0; padding: 20px var(--gutter) 36px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 15px; color: var(--muted); }
+    .cfoot p { margin: 0; }
+    .cfoot a { color: var(--ink); }
+
+    .how { padding: clamp(32px, 6vw, 80px) 0 0; }
+    .how h1 { font-size: clamp(52px, 9vw, 112px); line-height: .9; letter-spacing: -.04em; font-weight: 500; margin: 0 0 clamp(18px, 2.5vw, 28px); }
+
+    /* the route: seven stops, one line */
+    .route { list-style: none; margin: 0 0 clamp(40px, 6vw, 72px); padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--ink); }
+    .route li + li { border-left: 1px solid var(--ink); }
+    .route a { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 14px 14px 16px; text-decoration: none; }
+    .route a:hover, .route a:focus-visible { background: var(--ink); color: var(--paper); }
+    .route a:hover small, .route a:focus-visible small { color: var(--paper-2); }
+    .route b { font-weight: 500; font-size: clamp(28px, 3.4vw, 40px); line-height: 1; color: var(--brick); }
+    .route a:hover b, .route a:focus-visible b { color: var(--brick-soft); }
+    .route span { font-weight: 500; font-size: 17px; margin-top: 8px; }
+    .route small { font-size: 14px; color: var(--muted); line-height: 1.35; }
+    @media (max-width: 860px) {
+      .route { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .route li + li { border-left: 0; }
+      .route li { border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+      .route li:nth-child(4n) { border-right: 0; }
+      .route li:nth-child(n+5) { border-bottom: 0; }
+    }
+    @media (max-width: 520px) {
+      .route { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .route li:nth-child(4n) { border-right: 1px solid var(--ink); }
+      .route li:nth-child(2n) { border-right: 0; }
+      .route li:nth-child(n+5) { border-bottom: 1px solid var(--ink); }
+      .route li:nth-child(7) { grid-column: 1 / -1; border-bottom: 0; border-right: 0; }
+    }
+
+    /* a step: what to do on the left, what you'll see on the right */
+    .step { display: grid; gap: 20px clamp(28px, 4vw, 56px); padding: clamp(36px, 5vw, 64px) 0; border-top: 1px solid var(--ink); scroll-margin-top: 16px; }
+    @media (min-width: 900px) { .step { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; } .step__text { position: sticky; top: 24px; } }
+    .step__no { display: inline-grid; place-items: center; width: 56px; height: 56px; background: var(--brick); color: var(--paper); font-weight: 500; font-size: 30px; line-height: 1; margin-bottom: 18px; }
+    .step__tool { font-weight: 500; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--brick); margin: 0 0 8px; }
+    .step__tool a { color: inherit; }
+    .step h2 { font-size: clamp(30px, 4vw, 44px); margin-bottom: 18px; }
+    .do { list-style: none; margin: 0 0 18px; padding: 0; counter-reset: do; }
+    .do li { counter-increment: do; position: relative; padding: 0 0 12px 42px; max-width: 46ch; }
+    .do li::before { content: counter(do); position: absolute; left: 0; top: 2px; width: 28px; height: 28px; background: var(--brick); color: var(--paper); font-weight: 500; font-size: 16px; line-height: 28px; text-align: center; }
+    .do li.tick::before { content: "✓"; }
+    .do b { font-weight: 500; }
+    .tip { border-left: 4px solid var(--brick); padding: 4px 0 4px 16px; margin: 6px 0 18px; font-size: 15px; color: var(--muted); max-width: 46ch; }
+    .tip b { color: var(--ink); font-weight: 500; }
+    .go { margin-top: 6px; }
+    .shot { margin: 0; }
+    .shot__open { display: block; }
+    .shot img { width: 100%; border: 1px solid var(--ink); background: var(--paper-2); }
+    .shot figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+    .shots { display: grid; gap: 16px; }
+    .shots--two { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 560px) { .shots--two { grid-template-columns: 1fr; } }
+
+    .done { border-top: 1px solid var(--ink); padding-top: clamp(36px, 5vw, 64px); display: grid; gap: 20px clamp(28px, 4vw, 56px); }
+    @media (min-width: 900px) { .done { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+    .done h2 { font-size: clamp(34px, 5vw, 56px); }
+    .done .pills { display: flex; flex-wrap: wrap; gap: 10px; }
+  </style>
+  <script src="/stats.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="cbar">
+    <a class="cbar__mark" href="/crumbs/" aria-label="crumbs. home"><img src="/crumbs/icon.svg" alt="" width="34" height="34">crumbs.</a>
+    <a class="cbar__by" href="/crumbs/">all the tools →</a>
+  </header>
+
+  <main id="main">
+    <section class="how" aria-labelledby="how-h">
+      <p class="kicker">a walkthrough · about twenty minutes</p>
+      <h1 id="how-h">make a song.</h1>
+      <p class="lede">seven steps, from a beat to a song you can send. no lessons needed: every tool keeps you in key. everything saves itself as you go, so you can stop and come back.</p>
+
+      <ol class="route" aria-label="The seven steps">
+        <li><a href="#beat"><b>1</b><span>a beat</span><small>drum machine</small></a></li>
+        <li><a href="#chords"><b>2</b><span>chords</span><small>chord maker</small></a></li>
+        <li><a href="#bass"><b>3</b><span>bass</span><small>bass maker</small></a></li>
+        <li><a href="#tune"><b>4</b><span>a tune</span><small>melody doodle</small></a></li>
+        <li><a href="#band"><b>5</b><span>the band</span><small>jam room</small></a></li>
+        <li><a href="#song"><b>6</b><span>the song</span><small>song maker</small></a></li>
+        <li><a href="#share"><b>7</b><span>share it</span><small>song maker</small></a></li>
+      </ol>
+    </section>
+
+    <section class="step" id="beat" aria-labelledby="beat-h">
+      <div class="step__text">
+        <span class="step__no" aria-hidden="true">1</span>
+        <p class="step__tool">in the <a href="/drums/">drum machine</a></p>
+        <h2 id="beat-h">start with a beat.</h2>
+        <ol class="do">
+          <li>pick a <b>groove</b>. hip hop is a good place to start.</li>
+          <li>tap any square to add a hit or take one away.</li>
+          <li>press <b>play</b>. when you like it, move on: it's saved.</li>
+        </ol>
+        <p class="go"><a class="btn btn--line" href="/drums/">open the drum machine →</a></p>
+      </div>
+      <figure class="shot">
+        <a href="/img/how/1-beat.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/1-beat.jpg" srcset="/img/how/1-beat-700.jpg 700w, /img/how/1-beat.jpg 1400w" sizes="(min-width: 900px) 58vw, 92vw" width="1400" height="875" alt="The drum machine's simple view, with three marks: 1 on the hip hop groove, 2 on the grid of kick, snare, clap, hats, open hat and bass, and 3 on the play button."></a>
+      </figure>
+    </section>
+
+    <section class="step" id="chords" aria-labelledby="chords-h">
+      <div class="step__text">
+        <span class="step__no" aria-hidden="true">2</span>
+        <p class="step__tool">in the <a href="/chords/">chord maker</a></p>
+        <h2 id="chords-h">pick four chords.</h2>
+        <ol class="do">
+          <li>pick a <b>mood</b>. you get four chords, one a bar.</li>
+          <li>tap a card to hear it. swap it for any chord in the row below: they all fit.</li>
+          <li>press <b>play</b> to hear them go round.</li>
+        </ol>
+        <p class="tip"><b>this sets the key.</b> the bass maker, melody doodle and jam room follow it, so do your chords after the beat and before the rest.</p>
+        <p class="go"><a class="btn btn--line" href="/chords/">open the chord maker →</a></p>
+      </div>
+      <figure class="shot">
+        <a href="/img/how/2-chords.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/2-chords.jpg" srcset="/img/how/2-chords-700.jpg 700w, /img/how/2-chords.jpg 1400w" sizes="(min-width: 900px) 58vw, 92vw" width="1400" height="875" loading="lazy" alt="The chord maker with the hopeful mood picked (mark 1): four cards, dm, b flat, f and c, with the c card picked to swap (mark 2) and the seven chords of f major below it, and the play button (mark 3)."></a>
+      </figure>
+    </section>
+
+    <section class="step" id="bass" aria-labelledby="bass-h">
+      <div class="step__text">
+        <span class="step__no" aria-hidden="true">3</span>
+        <p class="step__tool">in the <a href="/bass/">bass maker</a></p>
+        <h2 id="bass-h">add a bass line.</h2>
+        <ol class="do">
+          <li>pick a <b>groove</b>. bounce, walk and funky are good to start.</li>
+          <li>tap the grid to move notes. every row fits the key.</li>
+          <li class="tick">under <b>key</b>, check it says <b>matching your song</b>, from the chord maker. if it doesn't, tap it.</li>
+        </ol>
+        <p class="go"><a class="btn btn--line" href="/bass/">open the bass maker →</a></p>
+      </div>
+      <div class="shots">
+        <figure class="shot">
+          <a href="/img/how/3-bass.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/3-bass.jpg" srcset="/img/how/3-bass-700.jpg 700w, /img/how/3-bass.jpg 1400w" sizes="(min-width: 900px) 58vw, 92vw" width="1400" height="875" loading="lazy" alt="The bass maker with the bounce groove picked (mark 1) and the note grid below it (mark 2), with notes in f3."></a>
+        </figure>
+        <figure class="shot">
+          <a href="/img/how/3b-bass-key.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/3b-bass-key.jpg" srcset="/img/how/3b-bass-key-700.jpg 700w, /img/how/3b-bass-key.jpg 1400w" sizes="(min-width: 900px) 58vw, 92vw" width="1400" height="875" loading="lazy" alt="The bass maker's key panel, marked with a tick: matching your song, f major, from the chord maker."></a>
+          <figcaption>the tick means it follows your chords.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="step" id="tune" aria-labelledby="tune-h">
+      <div class="step__text">
+        <span class="step__no" aria-hidden="true">4</span>
+        <p class="step__tool">in the <a href="/doodle/">melody doodle</a></p>
+        <h2 id="tune-h">draw a tune.</h2>
+        <ol class="do">
+          <li>draw a line across the grid, left to right. stuck? tap <b>surprise me</b>.</li>
+          <li>press <b>play</b>. every note fits, wherever you draw.</li>
+        </ol>
+        <p class="go"><a class="btn btn--line" href="/doodle/">open the melody doodle →</a></p>
+      </div>
+      <figure class="shot">
+        <a href="/img/how/4-doodle.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/4-doodle.jpg" srcset="/img/how/4-doodle-700.jpg 700w, /img/how/4-doodle.jpg 1400w" sizes="(min-width: 900px) 58vw, 92vw" width="1400" height="875" loading="lazy" alt="The melody doodle: a drawn line rising and falling across the grid, snapped to notes, with surprise me (mark 1) and play (mark 2)."></a>
+      </figure>
+    </section>
+
+    <section class="step" id="band" aria-labelledby="band-h">
+      <div class="step__text">
+        <span class="step__no" aria-hidden="true">5</span>
+        <p class="step__tool">in the <a href="/jam/">jam room</a></p>
+        <h2 id="band-h">hear it as a band.</h2>
+        <ol class="do">
+          <li>tap <b>your beat</b>, <b>your bass</b> and <b>your chords</b>. your doodle is on already.</li>
+          <li>press <b>play</b>. all four parts play together, in your key.</li>
+          <li>try <b>fill</b> and <b>breakdown</b>. they wait for the next bar, so they're always in time.</li>
+          <li>when it sounds right, tap <b>send to song maker</b>.</li>
+        </ol>
+        <p class="go"><a class="btn btn--line" href="/jam/">open the jam room →</a></p>
+      </div>
+      <div class="shots">
+        <figure class="shot">
+          <a href="/img/how/5-jam.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/5-jam.jpg" srcset="/img/how/5-jam-700.jpg 700w, /img/how/5-jam.jpg 1400w" sizes="(min-width: 900px) 58vw, 92vw" width="1400" height="875" loading="lazy" alt="The jam room's band: your beat, your bass and your chords picked (each mark 1), the chords dm, b flat, f and c lit as they play, and the stop button (mark 2)."></a>
+        </figure>
+        <div class="shots shots--two">
+          <figure class="shot">
+            <a href="/img/how/5b-jam-moves.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/5b-jam-moves.jpg" srcset="/img/how/5b-jam-moves-700.jpg 700w, /img/how/5b-jam-moves.jpg 1400w" sizes="(min-width: 900px) 29vw, (min-width: 560px) 46vw, 92vw" width="1400" height="875" loading="lazy" alt="The jam room's live moves: fill and breakdown, both marked 3."></a>
+          </figure>
+          <figure class="shot">
+            <a href="/img/how/5b-jam-send.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/5b-jam-send.jpg" srcset="/img/how/5b-jam-send-700.jpg 700w, /img/how/5b-jam-send.jpg 1400w" sizes="(min-width: 900px) 29vw, (min-width: 560px) 46vw, 92vw" width="1400" height="875" loading="lazy" alt="The jam room's take it further panel, with send to song maker marked 4."></a>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="song" aria-labelledby="song-h">
+      <div class="step__text">
+        <span class="step__no" aria-hidden="true">6</span>
+        <p class="step__tool">in the <a href="/songmaker/">song maker</a></p>
+        <h2 id="song-h">make it a song.</h2>
+        <p>your four bars arrive at the end of whatever is already there (the first time, that's the demo song), marked as a loop so you hear just them.</p>
+        <ol class="do">
+          <li>tap <b>repeat section</b> to copy them straight after. do it again to make the song longer.</li>
+          <li>press <b>play</b>. tap a clip to change it, drag its edge to stretch it, or mute a layer for a quiet bit.</li>
+        </ol>
+        <p class="tip"><b>clearing the demo.</b> pick <b>erase</b> next to song, then tap the demo's clips. <b>undo</b> brings anything back.</p>
+        <p class="go"><a class="btn btn--line" href="/songmaker/">open the song maker →</a></p>
+      </div>
+      <figure class="shot">
+        <a href="/img/how/6-song.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/6-song.jpg" srcset="/img/how/6-song-700.jpg 700w, /img/how/6-song.jpg 1400w" sizes="(min-width: 900px) 58vw, 92vw" width="1400" height="875" loading="lazy" alt="The song maker's timeline: the demo song in bars 1 to 12, and the jam room's four bars of drums, bass, melody and texture from bar 13, looped. Repeat section is marked 1 and play is marked 2."></a>
+      </figure>
+    </section>
+
+    <section class="step" id="share" aria-labelledby="share-h">
+      <div class="step__text">
+        <span class="step__no" aria-hidden="true">7</span>
+        <p class="step__tool">in the <a href="/songmaker/">song maker</a></p>
+        <h2 id="share-h">send it to someone.</h2>
+        <ol class="do">
+          <li>tap <b>share mix</b> at the top. it sends the whole song: on a phone to your share sheet, for messages or socials; on a computer as a download, ready to send.</li>
+          <li>it also opens <b>share and export</b>. <b>share your mix</b> there does the same again.</li>
+          <li><b>mix · wav</b> saves the song for a music app. <b>tracks</b> saves each layer on its own.</li>
+        </ol>
+      </div>
+      <figure class="shot">
+        <a href="/img/how/7-share.jpg" class="shot__open" aria-label="open this picture full size"><img src="/img/how/7-share.jpg" srcset="/img/how/7-share-700.jpg 700w, /img/how/7-share.jpg 1400w" sizes="(min-width: 900px) 58vw, 92vw" width="1400" height="875" loading="lazy" alt="The song maker's share and export panel, opened from share mix in the top bar (mark 1), with share your mix (mark 2) and mix · wav (mark 3)."></a>
+      </figure>
+    </section>
+
+    <section class="done" aria-labelledby="done-h">
+      <div>
+        <h2 id="done-h">you made a song.</h2>
+        <p>go round again with a different mood, or swap one part: a new beat in the drum machine shows up in the jam room by itself.</p>
+      </div>
+      <div>
+        <p><b>got words for it?</b> put the song in <a href="/stage/">dep.</a>, time the words as you rap or sing along, then turn it into a lyric video in <a href="/ident/">ident.</a></p>
+        <div class="pills">
+          <a href="/crumbs/">all the tools</a>
+          <a href="/chords/">start again with new chords</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="cfoot">
+    <p>crumbs. free music tools by <a href="https://massivecranes.com/">dan crane</a>.</p>
+    <p>nothing to sign up for. what you make stays on your device.</p>
+  </footer>
+  <script>if('serviceWorker' in navigator&&location.hostname!=='localhost')navigator.serviceWorker.register('/studio-sw.js').catch(()=>{});</script>
+</body>
+</html>
