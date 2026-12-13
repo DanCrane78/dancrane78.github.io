@@ -495,6 +495,9 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <div class="bar"><span class="dim">move every line</span><span class="seg"><button id="allDn">−0.1 s</button><button id="allUp">+0.1 s</button></span></div>
 
 
+  <h2>lyric video</h2>
+  <p class="note">a video of this song with the words coming up in time, for a reel, a short or a story: in <b>ident</b>, on this device. it uses the timed words and the guide vocal from here.</p>
+  <div class="bar"><button id="idBtn">make a lyric video in ident</button></div>
   <h2>paperwork</h2>
   <p class="note">its codes, who gets what share, the beat licence, any samples and where it's registered, with a check for anything missing or that doesn't match: all in <b>passport</b>.</p>
   <div class="bar"><button id="ppBtn">open this song's passport</button></div>
@@ -1345,6 +1348,10 @@ function paintLines(){const sg=ed(),ol=$('#lineList');ol.innerHTML='';
   const w=li.querySelector('[data-a=who]');if(w)w.onclick=()=>{l.w={'':'a',a:'b',b:'ab',ab:''}[l.w||''];saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();bcast('edit')};
   li.querySelector('[data-a=go]').onclick=()=>startSync(i);ol.append(li)});paintLineNow();if(!sync.on)paintSync()}
 function nudge(l,d){if(l.t==null)return;l.t=Math.max(0,Math.round((l.t+d)*1000)/1000);if(l.wt)l.wt=l.wt.map(x=>Math.max(0,Math.round((x+d)*1000)/1000));const sg=ed();saveSong(sg);paintLines();drawWave();bcast('edit')}
+$('#idBtn').onclick=()=>{const sg=ed();if(!sg)return;
+ if(!sg.lines.some(l=>l.t!=null&&l.x!==''))return toast('time the words first (above), then ident can put them in a video.');
+ if(isIOS&&isHome())return toast('on an iphone, dep on the home screen keeps its songs to itself, so ident can\'t see them. open dep in safari and make the video from there.');
+ location.href='/ident/#song='+encodeURIComponent(sg.id)};
 $('#riderBtn').onclick=()=>{location.href='/stage/rider.html'};$('#ppBtn').onclick=()=>{const sg=ed();if(sg)location.href='/stage/passport.html#song='+encodeURIComponent(sg.name)};$('#allDn').onclick=()=>shiftAll(-.1);$('#allUp').onclick=()=>shiftAll(.1);
 function shiftAll(d){const sg=ed();for(const l of sg.lines){if(l.t!=null)l.t=Math.max(0,Math.round((l.t+d)*1000)/1000);if(l.wt)l.wt=l.wt.map(x=>Math.max(0,Math.round((x+d)*1000)/1000))}saveSong(sg);paintLines();drawWave();bcast('edit')}
 let lineNow=-2;function paintLineNow(){const sg=ed();if(!sg)return;const t=at.id===sg.id?heard():-1;let i=-1;sg.lines.forEach((l,k)=>{if(l.t!=null&&l.t<=t)i=k});
