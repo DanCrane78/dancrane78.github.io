@@ -91,7 +91,7 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
 </div></header>
 
 <main class="g"><div class="wrap">
-<p class="lede">drop in a loop or a sample. it's cut on the beat into slices, the slices go on pads, and you play them back in a new order. press <b>flip it</b> and it makes a new pattern from the chops for you.</p>
+<p class="lede">drop in a loop or a sample. it's cut on the beat into slices, the slices go on pads, and you play them back in a new order. press <b>flip it</b> and it makes a new pattern from the chops for you: kicks on the beat, snares on 2 and 4.</p>
 
 <section class="step" aria-labelledby="h1">
  <h2 id="h1">the sample</h2>
@@ -232,12 +232,35 @@ function stop(){playing=false;clearInterval(timer);q.length=0;if(live.v){try{liv
 function paintPlay(){const b=$('#play');b.textContent=playing?'■ stop':'▶ play';b.setAttribute('aria-pressed',playing)}
 
 /* ---------- flip it: a pattern that grooves. a hit on the one, the rest on rhythms that work, slices that run on or repeat ---------- */
-const RHY=['x..x..x...x.x...','x.......x.x.....','x..x..x.x..x..x.','x...x.x...x..x..','x.x...x.x...x...','x..x...x..x.x...','x...x..xx...x.x.','x..x..x.x.x.x...'];
-function flip(quiet){const n=slices.length;if(!n)return;const r=RHY[Math.floor(Math.random()*RHY.length)],pal=[0];const want=Math.min(n,3+Math.floor(Math.random()*3));
- while(pal.length<want){const k=Math.floor(Math.random()*n);if(!pal.includes(k))pal.push(k)}
- const p=Array(16).fill(-1);let prev=-1;
- for(let i=0;i<16;i++){if(r[i]!=='x')continue;let v;if(i===0)v=0;else{const u=Math.random();v=u<.3?prev:u<.55?(prev+1)%n:pal[Math.floor(Math.random()*pal.length)]}p[i]=v;prev=v;
-  if(i<15&&r[i+1]!=='x'&&Math.random()<.12){p[i+1]=v;i++}}
+/* what each slice sounds like at its start: low thump (a kick), bright crack (a snare), or quiet */
+let feelC=null,feelK='';
+function feel(){const key=slices.join(',')+'|'+buf.length;if(feelC&&feelK===key)return feelC;
+ const d=buf.getChannelData(0),d2=buf.numberOfChannels>1?buf.getChannelData(1):d,sr=buf.sampleRate,al=1-Math.exp(-2*Math.PI*150/sr),f=[];
+ slices.forEach((t,i)=>{const a=Math.floor(t*sr),len=Math.max(16,Math.min(Math.floor(.09*sr),Math.floor((sEnd(i)-t)*sr)));let lp=0,pv=0,lo=0,hi=0,tot=0;
+  for(let j=0;j<len&&a+j<d.length;j++){const x=(d[a+j]+d2[a+j])/2;lp+=al*(x-lp);lo+=lp*lp;const h=x-pv;pv=x;hi+=h*h;tot+=x*x}
+  f.push({lo:Math.sqrt(lo/len),hi:Math.sqrt(hi/len),lv:Math.sqrt(tot/len)})});
+ const mV=Math.max(1e-9,...f.map(o=>o.lv));
+ feelC=f.map(o=>({lo:o.lo,hi:o.hi,b:o.hi/(o.lo+o.hi+1e-9),quiet:o.lv<.12*mV}));feelK=key;return feelC}
+
+/* ---------- flip it: a new pattern that grooves. a kick slice on the one, snare slices on 2 and 4, another kick slice on 3 so the chords move,
+   then stabs (the last kick again), pushes just before the beat, and sometimes a stutter or a roll into the next bar.
+   K next kick slice · k the last kick again · S a snare slice (2 and 4 can differ) · s the other snare, for a roll · c a colour slice ---------- */
+const GROOVE=['K..kS...K..cS...','K.kkS..cK.K.S...','K..cS..kK..cS.c.','K..kS..cK.k.SSss','K...S.kcK..kS...','K.k.S..KK.c.S.ss','K..kS..K..k.S..c','Kk..S..cK.k.S.Ss'];
+function flip(quiet){const n=slices.length;if(!n)return;const F=feel(),idx=[...Array(n).keys()],loud=idx.filter(i=>!F[i].quiet),pool=loud.length?loud:idx;
+ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ // split the slices into dark (kick-ish) and bright (snare-ish) at the biggest gap in brightness
+ const bs=pool.map(i=>F[i].b).sort((x,y)=>x-y);let thr=bs[0]-1,gap=-1;for(let i=1;i<bs.length;i++)if(bs[i]-bs[i-1]>gap){gap=bs[i]-bs[i-1];thr=(bs[i]+bs[i-1])/2}
+ let kicks=pool.filter(i=>F[i].b<=thr).sort((x,y)=>F[y].lo-F[x].lo),snares=pool.filter(i=>F[i].b>thr).sort((x,y)=>F[y].hi-F[x].hi);
+ if(!kicks.length)kicks=[snares.pop()];if(!snares.length)snares=kicks.length>1?[kicks.pop()]:[kicks[0]];
+ const first=kicks.includes(0)?0:kicks[0],kseq=[first,...shuf(kicks.filter(i=>i!==first))];
+ const sA=snares[Math.floor(Math.random()*Math.min(2,snares.length))],sB=Math.random()<.6&&snares.length>1?shuf(snares.filter(i=>i!==sA))[0]:sA;
+ const cols=pool.filter(i=>!kseq.slice(0,2).includes(i)&&i!==sA&&i!==sB),g=GROOVE[Math.floor(Math.random()*GROOVE.length)],p=Array(16).fill(-1);
+ let kn=0,lastK=first,sn=0,lastS=sA;
+ for(let i=0;i<16;i++){const c=g[i];if(c==='.')continue;let v;
+  if(c==='K'){v=kseq[kn%kseq.length];kn++;lastK=v}else if(c==='k')v=lastK;
+  else if(c==='S'){v=g[i-1]==='S'?lastS:(sn++%2?sB:sA);lastS=v}else if(c==='s'){v=g[i-1]==='s'?p[i-1]:(lastS===sA?sB:sA);if(v===lastS&&kseq.length>1)v=kseq[(kn+1)%kseq.length]}
+  else v=cols.length?cols[Math.floor(Math.random()*cols.length)]:kseq[(kn)%kseq.length];
+  p[i]=v}
  S.pattern=p;save();paintSteps();if(!quiet)toast('flipped. press flip it again for another.')}
 
 /* ---------- drawing ---------- */
