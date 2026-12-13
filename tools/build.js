@@ -150,6 +150,22 @@ write("links/index.html", facts(links, false));
 
 for (const f of ["epk/index.html", "crumbs/index.html", "404.html"]) write(f, facts(read(f), false));
 
+/* short links: GitHub Pages has no redirect rules, so each one is a tiny page that forwards at once */
+const SHORT = {
+  press: "/epk/", presskit: "/epk/", tools: "/crumbs/",
+  "free-song": "/#stay-in", signup: "/#stay-in", "hear-it-first": "/#stay-in", listen: "/#start",
+  shop: DC.profiles.vinyl, vinyl: DC.profiles.vinyl, youtube: DC.profiles.youtube,
+  instagram: DC.profiles.instagram, spotify: DC.profiles.spotify,
+};
+for (const [from, to] of Object.entries(SHORT)) {
+  fs.mkdirSync(path.join(ROOT, from), { recursive: true });
+  const t = esc(to);
+  write(from + "/index.html", '<!doctype html>\n<html lang="en-GB">\n<head>\n<meta charset="utf-8">\n<title>dan crane.</title>\n<meta name="robots" content="noindex">\n' +
+    '<link rel="canonical" href="' + (to.startsWith("/") ? SITE + to.split("#")[0] : t) + '">\n<meta http-equiv="refresh" content="0; url=' + t + '">\n' +
+    "<script>location.replace(" + JSON.stringify(to) + ")</script>\n</head>\n" +
+    '<body style="font-family:Jost,system-ui,sans-serif;background:#e8e2d8;color:#231a15;padding:24px">\n<p><a href="' + t + '" style="color:inherit">this way →</a></p>\n</body>\n</html>\n');
+}
+
 /* sitemap: the pages people should land on */
 const PAGES = [["/", "1.0"], ["/links/", "0.8"], ["/discography/", "0.8"], ["/epk/", "0.8"], ["/crumbs/", "0.9"], ["/crumbs/how/", "0.7"]]
   .concat(DC.tools.map((t) => ["/" + t.slug + "/", "0.7"]));

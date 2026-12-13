@@ -4,8 +4,10 @@ The whole of **https://massivecranes.com**: the homepage, `/links/`, `/discograp
 
 ## Where it's served
 
-- **massivecranes.com (Netlify)** serves this repo as it is. `netlify.toml` sets the build (`node tools/build.js`, which fails the deploy if a page disagrees with the data file), caching headers and the publish folder; `_redirects` has the short links (`/press`, `/tools`, `/free-song`, `/shop`, `/listen`, `/youtube`…) and the old `/make` address. Netlify uses `404.html` for anything missing.
-- **dancrane78.github.io (GitHub Pages)** still serves the same files, but every page sends visitors to the same address on massivecranes.com (a one-line script at the top of each page). The tools are the exception for people who already have work saved on the old address, because browsers keep saved work per address: they stay, and see a line pointing to the new address. Everyone else goes straight across.
+- **massivecranes.com is GitHub Pages**, served from `main` of this repo. The `CNAME` file holds the domain. Push to `main` and it's live in a minute or two. (It moved off Netlify in December 2026.)
+- **dancrane78.github.io** forwards to massivecranes.com by itself (GitHub does this for any user site with a custom domain), so old links and Instagram posts land on the same page at the new address. Each page also has a one-line script that does the same, as a fallback.
+- **Short links** (`/press`, `/presskit`, `/tools`, `/free-song`, `/signup`, `/hear-it-first`, `/listen`, `/shop`, `/vinyl`, `/youtube`, `/instagram`, `/spotify`) are small forwarding pages written by `node tools/build.js` from the `SHORT` list in it. Add one there and rebuild. `/make` forwards to crumbs. `404.html` is the "not here." page.
+- **The check.** `.github/workflows/check.yml` runs `node tools/build.js` on every push and pull request, and fails if a page disagrees with the data file or the pages weren't rebuilt after a data change.
 
 ## One place for facts: `data/releases.js`
 
@@ -15,7 +17,7 @@ Release dates, the next album, the pre-save link, the albums (dates, catalogue n
 node tools/build.js
 ```
 
-It writes the lists into the pages between `<!--#name-->` and `<!--/name-->` markers (homepage: start here, tools, live, archive; `/discography/`; the tools on `/links/`), fills `data-fact` and `data-presave` elements, rebuilds `sitemap.xml`, then checks every page for wrong dates ("spring 2027", the wrong Monuments date), placeholder text, dead in-page anchors, the wrong YouTube handle and share tags that point at the old address. The press kit reads the same file in the browser (see the end of `epk/content.js`).
+It writes the lists into the pages, writes the short-link pages between `<!--#name-->` and `<!--/name-->` markers (homepage: start here, tools, live, archive; `/discography/`; the tools on `/links/`), fills `data-fact` and `data-presave` elements, rebuilds `sitemap.xml`, then checks every page for wrong dates ("spring 2027", the wrong Monuments date), placeholder text, dead in-page anchors, the wrong YouTube handle and share tags that point at the old address. The press kit reads the same file in the browser (see the end of `epk/content.js`).
 
 - **Pre-save.** While `next.presaveUrl` is empty, every pre-save button reads "hear it first." and goes to the mailing list. Paste the link in and rebuild: they become "pre-save stay home." / "pre-save oh well.".
 - **Shows.** Add upcoming dates to `shows` with a ticket link; past ones drop off by themselves at the next build. With none, the live section shows the "booking shows for february 2027" panel with dan@massivecranes.com (there is no bookings@ mailbox).
