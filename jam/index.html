@@ -243,7 +243,11 @@ const SC7=()=>S.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
 const deg=d=>S.root+SC7()[((d%7)+7)%7]+12*Math.floor(d/7);
 const PROGS={major:[['pop',[0,4,5,3],'I V vi IV'],['sunny',[0,3,0,4],'I IV I V'],['dreamy',[0,5,3,4],'I vi IV V'],['soul',[5,3,0,4],'vi IV I V']],
  minor:[['epic',[0,5,2,6],'i VI III VII'],['moody',[0,3,4,0],'i iv v i'],['drive',[0,6,5,6],'i VII VI VII'],['film',[0,3,6,2],'i iv VII III']]};
-const prog=()=>PROGS[S.minor?'minor':'major'][S.prog%4];
+/* your chords: the chord maker's four, when they're in the same feel (major or minor) as the jam */
+let yourChords=null;
+function readChords(){try{const c=JSON.parse(localStorage.getItem('dc-chords')||'null');return c&&Array.isArray(c.prog)&&c.prog.length===4&&c.prog.every(d=>d>=0&&d<7)?c:null}catch(e){return null}}
+const chordsFit=()=>!!yourChords&&!!yourChords.minor===S.minor;
+const prog=()=>S.prog===4&&chordsFit()?['your chords',yourChords.prog,'from the chord maker']:PROGS[S.minor?'minor':'major'][S.prog%4];
 /* a chord on a scale step, its notes kept between g3 and f#4 so the changes move smoothly */
 function chordNotes(d){return [d,d+2,d+4].map(x=>55+(((deg(x)-55)%12)+12)%12).sort((a,b)=>a-b)}
 function chordName(d){const r=deg(d),t=deg(d+2)-r,f=deg(d+4)-r;return nn(r)+(t===3&&f===6?'°':t===3?'m':'')}
@@ -253,7 +257,7 @@ const lowRoot=d=>33+(((deg(d)-33)%12)+12)%12;
 
 /* ---------- the parts the other tools saved ---------- */
 let yourDrums=null,yourBass=null,yourDoodle=null,yourPads=null;
-function readOthers(){yourDrums=SND.readDrums();yourBass=SND.readBass();yourDoodle=SND.readDoodle();yourPads=SND.readPads()}
+function readOthers(){yourDrums=SND.readDrums();yourBass=SND.readBass();yourDoodle=SND.readDoodle();yourPads=SND.readPads();yourChords=readChords()}
 const usePads=()=>S.chordSrc==='yours'&&!!yourPads;
 readOthers();
 const GROOVES={
@@ -375,7 +379,7 @@ btnRow($('#chordSrc'),[['soft','soft pad'],['yours','your pad sound']],v=>{readO
 btnRow($('#style'),[['long','long'],['pulse','pulse'],['stab','stab']],v=>{S.style=v;paintAll();save()});
 btnRow($('#mode'),[['maj','major'],['min','minor']],v=>{S.minor=v==='min';byHand();pubKey();paintAll();save()});
 btnRow($('#lead'),SND.LEADS.filter(l=>['musicbox','flute','marimba','synth'].includes(l[0])),v=>{S.lead=v;paintAll();save();audio();const t=ctx.currentTime+.01;SND.lead(ctx,G.live,S.lead,t,t+.25,padMidi(5),.7)});
-function paintProg(){btnRow($('#prog'),PROGS[S.minor?'minor':'major'].map(([n,,r],i)=>[String(i),n,r]),v=>{S.prog=+v;paintAll();save()})}
+function paintProg(){const L=PROGS[S.minor?'minor':'major'].map(([n,,r],i)=>[String(i),n,r]);if(chordsFit())L.push(['4','your chords','the four from the chord maker']);btnRow($('#prog'),L,v=>{S.prog=+v;paintAll();save()})}
 $('#kDn').onclick=()=>{S.root=(S.root+11)%12;byHand();pubKey();paintAll();save()};
 $('#kUp').onclick=()=>{S.root=(S.root+1)%12;byHand();pubKey();paintAll();save()};
 $('#vol').addEventListener('input',e=>{S.vol=+e.target.value;if(master)master.gain.setTargetAtTime(S.vol*S.vol*.75,ctx.currentTime,.05);save()});
@@ -459,6 +463,9 @@ $('#toSong').onclick=async()=>{readOthers();if(!anyOn())return toast('bring a pa
  catch(e){console.error(e);toast("couldn't send it: "+(e&&e.message||e));btn.disabled=false}};
 
 {const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='jam room'&&!studioMatches(v))matchStudio(v,true)}
+/* /jam/?chords: opened from the chord maker, so play its chords in its key and tempo */
+if(/[?&]chords\b/.test(location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}const c=readChords();
+ if(c){S.root=clamp(c.root|0,0,11);S.minor=!!c.minor;S.bpm=clamp(Math.round(c.bpm)||S.bpm,50,200);S.prog=4;S.on.chords=true;yourChords=c;save();setTimeout(()=>toast('your chords from the chord maker, in '+keyLabel(studioK())+'. press play.'),300)}}
 paintAll();paintPlay();paintMoves();requestAnimationFrame(frame);
 })();
 </script>
