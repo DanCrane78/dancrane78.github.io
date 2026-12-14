@@ -1,0 +1,68 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:Jost;src:url(/ident/fonts/jost.woff2) format('woff2');font-weight:100 900}body{margin:0;background:#231a15}</style>
+<script src="/greysunday/kit.js"></script></head><body><canvas id="cv" width="1080" height="1920"></canvas>
+<script>
+const INK='#231a15',CREAM='#e8e2d8',SALMON='#d39a83',DIM='#b5aca0',FACE2='#332a25',F='Jost,sans-serif';
+const DUR=28,SR=48000,BPM=76,SD=60/BPM/4,SW=20;
+const ROWS=['x.....x...x.....','....x.......x...','..........x.....','............x..x','x.x.x.x.x.x.x.x.','.x.x.x.x.x.x.x.x','...x.......x....','.......x.......x'];
+const PAT=ROWS.map(r=>[...r].map(c=>c==='x'));
+const NAMES=dcGrey.names.xmas,KIT=dcGrey.kits.xmas,pitchAt=dcGrey.pitchAt;
+/* the score */
+const T_INTRO=2.4,GAP=.95,T_BEAT=11.0,BARS=4,T_END=T_BEAT+BARS*16*SD;
+const hits=[]; // {r,t}
+hits.push({r:1,t:.25});
+for(let i=0;i<8;i++)hits.push({r:i,t:T_INTRO+i*GAP+.1,solo:true});
+for(let b=0;b<BARS;b++)for(let s=0;s<16;s++){const t=T_BEAT+(b*16+s)*SD+(s%2?SW/100*SD*.66:0);for(let r=0;r<8;r++)if(PAT[r][s])hits.push({r,t,s,step:b*16+s})}
+hits.push({r:6,t:T_END+.05,p:1});hits.push({r:7,t:T_END+.05,p:1.335});
+function room(c){const inp=c.createGain(),vol=c.createGain(),comp=c.createDynamicsCompressor(),send=c.createGain();comp.threshold.value=-14;comp.ratio.value=3;comp.attack.value=.003;comp.release.value=.15;
+ inp.connect(vol);vol.connect(comp);comp.connect(c.destination);vol.connect(send);vol.gain.value=.72;
+ [.019,.033].forEach((dt,i)=>{const dl=c.createDelay(.1),g=c.createGain();dl.delayTime.value=dt;g.gain.value=.32-.1*i;send.connect(dl);dl.connect(g);g.connect(comp)});
+ const dl=c.createDelay(1),fb=c.createGain(),hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),wet=c.createGain();dl.delayTime.value=.135;fb.gain.value=.42;hp.type='highpass';hp.frequency.value=320;lp.type='lowpass';lp.frequency.value=3600;wet.gain.value=.38;
+ send.connect(dl);dl.connect(hp);hp.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(wet);wet.connect(comp);
+ send.gain.setValueAtTime(.55,0);send.gain.setValueAtTime(.55,T_BEAT-.3);send.gain.linearRampToValueAtTime(0,T_BEAT);send.gain.setValueAtTime(0,T_END-.1);send.gain.linearRampToValueAtTime(.8,T_END);return inp}
+async function renderAudio(){const c=new OfflineAudioContext(2,DUR*SR,SR),inp=room(c);
+ for(const h of hits)KIT[h.r](c,h.t,inp,h.p||(h.s!=null?pitchAt(h.r,h.s):1));
+ const b=await c.startRendering(),n=b.length,L=b.getChannelData(0),R=b.getChannelData(1);let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));
+ const g=Math.min(1,.89/pk),fo=Math.round(1.2*SR);
+ const buf=new ArrayBuffer(44+n*4),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,SR,true);v.setUint32(28,SR*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+ for(let i=0;i<n;i++){const f=i>n-fo?(n-i)/fo:1;v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]*g*f))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]*g*f))*32767,true)}
+ let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return {b64:btoa(s),peak:pk,gain:g}}
+/* the pictures */
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1080,H=1920;
+const ease=v=>v<0?0:v>1?1:1-Math.pow(1-v,3);
+function lastHit(r,t){let best=-1;for(const h of hits)if(h.r===r&&h.t<=t&&h.t>best)best=h.t;return best}
+function caption(text,t0,t1,t,y){if(t<t0||t>t1)return;const a=Math.min(ease((t-t0)/.18),ease((t1-t)/.18));x.globalAlpha=a;x.font='400 50px '+F;
+ const lines=text.split('\n'),lw=Math.max(...lines.map(l=>x.measureText(l).width)),pad=26,lh=64,bh=lines.length*lh+pad*1.3;
+ x.fillStyle='rgba(35,26,21,.92)';x.fillRect(72,y,lw+pad*2,bh);x.fillStyle=SALMON;x.fillRect(72,y,4,bh);x.fillStyle=CREAM;x.textBaseline='alphabetic';x.textAlign='left';
+ lines.forEach((l,i)=>x.fillText(l,72+pad,y+pad*.6+lh*(i+.78)));x.globalAlpha=1}
+function grid(t,alpha,soloR){const top=470,rowH=128,cw=(W-144)/16;x.globalAlpha=alpha;
+ const beatOn=t>=T_BEAT&&t<T_END,stp=beatOn?Math.floor((t-T_BEAT)/SD)%16:-1;
+ for(let r=0;r<8;r++){const y=top+r*rowH,lh=lastHit(r,t),lit=lh>=0&&t-lh<.16,dimRow=soloR!=null&&soloR!==r;
+  x.globalAlpha=alpha*(dimRow?.35:1);x.fillStyle=lit?SALMON:DIM;x.font='400 32px '+F;x.textAlign='left';x.fillText(NAMES[r][0],72,y+36);
+  for(let s=0;s<16;s++){const cx=72+s*cw,on=PAT[r][s]&&t>=T_BEAT-1.2,now=s===stp;
+   x.fillStyle=on?(now?SALMON:CREAM):(now?'rgba(211,154,131,.32)':FACE2);
+   if(soloR===r)x.fillStyle=lit?SALMON:'rgba(232,226,216,.55)';x.fillRect(cx+3,y+52,cw-6,64);if(s%4===0&&s){x.fillStyle='rgba(232,226,216,.5)';x.fillRect(cx-1,y+52,2,64)}}}
+ x.globalAlpha=1}
+function stampTop(a){x.globalAlpha=a;x.fillStyle=CREAM;x.font='500 60px '+F;x.textAlign='left';x.fillText('grey sunday.',72,250);x.fillStyle=SALMON;x.font='400 40px '+F;x.fillText('christmas.',72,308);x.globalAlpha=1}
+function frame(t){x.globalAlpha=1;x.fillStyle=INK;x.fillRect(0,0,W,H);
+ if(t<T_END){
+  const gA=t<T_INTRO?ease((t-.6)/1.2)*.5:1;stampTop(t<T_INTRO?ease((t-.3)/.6):1);
+  let solo=null;if(t>=T_INTRO&&t<T_INTRO+8*GAP)solo=Math.floor((t-T_INTRO)/GAP);
+  grid(t,gA,solo);
+  if(solo!=null){const ti=T_INTRO+solo*GAP,a=Math.min(ease((t-ti)/.12),1);x.globalAlpha=a;x.fillStyle=CREAM;x.font='500 96px '+F;x.textAlign='left';x.fillText(NAMES[solo][0]+'.',72,1640);
+   x.fillStyle=DIM;x.font='400 40px '+F;x.fillText(NAMES[solo][1]+'.',72,1702);x.globalAlpha=1}
+  caption('a drum machine\nwith no drums.',.15,T_INTRO-.05,t,1590);
+  caption('just christmas.',T_INTRO+8*GAP+.05,T_BEAT+.4,t,1590);
+  caption('the grey sunday beat machine.\nnow with a christmas kit.',T_BEAT+.5,T_BEAT+5.2,t,1590);
+  caption('make your own.\nsend it as a link.',T_BEAT+5.4,T_BEAT+9.2,t,1590);
+  caption('or a video, like this one.',T_BEAT+9.4,T_END-.1,t,1590);
+  if(t>T_BEAT){x.fillStyle=DIM;x.font='400 32px '+F;x.textAlign='left';x.fillText('christmas eve. 76 bpm.',72,470+8*128+30)}
+  if(t>T_END-.4){x.globalAlpha=ease((t-(T_END-.4))/.4);x.fillStyle=INK;x.fillRect(0,0,W,H);x.globalAlpha=1}
+ }else{const a=ease((t-T_END)/.6);x.globalAlpha=a;x.textAlign='left';
+  x.fillStyle=SALMON;x.font='500 96px '+F;x.fillText('grey sunday.',72,820);
+  x.fillStyle=CREAM;x.font='400 52px '+F;x.fillText('now with a christmas kit.',72,910);
+  x.fillStyle=DIM;x.font='400 38px '+F;x.fillText('free at dancrane78.github.io/greysunday',72,990);
+  x.font='400 30px '+F;x.fillText('crumbs. by dan crane',72,1110);x.globalAlpha=1}}
+window.R={renderAudio,frame,DUR,ready:document.fonts.load('500 60px Jost').then(()=>document.fonts.load('400 40px Jost'))};
+</script></body></html>
