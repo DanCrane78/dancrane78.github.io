@@ -2,6 +2,7 @@
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="effects pad">
 <link rel="manifest" href="/studio.webmanifest">
 <script src="/stats.js" defer></script>
+<script src="/crumbs-share.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -105,7 +106,7 @@ section.step{margin-bottom:26px}
 </div></header>
 
 <main class="g"><div class="wrap">
-<p class="lede">play a song, then slide your finger round the square. the song bends, echoes, stutters and spins backwards, and it all stays on the beat.</p>
+<p class="lede">girl and clown is already in. press play, then slide your finger round the square: next door's party, a scratched cd, the power cut. the song bends and stutters and it all stays on the beat. or open a song of your own.</p>
 
 <section class="step" aria-labelledby="h1">
  <h2 id="h1">your song</h2>
@@ -144,6 +145,13 @@ section.step{margin-bottom:26px}
  </div>
 </section>
 
+<section class="step" aria-labelledby="h3">
+ <h2 id="h3">send it</h2>
+ <div class="row" style="display:flex;flex-wrap:wrap;gap:8px"><button id="fxVid" class="ink">● video</button></div>
+ <p class="about" style="margin-top:10px">films fifteen seconds of the square with your finger on it, with the sound, ready for a story or a reel.</p>
+ <div id="single"></div>
+</section>
+
 <div class="help">
  <p><b>how it stays in time.</b> it works out the song's tempo when you open it. if the lights don't match the beat, tap along with <b>tap</b>, or fix it with <b>−</b> and <b>+</b>. press <b>this is the one</b> on the first beat of a bar so repeats and chops start in the right place.</p>
  <p><b>across and up.</b> each effect uses the square differently: the words along the bottom and up the side say how. the lines across the square are note lengths, so every echo, repeat and chop lands on one of them.</p>
@@ -162,23 +170,23 @@ const toast=(()=>{let t=0;return m=>{const e=$('#toast');e.textContent=m;e.class
 
 /* the effects. steps match fx/engine.js */
 const PROGS=[
- {id:'filter',n:'filter',s:'darker or thinner',x:'← darker · thinner →',y:'sharper',mid:true,
+ {id:'filter',n:'filter',s:'next door\'s party',x:'← darker · thinner →',y:'sharper',mid:true,
   a:'<b>filter.</b> left of the middle takes the top off, right takes the bottom off. up makes it ring. the middle leaves it alone.'},
- {id:'echo',n:'echo',s:'in time with the song',x:'echo length',y:'more echoes',xs:['1/16','1/8','3/16','1/4','3/8','1/2'],
+ {id:'echo',n:'echo',s:'shouting down the stairwell',x:'echo length',y:'more echoes',xs:['1/16','1/8','3/16','1/4','3/8','1/2'],
   a:'<b>echo.</b> bounces left and right in time. across picks how far apart, up keeps them going longer. it carries on when you let go.'},
- {id:'repeat',n:'repeat',s:'stutter a slice',x:'slice',y:'higher · lower',ymid:true,xs:['1/2','1/4','1/8','1/16','1/32'],
+ {id:'repeat',n:'repeat',s:'a scratched cd',x:'slice',y:'higher · lower',ymid:true,xs:['1/2','1/4','1/8','1/16','1/32'],
   a:'<b>repeat.</b> grabs a slice on the next sixteenth and loops it. across makes the slice shorter, up and down change its pitch. let go and the song is right where it should be.'},
- {id:'gate',n:'chop',s:'on, off, on, off',x:'speed',y:'deeper',xs:['1/4','1/8','1/16','1/32'],
+ {id:'gate',n:'chop',s:'the bad signal',x:'speed',y:'deeper',xs:['1/4','1/8','1/16','1/32'],
   a:'<b>chop.</b> cuts the song on and off in time. across goes faster, up cuts deeper.'},
- {id:'reverse',n:'backwards',s:'each beat in reverse',x:'piece',y:'wash',xs:['1 bar','1/2','1/4','1/8'],
+ {id:'reverse',n:'backwards',s:'rewinding the tape',x:'piece',y:'wash',xs:['1 bar','1/2','1/4','1/8'],
   a:'<b>backwards.</b> plays each piece of the song in reverse, still on the beat. up adds a wash of reverb.'},
- {id:'stop',n:'tape stop',s:'slow to a halt',x:'← quick · slow →',y:'spin back',
+ {id:'stop',n:'tape stop',s:'the power cut',x:'← quick · slow →',y:'spin back',
   a:'<b>tape stop.</b> the song slows down to nothing, like pulling the plug on a deck. low on the square it stops, high up it spins back like a dj. let go and it jumps back in, in time.'},
- {id:'space',n:'space',s:'room to cathedral',x:'← room · cathedral · freeze',y:'wetter',freeze:true,
+ {id:'space',n:'space',s:'the empty church',x:'← room · cathedral · freeze',y:'wetter',freeze:true,
   a:'<b>space.</b> a reverb. across makes the room bigger, up makes it wetter. the strip at the far right freezes the sound and holds it.'},
- {id:'crush',n:'crush',s:'old computer',x:'← clean · crunchy →',y:'fewer bits',
+ {id:'crush',n:'crush',s:'the old games console',x:'← clean · crunchy →',y:'fewer bits',
   a:'<b>crush.</b> makes it sound like an old games console. across lowers the sample rate, up takes away bits.'},
- {id:'jet',n:'jet',s:'a whoosh in time',x:'sweep',y:'stronger',xs:['1 bar','1/2','1/4','1/8','1/16'],
+ {id:'jet',n:'jet',s:'the plane going over',x:'sweep',y:'stronger',xs:['1 bar','1/2','1/4','1/8','1/16'],
   a:'<b>jet.</b> a flanger that sweeps in time with the song. across makes the sweeps quicker, up makes them stronger.'},
 ];
 const KEY='dc-fx';let S={prog:'filter',hold:false};
@@ -241,7 +249,7 @@ function tap(){const now=performance.now();if(taps.length&&now-taps[taps.length-
 function theOne(){if(!song)return;const bar=4*60/bpm;setTempo(bpm,heard()%bar);toast('got it. that beat is the one.')}
 
 /* ---------- loading ---------- */
-async function loadBuf(ab,nm,known){await audio().catch(()=>{});if(!node)return;let b;
+async function loadBuf(ab,nm,known){const quiet=known&&known.quiet;await audio().catch(()=>{});if(!node)return;let b;
  try{b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}catch(e){toast('could not open that one. try an mp3 or a wav.');return}
  const max=ctx.sampleRate*600;let n=Math.min(b.length,max);if(known&&known.len)n=Math.min(n,Math.round(known.len*b.sampleRate));
  if(b.length>max)toast('that is long, so it plays the first ten minutes.');
@@ -252,11 +260,11 @@ async function loadBuf(ab,nm,known){await audio().catch(()=>{});if(!node)return;
  headAt={h:0,t:ctx.currentTime};
  const t=known||findTempo(c);setTempo(t.bpm,t.off);
  $('#drop').hidden=true;$('#deck').hidden=false;$('#name').textContent=nm;$('#recBtn').disabled=false;
- peaks=mkPeaks(c);sizeCv();drawWave();play();
+ peaks=mkPeaks(c);sizeCv();drawWave();if(quiet)return;play();
  if(innerWidth<=820){const r=$('#pad').getBoundingClientRect();if(r.bottom>innerHeight)$('#h2').scrollIntoView({behavior:'smooth',block:'start'})}
  if(!known)toast('about '+Math.round(bpm)+' bpm. if the lights are off the beat, tap along.')}
 function openFile(f){if(!f)return;const nm=f.name.replace(/\.[a-z0-9]+$/i,'');f.arrayBuffer().then(ab=>loadBuf(ab,nm))}
-async function demo(){$('#demo').disabled=true;try{const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw 0;await loadBuf(await r.arrayBuffer(),'massive cranes · girl and clown',{bpm:90,off:0,len:32})}catch(e){toast('could not load the song. try opening one of yours.')}$('#demo').disabled=false}
+async function demo(quiet){$('#demo').disabled=true;try{const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw 0;await loadBuf(await r.arrayBuffer(),'massive cranes · girl and clown',{bpm:90,off:0,len:32,quiet:quiet===true})}catch(e){if(quiet!==true)toast('could not load the song. try opening one of yours.')}$('#demo').disabled=false}
 
 /* ---------- recording ---------- */
 async function rec(){if(!song)return;await audio();
@@ -320,7 +328,7 @@ pcv.parentNode.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- effects list ---------- */
 function paintProgs(){const box=$('#progs');box.innerHTML='';PROGS.forEach((p,i)=>{const b=document.createElement('button');b.className='prog';b.setAttribute('aria-pressed',p.id===S.prog);b.title=p.n+' ('+(i+1)+')';
- b.innerHTML='<b>'+p.n+'</b><small>'+p.s+'</small>';b.onclick=()=>pickProg(p.id);box.appendChild(b)});$('#about').innerHTML=PG().a;
+ b.innerHTML='<b>'+p.n+'</b><small>'+p.s+'</small>';b.onclick=()=>pickProg(p.id);box.appendChild(b)});$('#about').innerHTML='<span style="color:var(--dim,inherit)">'+PG().s+'.</span> '+PG().a;
  const on=box.querySelector('[aria-pressed=true]');if(on&&box.scrollWidth>box.clientWidth)box.scrollLeft=Math.max(0,on.offsetLeft-box.clientWidth/2+on.offsetWidth/2)}
 function pickProg(id){S.prog=id;save();send({t:'prog',p:id});if(down||held)send({t:'xy',x:fx,y:fy,on:true});paintProgs()}
 function setHold(v){S.hold=v;save();$('#hold').setAttribute('aria-pressed',v);if(!v&&held&&!down){held=false;send({t:'xy',x:fx,y:fy,on:false})}}
@@ -353,6 +361,20 @@ let lastB=-1;
 (function loop(){requestAnimationFrame(loop);padDraw();if(song&&playing)drawWave();if(recOn)paintRec();
  if(song){const b=Math.floor((heard()-off)/(60/bpm)),k=((b%4)+4)%4;if(b!==lastB){lastB=b;$('#beats').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',playing&&i===k))}}})();
 setHold(S.hold);paintProgs();sizeCv();
+/* girl and clown is loaded when the page opens, ready to play on the first press */
+demo(true);
+/* a 9:16 video of the square, the finger and the effect, with the sound */
+let vid=null;
+$('#fxVid').onclick=async()=>{if(vid){vid.stop();return}if(!song){await demo();if(!song)return}await audio();if(!playing)play();
+ const bg=()=>{const c=getComputedStyle($('#pad')).backgroundColor;return !c||/rgba\(.*,\s*0\)|transparent/.test(c)?getComputedStyle(document.body).backgroundColor:c};
+ vid=crumbs.video({ctx,from:master,tool:'effects pad.',base:'effects-pad',sec:15,toast,
+  draw:(x,W,H)=>{const S2=W-144,top=420;x.fillStyle=bg();x.fillRect(72,top,S2,S2);if(pcv.width>1)x.drawImage(pcv,72,top,S2,S2);
+   x.strokeStyle=crumbs.col.DIM;x.lineWidth=2;x.strokeRect(72,top,S2,S2);const P=PG();
+   x.fillStyle=crumbs.col.CREAM;x.font='500 64px '+crumbs.FONT;x.textAlign='left';x.fillText(P.s+'.',72,top+S2+110);
+   x.fillStyle=crumbs.col.DIM;x.font='400 36px '+crumbs.FONT;x.fillText(P.n+'. '+(name||'').replace(/^massive cranes · /,'')+'.',72,top+S2+170)},
+  onTick:(s2,sec)=>{$('#fxVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#fxVid').textContent='● video'}});
+ if(vid){toast('filming fifteen seconds. play the square.');if(innerWidth<=820)$('#h2').scrollIntoView({behavior:'smooth',block:'start'})}};
+$('#single').append(crumbs.single());
 })();
 </script>
 </body></html>
