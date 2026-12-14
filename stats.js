@@ -22,9 +22,9 @@
   document.head.appendChild(s);
 
   // Which tool this page is, from its address.
-  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage|postcard)\//) || [])[1];
+  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage|postcard|facekit)\//) || [])[1];
   if (!tool) return;
-  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage', postcard: 'postcard' }[tool];
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage', postcard: 'postcard', facekit: 'facekit' }[tool];
 
   // Button id -> [event, label]. One event per kind of thing someone made.
   var ACTIONS = {
@@ -60,7 +60,9 @@
     pcStory: ['story-card', 'made a story card'],
     pcVid: ['story-video', 'made a postcard video'],
     pcFaces: ['postcard-faces', 'pressed faces'],
-    pcFaces2: ['postcard-faces', 'pressed faces']
+    pcFaces2: ['postcard-faces', 'pressed faces'],
+    fkCam: ['facekit-camera', 'opened the camera in facekit'],
+    fkVid: ['facekit-video', 'made a facekit video']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');
