@@ -1,0 +1,405 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="facekit">
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>facekit · dan crane.</title>
+<meta name="description" content="dan crane's facekit. a drum kit you play with your face: wink your left eye for a kick, your right for a snare, open your mouth for a hi-hat. free, in your browser, the camera stays on your phone.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dan crane.">
+<meta property="og:title" content="facekit. play the drums with your face · dan crane.">
+<meta property="og:description" content="a drum kit you play with your face. wink your left eye for a kick, your right for a snare, open your mouth for a hi-hat. free, in your browser, the camera stays on your phone.">
+<meta property="og:url" content="https://dancrane78.github.io/facekit/">
+<meta property="og:image" content="https://dancrane78.github.io/img/og/og-facekit.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="dan crane's facekit: which face plays which drum.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-facekit.jpg">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* IDEA a drum kit played with the face: a wink, an open mouth, raised eyebrows
+   COLOUR always the dark brown room: ink #231a15 ground, cream #e8e2d8 type, salmon #d39a83 for anything sounding
+   TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button,select{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+select{-webkit-appearance:none;appearance:none;padding-right:30px;background:var(--face) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e8e2d8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;width:100%}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--ink)}a:hover{color:var(--acc)}
+.g{padding-left:max(5vw,14px,env(safe-area-inset-left,0px));padding-right:max(5vw,14px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;align-items:center;gap:10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none;color:var(--dim);font-weight:400}.brand a:hover{color:var(--acc)}
+.play{min-width:112px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.play:hover{background:var(--ink);filter:brightness(.94)}
+.play.on{background:var(--acc);border-color:var(--acc);color:var(--onb)}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0 0 10px}
+main{padding-top:14px;padding-bottom:40px}
+.lede{margin:0 0 14px;color:var(--dim);max-width:62ch}
+.cols{display:grid;gap:0 36px}
+@media (min-width:980px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.left{position:sticky;top:76px}}
+section.step{margin-bottom:26px;border-top:1px solid var(--edge);padding-top:14px}
+
+/* the view: the front camera, with the drums laid over it */
+.stage{position:relative;width:100%;aspect-ratio:4/5;max-height:70svh;background:#16100c;border:1px solid var(--edge);overflow:hidden;margin:0 0 12px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 68px)}
+.stage.live{aspect-ratio:auto;height:calc(100svh - 78px - env(safe-area-inset-top,0px));max-height:none}
+@media (min-width:980px){.stage.live{height:auto;aspect-ratio:4/5;max-height:calc(100svh - 100px)}}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.stage video.mirror{transform:scaleX(-1)}
+.stage .hitflash{position:absolute;inset:0;border:10px solid var(--acc);opacity:0;pointer-events:none;transition:opacity .16s}
+.stage .hitflash.on{opacity:1;transition:none}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;padding:22px;text-align:center;background:#231a15}
+.start p{margin:0;color:var(--dim)}
+.start .msg{color:var(--ink);background:var(--face2);padding:12px 14px;text-align:left}
+.big{background:var(--acc);border-color:var(--acc);color:var(--onb);font-size:clamp(22px,6vw,28px);font-weight:500;min-height:84px;padding:14px 20px;letter-spacing:-.01em}
+.big:hover{background:var(--acc);filter:brightness(1.06)}
+.tl{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.tl>*{pointer-events:auto}.tl .tr{display:flex;gap:8px;margin-left:auto}
+.chip{background:#231a15e6;border:1px solid var(--edge);padding:6px 10px;font-size:15px;min-height:0;color:var(--ink)}
+button.chip{min-height:48px;padding:8px 14px;font-size:16px}
+.ov{position:absolute;left:0;right:0;bottom:0;background:#231a15e6;padding:10px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--edge)}
+.pads{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pad{min-height:58px;padding:4px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;font-size:15px;line-height:1.1;text-align:center;background:#231a15;transition:background .25s,color .25s}
+.pad small{font-size:12px;color:var(--dim);transition:color .25s}
+.pad.hit{background:var(--acc);color:var(--onb);transition:none}.pad.hit small{color:var(--onb);transition:none}
+.ov .row{display:flex;gap:8px}
+.ov .row button{min-height:52px;font-size:17px}
+.rec,.loop{flex:1;font-variant-numeric:tabular-nums;white-space:nowrap}.loop[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}.loop.wait{background:var(--face2)}
+.count{display:flex;align-items:center;gap:8px}.count .where{flex:1;font-weight:500;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dots{display:flex;gap:5px}.dots i{width:14px;height:14px;border:1px solid var(--dim);display:block}.dots i.on{background:var(--ink);border-color:var(--ink)}.dots i.on.one{background:var(--acc);border-color:var(--acc)}
+.tempo{display:flex;align-items:center;border:1px solid var(--edge)}.tempo b{min-width:3ch;text-align:center;font-weight:500;font-variant-numeric:tabular-nums}.tempo button{border:0;min-height:40px;min-width:40px;padding:0 8px;font-size:20px}
+.count>button{min-height:42px;padding:6px 10px}.count .where{overflow:hidden;text-overflow:clip}
+.ov .row button{padding:8px 10px}.ov .row .loop{flex:1.3}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
+.namebox{position:absolute;inset:0;background:#231a15f2;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px;z-index:3}
+.namebox label{font-size:clamp(22px,6vw,28px);font-weight:500}.namebox input{font:inherit;font-size:18px;color:var(--ink);background:var(--face2);border:1px solid var(--edge);padding:14px;width:100%;border-radius:0}
+.namebox .row{display:flex;gap:8px}.namebox .row button{min-height:56px;font-size:17px}.namebox .keep{flex:1;background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}.namebox .note{margin:0}
+
+/* what does what: each move, its drum and a live meter with the line it has to cross */
+.map{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.map li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px 10px;align-items:center;border:1px solid var(--edge);padding:8px 10px}
+.map .mv{font-size:16px}
+.map select{min-height:44px}
+.meter{grid-column:1/-1;position:relative;height:8px;background:var(--face2)}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--dim);transform-origin:left;transform:scaleX(0)}
+.meter b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
+.map li.hit .meter i{background:var(--acc)}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px 22px;margin:0 0 12px}
+.knobs label{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--dim)}
+.knobs .ends{display:flex;justify-content:space-between}
+.knobs b{font-weight:500;color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;background:var(--acc);border:0;border-radius:0}
+input[type=range]::-moz-range-track{height:6px;background:var(--edge)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc);border:0;border-radius:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.bar>button{min-height:52px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.seg button{min-height:48px}
+.lab{font-size:15px;color:var(--dim);margin:0 0 6px}
+.note{color:var(--dim);font-size:15px;margin:0 0 10px;max-width:66ch}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;max-width:min(92vw,520px);z-index:50;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--edge);padding-top:16px;padding-bottom:30px;color:var(--dim);font-size:15px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+.foot p{margin:0}
+</style>
+</head>
+<body>
+
+<header class="top g"><div class="wrap">
+ <h1 class="brand">facekit. <a href="/crumbs/">crumbs.</a></h1>
+ <button id="go" class="play" aria-pressed="false" title="Open or close the camera">▶ start</button>
+</div></header>
+
+<main class="g"><div class="wrap cols">
+<div class="left">
+ <p class="lede">a drum kit you play with your face. wink your left eye for a kick, your right for a snare, open your mouth for a hi-hat, raise your eyebrows for a crash.</p>
+ <div class="stage" id="stage">
+  <video id="vid" class="mirror" playsinline muted hidden></video>
+  <div class="hitflash" id="flash"></div>
+  <div class="tl" id="tl" hidden><span class="chip" id="badge">live.</span><span class="tr"><button class="chip" id="flip" title="Use the other camera">flip</button><button class="chip" id="close" title="Close the camera">done</button></span></div>
+  <div class="ov" id="ov" hidden>
+   <div class="count" id="count">
+    <span class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <b class="where" id="where" aria-live="off">—</b>
+    <span class="tempo"><button type="button" id="slower" title="Slower" aria-label="Slower">−</button><b id="cbpm">96</b><button type="button" id="faster" title="Faster" aria-label="Faster">+</button></span>
+    <button type="button" id="click2" aria-pressed="false" title="A click on every beat, only in your ears">click</button>
+   </div>
+   <div class="pads" id="pads" role="group" aria-label="The drums. tap one to hear it"></div>
+   <div class="row"><button class="loop" id="fkLoop" title="Record a loop. press again to stop. each go adds a layer on top">● loop</button><button id="undo" title="Take off the last layer" disabled>undo</button><button id="clear" title="Clear the loop" disabled>clear</button><button class="rec" id="fkVid" title="Record a 9:16 video with the sound">● video</button></div>
+  </div>
+  <div class="start" id="start">
+   <button class="big" id="fkCam">open the camera and pull a face.</button>
+   <p>headphones help: then the drums don't leak back into anything.</p>
+   <p>the camera stays on your phone. your face is read here, in the browser. nothing is recorded or sent anywhere unless you make a video.</p>
+   <p class="msg" id="msg" role="alert" hidden></p>
+  </div>
+  <form class="namebox" id="namebox" hidden>
+   <label for="vidName">call your video.</label>
+   <input type="text" id="vidName" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="done">
+   <div class="row"><button type="submit" class="keep" id="vidSave">save</button><button type="button" id="vidDrop">throw it away</button></div>
+   <p class="note" id="vidKind"></p>
+  </form>
+ </div>
+ <p class="note">the first time, it gets the face reader ready: about 18 mb, kept for next time. it reads the movements of a face, not who anyone is.</p>
+</div>
+
+<div class="right">
+<section class="step" aria-labelledby="h-map">
+ <h2 id="h-map">what does what.</h2>
+ <p class="note">each move plays the drum next to it. the bar shows the move as it reads it; cross the line to play. the faster you do it, the harder it hits.</p>
+ <ul class="map" id="map"></ul>
+ <div class="knobs"><label><span class="ends"><span>needs a big face</span><b id="o-sens">as it is</b><span>hair trigger</span></span><input type="range" id="sens" min="-100" max="100" value="0" aria-label="How big a face it needs"></label></div>
+ <div class="bar"><button id="swap" aria-pressed="false" title="If the wrong eye plays the kick">swap left and right</button><button id="reset">back to the usual kit</button></div>
+ <p class="note">a blink with both eyes plays nothing, so you can still blink. if your winks play the wrong drum, press swap left and right.</p>
+</section>
+
+<section class="step" aria-labelledby="h-time">
+ <h2 id="h-time">keep time.</h2>
+ <div class="knobs"><label><span class="ends"><span>tempo</span><b id="o-bpm">96 bpm</b><span></span></span><input type="range" id="bpm" min="60" max="160" value="96" aria-label="Tempo"></label>
+  <label><span class="ends"><span>volume</span><b id="o-vol">85%</b><span></span></span><input type="range" id="vol" min="0" max="100" value="85" aria-label="Volume"></label></div>
+ <div class="bar"><button id="click" aria-pressed="false" title="A quiet click on every beat">click</button><button id="snap" aria-pressed="false" title="Pull every hit onto the nearest sixteenth after it">snap to the beat</button></div>
+ <p class="note">the click is only in your ears: it isn't in the video. snap to the beat waits for the next sixteenth before a hit sounds, so everything lands in time.</p>
+ <p class="lab">the loop.</p>
+ <div class="seg" id="bars" role="group" aria-label="Loop length"><button data-bars="1">1 bar</button><button data-bars="2">2 bars</button><button data-bars="4">4 bars</button></div>
+ <p class="note">press <b>● loop</b> on the camera. the first time, it counts you in for a bar, then records what you play and plays it back round and round. press it again to stop recording. press it once more to add a layer on top: kicks first, then snares, then hats. undo takes off the last layer. the tempo can change while it plays; the loop length can change once it's clear.</p>
+</section>
+
+<section class="step" aria-labelledby="h-keep">
+ <h2 id="h-keep">keep it.</h2>
+ <p class="lab">a video, 9:16.</p>
+ <div class="seg" id="vlen" role="group" aria-label="Video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
+ <p class="note">press <b>● video</b> on the camera. 1080 × 1920, your face and the drums and no words, for reels, tiktok, shorts and stories. then call it whatever you like.</p>
+</section>
+</div>
+</div></main>
+
+<footer class="foot g"><div class="wrap">
+ <p>facekit. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: the camera stays on your phone.</p>
+ <p>made by dan crane of massive cranes. <a href="/discography/">hear the music →</a></p>
+</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/studio-sounds.js"></script>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2800)};
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const DS=window.dcSounds;
+
+/* the moves, the drum each plays, and the line each has to cross (on) and fall back under (off) before it can play again */
+const DRUMS={bd:'kick',sd:'snare',cp:'clap',rs:'rim',ch:'hi-hat',oh:'open hat',lt:'low tom',mt:'mid tom',ht:'high tom',cb:'cowbell',cy:'crash',rd:'ride','':'nothing'};
+const MOVES=[
+ {id:'eyeL',name:'wink your left eye',def:'bd',on:.5,off:.3},
+ {id:'eyeR',name:'wink your right eye',def:'sd',on:.5,off:.3},
+ {id:'mouth',name:'open your mouth',def:'ch',on:.35,off:.18},
+ {id:'brows',name:'raise your eyebrows',def:'cy',on:.62,off:.36},
+ {id:'smile',name:'smile',def:'cp',on:.6,off:.4},
+ {id:'pucker',name:'pucker, like a kiss',def:'cb',on:.55,off:.35},
+ {id:'puff',name:'puff your cheeks',def:'lt',on:.4,off:.2},
+ {id:'left',name:'mouth to the left',def:'mt',on:.45,off:.25},
+ {id:'right',name:'mouth to the right',def:'ht',on:.45,off:.25},
+ {id:'sneer',name:'wrinkle your nose',def:'rs',on:.45,off:.25}];
+const K='dc-facekit',defMap=()=>Object.fromEntries(MOVES.map(m=>[m.id,m.def]));
+const S=Object.assign({map:defMap(),sens:0,swap:false,click:false,snap:false,bpm:96,vol:85,vlen:30,bars:2},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+S.map=Object.assign(defMap(),S.map||{});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+
+/* sound: the shared crumbs. kit, through a gentle squeeze and limiter */
+let ctx=null,bus=null,master=null;
+function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}
+  master=ctx.createGain();master.connect(ctx.destination);bus=ctx.createGain();bus.gain.value=S.vol/100*1.1;bus.connect(DS.finish(ctx,master))}
+ DS.unmuteIOS();if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
+/* time: one transport for the click, the snap and the loop. t0 is beat one of the loop */
+const TR={t0:0,on:false};let sched=0,schedTimer=0;
+const bl=()=>60/S.bpm,loopBeats=()=>S.bars*4,loopLen=()=>loopBeats()*bl();
+function ensureTransport(){audio();if(!TR.on){TR.t0=ctx.currentTime+.06;TR.on=true;sched=ctx.currentTime;startSched()}}
+function startSched(){clearInterval(schedTimer);schedTimer=setInterval(schedTick,25)}
+function gridNext(t){ensureTransport();const st=bl()/4,n=Math.ceil((t-TR.t0-.004)/st);return TR.t0+n*st}
+function clickAt(t,one){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=one?1600:1100;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(one?.16:.09,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.06)}
+/* the loop: layers of hits, each at a place in beats, so a change of tempo keeps them in time */
+const L={layers:[],cur:null,state:'idle'};
+const allHits=()=>L.cur?L.layers.flat().concat(L.cur):L.layers.flat();
+function schedTick(){if(!ctx||!TR.on)return;const now=ctx.currentTime,until=now+.12;if(sched<now-.05)sched=now;if(until<=sched)return;const b=bl();
+ // the click, and the count-in before a first loop
+ if(S.click||L.state==='count'){for(let i=Math.ceil((sched-TR.t0)/b-1e-6);;i++){const t=TR.t0+i*b;if(t>=until)break;if(t<sched)continue;if(S.click||i<0)clickAt(t,((i%4)+4)%4===0)}}
+ // the loop, played back, but never in the pass a hit was played in
+ const hs=allHits();if(hs.length){const ll=loopLen();for(const h of hs){const off=TR.t0+h.p*b;for(let n=Math.max(0,Math.ceil((sched-off)/ll-1e-9));;n++){const t=off+n*ll;if(t>=until)break;if(n===h.c)continue;
+   DS.drum(ctx,bus,h.k,t,h.v);const id=h.id;setTimeout(()=>light(id),Math.max(0,(t-now)*1000))}}}
+ sched=until}
+function loopBtn(){audio();if(L.state==='rec'){stopRec();return}if(L.state==='count'){L.state='idle';L.cur=null;paintLoop();return}
+ if(!L.layers.length){// a bar to count in, then beat one
+  TR.t0=ctx.currentTime+.12+4*bl();TR.on=true;sched=ctx.currentTime;startSched();L.state='count'}
+ else{ensureTransport();L.state='rec'}
+ L.cur=[];paintLoop()}
+function stopRec(){if(L.cur&&L.cur.length)L.layers.push(L.cur);L.cur=null;L.state='idle';paintLoop();if(L.layers.length)toast(L.layers.length===1?'looping. press ● add a layer to go on top.':'layer '+L.layers.length+' added.',1600)}
+function setTempo(v){v=Math.max(60,Math.min(160,Math.round(v)));if(v===S.bpm)return;if(TR.on&&ctx){const now=ctx.currentTime,ph=(now-TR.t0)/bl();S.bpm=v;TR.t0=now-ph*bl();sched=now}else S.bpm=v;save();paintKnobs()}
+function paintLoop(){const b=$('#fkLoop');b.setAttribute('aria-pressed',L.state==='rec');b.classList.toggle('wait',L.state==='count');
+ b.textContent=L.state==='rec'?'■ layer '+(L.layers.length+1):L.state==='count'?'get ready':L.layers.length?'● add a layer':'● loop';
+ $('#undo').disabled=!(L.layers.length||(L.cur&&L.cur.length));$('#clear').disabled=!(L.layers.length||L.cur);$$('#bars button').forEach(x=>x.disabled=!!(L.layers.length||L.cur))}
+/* the counter: four squares for the beats, the bar of the loop, and the count-in */
+let lastBeat=null;
+function paintCount(){if(!ctx||!TR.on){if(lastBeat!==null){lastBeat=null;$$('#dots i').forEach(i=>i.className='');$('#where').textContent='—'}return}
+ const lat=(ctx.outputLatency||ctx.baseLatency||0),now=ctx.currentTime-lat,bi=Math.floor((now-TR.t0)/bl()+1e-6);
+ if(L.state==='count'&&ctx.currentTime>=TR.t0-.01){L.state='rec';paintLoop()}
+ if(bi===lastBeat)return;lastBeat=bi;const inBar=((bi%4)+4)%4;
+ $$('#dots i').forEach((x,i)=>{x.className=i<=inBar?'on'+(i===0?' one':''):''});
+ let w;if(bi<0)w='in '+(-bi)+'…';else if(L.layers.length||L.cur){const bar=Math.floor(bi/4)%S.bars+1;w='bar '+bar+' / '+S.bars}else w='beat '+(inBar+1);$('#where').textContent=w}
+(function ui(){requestAnimationFrame(ui);paintCount()})();
+/* a hit: the drum, the pad and the row light up, and the video gets a flash */
+let flashes=0;const log=[];
+function hit(id,vel){const k=S.map[id];if(!k)return;audio();const now=ctx.currentTime,t=S.snap?gridNext(now+.003):now;
+ const v=clamp(vel,.35,1);DS.drum(ctx,bus,k,t,v);if(L.state==='rec'&&L.cur&&t>=TR.t0-.002){const pb=(t-TR.t0)/bl(),n=Math.floor(pb/loopBeats());L.cur.push({id,k,v,p:pb-n*loopBeats(),c:n});paintLoop()}log.push([id,k,+clamp(vel,.35,1).toFixed(2)]);if(log.length>60)log.shift();const d=Math.max(0,(t-now)*1000);setTimeout(()=>light(id),d)}
+function light(id){const p=$('#pads [data-id="'+id+'"]');if(p){p.classList.add('hit');clearTimeout(p.t);p.t=setTimeout(()=>p.classList.remove('hit'),110)}
+ const r=$('#map [data-id="'+id+'"]');if(r){r.classList.add('hit');clearTimeout(r.t);r.t=setTimeout(()=>r.classList.remove('hit'),150)}
+ const f=$('#flash');f.classList.add('on');clearTimeout(f.t);f.t=setTimeout(()=>f.classList.remove('on'),60);flashes=performance.now()}
+
+/* the face reader: mediapipe's face landmarker, the same files postcard uses, run here in the browser */
+let FL=null,flLoading=null;
+function loadFaces(){if(FL)return Promise.resolve(FL);if(flLoading)return flLoading;
+ flLoading=(async()=>{const V=await import('/postcard/vendor/vision_bundle.mjs'),files=await V.FilesetResolver.forVisionTasks('/postcard/vendor');
+  const opts=d=>({baseOptions:{modelAssetPath:'/postcard/vendor/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
+  try{FL=await V.FaceLandmarker.createFromOptions(files,opts('GPU'))}catch(e){FL=await V.FaceLandmarker.createFromOptions(files,opts('CPU'))}return FL})();
+ flLoading.catch(()=>{flLoading=null});return flLoading}
+
+/* reading a face, every frame */
+const val={},armed={},prev={};MOVES.forEach(m=>{val[m.id]=0;armed[m.id]=true;prev[m.id]=0});
+let lastT=0,seen=0,faceOn=false;
+function readMoves(c){const av=(a,b)=>((c[a]||0)+(c[b]||0))/2,g=Math.pow(2,S.sens/100);
+ let L=c.eyeBlinkLeft||0,R=c.eyeBlinkRight||0,ml=c.mouthLeft||0,mr=c.mouthRight||0;if(S.swap){[L,R]=[R,L];[ml,mr]=[mr,ml]}
+ const smile=av('mouthSmileLeft','mouthSmileRight');
+ return{eyeL:L*g,eyeR:R*g,mouth:(c.jawOpen||0)*1.15*g,brows:((c.browInnerUp||0)*.5+av('browOuterUpLeft','browOuterUpRight')*.7)*g,
+  smile:smile*g,pucker:Math.max(c.mouthPucker||0,(c.mouthFunnel||0)*.9)*(1-smile)*g,puff:(c.cheekPuff||0)*1.3*g,
+  left:ml*1.6*g,right:mr*1.6*g,sneer:av('noseSneerLeft','noseSneerRight')*1.5*g,_L:L,_R:R}}
+function step(now){const dt=Math.max(.005,(now-lastT)/1000);lastT=now;let res;try{res=FL.detectForVideo(vid,now)}catch(e){return}
+ const fb=res&&res.faceBlendshapes&&res.faceBlendshapes[0];
+ // no face: everything lets go, so the next face starts fresh
+ if(!fb){if(faceOn&&now-seen>600){faceOn=false;paintBadge();for(const m of MOVES){armed[m.id]=true;val[m.id]=prev[m.id]=0}paintMeters()}return}
+ seen=now;if(!faceOn){faceOn=true;paintBadge()}
+ const c={};for(const x of fb.categories)c[x.categoryName]=x.score;const v=readMoves(c);
+ for(const m of MOVES){const x=v[m.id],sp=(x-prev[m.id])/dt;prev[m.id]=x;val[m.id]=x;
+  if(armed[m.id]){let go=x>=m.on;
+   // a wink is one eye shut and the other open. both shut is a blink, and plays nothing
+   if(m.id==='eyeL')go=go&&v._L-v._R>.28;if(m.id==='eyeR')go=go&&v._R-v._L>.28;
+   if(go){armed[m.id]=false;hit(m.id,.55+sp/14)}}
+  else if(x<m.off)armed[m.id]=true}
+ if(now-paintT>50){paintT=now;paintMeters()}}
+let paintT=0;
+function loop(now){requestAnimationFrame(loop);if(!FL||!stream||document.hidden||!(vid.readyState>=2&&vid.videoWidth))return;if(now<=lastT)return;step(now)}
+requestAnimationFrame(loop);
+
+/* the camera */
+const vid=$('#vid'),stage=$('#stage');let stream=null,facing='user',wanted=false;
+async function openCam(){const md=navigator.mediaDevices;if(!md||!md.getUserMedia){camError({name:'NoMedia'});return false}
+ try{const s=await md.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:640},height:{ideal:480}}});
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=s;vid.srcObject=s;vid.classList.toggle('mirror',facing==='user');await vid.play().catch(()=>{});return true}
+ catch(e){camError(e);return false}}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
+function camError(e){const n=e&&e.name;let m;
+ if(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError')m='the camera isn\'t allowed for this page. you can let it in from your browser\'s settings (on an iphone: settings, apps, safari, camera). you can still tap the drums.';
+ else if(n==='NotFoundError'||n==='OverconstrainedError'||n==='DevicesNotFoundError')m='no camera found here. you can still tap the drums.';
+ else if(n==='NotReadableError'||n==='TrackStartError')m='the camera\'s busy in another app. close that and try again.';
+ else m='this browser can\'t open the camera here. you can still tap the drums.';
+ wanted=false;stopCam();show();const el=$('#msg');el.textContent=m;el.hidden=false;$('#start').hidden=false}
+async function start(){$('#msg').hidden=true;audio();wanted=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});
+ const ready=!!FL;if(!ready){paintBadge('getting ready…');toast('getting the face reader ready. about 18 mb, just this once.',4000)}
+ const cam=openCam();try{await loadFaces()}catch(e){toast('the face reader couldn\'t start in this browser. you can still tap the drums.');paintBadge();}
+ if(!(await cam))return;paintBadge();if(!ready&&FL)toast('ready. wink.',1800)}
+function finish(){if(vidRec)vidRec.finish();wanted=false;stopCam();faceOn=false;show()}
+function show(){const on=wanted;$('#start').hidden=on;vid.hidden=!on;$('#tl').hidden=!on;$('#ov').hidden=!on;stage.classList.toggle('live',on);
+ const b=$('#go');b.textContent=on?'■ stop':'▶ start';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+function paintBadge(t){$('#badge').textContent=t||(!FL?'getting ready…':faceOn?'live.':'no face yet.')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(stream){stopCam();if(vidRec)vidRec.finish()}}else if(wanted&&!stream)openCam()});
+addEventListener('pagehide',()=>stopCam());
+
+/* the video: 1080 × 1920, the camera as you see it and the drums as you hear them. no words */
+let vidRec=null,pending=null;
+function vidType(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return'';
+ return['video/mp4;codecs="avc1.42E01F,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''}
+function makeVideo(){if(vidRec){vidRec.finish();return}if(!stream){toast('open the camera first.');return}
+ const type=vidType(),cv=document.createElement('canvas');if(!type||!cv.captureStream){toast('this browser can\'t record video.');return}
+ audio();const sec=S.vlen||30,W=1080,H=1920;cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const vg=ctx.createGain(),dest=ctx.createMediaStreamDestination();vg.gain.value=1;master.connect(vg);vg.connect(dest);
+ const ms=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ let rec;try{rec=new MediaRecorder(ms,{mimeType:type,videoBitsPerSecond:6e6,audioBitsPerSecond:192000})}catch(e){try{rec=new MediaRecorder(ms)}catch(e2){toast('this browser can\'t record video.');return}}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ let raf=0,ending=false,shown=-1;const t0=performance.now();
+ const frame=()=>{const now=performance.now(),el=(now-t0)/1000;x.fillStyle='#231a15';x.fillRect(0,0,W,H);
+  const pw=vid.videoWidth,ph=vid.videoHeight;if(stream&&pw&&ph){const s=Math.max(W/pw,H/ph),dw=pw*s,dh=ph*s;x.save();if(facing==='user'){x.translate(W,0);x.scale(-1,1)}x.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh);x.restore()}
+  const fl=clamp(1-(now-flashes)/160);if(fl>0){x.globalAlpha=fl;x.strokeStyle='#d39a83';x.lineWidth=28;x.strokeRect(14,14,W-28,H-28);x.globalAlpha=1}
+  const c2=Math.floor(el);if(c2!==shown){shown=c2;$('#fkVid').textContent='■ '+c2+' / '+sec+' s'}
+  if((el>=sec||!stream)&&!ending)end();raf=requestAnimationFrame(frame)};
+ const end=()=>{if(ending)return;ending=true;setTimeout(()=>{try{rec.stop()}catch(e){}},250)};
+ rec.onstop=()=>{cancelAnimationFrame(raf);try{master.disconnect(vg)}catch(e){}ms.getTracks().forEach(t=>t.stop());vidRec=null;paintVid();
+  const mt=(rec.mimeType||type).split(';')[0],ext=/mp4/.test(mt)?'mp4':'webm',blob=new Blob(chunks,{type:mt});
+  if(blob.size<2000){toast('the video didn\'t record. try again?');return}askName(blob,mt,ext)};
+ vidRec={finish:end};rec.start(1000);frame();paintVid();toast('recording '+sec+' seconds. play.',1800)}
+function paintVid(){const b=$('#fkVid');b.setAttribute('aria-pressed',!!vidRec);if(!vidRec)b.textContent='● video'}
+/* videos are numbered facekit01, facekit02… on this device; the number moves on only when one is saved */
+const vidNum=()=>{try{return(+localStorage.getItem('dc-facekit-vid')||0)+1}catch(e){return 1}};
+function askName(blob,mt,ext){pending={blob,mt,ext};const inp=$('#vidName');inp.value='facekit'+String(vidNum()).padStart(2,'0');
+ $('#vidKind').textContent=(blob.size/1048576).toFixed(1)+' mb, '+ext+'.'+(ext==='webm'?' this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
+ $('#namebox').hidden=false;setTimeout(()=>{inp.focus();inp.select()},50)}
+function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
+ if(!n)n='facekit';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
+$('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;try{localStorage.setItem('dc-facekit-vid',String(vidNum()))}catch(err){}
+ const file=typeof File==='function'?new File([blob],name,{type:mt}):null;
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(err){if(err&&err.name==='AbortError'){toast('not shared. press ● video to make another.');return}}}
+ DS.download(blob,name);toast('saved '+name+'.',2400)};
+$('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return;pending=null;$('#namebox').hidden=true};
+
+/* painting the page */
+function paintPads(){const box=$('#pads');box.innerHTML='';for(const m of MOVES){const k=S.map[m.id];if(!k)continue;const b=document.createElement('button');b.className='pad';b.dataset.id=m.id;b.type='button';
+  b.innerHTML='<span></span><small></small>';b.firstChild.textContent=DRUMS[k];b.lastChild.textContent=short(m.id);
+  b.onpointerdown=e=>{e.preventDefault();hit(m.id,.85)};box.append(b)}}
+const short=id=>({eyeL:'left eye',eyeR:'right eye',mouth:'mouth',brows:'eyebrows',smile:'smile',pucker:'kiss',puff:'cheeks',left:'mouth left',right:'mouth right',sneer:'nose'})[id];
+function paintMap(){const ul=$('#map');ul.innerHTML='';for(const m of MOVES){const li=document.createElement('li');li.dataset.id=m.id;
+  const sel=document.createElement('select');sel.setAttribute('aria-label','Drum for '+m.name);for(const [k,n] of Object.entries(DRUMS)){const o=document.createElement('option');o.value=k;o.textContent=n;sel.append(o)}sel.value=S.map[m.id];
+  sel.onchange=()=>{S.map[m.id]=sel.value;save();paintPads()};
+  li.innerHTML='<span class="mv"></span>';li.firstChild.textContent=m.name;li.append(sel);
+  const mt=document.createElement('span');mt.className='meter';mt.innerHTML='<i></i><b></b>';mt.lastChild.style.left=(m.on/1.2*100)+'%';li.append(mt);ul.append(li)}}
+function paintMeters(){for(const m of MOVES){const li=$('#map [data-id="'+m.id+'"] .meter i');if(li)li.style.transform='scaleX('+clamp(val[m.id]/1.2)+')'}}
+function paintKnobs(){$('#sens').value=S.sens;$('#o-sens').textContent=S.sens===0?'as it is':S.sens<0?(S.sens<-50?'a much bigger face':'a bigger face'):(S.sens>50?'a hair trigger':'quicker to play');
+ $('#bpm').value=S.bpm;$('#o-bpm').textContent=S.bpm+' bpm';$('#vol').value=S.vol;$('#o-vol').textContent=S.vol+'%';
+ $('#swap').setAttribute('aria-pressed',S.swap);$('#click').setAttribute('aria-pressed',S.click);$('#click2').setAttribute('aria-pressed',S.click);$('#cbpm').textContent=S.bpm;$$('#bars button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bars===S.bars));$('#snap').setAttribute('aria-pressed',S.snap);
+ $$('#vlen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vlen===S.vlen))}
+
+/* wiring */
+$('#fkCam').onclick=start;$('#go').onclick=()=>wanted?finish():start();$('#close').onclick=finish;
+$('#flip').onclick=async()=>{facing=facing==='user'?'environment':'user';await openCam()};
+$('#fkVid').onclick=makeVideo;
+$('#sens').oninput=e=>{let v=+e.target.value;if(Math.abs(v)<6)v=0;S.sens=v;save();paintKnobs()};
+$('#bpm').oninput=e=>setTempo(+e.target.value);
+$('#vol').oninput=e=>{S.vol=+e.target.value;save();paintKnobs();if(bus)bus.gain.value=S.vol/100*1.1};
+$('#swap').onclick=()=>{S.swap=!S.swap;save();paintKnobs();toast(S.swap?'swapped. your left eye is on the other side now.':'back the usual way round.',1800)};
+const toggleClick=()=>{S.click=!S.click;save();paintKnobs();if(S.click)ensureTransport()};$('#click').onclick=toggleClick;$('#click2').onclick=toggleClick;
+$('#slower').onclick=()=>setTempo(S.bpm-2);$('#faster').onclick=()=>setTempo(S.bpm+2);
+$('#fkLoop').onclick=loopBtn;
+$('#undo').onclick=()=>{if(L.state==='rec'||L.state==='count'){L.cur=null;L.state='idle'}else L.layers.pop();paintLoop()};
+$('#clear').onclick=()=>{if(L.layers.length>1&&!confirm('clear the whole loop?'))return;L.layers=[];L.cur=null;L.state='idle';paintLoop();toast('cleared.',1200)};
+$$('#bars button').forEach(b=>b.onclick=()=>{if(L.layers.length||L.cur)return;S.bars=+b.dataset.bars;save();paintKnobs()});
+$('#snap').onclick=()=>{S.snap=!S.snap;save();paintKnobs();toast(S.snap?'every hit lands on the next sixteenth.':'hits sound the moment you make them.',1800)};
+$('#reset').onclick=()=>{S.map=defMap();S.sens=0;S.swap=false;save();paintMap();paintPads();paintKnobs()};
+$$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintKnobs()});
+addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey)return;if(e.key==='l'){loopBtn();return}const i='1234567890'.indexOf(e.key);if(i>=0&&MOVES[i]){hit(MOVES[i].id,.85);e.preventDefault()}});
+paintMap();paintPads();paintKnobs();paintLoop();show();
+window.__fk={S,L,TR,loopBtn,setTempo,log,MOVES,hit,get FL(){return FL},get ctx(){return ctx},val,readMoves,loadFaces,start,makeVideo,vidType};
+})();
+</script>
+</body></html>
