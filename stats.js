@@ -62,7 +62,8 @@
     pcFaces: ['postcard-faces', 'pressed faces'],
     pcFaces2: ['postcard-faces', 'pressed faces'],
     fkCam: ['facekit-camera', 'opened the camera in facekit'],
-    fkVid: ['facekit-video', 'made a facekit video']
+    fkVid: ['facekit-video', 'made a facekit video'],
+    fkLoop: ['facekit-loop', 'recorded a facekit loop']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');
