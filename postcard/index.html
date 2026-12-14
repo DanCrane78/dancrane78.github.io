@@ -116,6 +116,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
 .lab{font-size:15px;color:var(--dim);margin:0 0 6px}
 .go{background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}
 .go:hover{background:var(--acc);filter:brightness(1.06)}
+.moves{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px;font-size:15px;max-width:66ch}.moves dt{color:var(--acc)}.moves dd{margin:0;color:var(--dim)}
 .note{color:var(--dim);font-size:15px;margin:0 0 10px;max-width:66ch}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;list-style:none;padding:0;margin:0 0 10px}
 .lib li{border:1px solid var(--edge);display:flex;flex-direction:column}
@@ -145,7 +146,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  <div class="stage" id="stage">
   <canvas id="view" aria-label="The picture being played"></canvas>
   <video id="vid" playsinline muted hidden></video>
-  <div class="tl" id="tl" hidden><span class="chip" id="badge">live.</span><span class="tr"><button class="chip" id="pcFaces" aria-pressed="false" title="Let smiles and frowns move the sound">faces</button><button class="chip" id="flip" title="Use the other camera">flip</button><button class="chip" id="close" title="Stop and choose something else">done</button></span></div>
+  <div class="tl" id="tl" hidden><span class="chip" id="badge">live.</span><span class="tr"><button class="chip" id="pcFaces" aria-pressed="false" title="Let your face move the sound">faces</button><button class="chip" id="flip" title="Use the other camera">flip</button><button class="chip" id="close" title="Stop and choose something else">done</button></span></div>
   <div class="ov" id="ov" hidden>
    <p class="words" id="words" aria-live="polite"></p>
    <div class="row" id="ovrow"><button class="keep" id="keep">keep this moment</button></div>
@@ -181,8 +182,12 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
   <label><span class="ends"><span>still</span><b id="o-move">as it reads</b><span>moving</span></span><input type="range" id="n-move" min="-100" max="100" value="0" aria-label="Still to moving"></label>
   <label><span class="ends"><span>sparse</span><b id="o-full">as it reads</b><span>full</span></span><input type="range" id="n-full" min="-100" max="100" value="0" aria-label="Sparse to full"></label>
  </div>
- <div class="bar"><button id="reset">back to how it reads</button><button id="pcFaces2" aria-pressed="false" title="Let smiles and frowns move the sound">read faces</button></div>
- <p class="note" id="facesNote">with <b>read faces</b> on, a smile warms and opens the pad, a frown cools and darkens it, raised eyebrows set it moving and an open mouth fills it out. it reads expressions, not feelings. it runs on your phone like everything else; the first time, it gets about 18 mb ready.</p>
+ <div class="bar"><button id="reset">back to how it reads</button><button id="pcFaces2" aria-pressed="false" title="Let your face move the sound">read faces</button></div>
+ <p class="note" id="facesNote">with <b>read faces</b> on, your face plays it too.</p>
+ <dl class="moves" id="faceMoves"><dt>smile</dt><dd>warmer and brighter</dd><dt>frown</dt><dd>cooler, darker, uneasy</dd><dt>eyebrows up</dt><dd>it starts moving</dd><dt>mouth open</dt><dd>fuller</dd>
+  <dt>puff your cheeks</dt><dd>a deep bass swells under it</dd><dt>purse your lips</dt><dd>it wobbles, like a singer's vibrato</dd><dt>squint</dt><dd>it narrows to a sharp, ringing filter</dd>
+  <dt>wrinkle your nose</dt><dd>a little grit</dd><dt>close your eyes</dt><dd>the room grows, everything slows and softens</dd><dt>mouth to one side</dt><dd>the sound leans that way</dd><dt>wink</dt><dd>another chord</dd></dl>
+ <p class="note">it reads the movements of a face, not feelings. it runs on your phone like everything else; the first time, it gets about 18 mb ready.</p>
 </section>
 
 <section class="step" aria-labelledby="h-chords">
@@ -290,7 +295,7 @@ function analyse(src,mirror,moving){
   lightX:lw?lx/lw:.5,lightY:lw?ly/lw:.5,topY,botY,sky,open:clamp(sky*1.4-.2),hx:hx/AN,hy:hy/AN,motion,dx,dy,jump,palette}}
 
 /* the smoothed reading: a camera's numbers drift towards the newest look slowly, like weather */
-const NUM=['bright','contrast','sat','warmth','busy','lightX','lightY','topY','botY','sky','open','hx','hy','motion','dx','dy'],FACE=['fw','smile','frown','raise','mouth'];
+const NUM=['bright','contrast','sat','warmth','busy','lightX','lightY','topY','botY','sky','open','hx','hy','motion','dx','dy'],FACE=['fw','smile','frown','raise','mouth','shut','puff','pucker','squint','sneer','side'];
 let F=null,src='none',frozen=false;
 function smooth(f,tau,dt){if(!F||tau<=0){F=Object.assign({},f);return}const a=1-Math.exp(-dt/tau),af=1-Math.exp(-dt/Math.min(tau,1.1));for(const k of NUM)F[k]+=(f[k]-F[k])*a;for(const k of FACE)F[k]=(F[k]||0)+((f[k]||0)-(F[k]||0))*af;F.nf=f.nf||0;
  // the palette drifts too, colour by colour
@@ -300,12 +305,14 @@ function smooth(f,tau,dt){if(!F||tau<=0){F=Object.assign({},f);return}const a=1-
    from the reading to a mood (0 to 1 each), with the person's nudges on top
    ===================================================================== */
 function mood(){const f=F||{bright:.4,contrast:.4,sat:.3,warmth:.5,busy:.4,lightX:.5,lightY:.4,open:.5,hx:0,hy:0,motion:0},n=S.nudge,live=src==='live'||src==='video';
- const fw=S.faces?(f.fw||0):0,sm=(f.smile||0)*fw,fr=(f.frown||0)*fw,ra=(f.raise||0)*fw,mo=(f.mouth||0)*fw;
- const warm=clamp(f.warmth-n.cold/100*.6+sm*.45-fr*.35),bright=clamp(clamp((f.bright-.1)/.6)+n.bright/100*.6+sm*.35-fr*.3);
- const move=clamp((live&&!frozen?f.motion*.75+f.busy*.3:f.busy*.45+.05)+n.move/100*.6+ra*.35+mo*.15);
+ const fw=S.faces?(f.fw||0):0,sm=(f.smile||0)*fw,fr=(f.frown||0)*fw,ra=(f.raise||0)*fw,mo=(f.mouth||0)*fw,sh=(f.shut||0)*fw;
+ const warm=clamp(f.warmth-n.cold/100*.6+sm*.45-fr*.35),bright=clamp(clamp((f.bright-.1)/.6)+n.bright/100*.6+sm*.35-fr*.3-sh*.22);
+ const move=clamp((live&&!frozen?f.motion*.75+f.busy*.3:f.busy*.45+.05)+n.move/100*.6+ra*.35+mo*.15-sh*.35);
  const full=clamp(f.busy*.75+f.sat*.3+n.full/100*.6+mo*.35);
  const uneasy=clamp(clamp((1-bright)*1.45-.5)*(.55+f.contrast*.5+(1-warm)*.35)+clamp(fr-.3)*1.3);
- return {warm,bright,move,full,rich:clamp(f.sat*1.1+n.full/100*.25+sm*.15),open:clamp(f.open),pan:clamp(f.lightX)-.5,uneasy:clamp(uneasy),valence:warm*.5+bright*.5,
+ return {warm,bright,move,full,rich:clamp(f.sat*1.1+n.full/100*.25+sm*.15),open:clamp(f.open+sh*.75),pan:clamp(clamp(f.lightX)-.5+(f.side||0)*fw*.9,-.5,.5),
+  // the rest of the face: puffed cheeks, pursed lips, a squint, a sneer, eyes shut
+  sub:(f.puff||0)*fw,wob:(f.pucker||0)*fw,focus:(f.squint||0)*fw,grit:(f.sneer||0)*fw,dream:sh,uneasy:clamp(uneasy),valence:warm*.5+bright*.5,
   hx:f.hx,hy:f.hy,hs:Math.hypot(f.hx,f.hy),contrast:f.contrast}}
 
 /* =====================================================================
@@ -333,6 +340,11 @@ class Engine{
   this.fade=g(0);this.vol=g(.8);comp.connect(lim);lim.connect(clip);clip.connect(this.fade);this.fade.connect(this.vol);this.comp=comp;
   // the pad bus: clear the mud, the main filter, a slow phaser, the pulse, the balance and a chorus
   this.padIn=g(1);const hp=bq('highpass',55,.5);this.lp=bq('lowpass',1500,.5);this.padIn.connect(hp);hp.connect(this.lp);
+  // a sneer: a little grit, run alongside the clean pad. puffed cheeks: a sine an octave under the bass
+  this.grit=g(0);const gs=c.createWaveShaper(),gc=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1;gc[i]=Math.tanh(x*14)*.35}gs.curve=gc;gs.oversample='2x';const gl=bq('lowpass',5200,.6);hp.connect(this.grit);this.grit.connect(gs);gs.connect(gl);this.gritOut=gl;
+  this.subO=osc('sine',55);this.subG=g(0);this.subO.connect(this.subG);this.subG.connect(this.lp);this.subO.start();
+  // pursed lips: a singer's vibrato across every voice
+  this.vibO=osc('sine',5.2);this.vib=g(0);this.vibO.connect(this.vib);this.vibO.start();
   const phSum=g(1);this.phDry=g(.85);this.phWet=g(.2);this.lp.connect(this.phDry);this.phDry.connect(phSum);
   this.phL=osc('sine',.05);const phD=g(1100);this.phL.connect(phD);let prev=this.lp;for(const f of [380,900,1800,3200]){const a=bq('allpass',f,.4);phD.connect(a.detune);prev.connect(a);prev=a}prev.connect(this.phWet);this.phWet.connect(phSum);
   this.pulse=g(1);phSum.connect(this.pulse);this.pL=osc('sine',.6);this.pD=g(0);this.pL.connect(this.pD);this.pD.connect(this.pulse.gain);
@@ -341,7 +353,7 @@ class Engine{
   this.chDepth=[];for(const [dt,f,p] of [[.019,.11,-.85],[.026,.157,.85]]){const dl=c.createDelay(.06);dl.delayTime.value=dt;const l=osc('sine',f),lg=g(.0018);l.connect(lg);lg.connect(dl.delayTime);this.chDepth.push(lg);
    const pp=this.pan(p),w=g(.34);this.bal.connect(dl);dl.connect(pp);pp.connect(w);w.connect(mix);l.start()}
   // dry and reverb. two convolvers so a change of room crossfades, never clicks
-  this.dry=g(.8);mix.connect(this.dry);this.dry.connect(comp);
+  this.dry=g(.8);mix.connect(this.dry);this.gritOut.connect(this.dry);this.dry.connect(comp);
   this.send=g(.4);mix.connect(this.send);this.vhp=bq('highpass',170,.5);this.send.connect(this.vhp);
   this.wet=g(.5);this.wet.connect(comp);this.cv=[c.createConvolver(),c.createConvolver()];this.cvOut=[g(0),g(0)];
   for(let i=0;i<2;i++){this.cv[i].connect(this.cvOut[i]);this.cvOut[i].connect(this.wet)}this.room=-1;this.cur=0;this.irs={};
@@ -377,11 +389,12 @@ class Engine{
   this.room=i;this.cur=nx}
  /* the mood, glided onto every knob. tau is how slowly it follows */
  setMood(m,tau=1.6,hard){const c=this.c,t=c.currentTime,first=!this.m;this.m=m;const T=(p,v,k)=>first?p.value=v:p.setTargetAtTime(v,t,k||tau);
-  T(this.lp.frequency,230*Math.pow(2,m.bright*5.5)*(.85+m.warm*.25));T(this.lp.Q,.5+m.uneasy*2.2);
+  const fo=m.focus||0,dr=m.dream||0;T(this.lp.frequency,230*Math.pow(2,m.bright*5.5)*(.85+m.warm*.25)*(1-fo*.35));T(this.lp.Q,.5+m.uneasy*2.2+fo*7);
+  T(this.grit.gain,(m.grit||0)*4,.5);T(this.padIn.gain,1-(m.grit||0)*.3,.5);T(this.subG.gain,(m.sub||0)*.32,.5);T(this.vib.gain,(m.wob||0)*38,.4);T(this.vibO.frequency,4.6+(m.wob||0)*1.4,.4);
   T(this.fD.gain,250+m.move*900);T(this.fL.frequency,.03+m.move*.13);T(this.phL.frequency,.03+m.move*.09);T(this.phWet.gain,.12+m.move*.2);
   T(this.pL.frequency,.45+m.move*.55);T(this.pD.gain,S.pulse?.42:0,.6);T(this.pulse.gain,S.pulse?.58:1,.6);
   T(this.bal.pan,m.pan*.55);for(const d of this.chDepth)T(d.gain,.0012+m.move*.0025);
-  T(this.send.gain,.3+m.open*.5);T(this.dry.gain,.85-m.open*.3);T(this.wet.gain,.45+m.open*.35);
+  T(this.send.gain,.3+m.open*.5+dr*.3);T(this.dry.gain,.85-m.open*.3-dr*.2);T(this.wet.gain,.45+m.open*.35);
   const ri=Math.min(3,Math.floor(m.open*4));if(this.room<0)this.setRoom(ri,t,true);else if(ri!==this.room&&(hard||Math.abs(m.open-(this.room+.5)/4)>.17))this.setRoom(ri,t);
   T(this.rainG.gain,.9*clamp((1-m.warm)*1.5-.3)*(1-m.bright*.55));T(this.windG.gain,.8*m.open*(.35+.65*m.move));T(this.roomG.gain,.55*(1-m.open)*(1-m.bright*.4));T(this.tex.gain,S.tex?.2:0,.8);
   for(const v of this.voices)if(!v.gone)this.mixVoice(v,m,tau)}
@@ -398,7 +411,7 @@ class Engine{
   const cr=(k.root+sc[this.deg])%12;let bass=Math.round(35+m.bright*13+m.warm*3);while(((bass%12)+12)%12!==cr)bass++;
   const notes=[bass];for(let i=1;i<order.length&&notes.length<n;i++){const pc=((cr+step(order[i]))%12+12)%12;let x=notes[notes.length-1]+gap;while(((x%12)+12)%12!==pc)x++;if(x<=88)notes.push(x)}
   this.chordName=NOTE[cr]+(((sc[(this.deg+2)%7]-sc[this.deg]+12)%12)===3?' minor':' major')+(fam==='warm'?(notes.length>3?' 7/9':''):fam==='cold'?' add9':' cluster');
-  this.chordNotes=notes;this.fam=fam;
+  this.chordNotes=notes;this.fam=fam;this.subO.frequency.setTargetAtTime(mtof(bass-12),t,.25);
   if(this.chord)for(const v of this.chord)this.release(v,t,2.6);
   const amp=.3/Math.sqrt(notes.length),wid=.25+m.full*.35+m.open*.25;
   this.chord=notes.map((x,i)=>{const p=notes.length<2?0:(i%2?1:-1)*wid*(.4+.6*i/(notes.length-1));
@@ -414,6 +427,7 @@ class Engine{
   v.B=o('sawtooth',f);v.gB=g(0);v.B.connect(v.gB);v.gB.connect(v.env);
   v.C=c.createOscillator();v.C.setPeriodicWave(this.softWave||(this.softWave=c.createPeriodicWave(new Float32Array([0,0,0,0,0,0,0]),new Float32Array([0,1,.32,.14,.06,.03,.012]))));v.C.frequency.value=f;v.gC=g(0);v.C.connect(v.gC);v.gC.connect(v.env);
   v.D=o('sine',f*2.003);v.gD=g(0);v.D.connect(v.gD);v.gD.connect(v.env);
+  for(const o of [v.A,v.B,v.C,v.D])this.vib.connect(o.detune);
   v.A.detune.value=v.base[0];v.B.detune.value=v.base[1];v.C.detune.value=v.base[2];
   // each voice drifts in pitch on its own slow lfo, and its tone and place in the stereo wander on another
   v.l1=o('sine',.04+r()*.12);for(const [p,d] of [[v.A.detune,3+r()*4],[v.B.detune,-(3+r()*4)],[v.C.detune,2+r()*3]]){const lg=g(d);v.l1.connect(lg);lg.connect(p)}
@@ -435,7 +449,7 @@ class Engine{
  /* the scheduler: everything is put on the audio clock ahead of time, so the same code makes a wav offline */
  tick(until){const m=this.m;if(!m)return;
   while(this.nextChordT<until){const t=this.nextChordT;this.playChord(t,this.started?2.2:1.1);this.started=true;this.nextChordT=t+clamp(16-m.move*8+(this.rnd()*3-1.5),8,16)}
-  while(this.nextSparkT<until){const t=this.nextSparkT,pr=Math.pow(clamp(m.bright*.65+(1-m.full)*.45-.15),1.6)*.55;if(this.started&&this.rnd()<pr){this.sparkle(t);if(this.rnd()<.3)this.sparkle(t+.35+this.rnd()*.6)}this.nextSparkT=t+1.4+this.rnd()*2.6}
+  while(this.nextSparkT<until){const t=this.nextSparkT,pr=Math.pow(clamp(m.bright*.65+(1-m.full)*.45-.15),1.6)*.55*(1-(m.dream||0)*.9);if(this.started&&this.rnd()<pr){this.sparkle(t);if(this.rnd()<.3)this.sparkle(t+.35+this.rnd()*.6)}this.nextSparkT=t+1.4+this.rnd()*2.6}
   for(const v of this.voices)if(!v.gone)while(v.nextDrift<until)this.drift(v,v.nextDrift);
   const now=this.c.currentTime;this.voices=this.voices.filter(v=>!v.gone||v.end>now)}
  begin(t){this.nextChordT=t;this.nextSparkT=t+3}
@@ -496,26 +510,36 @@ async function startLive(){$('#msg').hidden=true;audio();play();leaveSource();pl
  if(!(await openCam()))return;camWanted=true;startAnalysis()}
 function startAnalysis(){clearInterval(anaTimer);lastAna=performance.now();anaTimer=setInterval(analyseTick,250)}
 /* faces: an expression reader, loaded only when someone turns it on, and run here in the browser.
-   it reads the movements of a face (a smile, a frown, raised brows, an open mouth), not how anyone feels */
-let FL=null,flLoading=null,flMode='VIDEO',lastFaceT=0,flSwitch=null,faceLast=null;
+   it reads the movements of a face (a smile, a frown, raised brows, puffed cheeks and so on), not how anyone feels */
+let FL=null,flLoading=null,flMode='VIDEO',lastFaceT=0,flSwitch=null,faceLast=null,lastWink=0,winked=false;
 function loadFaces(){if(FL)return Promise.resolve(FL);if(flLoading)return flLoading;
  flLoading=(async()=>{const V=await import('/postcard/vendor/vision_bundle.mjs'),files=await V.FilesetResolver.forVisionTasks('/postcard/vendor');
   const opts=d=>({baseOptions:{modelAssetPath:'/postcard/vendor/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:4,outputFaceBlendshapes:true});
   try{FL=await V.FaceLandmarker.createFromOptions(files,opts('GPU'))}catch(e){FL=await V.FaceLandmarker.createFromOptions(files,opts('CPU'))}flMode='VIDEO';return FL})();
  flLoading.catch(()=>{flLoading=null});return flLoading}
 function faceMode(m){if(flMode===m)return Promise.resolve();if(!flSwitch)flSwitch=FL.setOptions({runningMode:m}).then(()=>{flMode=m;flSwitch=null},()=>{flSwitch=null});return flSwitch}
-const NOFACE={nf:0,fw:0,smile:0,frown:0,raise:0,mouth:0};
+const NOFACE={nf:0,fw:0,smile:0,frown:0,raise:0,mouth:0,shut:0,puff:0,pucker:0,squint:0,sneer:0,side:0,wink:0};
 function readFaces(res){const list=(res&&res.faceBlendshapes)||[];if(!list.length)return Object.assign({},NOFACE);let best=null;
  for(const fb of list){const c={};for(const x of fb.categories)c[x.categoryName]=x.score;const av=(a,b)=>((c[a]||0)+(c[b]||0))/2;
   const smile=clamp(av('mouthSmileLeft','mouthSmileRight')*1.3-.08);
   const frown=clamp(av('mouthFrownLeft','mouthFrownRight')*1.6+av('browDownLeft','browDownRight')*.9+av('mouthPressLeft','mouthPressRight')*.3-.14-smile*.6);
   const raise=clamp((c.browInnerUp||0)*.6+av('browOuterUpLeft','browOuterUpRight')*.5+av('eyeWideLeft','eyeWideRight')*.6-.1);
-  const mouth=clamp((c.jawOpen||0)*1.4-.06),e=smile+frown+raise*.6+mouth*.5;
-  if(!best||e>best.e)best={smile,frown,raise,mouth,e}}
+  const mouth=clamp((c.jawOpen||0)*1.4-.06);
+  const bl=c.eyeBlinkLeft||0,br=c.eyeBlinkRight||0,shut=clamp((Math.min(bl,br)-.45)*2.4);
+  const wink=Math.abs(bl-br)>.45&&Math.max(bl,br)>.6&&Math.min(bl,br)<.3&&smile<.85?1:0;
+  const puff=clamp((c.cheekPuff||0)*2.2-.1);
+  const pucker=clamp(Math.max(c.mouthPucker||0,(c.mouthFunnel||0)*1.2)*1.5-.25-smile*.5);
+  const squint=clamp((av('eyeSquintLeft','eyeSquintRight')*1.4+av('cheekSquintLeft','cheekSquintRight')*.6)-.35-smile*.6-shut);
+  const sneer=clamp(av('noseSneerLeft','noseSneerRight')*2.2-.15);
+  const side=Math.max(-1,Math.min(1,((c.mouthLeft||0)-(c.mouthRight||0))*-2.4));
+  const e=smile+frown+raise*.6+mouth*.5+shut*.7+puff+pucker+squint*.6+sneer+Math.abs(side)*.5;
+  if(!best||e>best.e)best={smile,frown,raise,mouth,shut,wink,puff,pucker,squint,sneer,side,e}}
  // the most expressive face leads the sound
- return{nf:list.length,fw:1,smile:best.smile,frown:best.frown,raise:best.raise,mouth:best.mouth}}
+ const o=Object.assign({nf:list.length,fw:1},best);delete o.e;return o}
 function facesNow(){if(!S.faces||!FL)return Object.assign({},NOFACE);if(flMode!=='VIDEO'){faceMode('VIDEO');return faceLast||Object.assign({},NOFACE)}
- const t=performance.now();if(t<=lastFaceT)return faceLast||Object.assign({},NOFACE);lastFaceT=t;try{faceLast=readFaces(FL.detectForVideo(vid,t))}catch(e){faceLast=Object.assign({},NOFACE)}return faceLast}
+ const t=performance.now();if(t<=lastFaceT)return faceLast||Object.assign({},NOFACE);lastFaceT=t;try{faceLast=readFaces(FL.detectForVideo(vid,t))}catch(e){faceLast=Object.assign({},NOFACE)}
+ // a wink asks for another chord. one at a time
+ if(faceLast.wink&&!winked&&t-lastWink>3000&&E&&playing){lastWink=t;E.nextChord();toast('a wink. another chord.',1500)}winked=!!faceLast.wink;return faceLast}
 async function facesStill(c){if(!S.faces)return;try{await loadFaces();await faceMode('IMAGE');if(src!=='still'&&!frozen)return;const r=readFaces(FL.detect(c));
  if(F){Object.assign(F,r);if(E)E.setMood(mood(),1.2);paintRead()}}catch(e){}}
 async function setFaces(on){S.faces=on;save();paintFaces();if(!on){faceLast=null;if(F){Object.assign(F,NOFACE);if(E)E.setMood(mood(),1.2);paintRead()}toast('faces off.',1400);return}
@@ -560,13 +584,18 @@ function colourName(p){const r=p.r,g=p.g,b=p.b,mx=Math.max(r,g,b),mn=Math.min(r,
  if(n==='amber'&&l>.7)n='peach';if(n==='gold'&&l>.75)n='straw';return(l<.3&&!/brown|olive|near/.test(n)?'deep ':l>.78&&!/peach|straw/.test(n)?'pale ':'')+n}
 function moodWords(){if(!F)return[];const m=mood(),w=[];
  w.push(m.warm<.37?'cold':m.warm<.47?'cool':m.warm<.6?'mild':m.bright>.55?'golden':'warm');
- const fw=S.faces?(F.fw||0):0;if(fw>.5){const f=F;w.push(f.smile>.4?(f.smile>.7?'a big smile':'smiling'):f.frown>.35?(f.frown>.65?'a deep frown':'a frown'):f.raise>.4?'eyebrows up':f.mouth>.45?'mouth open':'a straight face')}
+ const fw=S.faces?(F.fw||0):0;if(fw>.5)w.push(faceWord(F,true));
  if(m.full<.32)w.push('sparse');else if(m.full>.68)w.push('busy');
- w.push(m.bright<.12?'night':m.bright<.37||(m.warm<.33&&m.bright<.72)?(m.warm>.56?'late evening':'dusk'):m.bright<.58?(m.warm>.6?'late afternoon':F.sat<.2?'overcast':'early morning'):m.open<.35?'morning light':(m.warm>.6?'high summer':'bright morning'));
+ w.push(m.bright<.12?'night':m.bright<.37||(m.warm<.33&&m.bright<.72)?(m.warm>.56?'late evening':'dusk'):m.bright<.58?(m.warm>.6?'late afternoon':F.sat<.2?'overcast':'early morning'):clamp(F.open)<.35?'morning light':(m.warm>.6?'high summer':'bright morning'));
  w.push('mostly '+colourName(F.palette[0]));
  const live=(src==='live'||src==='video')&&!frozen;
- w.push(m.uneasy>.5?'uneasy':m.open>.62?'wide open':m.open<.3&&m.warm>.5?'close':live&&F.motion>.35?'moving':m.full<.4?'quiet':'still');
+ w.push(m.uneasy>.5?'uneasy':(m.dream||0)>.45?'far away':m.open>.62?'wide open':m.open<.3&&m.warm>.5?'close':live&&F.motion>.35?'moving':m.full<.4?'quiet':'still');
  return w}
+/* the strongest move on the face, in a few words */
+function faceWord(f,short){const L=[['shut',.45,'eyes closed'],['puff',.4,'cheeks puffed'],['pucker',.4,'lips pursed'],['sneer',.4,'a sneer'],['smile',.4,f.smile>.7?'a big smile':'smiling'],
+  ['frown',.35,f.frown>.65?'a deep frown':'a frown'],['squint',.4,'a squint'],['raise',.4,'eyebrows up'],['mouth',.45,'mouth open']];
+ let b=null,bv=0;for(const [k,th,word] of L){const v=(f[k]||0)/th;if(v>=1&&v>bv){b=word;bv=v}}
+ if(!b&&Math.abs(f.side||0)>.4)b='mouth to one side';return b||'a straight face'}
 function slug(){return moodWords().filter(x=>!/^mostly/.test(x)).slice(0,3).join(' ').replace(/[^a-z ]/g,'').trim().replace(/ +/g,'-')||'postcard'}
 function paintRead(){if(!F)return;const m=mood(),f=F,live=(src==='live'||src==='video')&&!frozen;
  const words=moodWords().join('. ')+'.';$('#words').textContent=words;
@@ -579,7 +608,7 @@ function paintRead(){if(!F)return;const m=mood(),f=F,live=(src==='live'||src==='
   ['warmth',f.warmth<.36?'cold':f.warmth<.47?'cool':f.warmth<.57?'neutral':f.warmth<.68?'warm':'hot'],
   ['detail',f.busy<.25?'empty, lots of space':f.busy<.5?'some detail':f.busy<.75?'busy':'very busy'],
   ['sky',f.sky>.6?'open sky up top':f.open<.35?'no sky. it feels like inside':'a bit of sky']];
- if(S.faces){const fw=f.fw||0,n=f.nf||0,lv=x=>x>.7?' a lot':x>.4?'':' a little';rows.push(['faces',fw<.5?'none in view':(n>1?['','one','two','three','four'][n]+' faces. the clearest one: ':'one face: ')+(f.smile>.25?'smiling'+lv(f.smile):f.frown>.25?'frowning'+lv(f.frown):f.raise>.3?'eyebrows up':f.mouth>.35?'mouth open':'a straight face')])}
+ if(S.faces){const fw=f.fw||0,n=f.nf||0,lv=x=>x>.7?' a lot':x>.4?'':' a little';rows.push(['faces',fw<.5?'none in view':(n>1?['','one','two','three','four'][n]+' faces. the clearest one: ':'one face: ')+faceWord(f,false)])}
  if(live)rows.push(['motion',f.motion<.07?'still':(f.motion<.3?'drifting':'moving')+(Math.abs(f.dx)>=Math.abs(f.dy)?(f.dx>0?' right':f.dx<0?' left':''):(f.dy>0?' down':' up'))]);
  $('#read').innerHTML=rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');
  paintPlays();paintNudges()}
