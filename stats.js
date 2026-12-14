@@ -22,9 +22,9 @@
   document.head.appendChild(s);
 
   // Which tool this page is, from its address.
-  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage|postcard|facekit|theremin|colours)\//) || [])[1];
+  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage|postcard|facekit|theremin|colours|wobble|beatbox)\//) || [])[1];
   if (!tool) return;
-  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage', postcard: 'postcard', facekit: 'facekit', theremin: 'hand theremin', colours: 'colours' }[tool];
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage', postcard: 'postcard', facekit: 'facekit', theremin: 'hand theremin', colours: 'colours', wobble: 'wobble', beatbox: 'beatbox' }[tool];
 
   // Button id -> [event, label]. One event per kind of thing someone made.
   var ACTIONS = {
@@ -69,7 +69,13 @@
     thVid: ['theremin-video', 'made a hand theremin video'],
     coCam: ['colours-camera', 'opened the camera in colours'],
     coPhoto: ['colours-photo', 'played a photo in colours'],
-    coVid: ['colours-video', 'made a colours video']
+    coVid: ['colours-video', 'made a colours video'],
+    wbStart: ['wobble-start', 'started the wobble bass'],
+    wbDrop: ['wobble-drop', 'pressed drop on the wobble bass'],
+    wbVid: ['wobble-video', 'made a wobble video'],
+    bbMic: ['beatbox-mic', 'opened the microphone in beatbox'],
+    bbLoop: ['beatbox-loop', 'recorded a beatbox loop'],
+    bbVid: ['beatbox-video', 'made a beatbox video']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');
