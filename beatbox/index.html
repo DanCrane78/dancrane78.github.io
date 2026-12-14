@@ -1,0 +1,419 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="beatbox">
+<meta name="robots" content="noindex"><!-- unlisted until it is released: take this out, and add it to crumbs, the sitemap and the manifest -->
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>beatbox · dan crane.</title>
+<meta name="description" content="dan crane's beatbox. say boots and cats into your phone and it plays a real drum kit: boots is the kick, k the snare, ts the hi-hat. loop it, layer it, make a video. free, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dan crane.">
+<meta property="og:title" content="beatbox. boots and cats into a drum kit · dan crane.">
+<meta property="og:description" content="say boots and cats into your phone and it plays a real drum kit. loop it, layer it, make a video. free, in your browser.">
+<meta property="og:url" content="https://dancrane78.github.io/beatbox/">
+<meta property="og:image" content="https://dancrane78.github.io/img/og/og-beatbox.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="dan crane's beatbox: boots is the kick, k the snare, ts the hi-hat.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-beatbox.jpg">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* IDEA a drum kit played with your mouth: say boots, k and ts and it plays a kick, a snare and a hi-hat
+   COLOUR always the dark brown room: ink #231a15 ground, cream #e8e2d8 type, salmon #d39a83 for anything sounding
+   TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button,select{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+select{-webkit-appearance:none;appearance:none;padding-right:30px;background:var(--face) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e8e2d8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;width:100%}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--ink)}a:hover{color:var(--acc)}
+.g{padding-left:max(5vw,14px,env(safe-area-inset-left,0px));padding-right:max(5vw,14px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;align-items:center;gap:10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none;color:var(--dim);font-weight:400}.brand a:hover{color:var(--acc)}
+.play{min-width:112px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.play:hover{background:var(--ink);filter:brightness(.94)}
+.play.on{background:var(--acc);border-color:var(--acc);color:var(--onb)}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0 0 10px}
+main{padding-top:14px;padding-bottom:40px}
+.lede{margin:0 0 14px;color:var(--dim);max-width:62ch}
+.cols{display:grid;gap:0 36px}
+@media (min-width:980px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.left{position:sticky;top:76px}}
+section.step{margin-bottom:26px;border-top:1px solid var(--edge);padding-top:14px}
+
+/* the view: the front camera (if there is one), with the drums laid over it */
+.stage{position:relative;width:100%;aspect-ratio:4/5;max-height:70svh;background:#16100c;border:1px solid var(--edge);overflow:hidden;margin:0 0 12px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 68px)}
+.stage.live{aspect-ratio:auto;height:calc(100svh - 78px - env(safe-area-inset-top,0px));max-height:none}
+@media (min-width:980px){.stage.live{height:auto;aspect-ratio:4/5;max-height:calc(100svh - 100px)}}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.stage video.mirror{transform:scaleX(-1)}
+.stage .hitflash{position:absolute;inset:0;border:10px solid var(--acc);opacity:0;pointer-events:none;transition:opacity .16s}
+.stage .hitflash.on{opacity:1;transition:none}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;padding:22px;text-align:center;background:#231a15}
+.start p{margin:0;color:var(--dim)}
+.start .msg{color:var(--ink);background:var(--face2);padding:12px 14px;text-align:left}
+.big{background:var(--acc);border-color:var(--acc);color:var(--onb);font-size:clamp(22px,6vw,28px);font-weight:500;min-height:84px;padding:14px 20px;letter-spacing:-.01em}
+.big:hover{background:var(--acc);filter:brightness(1.06)}
+.tl{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.tl>*{pointer-events:auto}.tl .tr{display:flex;gap:8px;margin-left:auto}
+.chip{background:#231a15e6;border:1px solid var(--edge);padding:6px 10px;font-size:15px;min-height:0;color:var(--ink)}
+button.chip{min-height:48px;padding:8px 14px;font-size:16px}
+.ov{position:absolute;left:0;right:0;bottom:0;background:#231a15e6;padding:10px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--edge)}
+.pads{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pad{min-height:58px;padding:4px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;font-size:15px;line-height:1.1;text-align:center;background:#231a15;transition:background .25s,color .25s}
+.pad small{font-size:12px;color:var(--dim);transition:color .25s}
+.pad.hit{background:var(--acc);color:var(--onb);transition:none}.pad.hit small{color:var(--onb);transition:none}
+.ov .row{display:flex;gap:8px}
+.ov .row button{min-height:52px;font-size:17px}
+.rec,.loop{flex:1;font-variant-numeric:tabular-nums;white-space:nowrap}.loop[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}.loop.wait{background:var(--face2)}
+.count{display:flex;align-items:center;gap:8px}.count .where{flex:1;font-weight:500;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dots{display:flex;gap:5px}.dots i{width:14px;height:14px;border:1px solid var(--dim);display:block}.dots i.on{background:var(--ink);border-color:var(--ink)}.dots i.on.one{background:var(--acc);border-color:var(--acc)}
+.tempo{display:flex;align-items:center;border:1px solid var(--edge)}.tempo b{min-width:3ch;text-align:center;font-weight:500;font-variant-numeric:tabular-nums}.tempo button{border:0;min-height:40px;min-width:40px;padding:0 8px;font-size:20px}
+.count>button{min-height:42px;padding:6px 10px}.count .where{overflow:hidden;text-overflow:clip}
+.ov .row button{padding:8px 10px}.ov .row .loop{flex:1.3}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
+.namebox{position:absolute;inset:0;background:#231a15f2;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px;z-index:3}
+.namebox label{font-size:clamp(22px,6vw,28px);font-weight:500}.namebox input{font:inherit;font-size:18px;color:var(--ink);background:var(--face2);border:1px solid var(--edge);padding:14px;width:100%;border-radius:0}
+.calbox .big2{font-size:clamp(24px,7vw,32px);font-weight:500;margin:0;line-height:1.15}.calbar{height:8px;background:var(--face2)}.calbar i{display:block;height:100%;width:0;background:var(--acc)}
+.namebox .row{display:flex;gap:8px}.namebox .row button{min-height:56px;font-size:17px}.namebox .keep{flex:1;background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}.namebox .note{margin:0}
+
+/* what does what: each move, its drum and a live meter with the line it has to cross */
+.map{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.map li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px 10px;align-items:center;border:1px solid var(--edge);padding:8px 10px}
+.map .mv{font-size:16px}
+.map select{min-height:44px}
+.meter{grid-column:1/-1;position:relative;height:8px;background:var(--face2)}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--dim);transform-origin:left;transform:scaleX(0)}
+.meter b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
+.map li.hit .meter i{background:var(--acc)}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px 22px;margin:0 0 12px}
+.knobs label{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--dim)}
+.knobs .ends{display:flex;justify-content:space-between}
+.knobs b{font-weight:500;color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;background:var(--acc);border:0;border-radius:0}
+input[type=range]::-moz-range-track{height:6px;background:var(--edge)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc);border:0;border-radius:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.bar>button{min-height:52px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.seg button{min-height:48px}
+.lab{font-size:15px;color:var(--dim);margin:0 0 6px}
+.note{color:var(--dim);font-size:15px;margin:0 0 10px;max-width:66ch}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;max-width:min(92vw,520px);z-index:50;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--edge);padding-top:16px;padding-bottom:30px;color:var(--dim);font-size:15px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+.foot p{margin:0}
+.pads{grid-template-columns:repeat(3,minmax(0,1fr))}.pad{min-height:70px;font-size:18px}.pad small{font-size:13px}
+.lvl{position:relative;height:8px;background:var(--face2)}.lvl i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--dim);transform-origin:left;transform:scaleX(0)}.lvl b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
+.stage.nocam{background:#231a15}
+.heard{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(44px,15vw,84px);font-weight:500;letter-spacing:-.02em;color:var(--acc);opacity:0;transition:opacity .35s;pointer-events:none}
+.heard.on{opacity:1;transition:none}
+</style>
+</head>
+<body>
+
+<header class="top g"><div class="wrap">
+ <h1 class="brand">beatbox. <a href="/crumbs/">crumbs.</a></h1>
+ <button id="go" class="play" aria-pressed="false" title="Open or close the microphone">▶ start</button>
+</div></header>
+
+<main class="g"><div class="wrap cols">
+<div class="left">
+ <p class="lede">say boots and cats into your phone and it plays a real drum kit. boots is the kick, k is the snare, ts is the hi-hat. loop it and layer it.</p>
+ <div class="stage" id="stage">
+  <video id="vid" class="mirror" playsinline muted hidden></video>
+  <div class="hitflash" id="flash"></div>
+  <div class="heard" id="heard" aria-hidden="true"></div>
+  <div class="tl" id="tl" hidden><span class="chip" id="badge">listening.</span><span class="tr"><button class="chip" id="flip" title="Use the other camera">flip</button><button class="chip" id="close" title="Stop listening">done</button></span></div>
+  <div class="ov" id="ov" hidden>
+   <div class="lvl" id="lvl" title="How loud it hears you. past the line counts"><i></i><b></b></div>
+   <div class="count" id="count">
+    <span class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <b class="where" id="where" aria-live="off">—</b>
+    <span class="tempo"><button type="button" id="slower" title="Slower" aria-label="Slower">−</button><b id="cbpm">96</b><button type="button" id="faster" title="Faster" aria-label="Faster">+</button></span>
+    <button type="button" id="click2" aria-pressed="false" title="A click on every beat">click</button>
+   </div>
+   <div class="pads" id="pads" role="group" aria-label="The drums. tap one to hear it"></div>
+   <div class="row"><button class="loop" id="bbLoop" title="Record a loop. press again to stop. each go adds a layer on top">● loop</button><button id="undo" title="Take off the last layer" disabled>undo</button><button id="clear" title="Clear the loop" disabled>clear</button><button class="rec" id="bbVid" title="Record a 9:16 video with the sound">● video</button></div>
+  </div>
+  <div class="start" id="start">
+   <button class="big" id="bbMic">start, then say boots and cats.</button>
+   <p>it asks for the microphone, and the camera for a video of you doing it. both stay on your phone.</p>
+   <p>headphones work best: then the drums don't leak back into the microphone.</p>
+   <p class="msg" id="msg" role="alert" hidden></p>
+  </div>
+  <div class="namebox calbox" id="calbox" hidden>
+   <p class="big2" id="calText">teach it your sounds?</p>
+   <p class="note" id="calSub">twelve seconds: say boots a few times, then k, then ts. everyone beatboxes differently, so this learns yours.</p>
+   <div class="calbar" id="calBar" hidden><i></i></div>
+   <div class="row"><button type="button" class="keep" id="calGo">start</button><button type="button" id="calNo">not now</button></div>
+  </div>
+  <form class="namebox" id="namebox" hidden>
+   <label for="vidName">call your video.</label>
+   <input type="text" id="vidName" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="done">
+   <div class="row"><button type="submit" class="keep" id="vidSave">save</button><button type="button" id="vidDrop">throw it away</button></div>
+   <p class="note" id="vidKind"></p>
+  </form>
+ </div>
+ <p class="note">your voice is heard here, in the browser, and turned into drums. nothing is recorded or sent anywhere unless you make a video.</p>
+</div>
+
+<div class="right">
+<section class="step" aria-labelledby="h-map">
+ <h2 id="h-map">what does what.</h2>
+ <p class="note">each sound you make plays the drum next to it. the louder you say it, the harder it hits.</p>
+ <ul class="map" id="map"></ul>
+ <div class="knobs"><label><span class="ends"><span>only loud sounds</span><b id="o-sens">as it is</b><span>every whisper</span></span><input type="range" id="sens" min="-100" max="100" value="0" aria-label="How loud a sound needs to be"></label></div>
+ <div class="bar"><button id="teach" title="Twelve seconds: say each sound a few times, so it knows yours">teach it your sounds</button><button id="phones" aria-pressed="false" title="With headphones on it can listen more closely">i'm wearing headphones</button><button id="reset">back to the usual kit</button></div>
+ <p class="note">if the wrong drum plays, press teach it your sounds: it learns how your own boots, k and ts sound. through a speaker it listens less closely while its own drums play, so they don't set themselves off; with headphones on, press i'm wearing headphones.</p>
+</section>
+
+<section class="step" aria-labelledby="h-time">
+ <h2 id="h-time">keep time.</h2>
+ <div class="knobs"><label><span class="ends"><span>tempo</span><b id="o-bpm">96 bpm</b><span></span></span><input type="range" id="bpm" min="60" max="160" value="96" aria-label="Tempo"></label>
+  <label><span class="ends"><span>volume</span><b id="o-vol">85%</b><span></span></span><input type="range" id="vol" min="0" max="100" value="85" aria-label="Volume"></label></div>
+ <div class="bar"><button id="click" aria-pressed="false" title="A quiet click on every beat">click</button><button id="snap" aria-pressed="false" title="Pull every hit onto the next sixteenth">snap to the beat</button></div>
+ <p class="note">the click isn't in the video. snap to the beat waits for the next sixteenth before a hit sounds, so everything lands in time.</p>
+ <p class="lab">the loop.</p>
+ <div class="seg" id="bars" role="group" aria-label="Loop length"><button data-bars="1">1 bar</button><button data-bars="2">2 bars</button><button data-bars="4">4 bars</button></div>
+ <p class="note">press <b>● loop</b>. the first time, it counts you in for a bar, then records what you say and plays it back round and round. press it again to stop recording, and once more to add a layer on top: boots first, then k, then ts. undo takes off the last layer.</p>
+</section>
+
+<section class="step" aria-labelledby="h-keep">
+ <h2 id="h-keep">keep it.</h2>
+ <p class="lab">a video, 9:16.</p>
+ <div class="seg" id="vlen" role="group" aria-label="Video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
+ <div class="bar"><button id="voice" aria-pressed="false" title="Put your own voice in the video as well as the drums">your voice in the video too</button></div>
+ <p class="note">press <b>● video</b>. 1080 × 1920, you and the drums, no words. on its own it's just the drums, so it looks like your mouth is a drum kit. then call it whatever you like.</p>
+</section>
+</div>
+</div></main>
+
+<footer class="foot g"><div class="wrap">
+ <p>beatbox. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: the microphone and camera stay on your phone.</p>
+ <p>made by dan crane of massive cranes. <a href="/discography/">hear the music →</a></p>
+</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/studio-sounds.js"></script>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2800)};
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const DS=window.dcSounds;
+
+/* the three sounds it knows, and the drum each plays */
+const DRUMS={bd:'kick',sd:'snare',cp:'clap',rs:'rim',ch:'hi-hat',oh:'open hat',lt:'low tom',mt:'mid tom',ht:'high tom',cb:'cowbell',cy:'crash',rd:'ride','':'nothing'};
+const SOUNDS=[{id:'boots',say:'boots',name:'boots: a b, a low thump',def:'bd'},{id:'k',say:'k',name:'k or pf: a click or a puff',def:'sd'},{id:'ts',say:'ts',name:'ts: a t or an s',def:'ch'}];
+const K='dc-beatbox',defMap=()=>Object.fromEntries(SOUNDS.map(m=>[m.id,m.def]));
+const S=Object.assign({map:defMap(),sens:0,phones:false,voice:false,click:false,snap:false,bpm:96,vol:85,vlen:30,bars:2,cal:null},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+S.map=Object.assign(defMap(),S.map||{});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+
+/* sound */
+let ctx=null,bus=null,master=null;
+function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}
+  master=ctx.createGain();master.connect(ctx.destination);bus=ctx.createGain();bus.gain.value=S.vol/100*1.1;bus.connect(DS.finish(ctx,master))}
+ DS.unmuteIOS();if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
+/* through a speaker the microphone hears the drums too: tell the listener when they sound, so it doesn't play them back */
+function deaf(t,len){if(node&&!S.phones)node.port.postMessage({deaf:[t-.01,t+(len||.14)]})}
+/* time: one transport for the click, the snap and the loop. t0 is beat one of the loop */
+const TR={t0:0,on:false};let sched=0,schedTimer=0;
+const bl=()=>60/S.bpm,loopBeats=()=>S.bars*4,loopLen=()=>loopBeats()*bl();
+function ensureTransport(){audio();if(!TR.on){TR.t0=ctx.currentTime+.06;TR.on=true;sched=ctx.currentTime;startSched()}}
+function startSched(){clearInterval(schedTimer);schedTimer=setInterval(schedTick,25)}
+function gridNext(t){ensureTransport();const st=bl()/4,n=Math.ceil((t-TR.t0-.004)/st);return TR.t0+n*st}
+function clickAt(t,one){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=one?1600:1100;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(one?.16:.09,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.06);deaf(t,.07)}
+/* the loop: layers of hits, each at a place in beats, so a change of tempo keeps them in time */
+const L={layers:[],cur:null,state:'idle'};
+const allHits=()=>L.cur?L.layers.flat().concat(L.cur):L.layers.flat();
+function schedTick(){if(!ctx||!TR.on)return;const now=ctx.currentTime,until=now+.12;if(sched<now-.05)sched=now;if(until<=sched)return;const b=bl();
+ if(S.click||L.state==='count'){for(let i=Math.ceil((sched-TR.t0)/b-1e-6);;i++){const t=TR.t0+i*b;if(t>=until)break;if(t<sched)continue;if(S.click||i<0)clickAt(t,((i%4)+4)%4===0)}}
+ const hs=allHits();if(hs.length){const ll=loopLen();for(const h of hs){const off=TR.t0+h.p*b;for(let n=Math.max(0,Math.ceil((sched-off)/ll-1e-9));;n++){const t=off+n*ll;if(t>=until)break;if(n===h.c)continue;
+   DS.drum(ctx,bus,h.k,t,h.v);deaf(t);const id=h.id;setTimeout(()=>light(id),Math.max(0,(t-now)*1000))}}}
+ sched=until}
+function loopBtn(){audio();if(L.state==='rec'){stopRec();return}if(L.state==='count'){L.state='idle';L.cur=null;paintLoop();return}
+ if(!L.layers.length){TR.t0=ctx.currentTime+.12+4*bl();TR.on=true;sched=ctx.currentTime;startSched();L.state='count'}
+ else{ensureTransport();L.state='rec'}
+ L.cur=[];paintLoop()}
+function stopRec(){if(L.cur&&L.cur.length)L.layers.push(L.cur);L.cur=null;L.state='idle';paintLoop();if(L.layers.length)toast(L.layers.length===1?'looping. press ● add a layer to go on top.':'layer '+L.layers.length+' added.',1600)}
+function setTempo(v){v=Math.max(60,Math.min(160,Math.round(v)));if(v===S.bpm)return;if(TR.on&&ctx){const now=ctx.currentTime,ph=(now-TR.t0)/bl();S.bpm=v;TR.t0=now-ph*bl();sched=now}else S.bpm=v;save();paintKnobs()}
+function paintLoop(){const b=$('#bbLoop');b.setAttribute('aria-pressed',L.state==='rec');b.classList.toggle('wait',L.state==='count');
+ b.textContent=L.state==='rec'?'■ layer '+(L.layers.length+1):L.state==='count'?'get ready':L.layers.length?'● add a layer':'● loop';
+ $('#undo').disabled=!(L.layers.length||(L.cur&&L.cur.length));$('#clear').disabled=!(L.layers.length||L.cur);$$('#bars button').forEach(x=>x.disabled=!!(L.layers.length||L.cur))}
+let lastBeat=null;
+function paintCount(){if(!ctx||!TR.on){if(lastBeat!==null){lastBeat=null;$$('#dots i').forEach(i=>i.className='');$('#where').textContent='—'}return}
+ const lat=(ctx.outputLatency||ctx.baseLatency||0),now=ctx.currentTime-lat,bi=Math.floor((now-TR.t0)/bl()+1e-6);
+ if(L.state==='count'&&ctx.currentTime>=TR.t0-.01){L.state='rec';paintLoop()}
+ if(bi===lastBeat)return;lastBeat=bi;const inBar=((bi%4)+4)%4;
+ $$('#dots i').forEach((x,i)=>{x.className=i<=inBar?'on'+(i===0?' one':''):''});
+ let w;if(bi<0)w='in '+(-bi)+'…';else if(L.layers.length||L.cur){const bar=Math.floor(bi/4)%S.bars+1;w='bar '+bar+' / '+S.bars}else w='beat '+(inBar+1);$('#where').textContent=w}
+/* a hit: the drum, the pad and the row light up, and the video gets a flash. at is when the sound was heard */
+let flashes=0;const log=[];
+function hit(id,vel,at){const k=S.map[id];if(!k)return;audio();const now=ctx.currentTime,t=S.snap?gridNext(now+.003):now;
+ const v=clamp(vel,.35,1);DS.drum(ctx,bus,k,t,v);deaf(t);
+ const tr=at!=null&&!S.snap?Math.min(at,t):t;// the loop keeps the moment it was said, not the moment it was heard
+ if(L.state==='rec'&&L.cur&&tr>=TR.t0-.002){const pb=(tr-TR.t0)/bl(),n=Math.floor(pb/loopBeats());L.cur.push({id,k,v,p:pb-n*loopBeats(),c:n});paintLoop()}
+ log.push([id,k,+v.toFixed(2)]);if(log.length>60)log.shift();setTimeout(()=>light(id,true),Math.max(0,(t-now)*1000))}
+const lastHeard={id:null,at:0};
+function light(id,said){const p=$('#pads [data-id="'+id+'"]');if(p){p.classList.add('hit');clearTimeout(p.t);p.t=setTimeout(()=>p.classList.remove('hit'),110)}
+ const r=$('#map [data-id="'+id+'"]');if(r){r.classList.add('hit');clearTimeout(r.t);r.t=setTimeout(()=>r.classList.remove('hit'),150)}
+ const f=$('#flash');f.classList.add('on');clearTimeout(f.t);f.t=setTimeout(()=>f.classList.remove('on'),60);flashes=performance.now();
+ if(said){const h=$('#heard');h.textContent=SOUNDS.find(s=>s.id===id).say;h.classList.add('on');clearTimeout(h.t);h.t=setTimeout(()=>h.classList.remove('on'),140);lastHeard.id=id;lastHeard.at=flashes}}
+
+/* telling the sounds apart: how much of the sound is low (a b), how much is high hiss (a ts),
+   where its middle sits and how often it crosses zero */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const k=i+j,m=k+len/2,tr=re[m]*cr-im[m]*ci,ti=re[m]*ci+im[m]*cr;re[m]=re[k]-tr;im[m]=im[k]-ti;re[k]+=tr;im[k]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}}
+function features(x,sr){const N=512,re=new Float32Array(N),im=new Float32Array(N);for(let i=0;i<N;i++)re[i]=x[i+96]*(.5-.5*Math.cos(2*Math.PI*i/(N-1)));
+ fft(re,im);const bw=sr/N;let tot=0,lo=0,hi=0,cen=0;for(let k=1;k<N/2;k++){const p=re[k]*re[k]+im[k]*im[k],f=k*bw;tot+=p;cen+=p*f;if(f<300)lo+=p;else if(f>4000)hi+=p}
+ let z=0;for(let i=97;i<608;i++)if((x[i]>=0)!==(x[i-1]>=0))z++;tot=tot||1e-12;return{cen:cen/tot,lo:lo/tot,hi:hi/tot,zcr:z/511}}
+const vec=f=>[Math.log2(Math.max(60,f.cen))/1.5,f.lo*3,f.hi*3,f.zcr*5];
+function classify(f){if(S.cal&&SOUNDS.every(s=>S.cal[s.id])){const v=vec(f);let best=null,bd=1e9;for(const s of SOUNDS){const c=S.cal[s.id],d=c.reduce((a,x,i)=>a+(x-v[i])**2,0);if(d<bd){bd=d;best=s.id}}return best}
+ if(f.lo>.3||f.cen<800)return'boots';if(f.hi>.42||f.cen>4200||f.zcr>.32)return'ts';return'k'}
+
+/* the microphone, and the listener on the audio thread */
+let mic=null,src=null,node=null,voiceG=null,lv=0;const heardLog=[];
+async function openMic(){audio();const md=navigator.mediaDevices;if(!md||!md.getUserMedia)throw{name:'NoMedia'};
+ const a={echoCancellation:!S.phones,noiseSuppression:false,autoGainControl:false};
+ let s;if(wantCam){try{s=await md.getUserMedia({audio:a,video:{facingMode:{ideal:facing},width:{ideal:640},height:{ideal:480}}})}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;s=null}}
+ if(!s)s=await md.getUserMedia({audio:a});
+ const vt=s.getVideoTracks();if(vt.length){if(cam)cam.getTracks().forEach(t=>t.stop());cam=new MediaStream(vt);vid.srcObject=cam;vid.classList.toggle('mirror',facing==='user');vid.play().catch(()=>{})}
+ if(mic)mic.getTracks().forEach(t=>t.stop());mic=new MediaStream(s.getAudioTracks());
+ if(!node){await ctx.audioWorklet.addModule('/beatbox/onset.js');node=new AudioWorkletNode(ctx,'onset',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+  const z=ctx.createGain();z.gain.value=0;node.connect(z);z.connect(ctx.destination);node.port.onmessage=onMsg;voiceG=ctx.createGain();voiceG.gain.value=1}
+ if(src)try{src.disconnect()}catch(e){}src=ctx.createMediaStreamSource(mic);src.connect(node);src.connect(voiceG);setTh();show()}
+const thOf=()=>.02*Math.pow(4,-S.sens/100);
+function setTh(){if(node)node.port.postMessage({th:thOf()})}
+function onMsg(e){const d=e.data;if(d.lv!=null){lv=d.lv;return}if(!d.hit)return;
+ const f=features(d.hit,ctx.sampleRate);heardLog.push(Object.assign({pk:+d.pk.toFixed(3)},f));if(heardLog.length>40)heardLog.shift();
+ if(CAL.on){if(CAL.phase)CAL.s[CAL.phase].push(vec(f));const h=$('#heard');h.textContent='✓';h.classList.add('on');clearTimeout(h.t);h.t=setTimeout(()=>h.classList.remove('on'),140);return}
+ const id=classify(f);hit(id,.45+clamp(d.pk/(thOf()*8))*.55,d.t)}
+function stopMic(){if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}if(src){try{src.disconnect()}catch(e){}src=null}vid.srcObject=null}
+
+/* teach it your sounds: four seconds each of boots, k and ts */
+const CAL={on:false,phase:'',s:{boots:[],k:[],ts:[]},timer:0,t0:0};
+const PHASES=[['boots',4000,'say "boots".','a few times, like a kick drum.'],['k',4000,'now "k".','or "pf". a few times, like a snare.'],['ts',4000,'now "ts".','a few times, short, like a hi-hat.']];
+function calAsk(){$('#calText').textContent='teach it your sounds?';$('#calSub').textContent='twelve seconds: say boots a few times, then k, then ts. everyone beatboxes differently, so this learns yours.';
+ $('#calBar').hidden=true;$('#calGo').hidden=false;$('#calNo').textContent='not now';$('#calbox').hidden=false}
+function calStart(){if(!mic){toast('press start first.');return}CAL.on=true;CAL.s={boots:[],k:[],ts:[]};$('#calGo').hidden=true;$('#calNo').textContent='stop';$('#calBar').hidden=false;$('#calbox').hidden=false;
+ let i=0;const next=()=>{if(!CAL.on)return;if(i>=PHASES.length){calFinish();return}const [ph,ms,t,sub]=PHASES[i++];CAL.phase=ph;CAL.t0=performance.now();$('#calText').textContent=t;$('#calSub').textContent=sub;CAL.timer=setTimeout(next,ms)};next();
+ (function bar(){if(!CAL.on)return;const ph=PHASES.find(p=>p[0]===CAL.phase);if(ph)$('#calBar i').style.width=clamp((performance.now()-CAL.t0)/ph[1])*100+'%';requestAnimationFrame(bar)})()}
+function calStop(){CAL.on=false;CAL.phase='';clearTimeout(CAL.timer);$('#calbox').hidden=true}
+function calFinish(){const s=CAL.s;calStop();const miss=SOUNDS.filter(x=>s[x.id].length<2).map(x=>x.say);
+ if(miss.length){toast('it didn\'t hear enough '+miss.join(' or ')+'. try again a little louder, or move the slider to every whisper.',4200);return}
+ const mean=a=>a[0].map((_,i)=>a.reduce((m,v)=>m+v[i],0)/a.length);const out={};for(const x of SOUNDS)out[x.id]=mean(s[x.id]);
+ const d=(a,b)=>Math.sqrt(a.reduce((m,x,i)=>m+(x-b[i])**2,0));const close=[['boots','k'],['boots','ts'],['k','ts']].filter(([a,b])=>d(out[a],out[b])<.25);
+ S.cal=out;save();paintKnobs();toast(close.length?'learned. your '+close[0][0]+' and '+close[0][1]+' sound alike, so they may get mixed up: make them more different.':'learned your boots, k and ts.',4000)}
+
+/* the camera, only for the video and to see yourself */
+const vid=$('#vid'),stage=$('#stage');let cam=null,facing='user',wanted=false,wantCam=true;
+function micError(e){const n=e&&e.name;let m;
+ if(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError')m='the microphone isn\'t allowed for this page. you can let it in from your browser\'s settings (on an iphone: settings, apps, safari, microphone). you can still tap the drums.';
+ else if(n==='NotFoundError'||n==='DevicesNotFoundError')m='no microphone found here. you can still tap the drums.';
+ else if(n==='NotReadableError'||n==='TrackStartError')m='the microphone\'s busy in another app. close that and try again.';
+ else m='this browser can\'t listen here. you can still tap the drums.';
+ wanted=false;stopMic();show();const el=$('#msg');el.textContent=m;el.hidden=false;$('#start').hidden=false}
+async function start(){$('#msg').hidden=true;audio();wanted=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});
+ try{await openMic()}catch(e){micError(e);return}
+ if(!S.cal&&!S.calAsked){S.calAsked=true;save();calAsk()}else toast('say boots and cats.',1800)}
+function finish(){calStop();if(vidRec)vidRec.finish();wanted=false;stopMic();show()}
+function show(){const on=wanted;$('#start').hidden=on;vid.hidden=!on||!cam;stage.classList.toggle('nocam',on&&!cam);$('#tl').hidden=!on;$('#ov').hidden=!on;stage.classList.toggle('live',on);$('#flip').hidden=!cam;
+ const b=$('#go');b.textContent=on?'■ stop':'▶ start';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mic){stopMic();if(vidRec)vidRec.finish()}}else if(wanted&&!mic)openMic().catch(micError)});
+addEventListener('pagehide',()=>stopMic());
+/* the level meter, the counter, all in one frame loop */
+(function ui(){requestAnimationFrame(ui);paintCount();if(!wanted)return;const m=$('#lvl i'),th=thOf(),sc=x=>clamp(Math.sqrt(x/.25));m.style.transform='scaleX('+sc(lv)+')';$('#lvl b').style.left=(sc(th)*100)+'%'})();
+
+/* the video: 1080 × 1920, you and the drums. no words */
+let vidRec=null,pending=null;
+function vidType(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return'';
+ return['video/mp4;codecs="avc1.42E01F,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''}
+function makeVideo(){if(vidRec){vidRec.finish();return}if(!wanted){toast('press start first.');return}
+ const type=vidType(),cv=document.createElement('canvas');if(!type||!cv.captureStream){toast('this browser can\'t record video.');return}
+ audio();const sec=S.vlen||30,W=1080,H=1920;cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const vg=ctx.createGain(),dest=ctx.createMediaStreamDestination();master.connect(vg);vg.connect(dest);const withVoice=S.voice&&voiceG;if(withVoice)voiceG.connect(dest);
+ const ms=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ let rec;try{rec=new MediaRecorder(ms,{mimeType:type,videoBitsPerSecond:6e6,audioBitsPerSecond:192000})}catch(e){try{rec=new MediaRecorder(ms)}catch(e2){toast('this browser can\'t record video.');return}}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ let raf=0,ending=false,shown=-1;const t0=performance.now();
+ const frame=()=>{const now=performance.now(),el=(now-t0)/1000;x.fillStyle='#231a15';x.fillRect(0,0,W,H);
+  const pw=vid.videoWidth,ph=vid.videoHeight;if(cam&&pw&&ph){const s=Math.max(W/pw,H/ph),dw=pw*s,dh=ph*s;x.save();if(facing==='user'){x.translate(W,0);x.scale(-1,1)}x.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh);x.restore()}
+  else{// no camera: three squares, lit as each drum plays
+   const a=clamp(1-(now-lastHeard.at)/220);SOUNDS.forEach((s,i)=>{const on=lastHeard.id===s.id?a:0,sz=260,gx=W/2-(sz*1.5+40)+i*(sz+40);x.strokeStyle='rgba(232,226,216,.35)';x.lineWidth=3;x.strokeRect(gx,H/2-sz/2,sz,sz);if(on>0){x.globalAlpha=on;x.fillStyle='#d39a83';x.fillRect(gx,H/2-sz/2,sz,sz);x.globalAlpha=1}})}
+  const fl=clamp(1-(now-flashes)/160);if(fl>0){x.globalAlpha=fl;x.strokeStyle='#d39a83';x.lineWidth=28;x.strokeRect(14,14,W-28,H-28);x.globalAlpha=1}
+  const c2=Math.floor(el);if(c2!==shown){shown=c2;$('#bbVid').textContent='■ '+c2+' / '+sec+' s'}
+  if((el>=sec||!wanted)&&!ending)end();raf=requestAnimationFrame(frame)};
+ const end=()=>{if(ending)return;ending=true;setTimeout(()=>{try{rec.stop()}catch(e){}},250)};
+ rec.onstop=()=>{cancelAnimationFrame(raf);try{master.disconnect(vg)}catch(e){}if(withVoice)try{voiceG.disconnect(dest)}catch(e){}ms.getTracks().forEach(t=>t.stop());vidRec=null;paintVid();
+  const mt=(rec.mimeType||type).split(';')[0],ext=/mp4/.test(mt)?'mp4':'webm',blob=new Blob(chunks,{type:mt});
+  if(blob.size<2000){toast('the video didn\'t record. try again?');return}askName(blob,mt,ext)};
+ vidRec={finish:end};rec.start(1000);frame();paintVid();toast('recording '+sec+' seconds. go.',1800)}
+function paintVid(){const b=$('#bbVid');b.setAttribute('aria-pressed',!!vidRec);if(!vidRec)b.textContent='● video'}
+/* videos are numbered beatbox01, beatbox02… on this device; the number moves on only when one is saved */
+const vidNum=()=>{try{return(+localStorage.getItem('dc-beatbox-vid')||0)+1}catch(e){return 1}};
+function askName(blob,mt,ext){pending={blob,mt,ext};const inp=$('#vidName');inp.value='beatbox'+String(vidNum()).padStart(2,'0');
+ $('#vidKind').textContent=(blob.size/1048576).toFixed(1)+' mb, '+ext+'.'+(ext==='webm'?' this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
+ $('#namebox').hidden=false;setTimeout(()=>{inp.focus();inp.select()},50)}
+function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
+ if(!n)n='beatbox';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
+$('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;try{localStorage.setItem('dc-beatbox-vid',String(vidNum()))}catch(err){}
+ const file=typeof File==='function'?new File([blob],name,{type:mt}):null;
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(err){if(err&&err.name==='AbortError'){toast('not shared. press ● video to make another.');return}}}
+ DS.download(blob,name);toast('saved '+name+'.',2400)};
+$('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return;pending=null;$('#namebox').hidden=true};
+
+/* painting the page */
+function paintPads(){const box=$('#pads');box.innerHTML='';for(const m of SOUNDS){const k=S.map[m.id];const b=document.createElement('button');b.className='pad';b.dataset.id=m.id;b.type='button';
+  b.innerHTML='<span></span><small></small>';b.firstChild.textContent=DRUMS[k];b.lastChild.textContent=m.say;
+  b.onpointerdown=e=>{e.preventDefault();hit(m.id,.85)};box.append(b)}}
+function paintMap(){const ul=$('#map');ul.innerHTML='';for(const m of SOUNDS){const li=document.createElement('li');li.dataset.id=m.id;
+  const sel=document.createElement('select');sel.setAttribute('aria-label','Drum for '+m.say);for(const [k,n] of Object.entries(DRUMS)){const o=document.createElement('option');o.value=k;o.textContent=n;sel.append(o)}sel.value=S.map[m.id];
+  sel.onchange=()=>{S.map[m.id]=sel.value;save();paintPads()};
+  li.innerHTML='<span class="mv"></span>';li.firstChild.textContent=m.name;li.append(sel);ul.append(li)}}
+function paintKnobs(){$('#sens').value=S.sens;$('#o-sens').textContent=S.sens===0?'as it is':S.sens<0?'louder only':'quieter too';
+ $('#bpm').value=S.bpm;$('#o-bpm').textContent=S.bpm+' bpm';$('#vol').value=S.vol;$('#o-vol').textContent=S.vol+'%';
+ $('#phones').setAttribute('aria-pressed',S.phones);$('#voice').setAttribute('aria-pressed',S.voice);$('#teach').textContent=S.cal?'teach it your sounds again':'teach it your sounds';$('#click').setAttribute('aria-pressed',S.click);$('#click2').setAttribute('aria-pressed',S.click);$('#cbpm').textContent=S.bpm;$$('#bars button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bars===S.bars));$('#snap').setAttribute('aria-pressed',S.snap);
+ $$('#vlen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vlen===S.vlen))}
+
+/* wiring */
+$('#bbMic').onclick=start;$('#go').onclick=()=>wanted?finish():start();$('#close').onclick=finish;
+$('#flip').onclick=async()=>{facing=facing==='user'?'environment':'user';try{await openMic()}catch(e){micError(e)}};
+$('#bbVid').onclick=makeVideo;$('#teach').onclick=()=>{if(!mic){start().then(()=>{if(mic&&$('#calbox').hidden)calAsk()});return}calAsk()};$('#calGo').onclick=calStart;$('#calNo').onclick=calStop;
+$('#sens').oninput=e=>{let v=+e.target.value;if(Math.abs(v)<6)v=0;S.sens=v;save();paintKnobs();setTh()};
+$('#bpm').oninput=e=>setTempo(+e.target.value);
+$('#vol').oninput=e=>{S.vol=+e.target.value;save();paintKnobs();if(bus)bus.gain.value=S.vol/100*1.1};
+$('#phones').onclick=async()=>{S.phones=!S.phones;save();paintKnobs();if(mic){try{await openMic()}catch(e){micError(e)}}toast(S.phones?'listening closely. the drums won\'t leak back.':'listening for a speaker.',1800)};
+$('#voice').onclick=()=>{S.voice=!S.voice;save();paintKnobs()};
+const toggleClick=()=>{S.click=!S.click;save();paintKnobs();if(S.click)ensureTransport()};$('#click').onclick=toggleClick;$('#click2').onclick=toggleClick;
+$('#slower').onclick=()=>setTempo(S.bpm-2);$('#faster').onclick=()=>setTempo(S.bpm+2);
+$('#bbLoop').onclick=loopBtn;
+$('#undo').onclick=()=>{if(L.state==='rec'||L.state==='count'){L.cur=null;L.state='idle'}else L.layers.pop();paintLoop()};
+$('#clear').onclick=()=>{if(L.layers.length>1&&!confirm('clear the whole loop?'))return;L.layers=[];L.cur=null;L.state='idle';paintLoop();toast('cleared.',1200)};
+$$('#bars button').forEach(b=>b.onclick=()=>{if(L.layers.length||L.cur)return;S.bars=+b.dataset.bars;save();paintKnobs()});
+$('#snap').onclick=()=>{S.snap=!S.snap;save();paintKnobs();toast(S.snap?'every hit lands on the next sixteenth.':'hits sound the moment you make them.',1800)};
+$('#reset').onclick=()=>{S.map=defMap();S.sens=0;S.cal=null;save();setTh();paintMap();paintPads();paintKnobs()};
+$$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintKnobs()});
+addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey)return;if(e.key==='l'){loopBtn();return}const i='123'.indexOf(e.key);if(i>=0){hit(SOUNDS[i].id,.85);e.preventDefault()}});
+paintMap();paintPads();paintKnobs();paintLoop();show();
+window.__bb={S,L,TR,log,heardLog,features,classify,CAL,calStart,calFinish,vec,get ctx(){return ctx},get node(){return node},start,makeVideo,loopBtn};
+})();
+</script>
+</body></html>

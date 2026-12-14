@@ -1,0 +1,381 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="theremin">
+<meta name="robots" content="noindex"><!-- unlisted until it is released: take this out, and add it to crumbs, the sitemap and the manifest -->
+<link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>hand theremin · dan crane.</title>
+<meta name="description" content="dan crane's hand theremin. play music by waving your hands at your phone: one hand sets the note, the other the volume. pinch to hold a note, spread your fingers to make it wobble. free, in your browser, the camera stays on your phone.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dan crane.">
+<meta property="og:title" content="hand theremin. play music in thin air · dan crane.">
+<meta property="og:description" content="play music by waving your hands at your phone. one hand sets the note, the other the volume. free, in your browser, the camera stays on your phone.">
+<meta property="og:url" content="https://dancrane78.github.io/theremin/">
+<meta property="og:image" content="https://dancrane78.github.io/img/og/og-theremin.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="dan crane's hand theremin: one hand for the note, one for the volume.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-theremin.jpg">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* IDEA a theremin played with your hands in front of the camera: one hand is the note, the other the volume
+   COLOUR always the dark brown room: ink #231a15 ground, cream #e8e2d8 type, salmon #d39a83 for anything sounding
+   TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button,select{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+select{-webkit-appearance:none;appearance:none;padding-right:30px;background:var(--face) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e8e2d8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;width:100%}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--ink)}a:hover{color:var(--acc)}
+.g{padding-left:max(5vw,14px,env(safe-area-inset-left,0px));padding-right:max(5vw,14px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;align-items:center;gap:10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none;color:var(--dim);font-weight:400}.brand a:hover{color:var(--acc)}
+.play{min-width:112px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.play:hover{background:var(--ink);filter:brightness(.94)}
+.play.on{background:var(--acc);border-color:var(--acc);color:var(--onb)}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0 0 10px}
+main{padding-top:14px;padding-bottom:40px}
+.lede{margin:0 0 14px;color:var(--dim);max-width:62ch}
+.cols{display:grid;gap:0 36px}
+@media (min-width:980px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.left{position:sticky;top:76px}}
+section.step{margin-bottom:26px;border-top:1px solid var(--edge);padding-top:14px}
+@media (min-width:980px){.stage{width:min(100%,calc((100svh - 300px)*9/16))}.under{width:min(100%,max(260px,calc((100svh - 300px)*9/16)))}}
+
+/* the view: 9:16, the same shape as the video, so what you see is what it records */
+.stage{position:relative;aspect-ratio:9/16;width:min(100%,calc((100svh - 190px - env(safe-area-inset-top,0px))*9/16));min-width:min(100%,260px);margin:0 auto 10px;background:#16100c;border:1px solid var(--edge);overflow:hidden;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 68px);touch-action:none}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage video{object-fit:cover}.stage video.mirror{transform:scaleX(-1)}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;padding:22px;text-align:center;background:#231a15}
+.start p{margin:0;color:var(--dim)}
+.start .msg{color:var(--ink);background:var(--face2);padding:12px 14px;text-align:left}
+.big{background:var(--acc);border-color:var(--acc);color:var(--onb);font-size:clamp(22px,6vw,28px);font-weight:500;min-height:84px;padding:14px 20px;letter-spacing:-.01em}
+.big:hover{background:var(--acc);filter:brightness(1.06)}
+.tl{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.tl>*{pointer-events:auto}.tl .tr{display:flex;gap:8px;margin-left:auto}
+.chip{background:#231a15e6;border:1px solid var(--edge);padding:6px 10px;font-size:15px;min-height:0;color:var(--ink)}
+.chip.note{font-size:26px;font-weight:500;min-width:2.4em;text-align:center;padding:2px 10px}
+button.chip{min-height:48px;padding:8px 14px;font-size:16px}
+.under{display:flex;gap:8px;margin:0 auto 12px;width:min(100%,max(260px,calc((100svh - 190px - env(safe-area-inset-top,0px))*9/16)))}
+.under button{flex:1;min-height:52px;font-size:17px;padding:8px 10px;white-space:nowrap}
+.rec{font-variant-numeric:tabular-nums}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
+.namebox{position:absolute;inset:0;background:#231a15f2;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px;z-index:3}
+.namebox label{font-size:clamp(22px,6vw,28px);font-weight:500}.namebox input{font:inherit;font-size:18px;color:var(--ink);background:var(--face2);border:1px solid var(--edge);padding:14px;width:100%;border-radius:0}
+.namebox .row{display:flex;gap:8px}.namebox .row button{min-height:56px;font-size:17px}.namebox .keep{flex:1;background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}.namebox .note{margin:0}
+
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px 22px;margin:0 0 12px}
+.knobs label{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--dim)}
+.knobs .ends{display:flex;justify-content:space-between}
+.knobs b{font-weight:500;color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;background:var(--acc);border:0;border-radius:0}
+input[type=range]::-moz-range-track{height:6px;background:var(--edge)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc);border:0;border-radius:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.bar>button{min-height:52px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.seg button{min-height:48px}
+.lab{font-size:15px;color:var(--dim);margin:0 0 6px}
+.note{color:var(--dim);font-size:15px;margin:0 0 10px;max-width:66ch}
+.how{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.how li{border:1px solid var(--edge);padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}.how b{font-weight:500}.how span{color:var(--dim)}
+.keyrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 10px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;max-width:min(92vw,520px);z-index:50;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--edge);padding-top:16px;padding-bottom:30px;color:var(--dim);font-size:15px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+.foot p{margin:0}
+</style>
+</head>
+<body>
+
+<header class="top g"><div class="wrap">
+ <h1 class="brand">theremin. <a href="/crumbs/">crumbs.</a></h1>
+ <button id="go" class="play" aria-pressed="false" title="Open or close the camera">▶ start</button>
+</div></header>
+
+<main class="g"><div class="wrap cols">
+<div class="left">
+ <p class="lede">play music in thin air. hold your hands up to the camera: one hand sets the note, higher is higher, and the other sets the volume. pinch to hold a note. spread your fingers wide to make it wobble.</p>
+ <div class="stage" id="stage">
+  <video id="vid" class="mirror" playsinline muted hidden></video>
+  <canvas id="paint" aria-hidden="true"></canvas>
+  <div class="tl" id="tl" hidden><span class="chip note" id="badge">—</span><span class="tr"><button class="chip" id="flip" title="Use the other camera">flip</button><button class="chip" id="close" title="Close the camera">done</button></span></div>
+  <div class="start" id="start">
+   <button class="big" id="thCam">open the camera and wave.</button>
+   <button id="thTouch" title="Play by sliding a finger up and down the picture">or play it with your finger.</button>
+   <p>step back so both hands fit in the picture. headphones help.</p>
+   <p>the camera stays on your phone. your hands are read here, in the browser. nothing is recorded or sent anywhere unless you make a video.</p>
+   <p class="msg" id="msg" role="alert" hidden></p>
+  </div>
+  <form class="namebox" id="namebox" hidden>
+   <label for="vidName">call your video.</label>
+   <input type="text" id="vidName" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="done">
+   <div class="row"><button type="submit" class="keep" id="vidSave">save</button><button type="button" id="vidDrop">throw it away</button></div>
+   <p class="note" id="vidKind"></p>
+  </form>
+ </div>
+ <div class="under" id="under" hidden><button id="snap2" aria-pressed="true" title="Land on the notes of a scale, or glide between them like a real theremin">notes</button><button id="voice2" title="Change the sound">theremin</button><button class="rec" id="thVid" title="Record a 9:16 video with the sound">● video</button></div>
+ <p class="note">the first time, it gets the hand reader ready: about 20 mb, kept for next time. it reads where hands are, not whose they are.</p>
+</div>
+
+<div class="right">
+<section class="step" aria-labelledby="h-how">
+ <h2 id="h-how">how to play.</h2>
+ <ul class="how">
+  <li><b>your right hand</b><span>the note. raise it for higher, lower it for lower. the lines on the picture are the notes.</span></li>
+  <li><b>your left hand</b><span>the volume. up is loud, down is quiet. no left hand: it plays at full.</span></li>
+  <li><b>pinch</b><span>thumb and first finger together holds the note, so you can move without it changing.</span></li>
+  <li><b>spread your fingers</b><span>wide apart makes the note wobble. close them for a pure note.</span></li>
+  <li><b>hands away</b><span>silence.</span></li>
+ </ul>
+ <div class="bar"><button id="swap" aria-pressed="false" title="Play the notes with your left hand instead">left hand plays the notes</button></div>
+</section>
+
+<section class="step" aria-labelledby="h-sound">
+ <h2 id="h-sound">the sound.</h2>
+ <div class="seg" id="voices" role="group" aria-label="Sound"></div>
+ <p class="lab">notes.</p>
+ <div class="seg" id="scales" role="group" aria-label="Notes"></div>
+ <div class="keyrow"><label class="lab">key<select id="key" aria-label="Key"></select></label><label class="lab">range<select id="oct" aria-label="Range"><option value="1">one octave</option><option value="2">two octaves</option><option value="3">three octaves</option></select></label></div>
+ <p class="note">glide slides through every pitch like a real theremin. the others land on the notes of a scale, so it's hard to play a wrong one. five notes sounds good over almost anything.</p>
+ <div class="knobs"><label><span class="ends"><span>echo</span><b id="o-echo">35%</b><span></span></span><input type="range" id="echo" min="0" max="100" value="35" aria-label="Echo"></label>
+  <label><span class="ends"><span>volume</span><b id="o-vol">85%</b><span></span></span><input type="range" id="vol" min="0" max="100" value="85" aria-label="Volume"></label></div>
+ <div class="bar"><button id="drone" aria-pressed="false" title="A low hum of the key underneath">a hum underneath</button></div>
+</section>
+
+<section class="step" aria-labelledby="h-keep">
+ <h2 id="h-keep">keep it.</h2>
+ <p class="lab">a video, 9:16.</p>
+ <div class="seg" id="vlen" role="group" aria-label="Video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
+ <p class="note">press <b>● video</b> under the camera. 1080 × 1920, your hands, the notes and the sound, no words, for reels, tiktok, shorts and stories. then call it whatever you like.</p>
+</section>
+</div>
+</div></main>
+
+<footer class="foot g"><div class="wrap">
+ <p>hand theremin. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: the camera stays on your phone.</p>
+ <p>made by dan crane of massive cranes. <a href="/discography/">hear the music →</a></p>
+</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/studio-sounds.js"></script>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2800)};
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const DS=window.dcSounds,hz=m=>440*2**((m-69)/12);
+
+const NOTE=['c','c♯','d','e♭','e','f','f♯','g','a♭','a','b♭','b'];
+const SCALES=[['glide','glide',null],['five','five notes',[0,3,5,7,10]],['major','major',[0,2,4,5,7,9,11]],['minor','minor',[0,2,3,5,7,8,10]],['blues','blues',[0,3,5,6,7,10]],['all','every note',[0,1,2,3,4,5,6,7,8,9,10,11]]];
+const VOICES=[['theremin','theremin'],['glass','glass'],['choir','choir'],['synth','synth']];
+const K='dc-theremin';
+const S=Object.assign({voice:'theremin',scale:'five',key:9,oct:2,echo:35,vol:85,drone:false,swap:false,vlen:30},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const scaleOf=()=>(SCALES.find(s=>s[0]===S.scale)||SCALES[1]);
+/* the range: from the key's note below middle c, up one to three octaves. glass sits an octave higher */
+const lo=()=>57+((S.key-9+12)%12)+(S.voice==='glass'?12:0)-(S.oct===3?12:0),hi=()=>lo()+S.oct*12;
+/* the notes as lines on the picture: the top 7% is the highest, the bottom 7% the lowest */
+const TOP=.07,BOT=.93;
+const yOf=m=>BOT-(m-lo())/(hi()-lo())*(BOT-TOP),mOf=y=>lo()+clamp((BOT-y)/(BOT-TOP))*(hi()-lo());
+function ladder(){const sc=scaleOf()[2]||[0,2,4,5,7,9,11],out=[];for(let m=Math.floor(lo());m<=hi();m++){const d=((m-S.key)%12+12)%12;if(sc.includes(d))out.push([m,d===0])}return out}
+
+/* sound: one voice that never stops, only its volume moves, through an echo and a room */
+let ctx=null,bus=null,master=null,amp=null,V=null,echoG=null,roomG=null,dly=null,fb=null,drone=null;
+function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}
+  master=ctx.createGain();master.connect(ctx.destination);bus=ctx.createGain();bus.gain.value=S.vol/100;bus.connect(DS.finish(ctx,master));
+  amp=ctx.createGain();amp.gain.value=0;amp.connect(bus);
+  dly=ctx.createDelay(2);dly.delayTime.value=.33;fb=ctx.createGain();echoG=ctx.createGain();const dlp=ctx.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=2800;
+  amp.connect(echoG);echoG.connect(dly);dly.connect(dlp);dlp.connect(fb);fb.connect(dly);dlp.connect(bus);
+  const rm=DS.room(ctx,2.6);roomG=ctx.createGain();amp.connect(roomG);roomG.connect(rm);rm.connect(bus);
+  setFx();makeVoice();paintDrone()}
+ DS.unmuteIOS();if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
+function setFx(){if(!ctx)return;const e=S.echo/100;echoG.gain.value=e*.6;fb.gain.value=.2+e*.4;roomG.gain.value=.12+e*.35}
+/* the voices: each is a few oscillators at multiples of the note, with a slow wobble on their tuning */
+function makeVoice(){if(!ctx)return;const old=V,t=ctx.currentTime;
+ const out=ctx.createGain();out.gain.value=0;out.gain.setTargetAtTime(1,t,.04);out.connect(amp);
+ const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=5.6;lfo.start();lfo.connect(lg);
+ const oscs=[],f=V?V.f:hz(lo()+12);
+ const o=(type,mul,gain,det,dest)=>{const x=ctx.createOscillator();x.type=type;x.frequency.value=f*mul;x.detune.value=det||0;const g=ctx.createGain();g.gain.value=gain;x.connect(g);g.connect(dest||out);lg.connect(x.detune);x.start();oscs.push({x,mul});return x};
+ let base=6;
+ if(S.voice==='glass'){o('sine',1,.55);o('sine',2.76,.16);o('sine',5.4,.05);base=3}
+ else if(S.voice==='choir'){const sum=ctx.createGain(),f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),g2=ctx.createGain();f1.type=f2.type='bandpass';f1.frequency.value=420;f1.Q.value=5;f2.frequency.value=1000;f2.Q.value=7;g2.gain.value=.5;sum.gain.value=.9;
+  sum.connect(f1);f1.connect(out);sum.connect(f2);f2.connect(g2);g2.connect(out);for(const d of [-9,0,9])o('sawtooth',1,.5,d,sum);base=10}
+ else if(S.voice==='synth'){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.Q.value=2;lp.connect(out);o('sawtooth',1,.22,-7,lp);o('sawtooth',1,.22,7,lp);o('square',.5,.14,0,lp);base=4}
+ else{o('sine',1,.7);o('sine',2,.1);o('sine',3,.04);base=7}
+ lg.gain.value=base;
+ V={oscs,out,lfo,lg,base,f};
+ if(old){old.out.gain.setTargetAtTime(0,t,.04);setTimeout(()=>{old.oscs.forEach(o=>{try{o.x.stop()}catch(e){}});try{old.lfo.stop()}catch(e){};old.out.disconnect()},400)}}
+function setPitch(f,tau){if(!V)return;const t=ctx.currentTime;V.f=f;for(const o of V.oscs)o.x.frequency.setTargetAtTime(f*o.mul,t,tau)}
+function setVol(v,tau){if(amp)amp.gain.setTargetAtTime(v*.5,ctx.currentTime,tau)}
+function setWobble(w){if(!V)return;const t=ctx.currentTime;V.lg.gain.setTargetAtTime(V.base+w*55,t,.08);V.lfo.frequency.setTargetAtTime(5.4+w*1.6,t,.1)}
+/* a low hum of the key: its note and the fifth above, two octaves down */
+function paintDrone(){if(!ctx)return;const t=ctx.currentTime;if(drone){const d=drone;d.g.gain.setTargetAtTime(0,t,.2);setTimeout(()=>{d.o.forEach(x=>{try{x.stop()}catch(e){}});d.g.disconnect()},1500);drone=null}
+ if(!S.drone)return;const g=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;g.gain.value=0;g.gain.setTargetAtTime(.09,t,.4);lp.connect(g);g.connect(bus);
+ const r=lo()-12-(S.voice==='glass'?12:0)+(S.oct===3?12:0);const os=[[r,.6,'triangle'],[r+7,.35,'triangle'],[r-12,.4,'sine']].map(([m,gg,ty])=>{const x=ctx.createOscillator();x.type=ty;x.frequency.value=hz(m);const q=ctx.createGain();q.gain.value=gg;x.connect(q);q.connect(lp);x.start();return x});drone={o:os,g}}
+
+/* the hand reader: mediapipe's hand landmarker, run here in the browser, from the same files postcard and facekit use */
+let HL=null,hlLoading=null;
+function loadHands(){if(HL)return Promise.resolve(HL);if(hlLoading)return hlLoading;
+ hlLoading=(async()=>{const Vb=await import('/postcard/vendor/vision_bundle.mjs'),files=await Vb.FilesetResolver.forVisionTasks('/postcard/vendor');
+  const opts=d=>({baseOptions:{modelAssetPath:'/postcard/vendor/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
+  try{HL=await Vb.HandLandmarker.createFromOptions(files,opts('GPU'))}catch(e){HL=await Vb.HandLandmarker.createFromOptions(files,opts('CPU'))}return HL})();
+ hlLoading.catch(()=>{hlLoading=null});return hlLoading}
+
+/* where a point of the camera's picture lands on the stage, which shows the middle of it at 9:16 */
+function toStage(p){const vw=vid.videoWidth,vh=vid.videoHeight,W=9,H=16,s=Math.max(W/vw,H/vh);let x=(p.x*vw*s+(W-vw*s)/2)/W;const y=(p.y*vh*s+(H-vh*s)/2)/H;if(facing==='user')x=1-x;return{x,y}}
+const dist=(a,b)=>Math.hypot((a.x-b.x)*9,(a.y-b.y)*16);
+/* what the player is doing now. x and y are 0 to 1 across the stage */
+const P={on:false,x:.5,y:.5,vol:0,volHand:null,hold:false,wobble:0,m:null,shown:null,hands:[],trail:[],touch:false};
+let snapM=null;
+function handInfo(pts){const palm=[0,5,9,13,17].reduce((a,i)=>({x:a.x+pts[i].x/5,y:a.y+pts[i].y/5}),{x:0,y:0}),size=Math.max(1e-3,dist(pts[0],pts[9]));
+ return{pts,palm,size,pinch:dist(pts[4],pts[8])/size,spread:dist(pts[8],pts[20])/size,open:Math.min(...[8,12,16,20].map(i=>dist(pts[i],pts[0])))/size}}
+function readHands(list,now){const hs=[];for(const lm of list){const h=handInfo(lm.map(toStage));// the reader sometimes finds the same hand twice
+  if(!hs.some(o=>dist(o.palm,h.palm)<o.size*.8))hs.push(h)}P.hands=hs;
+ if(!hs.length){P.on=false;P.volHand=null;return}
+ hs.sort((a,b)=>b.palm.x-a.palm.x);// the one furthest right on the screen first
+ const ph=S.swap?hs[hs.length-1]:hs[0],vh=hs.length>1?(S.swap?hs[0]:hs[hs.length-1]):null;
+ // pinch with a little give, so it doesn't flicker on the edge
+ P.hold=P.hold?ph.pinch<.5:ph.pinch<.32;
+ if(!P.hold){P.x=P.x+(ph.palm.x-P.x)*.6;P.y=P.y+(ph.palm.y-P.y)*.55}
+ // wobble only for an open hand with the fingers spread, not a fist or a pointing finger
+ P.wobble=P.wobble+((ph.open>1.45?clamp((ph.spread-1.25)/.55):0)-P.wobble)*.3;
+ if(vh){const v=clamp((.88-vh.palm.y)/.66);P.vol=P.vol+(v-P.vol)*.4;P.volHand=vh}else{P.vol=P.vol+(.85-P.vol)*.2;P.volHand=null}
+ P.on=true;P.trail.push({x:ph.palm.x,y:P.y,t:now});}
+/* turning where the hand is into a note: free, or caught by the nearest note of the scale */
+function sound(){if(!ctx)return;if(!P.on){setVol(0,.12);P.shown=null;return}
+ const mc=mOf(P.y),sc=scaleOf()[2];let m=mc;
+ if(sc){const opts=ladder().map(a=>a[0]);if(!opts.length)return;let best=opts[0];for(const o of opts)if(Math.abs(o-mc)<Math.abs(best-mc))best=o;
+  // stay on a note until the hand is clearly nearer the next one
+  if(snapM!=null&&opts.includes(snapM)&&Math.abs(mc-snapM)<Math.abs(mc-best)+.35)best=snapM;snapM=best;m=best}
+ P.m=m;setPitch(hz(m),sc?.012:.03);setVol(P.vol,.04);setWobble(P.wobble);P.shown=Math.round(m)}
+
+/* the picture: the notes as lines, the hands as dots, and a line where the note is now */
+const paint=$('#paint'),pc=paint.getContext('2d');
+function draw(x,W,H){const u=W/360;
+ for(const [m,root] of ladder()){const y=yOf(m)*H;x.fillStyle=root?'rgba(211,154,131,.55)':'rgba(232,226,216,.16)';x.fillRect(0,y-(root?1.5:.5)*u,W,(root?3:1)*u)}
+ const now=performance.now();P.trail=P.trail.filter(p=>now-p.t<700);
+ for(const p of P.trail){const a=1-(now-p.t)/700;x.fillStyle='rgba(211,154,131,'+(a*.35)+')';x.beginPath();x.arc(p.x*W,p.y*H,(4+P.vol*10)*u*a,0,7);x.fill()}
+ for(const h of P.hands){x.fillStyle='rgba(232,226,216,.7)';for(const p of h.pts){x.beginPath();x.arc(p.x*W,p.y*H,2.2*u,0,7);x.fill()}}
+ if(P.volHand){const h=P.volHand;x.strokeStyle='rgba(232,226,216,.85)';x.lineWidth=2*u;x.beginPath();x.arc(h.palm.x*W,h.palm.y*H,(8+P.vol*22)*u,0,7);x.stroke()}
+ if(P.on&&P.m!=null){const y=yOf(P.m)*H;x.fillStyle='rgba(211,154,131,'+(.35+P.vol*.6)+')';x.fillRect(0,y-2*u,W,4*u);
+  const r=(10+P.vol*18)*u;x.beginPath();x.arc(P.x*W,y,r,0,7);if(P.hold){x.strokeStyle='#d39a83';x.lineWidth=4*u;x.stroke()}else{x.fillStyle='#d39a83';x.fill()}
+  if(P.wobble>.05){x.strokeStyle='rgba(211,154,131,.6)';x.lineWidth=2*u;x.beginPath();for(let i=0;i<=40;i++){const xx=P.x*W-60*u+i*3*u,yy=y-r-10*u+Math.sin(i*.9+now/60)*P.wobble*6*u;i?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke()}}}
+function sizePaint(){const r=paint.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(w&&(paint.width!==w||paint.height!==h)){paint.width=w;paint.height=h}}
+let lastT=0,lastBadge=null;
+function loop(now){requestAnimationFrame(loop);
+ if(HL&&stream&&!document.hidden&&vid.readyState>=2&&vid.videoWidth&&now>lastT&&!P.touch){lastT=now;let res=null;try{res=HL.detectForVideo(vid,now)}catch(e){}if(res)readHands(res.landmarks||[],now)}
+ if(wanted){sound();sizePaint();pc.clearRect(0,0,paint.width,paint.height);draw(pc,paint.width,paint.height);const b=P.shown==null?(stream&&!HL?'…':'—'):NOTE[((P.shown%12)+12)%12];if(b!==lastBadge){lastBadge=b;$('#badge').textContent=b}}}
+requestAnimationFrame(loop);
+
+/* playing with a finger: up and down is the note, left to right the wobble */
+function touchAt(e){const r=paint.getBoundingClientRect();P.y=clamp((e.clientY-r.top)/r.height);P.x=clamp((e.clientX-r.left)/r.width);P.wobble=clamp((P.x-.55)/.4);P.vol=.85;P.on=true;P.hands=[];P.volHand=null;P.trail.push({x:P.x,y:P.y,t:performance.now()})}
+paint.addEventListener('pointerdown',e=>{if(!wanted)return;audio();P.touch=true;paint.setPointerCapture(e.pointerId);touchAt(e);e.preventDefault()});
+paint.addEventListener('pointermove',e=>{if(P.touch)touchAt(e)});
+const lift=()=>{if(!P.touch)return;P.touch=false;P.on=false};paint.addEventListener('pointerup',lift);paint.addEventListener('pointercancel',lift);
+
+/* the camera */
+const vid=$('#vid'),stage=$('#stage');let stream=null,facing='user',wanted=false,useCam=false;
+async function openCam(){const md=navigator.mediaDevices;if(!md||!md.getUserMedia){camError({name:'NoMedia'});return false}
+ try{const s=await md.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:640},height:{ideal:480}}});
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=s;vid.srcObject=s;vid.classList.toggle('mirror',facing==='user');await vid.play().catch(()=>{});return true}
+ catch(e){camError(e);return false}}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
+function camError(e){const n=e&&e.name;let m;
+ if(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError')m='the camera isn\'t allowed for this page. you can let it in from your browser\'s settings (on an iphone: settings, apps, safari, camera). you can still play it with your finger.';
+ else if(n==='NotFoundError'||n==='OverconstrainedError'||n==='DevicesNotFoundError')m='no camera found here. you can still play it with your finger.';
+ else if(n==='NotReadableError'||n==='TrackStartError')m='the camera\'s busy in another app. close that and try again.';
+ else m='this browser can\'t open the camera here. you can still play it with your finger.';
+ wanted=false;stopCam();show();const el=$('#msg');el.textContent=m;el.hidden=false;$('#start').hidden=false}
+async function start(){$('#msg').hidden=true;audio();wanted=true;useCam=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});
+ const ready=!!HL;if(!ready)toast('getting the hand reader ready. about 20 mb, just this once.',4000);
+ const cam=openCam();try{await loadHands()}catch(e){toast('the hand reader couldn\'t start in this browser. you can still play it with your finger.')}
+ if(!(await cam))return;show();if(!ready&&HL)toast('ready. hold up your hands.',1800)}
+function touchOnly(){$('#msg').hidden=true;audio();stopCam();wanted=true;useCam=false;show();stage.scrollIntoView({block:'start',behavior:'smooth'});toast('slide a finger up and down the picture.',2400)}
+function finish(){if(vidRec)vidRec.finish();wanted=false;stopCam();P.on=false;P.hands=[];if(ctx)setVol(0,.08);show()}
+function show(){const on=wanted;$('#start').hidden=on;vid.hidden=!on||!stream;$('#tl').hidden=!on;$('#under').hidden=!on;$('#flip').hidden=!stream;
+ const b=$('#go');b.textContent=on?'■ stop':'▶ start';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(!on)pc.clearRect(0,0,paint.width,paint.height)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ctx)setVol(0,.05);if(stream){stopCam();if(vidRec)vidRec.finish()}}else if(wanted&&useCam&&!stream)openCam().then(show)});
+addEventListener('pagehide',()=>stopCam());
+
+/* the video: 1080 × 1920, the camera as you see it, the notes and the sound. no words */
+let vidRec=null,pending=null;
+function vidType(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return'';
+ return['video/mp4;codecs="avc1.42E01F,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''}
+function makeVideo(){if(vidRec){vidRec.finish();return}if(!wanted){toast('press start first.');return}
+ const type=vidType(),cv=document.createElement('canvas');if(!type||!cv.captureStream){toast('this browser can\'t record video.');return}
+ audio();const sec=S.vlen||30,W=1080,H=1920;cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const vg=ctx.createGain(),dest=ctx.createMediaStreamDestination();master.connect(vg);vg.connect(dest);
+ const ms=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ let rec;try{rec=new MediaRecorder(ms,{mimeType:type,videoBitsPerSecond:6e6,audioBitsPerSecond:192000})}catch(e){try{rec=new MediaRecorder(ms)}catch(e2){toast('this browser can\'t record video.');return}}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ let raf=0,ending=false,shown=-1;const t0=performance.now();
+ const frame=()=>{const el=(performance.now()-t0)/1000;x.fillStyle='#16100c';x.fillRect(0,0,W,H);
+  const pw=vid.videoWidth,ph=vid.videoHeight;if(stream&&pw&&ph){const s=Math.max(W/pw,H/ph),dw=pw*s,dh=ph*s;x.save();if(facing==='user'){x.translate(W,0);x.scale(-1,1)}x.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh);x.restore()}
+  draw(x,W,H);
+  const c2=Math.floor(el);if(c2!==shown){shown=c2;$('#thVid').textContent='■ '+c2+' / '+sec+' s'}
+  if((el>=sec||!wanted)&&!ending)end();raf=requestAnimationFrame(frame)};
+ const end=()=>{if(ending)return;ending=true;setTimeout(()=>{try{rec.stop()}catch(e){}},250)};
+ rec.onstop=()=>{cancelAnimationFrame(raf);try{master.disconnect(vg)}catch(e){}ms.getTracks().forEach(t=>t.stop());vidRec=null;paintVid();
+  const mt=(rec.mimeType||type).split(';')[0],ext=/mp4/.test(mt)?'mp4':'webm',blob=new Blob(chunks,{type:mt});
+  if(blob.size<2000){toast('the video didn\'t record. try again?');return}askName(blob,mt,ext)};
+ vidRec={finish:end};rec.start(1000);frame();paintVid();toast('recording '+sec+' seconds. play.',1800)}
+function paintVid(){const b=$('#thVid');b.setAttribute('aria-pressed',!!vidRec);if(!vidRec)b.textContent='● video'}
+/* videos are numbered theremin01, theremin02… on this device; the number moves on only when one is saved */
+const vidNum=()=>{try{return(+localStorage.getItem('dc-theremin-vid')||0)+1}catch(e){return 1}};
+function askName(blob,mt,ext){pending={blob,mt,ext};const inp=$('#vidName');inp.value='theremin'+String(vidNum()).padStart(2,'0');
+ $('#vidKind').textContent=(blob.size/1048576).toFixed(1)+' mb, '+ext+'.'+(ext==='webm'?' this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
+ $('#namebox').hidden=false;setTimeout(()=>{inp.focus();inp.select()},50)}
+function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
+ if(!n)n='theremin';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
+$('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;try{localStorage.setItem('dc-theremin-vid',String(vidNum()))}catch(err){}
+ const file=typeof File==='function'?new File([blob],name,{type:mt}):null;
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(err){if(err&&err.name==='AbortError'){toast('not shared. press ● video to make another.');return}}}
+ DS.download(blob,name);toast('saved '+name+'.',2400)};
+$('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return;pending=null;$('#namebox').hidden=true};
+
+/* painting the settings */
+function paintKnobs(){
+ $$('#voices button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.voice));$$('#scales button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.scale));
+ $('#key').value=S.key;$('#oct').value=S.oct;$('#echo').value=S.echo;$('#o-echo').textContent=S.echo+'%';$('#vol').value=S.vol;$('#o-vol').textContent=S.vol+'%';
+ $('#drone').setAttribute('aria-pressed',S.drone);$('#swap').setAttribute('aria-pressed',S.swap);
+ const glide=S.scale==='glide';$('#snap2').setAttribute('aria-pressed',!glide);$('#snap2').textContent=glide?'glide':'notes';$('#voice2').textContent=(VOICES.find(v=>v[0]===S.voice)||VOICES[0])[1];
+ $$('#vlen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vlen===S.vlen))}
+for(const [id,name] of VOICES){const b=document.createElement('button');b.dataset.v=id;b.textContent=name;b.onclick=()=>setVoice(id);$('#voices').append(b)}
+for(const [id,name] of SCALES){const b=document.createElement('button');b.dataset.s=id;b.textContent=name;b.onclick=()=>{S.scale=id;if(id!=='glide')S.lastScale=id;snapM=null;save();paintKnobs()};$('#scales').append(b)}
+NOTE.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;$('#key').append(o)});
+function setVoice(id){S.voice=id;save();paintKnobs();if(ctx){makeVoice();paintDrone()}}
+
+/* wiring */
+$('#thCam').onclick=start;$('#thTouch').onclick=touchOnly;$('#go').onclick=()=>wanted?finish():start();$('#close').onclick=finish;
+$('#flip').onclick=async()=>{facing=facing==='user'?'environment':'user';await openCam()};
+$('#thVid').onclick=makeVideo;
+$('#snap2').onclick=()=>{S.scale=S.scale==='glide'?(S.lastScale||'five'):'glide';snapM=null;save();paintKnobs();toast(S.scale==='glide'?'gliding, like a real theremin.':'landing on the notes.',1500)};
+$('#voice2').onclick=()=>{const i=VOICES.findIndex(v=>v[0]===S.voice);setVoice(VOICES[(i+1)%VOICES.length][0])};
+$('#key').onchange=e=>{S.key=+e.target.value;snapM=null;save();paintDrone()};$('#oct').onchange=e=>{S.oct=+e.target.value;snapM=null;save();paintDrone()};
+$('#echo').oninput=e=>{S.echo=+e.target.value;save();paintKnobs();setFx()};
+$('#vol').oninput=e=>{S.vol=+e.target.value;save();paintKnobs();if(bus)bus.gain.value=S.vol/100};
+$('#drone').onclick=()=>{S.drone=!S.drone;save();paintKnobs();if(S.drone)audio();paintDrone()};
+$('#swap').onclick=()=>{S.swap=!S.swap;save();paintKnobs();toast(S.swap?'your left hand plays the notes now.':'your right hand plays the notes.',1800)};
+$$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintKnobs()});
+paintKnobs();show();
+window.__th={S,P,readHands,sound,get HL(){return HL},get ctx(){return ctx},get V(){return V},loadHands,start,touchOnly,makeVideo,mOf,yOf,ladder,draw};
+})();
+</script>
+</body></html>
