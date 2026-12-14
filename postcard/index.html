@@ -73,6 +73,10 @@ section.step{margin-bottom:26px;border-top:1px solid var(--edge);padding-top:14p
 .ov .row button{min-height:56px;font-size:17px}
 .ov .keep{flex:1;background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}
 .ov .keep:hover{background:var(--acc);filter:brightness(1.06)}
+.ov .rec{flex:0 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap}.ov .rec[aria-pressed=true]{flex:1;background:#c4584a;border-color:#c4584a;color:#fff}
+.namebox{position:absolute;inset:0;background:#231a15f2;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px}
+.namebox label{font-size:clamp(22px,6vw,28px);font-weight:500}.namebox input{font:inherit;font-size:18px;color:var(--ink);background:var(--face2);border:1px solid var(--edge);padding:14px;width:100%;border-radius:0}
+.namebox .row{display:flex;gap:8px}.namebox .row button{min-height:56px;font-size:17px}.namebox .keep{flex:1;background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}.namebox .note{margin:0}
 .tl{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 .tl>*{pointer-events:auto}.tl .tr{display:flex;gap:8px;margin-left:auto}
 .tl button.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
@@ -149,7 +153,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
   <div class="tl" id="tl" hidden><span class="chip" id="badge">live.</span><span class="tr"><button class="chip" id="pcFaces" aria-pressed="false" title="Let your face move the sound">faces</button><button class="chip" id="flip" title="Use the other camera">flip</button><button class="chip" id="close" title="Stop and choose something else">done</button></span></div>
   <div class="ov" id="ov" hidden>
    <p class="words" id="words" aria-live="polite"></p>
-   <div class="row" id="ovrow"><button class="keep" id="keep">keep this moment</button></div>
+   <div class="row" id="ovrow"><button class="keep" id="keep">keep this moment</button><button class="rec" id="pcVid" title="Record a 9:16 video with the sound">● video</button></div>
   </div>
   <div class="start" id="start">
    <button class="big" id="pcCam">point it at something.</button>
@@ -157,6 +161,12 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
    <p>the camera stays on your phone. nothing is recorded or sent anywhere.</p>
    <p class="msg" id="msg" role="alert" hidden></p>
   </div>
+  <form class="namebox" id="namebox" hidden>
+   <label for="vidName">call your video.</label>
+   <input type="text" id="vidName" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="done">
+   <div class="row"><button type="submit" class="keep" id="vidSave">save</button><button type="button" id="vidDrop">throw it away</button></div>
+   <p class="note" id="vidKind"></p>
+  </form>
   <input type="file" id="file" accept="image/*,video/*" class="vh" tabindex="-1" aria-hidden="true">
  </div>
  <p class="lab">or try a place.</p>
@@ -216,11 +226,10 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  <div class="bar"><button id="pcWav" class="go">save the sound</button><span class="note" id="wavNote" style="margin:0"></span></div>
  <p class="lab">the picture and the mood.</p>
  <div class="bar"><button id="pcSave">save this postcard</button><button id="pcStory">story card</button></div>
- <p class="note">postcards save in this browser, on this device only. the story card is 1080 × 1920, for instagram stories.</p>
+ <p class="note">postcards save in this browser, on this device only. the story card is the picture alone at 1080 × 1920, for instagram stories.</p>
  <p class="lab">a video, 9:16.</p>
  <div class="seg" id="vlen" role="group" aria-label="Video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
- <div class="bar"><button id="pcVid" class="go">make a video</button><span class="note" id="vidNote" style="margin:0"></span></div>
- <p class="note">1080 × 1920 with the sound, for reels, tiktok, shorts and stories. it records as it plays, so the camera, your face and your nudges all go into it. keep the page open while it records.</p>
+ <p class="note" id="vidNote">press <b>● video</b> on the picture. 1080 × 1920 with the sound and no words on it, for reels, tiktok, shorts and stories. it records as it plays, so the camera, your face and your nudges all go into it. keep the page open while it records, then call it whatever you like.</p>
  <div id="libWrap" hidden><p class="lab">your postcards.</p><ul class="lib" id="lib"></ul></div>
 </section>
 </div>
@@ -494,7 +503,7 @@ function fitView(){const r=view.getBoundingClientRect(),dpr=Math.min(2,devicePix
 function drawStill(){if(!still){vx.fillStyle='#16100c';vx.fillRect(0,0,view.width,view.height);return}const W=view.width,H=view.height,sw=still.width,sh=still.height,s=Math.max(W/sw,H/sh);vx.drawImage(still,(W-sw*s)/2,(H-sh*s)/2,sw*s,sh*s)}
 addEventListener('resize',()=>fitView());
 function showMode(){const live=(src==='live'||src==='video')&&!frozen;
- $('#start').hidden=src!=='none';vid.hidden=!live;view.hidden=live;$('#ov').hidden=src==='none';$('#tl').hidden=src==='none';$('#badge').hidden=src==='still';$('#ovrow').hidden=src==='still';
+ $('#start').hidden=src!=='none';vid.hidden=!live;view.hidden=live;$('#ov').hidden=src==='none';$('#tl').hidden=src==='none';$('#badge').hidden=src==='still';$('#keep').hidden=src==='still';
  const wasLive=stage.classList.contains('live');stage.classList.toggle('live',src==='live'&&!frozen);if(src==='live'&&!frozen&&!wasLive)requestAnimationFrame(()=>stage.scrollIntoView({block:'start',behavior:'smooth'}));$('#flip').hidden=src!=='live'||frozen;
  $('#badge').textContent=frozen?'kept.':src==='live'?'live.':'video.';
  $('#keep').textContent=frozen?(src==='live'?'back to live':'back to the video'):'keep this moment';
@@ -702,18 +711,10 @@ function openCard(c){audio();const img=new Image();img.onload=()=>{const cv=docu
   Object.assign(S,{nudge:Object.assign({},c.set.nudge),key:c.set.key,scale:c.set.scale,seed:c.set.seed,pulse:c.set.pulse,tex:c.set.tex});save();if(E)E.reseed(S.seed);
   setStill(cv,'');F=c.F;placeId=c.place||'';paintPlaces();if(E){E.setMood(mood(),1.2,true);E.nextChord()}paintRead();play();scrollTo({top:0,behavior:'smooth'})};img.src=c.img}
 /* the story card: 1080 × 1920 */
-async function storyCard(){if(!F){toast('open the camera, a photo or a place first.');return}const pic=snapshot(1600);if(!pic)return;
- try{await document.fonts.load('500 80px Jost');await document.fonts.load('400 40px Jost')}catch(e){}
+async function storyCard(){if(!F){toast('open the camera, a photo or a place first.');return}const pic=snapshot(1920);if(!pic)return;
+ // just the picture, filling the frame. no words
  const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#231a15';x.fillRect(0,0,W,H);
- const fam='Jost, Futura, "Century Gothic", sans-serif';x.textBaseline='alphabetic';
- x.fillStyle='#d39a83';x.font='500 46px '+fam;x.fillText('postcard.',90,150);
- const iw=900,ih=1050,iy=200,s=Math.max(iw/pic.width,ih/pic.height);x.save();x.beginPath();x.rect(90,iy,iw,ih);x.clip();x.drawImage(pic,90+(iw-pic.width*s)/2,iy+(ih-pic.height*s)/2,pic.width*s,pic.height*s);x.restore();
- x.strokeStyle='rgba(232,226,216,.35)';x.lineWidth=2;x.strokeRect(91,iy+1,iw-2,ih-2);
- const pal=F.palette;let px=90;const tot=pal.reduce((a,p)=>a+.4+p.n*4,0);pal.forEach(p=>{const w=iw*(.4+p.n*4)/tot;x.fillStyle='rgb('+[p.r,p.g,p.b].map(v=>Math.round(clamp(v)*255)).join(',')+')';x.fillRect(px,iy+ih+30,w+1,80);px+=w});
- x.fillStyle='#e8e2d8';x.font='500 72px '+fam;let y=iy+ih+210;const words=moodWords().map(w=>w+'.');let line='';
- for(const w of words){const t=line?line+' '+w:w;if(x.measureText(t).width>iw&&line){x.fillText(line,90,y);y+=86;line=w}else line=t}if(line){x.fillText(line,90,y);y+=86}
- x.fillStyle='#b5aca0';x.font='400 38px '+fam;x.fillText($('#plays').textContent.split('. ').slice(0,1).join('')+'. '+(ROOMS[E&&E.room>=0?E.room:Math.min(3,Math.floor(mood().open*4))].n)+'.',90,y+10);
- x.fillStyle='#d39a83';x.font='500 44px '+fam;x.fillText('postcard. — crumbs.',90,H-120);x.fillStyle='#b5aca0';x.font='400 32px '+fam;x.fillText('dancrane78.github.io/postcard',90,H-70);
+ const s=Math.max(W/pic.width,H/pic.height);x.imageSmoothingQuality='high';x.drawImage(pic,(W-pic.width*s)/2,(H-pic.height*s)/2,pic.width*s,pic.height*s);
  const blob=await new Promise(r=>c.toBlob(r,'image/png'));const name='postcard-'+slug()+'.png';
  const file=typeof File==='function'?new File([blob],name,{type:'image/png'}):null;
  if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -727,46 +728,44 @@ function vidType(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)retu
 async function makeVideo(){if(vidRec){vidRec.finish();return}if(!F){toast('open the camera, a photo or a place first.');return}
  const type=vidType(),cv=document.createElement('canvas');
  if(!type||!cv.captureStream){toast('this browser can\'t record video. the story card and the wav still work.');return}
- audio();play();try{await document.fonts.load('500 80px Jost');await document.fonts.load('400 40px Jost')}catch(e){}
- const sec=S.vlen||30,W=1080,H=1920;cv.width=W;cv.height=H;const x=cv.getContext('2d'),fam='Jost, Futura, "Century Gothic", sans-serif';
+ audio();play();
+ const sec=S.vlen||30,W=1080,H=1920;cv.width=W;cv.height=H;const x=cv.getContext('2d');
  // the sound: a branch off the master, with its own fade in and out
- const vg=ctx.createGain(),dest=ctx.createMediaStreamDestination(),an=ctx.createAnalyser();an.fftSize=1024;const lv=new Float32Array(an.fftSize);
- vg.gain.value=0;E.vol.connect(vg);vg.connect(dest);vg.connect(an);const t0=ctx.currentTime;vg.gain.setTargetAtTime(1,t0,.25);
+ const vg=ctx.createGain(),dest=ctx.createMediaStreamDestination();
+ vg.gain.value=0;E.vol.connect(vg);vg.connect(dest);const t0=ctx.currentTime;vg.gain.setTargetAtTime(1,t0,.25);
  const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
  let rec;try{rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6e6,audioBitsPerSecond:192000})}catch(e){try{rec=new MediaRecorder(stream)}catch(e2){toast('this browser can\'t record video. the story card and the wav still work.');return}}
  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
- let words=[],plays='',wT=0,level=0,raf=0,ending=false;const start=performance.now();
+ let raf=0,ending=false,shown=-1;const start=performance.now();
  const frame=()=>{const now=performance.now(),el=(now-start)/1000,k=Math.min(1,el/sec);
-  if(now-wT>400){wT=now;words=moodWords().map(w=>w+'.');plays=$('#plays').textContent}
-  an.getFloatTimeDomainData(lv);let ss=0;for(let i=0;i<lv.length;i++)ss+=lv[i]*lv[i];level+=(Math.min(1,Math.sqrt(ss/lv.length)*5)-level)*.15;
   x.fillStyle='#231a15';x.fillRect(0,0,W,H);
   // the picture: the live camera or video as it moves, or the still, drifting slowly closer
-  const liveNow=(src==='live'||src==='video')&&!frozen,pic=liveNow?vid:still,pw=liveNow?vid.videoWidth:still.width,ph=liveNow?vid.videoHeight:still.height;
-  if(pw&&ph){const z=1.02+(liveNow?0:.1*k),s=Math.max(W/pw,H/ph)*z,dw=pw*s,dh=ph*s;x.save();
+  const liveNow=(src==='live'||src==='video')&&!frozen,pic=liveNow?vid:still,pw=pic?(liveNow?vid.videoWidth:pic.width):0,ph=pic?(liveNow?vid.videoHeight:pic.height):0;
+  if(pic&&pw&&ph){const z=1.02+(liveNow?0:.1*k),s=Math.max(W/pw,H/ph)*z,dw=pw*s,dh=ph*s;x.save();
    if(src==='live'&&facing==='user'&&liveNow){x.translate(W,0);x.scale(-1,1)}x.drawImage(pic,(W-dw)/2,(H-dh)/2-(liveNow?0:30*k),dw,dh);x.restore()}
-  const gr=x.createLinearGradient(0,H*.42,0,H);gr.addColorStop(0,'rgba(35,26,21,0)');gr.addColorStop(.45,'rgba(35,26,21,.78)');gr.addColorStop(1,'rgba(35,26,21,.96)');x.fillStyle=gr;x.fillRect(0,H*.42,W,H*.58);
-  const tg=x.createLinearGradient(0,0,0,260);tg.addColorStop(0,'rgba(35,26,21,.6)');tg.addColorStop(1,'rgba(35,26,21,0)');x.fillStyle=tg;x.fillRect(0,0,W,260);
-  x.textBaseline='alphabetic';x.fillStyle='#d39a83';x.font='500 50px '+fam;x.fillText('postcard.',80,140);
-  // the words, from the bottom up
-  x.font='500 76px '+fam;const lines=[];let line='';for(const w of words){const t=line?line+' '+w:w;if(x.measureText(t).width>W-160&&line){lines.push(line);line=w}else line=t}if(line)lines.push(line);
-  let y=H-200-46;x.fillStyle='#b5aca0';x.font='400 40px '+fam;x.fillText(plays,80,y,W-160);y-=80;
-  x.fillStyle='#e8e2d8';x.font='500 76px '+fam;for(let i=lines.length-1;i>=0;i--){x.fillText(lines[i],80,y);y-=90}
-  // the palette, breathing with the sound
-  const pal=F.palette,bh=14+level*26,by=y-10-bh;let px=80;const tot=pal.reduce((a,p)=>a+.4+p.n*4,0);pal.forEach(p=>{const w=(W-160)*(.4+p.n*4)/tot;x.fillStyle='rgb('+[p.r,p.g,p.b].map(v=>Math.round(clamp(v)*255)).join(',')+')';x.fillRect(px,by,w+1,bh);px+=w});
-  x.fillStyle='#d39a83';x.font='500 40px '+fam;x.fillText('crumbs. by dan crane',80,H-110);x.fillStyle='#b5aca0';x.font='400 32px '+fam;x.fillText('dancrane78.github.io/postcard',80,H-64);
-  const left=Math.max(0,Math.ceil(sec-el));$('#vidNote').textContent='recording. '+Math.floor(el)+' / '+sec+' s.';
+  const c2=Math.floor(el);if(c2!==shown){shown=c2;$('#pcVid').textContent='■ '+c2+' / '+sec+' s'}
+  if(src==='none'&&!ending)finish(true);
   if(el>=sec-1.2&&!ending)finish();
   raf=requestAnimationFrame(frame)};
  const finish=(quick)=>{if(ending)return;ending=true;const t=ctx.currentTime;vg.gain.cancelScheduledValues(t);vg.gain.setValueAtTime(vg.gain.value,t);vg.gain.setTargetAtTime(0,t,quick?.12:.3);setTimeout(()=>{try{rec.stop()}catch(e){}},quick?500:1200)};
  rec.onstop=async()=>{cancelAnimationFrame(raf);try{E.vol.disconnect(vg)}catch(e){}stream.getTracks().forEach(t=>t.stop());vidRec=null;paintVid();
   const mt=(rec.mimeType||type).split(';')[0],ext=/mp4/.test(mt)?'mp4':'webm',blob=new Blob(chunks,{type:mt});
-  if(blob.size<2000){$('#vidNote').textContent='the video didn\'t record. try again?';return}
-  const name='postcard-'+slug()+'.'+ext;$('#vidNote').textContent='saved '+name+(ext==='webm'?'. this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
-  const file=typeof File==='function'?new File([blob],name,{type:mt}):null;
-  if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
-  download(blob,name)};
+  if(blob.size<2000){toast('the video didn\'t record. try again?');return}
+  askName(blob,mt,ext)};
  vidRec={finish:()=>finish(true)};rec.start(1000);frame();paintVid();toast('recording '+sec+' seconds. smile, frown, move the camera.',2200)}
-function paintVid(){$('#pcVid').textContent=vidRec?'■ finish the video':'make a video'}
+function paintVid(){const b=$('#pcVid');b.setAttribute('aria-pressed',!!vidRec);if(!vidRec)b.textContent='● video'}
+/* the finished video waits here until it has a name */
+let pending=null;
+function askName(blob,mt,ext){pending={blob,mt,ext};const box=$('#namebox'),inp=$('#vidName');inp.value='postcard '+moodWords().filter(x=>!/^mostly/.test(x)).slice(0,3).join(' ');
+ $('#vidKind').textContent=(blob.size/1048576).toFixed(1)+' mb, '+ext+'.'+(ext==='webm'?' this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
+ box.hidden=false;setTimeout(()=>{inp.focus();inp.select()},50)}
+function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
+ if(!n)n='postcard';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
+$('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;
+ const file=typeof File==='function'?new File([blob],name,{type:mt}):null;
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(err){if(err&&err.name==='AbortError'){toast('not shared. press ● video to make another.');return}}}
+ download(blob,name);toast('saved '+name+'.',2400)};
+$('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return;pending=null;$('#namebox').hidden=true}
 
 /* =====================================================================
    wiring
