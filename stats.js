@@ -22,9 +22,9 @@
   document.head.appendChild(s);
 
   // Which tool this page is, from its address.
-  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage)\//) || [])[1];
+  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage|postcard)\//) || [])[1];
   if (!tool) return;
-  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage' }[tool];
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage', postcard: 'postcard' }[tool];
 
   // Button id -> [event, label]. One event per kind of thing someone made.
   var ACTIONS = {
@@ -53,7 +53,11 @@
     fill:    ['jam-fill', 'called a fill'],
     brk:     ['jam-breakdown', 'called a breakdown or drop'],
     goStage: ['stage-go', 'went on stage'],
-    lrcOut:  ['save-lyrics', 'saved timed words as .lrc']
+    lrcOut:  ['save-lyrics', 'saved timed words as .lrc'],
+    pcCam:   ['postcard-camera', 'pointed the camera at something'],
+    pcWav:   ['export-wav', 'exported a wav'],
+    pcSave:  ['save-postcard', 'saved a postcard'],
+    pcStory: ['story-card', 'made a story card']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');

@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="postcard">
 <link rel="manifest" href="/studio.webmanifest">
+<script src="/stats.js" defer></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -12,7 +13,12 @@
 <meta property="og:title" content="postcard. hear the place you're in · dan crane.">
 <meta property="og:description" content="point your phone at a place and hear the pad it sounds like. a live camera, a photo or a video turns into a slow, evolving ambient pad. free, in your browser, nothing uploaded.">
 <meta property="og:url" content="https://dancrane78.github.io/postcard/">
-<meta property="og:image" content="https://dancrane78.github.io/img/make/postcard.jpg">
+<meta property="og:image" content="https://dancrane78.github.io/img/og/og-postcard.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="dan crane's postcard: a golden summer field, its palette of five colours and the words golden. high summer. wide open.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-postcard.jpg">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
@@ -144,7 +150,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
    <div class="row" id="ovrow"><button class="keep" id="keep">keep this moment</button></div>
   </div>
   <div class="start" id="start">
-   <button class="big" id="cam">point it at something.</button>
+   <button class="big" id="pcCam">point it at something.</button>
    <button class="line" id="pick">use a photo or video</button>
    <p>the camera stays on your phone. nothing is recorded or sent anywhere.</p>
    <p class="msg" id="msg" role="alert" hidden></p>
@@ -199,9 +205,9 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  <p class="lab">the sound, as a wav.</p>
  <div class="seg" id="len" role="group" aria-label="Length"><button data-len="30">30 s</button><button data-len="60">60 s</button><button data-len="0">while you listen</button></div>
  <div class="seg" id="from" role="group" aria-label="What to record" hidden><button data-from="moment">this moment</button><button data-from="feed">as it changes</button></div>
- <div class="bar"><button id="wav" class="go">save the sound</button><span class="note" id="wavNote" style="margin:0"></span></div>
+ <div class="bar"><button id="pcWav" class="go">save the sound</button><span class="note" id="wavNote" style="margin:0"></span></div>
  <p class="lab">the picture and the mood.</p>
- <div class="bar"><button id="save">save this postcard</button><button id="story">story card</button></div>
+ <div class="bar"><button id="pcSave">save this postcard</button><button id="pcStory">story card</button></div>
  <p class="note">postcards save in this browser, on this device only. the story card is 1080 × 1920, for instagram stories.</p>
  <div id="libWrap" hidden><p class="lab">your postcards.</p><ul class="lib" id="lib"></ul></div>
 </section>
@@ -210,7 +216,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
 
 <footer class="foot g"><div class="wrap">
  <p>postcard. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: the camera stays on your phone.</p>
- <p>made by dan crane of massive cranes. <a href="/">hear the music →</a></p>
+ <p>made by dan crane of massive cranes. <a href="/discography/">hear the music →</a></p>
 </div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -604,7 +610,7 @@ function nudgeWord(k){const v=S.nudge[k];if(!v)return'as it reads';const a=Math.
 function paintNudges(){for(const k of ['cold','bright','move','full']){$('#n-'+k).value=S.nudge[k];$('#o-'+k).textContent=nudgeWord(k)}$('#vol').value=S.vol;$('#o-vol').textContent=S.vol+'%';
  $('#pulse').setAttribute('aria-pressed',S.pulse);$('#tex').setAttribute('aria-pressed',S.tex);$('#key').value=S.key;$('#scale').value=S.scale;
  $$('#len button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.len===S.len));$$('#from button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.from===S.from));
- $('#wav').textContent=recOn?'■ finish the recording':'save the sound'}
+ $('#pcWav').textContent=recOn?'■ finish the recording':'save the sound'}
 setInterval(()=>{if(playing)paintPlays()},2000);
 
 /* =====================================================================
@@ -634,7 +640,7 @@ function recFinish(){if(!recOn)return;recOn=false;clearInterval(recTimer);try{E.
 async function saveWav(){if(recOn){recFinish();return}if(!F){toast('open the camera, a photo or a place first.');return}
  const live=(src==='live'||src==='video')&&!frozen;
  if(S.len===0||(live&&S.from==='feed')){recStart(S.len);toast(S.len?'recording '+S.len+' seconds as it plays.':'recording. press finish when you\'re done.');return}
- const b=$('#wav');b.disabled=true;$('#wavNote').textContent='making '+S.len+' seconds…';
+ const b=$('#pcWav');b.disabled=true;$('#wavNote').textContent='making '+S.len+' seconds…';
  try{const ch=await renderOffline(S.len);download(wav16(ch,44100),slug()+'.wav');$('#wavNote').textContent='saved '+slug()+'.wav'}
  catch(e){$('#wavNote').textContent='';recStart(S.len);toast('recording it as it plays instead.')}finally{b.disabled=false}}
 /* the picture as it is now, for a postcard or a story card */
@@ -681,7 +687,7 @@ function paintPlaces(){$$('#places .place').forEach(b=>b.setAttribute('aria-pres
  const c=document.createElement('canvas');c.width=200;c.height=250;c.getContext('2d').drawImage(placeCanvas(p),0,0,200,250);b.append(c);const s=document.createElement('span');s.textContent=p.name+'.';b.append(s);b.onclick=()=>openPlace(p);box.append(b)}})();
 const KEYSEL=$('#key');NOTE.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;KEYSEL.append(o)});
 $('#play').onclick=()=>{if(playing)stop();else{if(!F){openPlace(PLACES[0]);toast('no picture yet, so here\'s a snowy street. point the camera at something to hear your own.');return}play()}};
-$('#cam').onclick=startLive;
+$('#pcCam').onclick=startLive;
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{audio();openFile(e.target.files[0]);e.target.value=''};
 $('#keep').onclick=()=>frozen?unfreeze():freeze();
@@ -701,7 +707,7 @@ $('#tex').onclick=()=>{S.tex=!S.tex;save();paintNudges();if(E)E.setMood(mood());
 $('#vol').oninput=e=>{S.vol=+e.target.value;save();$('#o-vol').textContent=S.vol+'%';if(E)E.vol.gain.setTargetAtTime(S.vol/100,ctx.currentTime,.05)};
 $$('#len button').forEach(b=>b.onclick=()=>{S.len=+b.dataset.len;save();paintNudges()});
 $$('#from button').forEach(b=>b.onclick=()=>{S.from=b.dataset.from;save();paintNudges()});
-$('#wav').onclick=saveWav;$('#save').onclick=savePostcard;$('#story').onclick=storyCard;
+$('#pcWav').onclick=saveWav;$('#pcSave').onclick=savePostcard;$('#pcStory').onclick=storyCard;
 // drag and drop, anywhere on the page
 let dragN=0;addEventListener('dragenter',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){dragN++;stage.classList.add('drag')}});
 addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;stage.classList.remove('drag')}});
