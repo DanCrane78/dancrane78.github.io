@@ -86,6 +86,7 @@ button.chip{min-height:48px;padding:8px 14px;font-size:16px}
 .ov .row button{padding:8px 10px}.ov .row .loop{flex:1.3}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
 .namebox{position:absolute;inset:0;background:#231a15f2;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px;z-index:3}
 .namebox label{font-size:clamp(22px,6vw,28px);font-weight:500}.namebox input{font:inherit;font-size:18px;color:var(--ink);background:var(--face2);border:1px solid var(--edge);padding:14px;width:100%;border-radius:0}
+.calbox .big2{font-size:clamp(24px,7vw,32px);font-weight:500;margin:0;line-height:1.15}.calbar{height:8px;background:var(--face2)}.calbar i{display:block;height:100%;width:0;background:var(--acc)}
 .namebox .row{display:flex;gap:8px}.namebox .row button{min-height:56px;font-size:17px}.namebox .keep{flex:1;background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}.namebox .note{margin:0}
 
 /* what does what: each move, its drum and a live meter with the line it has to cross */
@@ -149,6 +150,12 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
    <p>the camera stays on your phone. your face is read here, in the browser. nothing is recorded or sent anywhere unless you make a video.</p>
    <p class="msg" id="msg" role="alert" hidden></p>
   </div>
+  <div class="namebox calbox" id="calbox" hidden>
+   <p class="big2" id="calText">teach it your winks?</p>
+   <p class="note" id="calSub">ten seconds: wink your left eye a few times, then your right, then just blink. everyone's eyes read differently, so this sets the kick and the snare to yours.</p>
+   <div class="calbar" id="calBar" hidden><i></i></div>
+   <div class="row"><button type="button" class="keep" id="calGo">start</button><button type="button" id="calNo">not now</button></div>
+  </div>
   <form class="namebox" id="namebox" hidden>
    <label for="vidName">call your video.</label>
    <input type="text" id="vidName" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="done">
@@ -165,8 +172,8 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
  <p class="note">each move plays the drum next to it. the bar shows the move as it reads it; cross the line to play. the faster you do it, the harder it hits.</p>
  <ul class="map" id="map"></ul>
  <div class="knobs"><label><span class="ends"><span>needs a big face</span><b id="o-sens">as it is</b><span>hair trigger</span></span><input type="range" id="sens" min="-100" max="100" value="0" aria-label="How big a face it needs"></label></div>
- <div class="bar"><button id="swap" aria-pressed="false" title="If the wrong eye plays the kick">swap left and right</button><button id="reset">back to the usual kit</button></div>
- <p class="note">a blink with both eyes plays nothing, so you can still blink. if your winks play the wrong drum, press swap left and right.</p>
+ <div class="bar"><button id="teach" title="Ten seconds: wink each eye, then blink, so it knows your winks">teach it your winks</button><button id="swap" aria-pressed="false" title="If the wrong eye plays the kick">swap left and right</button><button id="reset">back to the usual kit</button></div>
+ <p class="note">a blink with both eyes plays nothing, so you can still blink. if a wink is hard to play, or a drum plays when you didn't mean it, press teach it your winks: it learns how your own eyes read. if your winks play the wrong drum, press swap left and right.</p>
 </section>
 
 <section class="step" aria-labelledby="h-time">
@@ -206,8 +213,8 @@ const DS=window.dcSounds;
 /* the moves, the drum each plays, and the line each has to cross (on) and fall back under (off) before it can play again */
 const DRUMS={bd:'kick',sd:'snare',cp:'clap',rs:'rim',ch:'hi-hat',oh:'open hat',lt:'low tom',mt:'mid tom',ht:'high tom',cb:'cowbell',cy:'crash',rd:'ride','':'nothing'};
 const MOVES=[
- {id:'eyeL',name:'wink your left eye',def:'bd',on:.5,off:.3},
- {id:'eyeR',name:'wink your right eye',def:'sd',on:.5,off:.3},
+ {id:'eyeL',name:'wink your left eye',def:'bd',on:.44,off:.26},
+ {id:'eyeR',name:'wink your right eye',def:'sd',on:.44,off:.26},
  {id:'mouth',name:'open your mouth',def:'ch',on:.35,off:.18},
  {id:'brows',name:'raise your eyebrows',def:'cy',on:.62,off:.36},
  {id:'smile',name:'smile',def:'cp',on:.6,off:.4},
@@ -281,23 +288,57 @@ function loadFaces(){if(FL)return Promise.resolve(FL);if(flLoading)return flLoad
 /* reading a face, every frame */
 const val={},armed={},prev={};MOVES.forEach(m=>{val[m.id]=0;armed[m.id]=true;prev[m.id]=0});
 let lastT=0,seen=0,faceOn=false;
+/* winks. the face reader often scores one eye's wink far lower than the other's, and a full blink higher than any wink,
+   so an eye isn't read on a fixed scale. each eye learns where it rests when open, and a wink is that eye
+   closing clearly more than the other one, for two frames running */
+const EYE={L:{open:.08},R:{open:.08}};
+/* the lines a wink has to cross: how shut the eye is (on), how much more than the other eye (diff), and by what ratio.
+   these are the defaults; teach it your winks replaces them with lines set between this person's blinks and winks */
+const eyeCal=side=>(S.cal&&S.cal[side])||{on:.22,diff:.12,ratio:1.3};
+function eyeRest(e,raw){if(raw<e.open)e.open+=(raw-e.open)*.3;else e.open+=(raw-e.open)*.004;return Math.max(0,raw-e.open)}
 function readMoves(c){const av=(a,b)=>((c[a]||0)+(c[b]||0))/2,g=Math.pow(2,S.sens/100);
- let L=c.eyeBlinkLeft||0,R=c.eyeBlinkRight||0,ml=c.mouthLeft||0,mr=c.mouthRight||0;if(S.swap){[L,R]=[R,L];[ml,mr]=[mr,ml]}
+ // a wink closes the lid and squints the eye too, so both count
+ let L=Math.min(1,(c.eyeBlinkLeft||0)+(c.eyeSquintLeft||0)*.3),R=Math.min(1,(c.eyeBlinkRight||0)+(c.eyeSquintRight||0)*.3),ml=c.mouthLeft||0,mr=c.mouthRight||0;if(S.swap){[L,R]=[R,L];[ml,mr]=[mr,ml]}
+ L=eyeRest(EYE.L,L);R=eyeRest(EYE.R,R);
  const smile=av('mouthSmileLeft','mouthSmileRight');
- return{eyeL:L*g,eyeR:R*g,mouth:(c.jawOpen||0)*1.15*g,brows:((c.browInnerUp||0)*.5+av('browOuterUpLeft','browOuterUpRight')*.7)*g,
+ return{eyeL:L/eyeCal('L').on*.44*g,eyeR:R/eyeCal('R').on*.44*g,mouth:(c.jawOpen||0)*1.15*g,brows:((c.browInnerUp||0)*.5+av('browOuterUpLeft','browOuterUpRight')*.7)*g,
   smile:smile*g,pucker:Math.max(c.mouthPucker||0,(c.mouthFunnel||0)*.9)*(1-smile)*g,puff:(c.cheekPuff||0)*1.3*g,
   left:ml*1.6*g,right:mr*1.6*g,sneer:av('noseSneerLeft','noseSneerRight')*1.5*g,_L:L,_R:R}}
+/* teach it your winks: four seconds of left winks, four of right, three and a half of blinking */
+const CAL={on:false,phase:'',s:{L:[],R:[],B:[]},timer:0,t0:0};
+const PHASES=[['L',4000,'wink your left eye.','a few times, slowly.'],['R',4000,'now your right eye.','a few times, slowly.'],['B',3500,'now just blink.','both eyes, like normal.']];
+function calSample(v){if(CAL.phase)CAL.s[CAL.phase].push([v._L,v._R])}
+function calAsk(){$('#calText').textContent='teach it your winks?';$('#calSub').textContent='ten seconds: wink your left eye a few times, then your right, then just blink. everyone\'s eyes read differently, so this sets the kick and the snare to yours.';
+ $('#calBar').hidden=true;$('#calGo').hidden=false;$('#calNo').textContent='not now';$('#calbox').hidden=false}
+function calStart(){if(!stream||!FL){toast('open the camera first.');return}CAL.on=true;CAL.s={L:[],R:[],B:[]};$('#calGo').hidden=true;$('#calNo').textContent='stop';$('#calBar').hidden=false;$('#calbox').hidden=false;
+ let i=0;const next=()=>{if(!CAL.on)return;if(i>=PHASES.length){calFinish();return}const [ph,ms,t,sub]=PHASES[i++];CAL.phase=ph;CAL.t0=performance.now();$('#calText').textContent=t;$('#calSub').textContent=sub;CAL.timer=setTimeout(next,ms)};next();
+ (function bar(){if(!CAL.on)return;const ph=PHASES.find(p=>p[0]===CAL.phase);if(ph)$('#calBar i').style.width=clamp((performance.now()-CAL.t0)/ph[1])*100+'%';requestAnimationFrame(bar)})()}
+function calStop(){CAL.on=false;CAL.phase='';clearTimeout(CAL.timer);$('#calbox').hidden=true}
+function calFinish(){const s=CAL.s;calStop();
+ const peak=(rows,me)=>{let best=null;for(const r of rows){const a=r[me],o=r[1-me],d=a-o;if(!best||d>best.d)best={d,a}}return best||{d:0,a:0}};
+ const blinkDiff=me=>s.B.reduce((m,r)=>Math.max(m,r[me]-r[1-me]),0);
+ if(s.L.length+s.R.length+s.B.length<20){toast('it couldn\'t see your face for long enough. try again with your face in the middle.',3500);return}
+ const out={},said=[];
+ for(const [side,me,name] of [['L',0,'left'],['R',1,'right']]){const w=peak(s[side],me),bd=blinkDiff(me);
+  if(w.d<.05||w.d<bd*1.15){said.push('your '+name+' wink looked like a blink. try a bigger one');continue}
+  out[side]={on:Math.max(.05,w.a*.5),diff:Math.max(.04,w.d*.3,bd+(w.d-bd)*.4),ratio:1.1};said.push(name+' wink learned')}
+ if(out.L||out.R){S.cal=Object.assign({},S.cal||{},out);save();paintMap();paintKnobs()}
+ toast(said.join('. ')+'.',3600)}
 function step(now){const dt=Math.max(.005,(now-lastT)/1000);lastT=now;let res;try{res=FL.detectForVideo(vid,now)}catch(e){return}
  const fb=res&&res.faceBlendshapes&&res.faceBlendshapes[0];
  // no face: everything lets go, so the next face starts fresh
  if(!fb){if(faceOn&&now-seen>600){faceOn=false;paintBadge();for(const m of MOVES){armed[m.id]=true;val[m.id]=prev[m.id]=0}paintMeters()}return}
  seen=now;if(!faceOn){faceOn=true;paintBadge()}
- const c={};for(const x of fb.categories)c[x.categoryName]=x.score;const v=readMoves(c);
+ const c={};for(const x of fb.categories)c[x.categoryName]=x.score;feed(c,now,dt)}
+const hold={eyeL:0,eyeR:0},rise={};let blinkUntil=0;
+function feed(c,now,dt){const v=readMoves(c);if(CAL.on){calSample(v);val.eyeL=v.eyeL;val.eyeR=v.eyeR;if(now-paintT>50){paintT=now;paintMeters()}return}
+ // both eyes shut is a blink. for a moment after, while they open again unevenly, no wink counts
+ if(v._L>=eyeCal('L').on*1.6&&v._R>=eyeCal('R').on*1.6)blinkUntil=now+260;
  for(const m of MOVES){const x=v[m.id],sp=(x-prev[m.id])/dt;prev[m.id]=x;val[m.id]=x;
   if(armed[m.id]){let go=x>=m.on;
-   // a wink is one eye shut and the other open. both shut is a blink, and plays nothing
-   if(m.id==='eyeL')go=go&&v._L-v._R>.28;if(m.id==='eyeR')go=go&&v._R-v._L>.28;
-   if(go){armed[m.id]=false;hit(m.id,.55+sp/14)}}
+   // a wink is one eye shut and the other open, for two frames running. both shut is a blink, and plays nothing
+   if(m.id==='eyeL'||m.id==='eyeR'){const a=m.id==='eyeL'?v._L:v._R,o=m.id==='eyeL'?v._R:v._L,k=eyeCal(m.id==='eyeL'?'L':'R');if(go&&now>blinkUntil&&a-o>k.diff&&a>o*k.ratio){hold[m.id]++;rise[m.id]=Math.max(rise[m.id]||0,sp)}else{hold[m.id]=0;rise[m.id]=0}go=hold[m.id]>=2}
+   if(go){armed[m.id]=false;hit(m.id,.55+(m.id in hold?rise[m.id]:sp)/14);if(m.id in hold){hold[m.id]=0;rise[m.id]=0}}}
   else if(x<m.off)armed[m.id]=true}
  if(now-paintT>50){paintT=now;paintMeters()}}
 let paintT=0;
@@ -320,8 +361,8 @@ function camError(e){const n=e&&e.name;let m;
 async function start(){$('#msg').hidden=true;audio();wanted=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});
  const ready=!!FL;if(!ready){paintBadge('getting ready…');toast('getting the face reader ready. about 18 mb, just this once.',4000)}
  const cam=openCam();try{await loadFaces()}catch(e){toast('the face reader couldn\'t start in this browser. you can still tap the drums.');paintBadge();}
- if(!(await cam))return;paintBadge();if(!ready&&FL)toast('ready. wink.',1800)}
-function finish(){if(vidRec)vidRec.finish();wanted=false;stopCam();faceOn=false;show()}
+ if(!(await cam))return;paintBadge();if(FL&&!S.cal&&!S.calAsked){S.calAsked=true;save();calAsk()}else if(!ready&&FL)toast('ready. wink.',1800)}
+function finish(){calStop();if(vidRec)vidRec.finish();wanted=false;stopCam();faceOn=false;show()}
 function show(){const on=wanted;$('#start').hidden=on;vid.hidden=!on;$('#tl').hidden=!on;$('#ov').hidden=!on;stage.classList.toggle('live',on);
  const b=$('#go');b.textContent=on?'■ stop':'▶ start';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
 function paintBadge(t){$('#badge').textContent=t||(!FL?'getting ready…':faceOn?'live.':'no face yet.')}
@@ -377,13 +418,13 @@ function paintMap(){const ul=$('#map');ul.innerHTML='';for(const m of MOVES){con
 function paintMeters(){for(const m of MOVES){const li=$('#map [data-id="'+m.id+'"] .meter i');if(li)li.style.transform='scaleX('+clamp(val[m.id]/1.2)+')'}}
 function paintKnobs(){$('#sens').value=S.sens;$('#o-sens').textContent=S.sens===0?'as it is':S.sens<0?(S.sens<-50?'a much bigger face':'a bigger face'):(S.sens>50?'a hair trigger':'quicker to play');
  $('#bpm').value=S.bpm;$('#o-bpm').textContent=S.bpm+' bpm';$('#vol').value=S.vol;$('#o-vol').textContent=S.vol+'%';
- $('#swap').setAttribute('aria-pressed',S.swap);$('#click').setAttribute('aria-pressed',S.click);$('#click2').setAttribute('aria-pressed',S.click);$('#cbpm').textContent=S.bpm;$$('#bars button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bars===S.bars));$('#snap').setAttribute('aria-pressed',S.snap);
+ $('#swap').setAttribute('aria-pressed',S.swap);$('#teach').textContent=S.cal?'teach it your winks again':'teach it your winks';$('#click').setAttribute('aria-pressed',S.click);$('#click2').setAttribute('aria-pressed',S.click);$('#cbpm').textContent=S.bpm;$$('#bars button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bars===S.bars));$('#snap').setAttribute('aria-pressed',S.snap);
  $$('#vlen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vlen===S.vlen))}
 
 /* wiring */
 $('#fkCam').onclick=start;$('#go').onclick=()=>wanted?finish():start();$('#close').onclick=finish;
 $('#flip').onclick=async()=>{facing=facing==='user'?'environment':'user';await openCam()};
-$('#fkVid').onclick=makeVideo;
+$('#fkVid').onclick=makeVideo;$('#teach').onclick=()=>{if(!stream){start().then(()=>{if(stream&&FL&&$('#calbox').hidden)calAsk()});return}calAsk()};$('#calGo').onclick=calStart;$('#calNo').onclick=calStop;
 $('#sens').oninput=e=>{let v=+e.target.value;if(Math.abs(v)<6)v=0;S.sens=v;save();paintKnobs()};
 $('#bpm').oninput=e=>setTempo(+e.target.value);
 $('#vol').oninput=e=>{S.vol=+e.target.value;save();paintKnobs();if(bus)bus.gain.value=S.vol/100*1.1};
@@ -395,11 +436,11 @@ $('#undo').onclick=()=>{if(L.state==='rec'||L.state==='count'){L.cur=null;L.stat
 $('#clear').onclick=()=>{if(L.layers.length>1&&!confirm('clear the whole loop?'))return;L.layers=[];L.cur=null;L.state='idle';paintLoop();toast('cleared.',1200)};
 $$('#bars button').forEach(b=>b.onclick=()=>{if(L.layers.length||L.cur)return;S.bars=+b.dataset.bars;save();paintKnobs()});
 $('#snap').onclick=()=>{S.snap=!S.snap;save();paintKnobs();toast(S.snap?'every hit lands on the next sixteenth.':'hits sound the moment you make them.',1800)};
-$('#reset').onclick=()=>{S.map=defMap();S.sens=0;S.swap=false;save();paintMap();paintPads();paintKnobs()};
+$('#reset').onclick=()=>{S.map=defMap();S.sens=0;S.swap=false;S.cal=null;save();paintMap();paintPads();paintKnobs()};
 $$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintKnobs()});
 addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey)return;if(e.key==='l'){loopBtn();return}const i='1234567890'.indexOf(e.key);if(i>=0&&MOVES[i]){hit(MOVES[i].id,.85);e.preventDefault()}});
 paintMap();paintPads();paintKnobs();paintLoop();show();
-window.__fk={S,L,TR,loopBtn,setTempo,log,MOVES,hit,get FL(){return FL},get ctx(){return ctx},val,readMoves,loadFaces,start,makeVideo,vidType};
+window.__fk={CAL,calStart,calFinish,feed,EYE,S,L,TR,loopBtn,setTempo,log,MOVES,hit,get FL(){return FL},get ctx(){return ctx},val,readMoves,loadFaces,start,makeVideo,vidType};
 })();
 </script>
 </body></html>
