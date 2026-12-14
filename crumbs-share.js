@@ -96,7 +96,7 @@ function wrapText(x,text,cx,y,maxW,lh){const words=String(text).split(/\s+/);let
 function video(o){const say=o.toast||(()=>{}),type=vidType(),cv=document.createElement('canvas');
  if(!type||!cv.captureStream){say('this browser can\'t record video. the wav still works.');return null}
  const W=1080,H=1920,sec=o.sec||20;cv.width=W;cv.height=H;const x=cv.getContext('2d'),c=o.ctx;
- const dest=c.createMediaStreamDestination(),tap=c.createGain();tap.gain.value=o.gain||.9;o.from.connect(tap);tap.connect(dest);
+ const dest=c.createMediaStreamDestination(),tap=c.createGain();tap.gain.value=o.gain||.75;o.from.connect(tap);tap.connect(dest);
  const ms=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
  let rec;try{rec=new MediaRecorder(ms,{mimeType:type,videoBitsPerSecond:6e6,audioBitsPerSecond:192000})}catch(e){try{rec=new MediaRecorder(ms)}catch(e2){say('this browser can\'t record video.');try{o.from.disconnect(tap)}catch(e3){}return null}}
  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
