@@ -68,7 +68,6 @@ section.step{margin-bottom:26px;border-top:1px solid var(--edge);padding-top:14p
 .big:hover{background:var(--acc);filter:brightness(1.06)}
 .line{background:transparent;border-color:var(--ink);min-height:56px;font-size:18px}
 .ov{position:absolute;left:0;right:0;bottom:0;background:#231a15e6;padding:12px 12px 12px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--edge)}
-.ov .words{font-size:clamp(20px,5.4vw,27px);line-height:1.15;font-weight:500;letter-spacing:-.01em;margin:0;min-height:1.15em}
 .ov .row{display:flex;gap:8px}
 .ov .row button{min-height:56px;font-size:17px}
 .ov .keep{flex:1;background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}
@@ -152,7 +151,6 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
   <video id="vid" playsinline muted hidden></video>
   <div class="tl" id="tl" hidden><span class="chip" id="badge">live.</span><span class="tr"><button class="chip" id="pcFaces" aria-pressed="false" title="Let your face move the sound">faces</button><button class="chip" id="flip" title="Use the other camera">flip</button><button class="chip" id="close" title="Stop and choose something else">done</button></span></div>
   <div class="ov" id="ov" hidden>
-   <p class="words" id="words" aria-live="polite"></p>
    <div class="row" id="ovrow"><button class="keep" id="keep">keep this moment</button><button class="rec" id="pcVid" title="Record a 9:16 video with the sound">● video</button></div>
   </div>
   <div class="start" id="start">
@@ -635,7 +633,7 @@ function faceWord(f,short){if(f.smile>.4&&f.mouth>.4)return'laughing';if((f.sorr
  if(!b&&Math.abs(f.side||0)>.4)b='mouth to one side';return b||'a straight face'}
 function slug(){return moodWords().filter(x=>!/^mostly/.test(x)).slice(0,3).join(' ').replace(/[^a-z ]/g,'').trim().replace(/ +/g,'-')||'postcard'}
 function paintRead(){if(!F)return;const m=mood(),f=F,live=(src==='live'||src==='video')&&!frozen;
- const words=moodWords().join('. ')+'.';$('#words').textContent=words;
+ 
  $$('#sw span').forEach((s,i)=>{const p=f.palette[i]||f.palette[0];s.style.backgroundColor='rgb('+[p.r,p.g,p.b].map(x=>Math.round(clamp(x)*255)).join(',')+')';s.style.flex=String(.4+p.n*4)});
  const where=(f.lightY<.4?'the top':f.lightY>.6?'the bottom':'the middle')+(f.lightX<.4?' left':f.lightX>.6?' right':'');
  const rows=[['colour',f.palette.slice(0,3).map(colourName).filter((x,i,a)=>a.indexOf(x)===i).join(', ')],
@@ -756,12 +754,14 @@ async function makeVideo(){if(vidRec){vidRec.finish();return}if(!F){toast('open 
 function paintVid(){const b=$('#pcVid');b.setAttribute('aria-pressed',!!vidRec);if(!vidRec)b.textContent='● video'}
 /* the finished video waits here until it has a name */
 let pending=null;
-function askName(blob,mt,ext){pending={blob,mt,ext};const box=$('#namebox'),inp=$('#vidName');inp.value='postcard '+moodWords().filter(x=>!/^mostly/.test(x)).slice(0,3).join(' ');
+/* videos are numbered postcard01, postcard02… on this device; the number moves on only when one is saved */
+const vidNum=()=>{try{return(+localStorage.getItem('dc-postcard-vid')||0)+1}catch(e){return 1}};
+function askName(blob,mt,ext){pending={blob,mt,ext};const box=$('#namebox'),inp=$('#vidName');inp.value='postcard'+String(vidNum()).padStart(2,'0');
  $('#vidKind').textContent=(blob.size/1048576).toFixed(1)+' mb, '+ext+'.'+(ext==='webm'?' this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
  box.hidden=false;setTimeout(()=>{inp.focus();inp.select()},50)}
 function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
  if(!n)n='postcard';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
-$('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;
+$('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;try{localStorage.setItem('dc-postcard-vid',String(vidNum()))}catch(err){}
  const file=typeof File==='function'?new File([blob],name,{type:mt}):null;
  if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(err){if(err&&err.name==='AbortError'){toast('not shared. press ● video to make another.');return}}}
  download(blob,name);toast('saved '+name+'.',2400)};
