@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="pad maker">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<script src="/stats.js" defer></script><script src="/crumbs-share.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -144,6 +144,7 @@ main .wrap{display:flex;flex-direction:column}
 </div></header>
 
 <main class="g"><div class="wrap">
+ <style>.lede a{color:inherit}</style><p class="lede" style="margin:0 0 14px;max-width:60ch">an instrument you play. pick a sound, then play it with your fingers: big, soft chords that always fit. (to turn a place into a pad, point the <a href="/postcard/">postcard</a> at it and send it here.)</p>
  <h2 class="first">start with a sound</h2>
  <div class="presets" id="presets" role="group" aria-label="Ready-made sounds"></div>
 
@@ -247,7 +248,15 @@ const WAVES=[
 const MOODS={happy:[0,2,4,7,9],dreamy:[0,2,4,7,11],sad:[0,3,5,7,10],mysterious:[0,2,3,7,8]};
 const MINOR_MOODS=['sad','mysterious'];
 const OCT_NAMES={'-2':'very low','-1':'low','0':'middle','1':'high','2':'very high'};
-const PRESETS={
+/* dan's: the ones he'd reach for first */
+const DANP={
+ 'armchair':                {w1:'triangle',w2:'sine',lv1:.7,lv2:.55,o1:-1,o2:0,det:.3,a:.6,d:.5,s:.85,r:.7,bright:.28,wig:.12,space:.55,echo:.08,sub:.3,wide:.45,bloom:.2},
+ 'rain on the bin, but soft':{w1:'sine',w2:'triangle',lv1:.6,lv2:.45,o1:0,o2:1,det:.35,a:.35,d:.55,s:.6,r:.75,bright:.4,wig:.35,space:.7,echo:.4,air:.25,wide:.6},
+ 'the last bus':            {w1:'sawtooth',w2:'triangle',lv1:.45,lv2:.65,o1:-1,o2:0,det:.5,a:.7,d:.6,s:.8,r:.8,bright:.25,wig:.25,space:.75,echo:.2,sub:.25,wide:.7,glide:.2},
+ 'sunday, four o\'clock':   {w1:'triangle',w2:'triangle',lv1:.65,lv2:.5,o1:0,o2:1,det:.25,a:.5,d:.5,s:.8,r:.65,bright:.45,wig:.1,space:.6,echo:.12,wide:.55,bloom:.35},
+ 'radiator ticking':        {w1:'sine',w2:'square',lv1:.7,lv2:.25,o1:0,o2:1,det:.15,a:.05,d:.35,s:.25,r:.5,bright:.35,wig:.05,space:.45,echo:.45,wide:.4},
+ 'fog on the estuary':      {w1:'sine',w2:'sawtooth',lv1:.65,lv2:.35,o1:-1,o2:-1,det:.55,a:.9,d:.6,s:.75,r:.9,bright:.18,wig:.4,space:.9,echo:.3,sub:.35,wide:.8,bloom:.5}};
+const PRESETS={...DANP,
  'cloud':      {w1:'sine',w2:'triangle',lv1:.7,lv2:.5,o1:0,o2:1,det:.35,a:.55,d:.4,s:.8,r:.6,bright:.45,wig:.15,space:.7,echo:.15},
  'sunrise':    {w1:'sawtooth',w2:'sawtooth',lv1:.6,lv2:.55,o1:0,o2:0,det:.6,a:.75,d:.5,s:.85,r:.65,bright:.55,wig:.3,space:.6,echo:.2},
  'space whale':{w1:'sawtooth',w2:'sine',lv1:.55,lv2:.8,o1:-1,o2:-1,det:.5,a:.8,d:.6,s:.7,r:.85,bright:.3,wig:.55,space:.9,echo:.35},
@@ -273,7 +282,7 @@ Object.assign(PRESETS.glass,{air:.2,wide:.7});Object.assign(PRESETS.sunrise,{wid
 Object.assign(PRESETS['lemon fizz'],{air:.3});Object.assign(PRESETS.popcorn,{bloom:.65});Object.assign(PRESETS.spaghetti,{glide:.55,wide:.85});
 Object.assign(PRESETS.honey,{bloom:.3,sub:.2});Object.assign(PRESETS['hot chocolate'],{sub:.5});Object.assign(PRESETS.jelly,{glide:.3});
 let clickOn=false,clickBus=null; /* the click track is off on every visit */
-const DEFAULT={...PRESETS.cloud,...EXTRA_DEF,koct:0,bpm:100,lock:false,arp:'off',arpRate:2,pulse:0,mood:'happy',root:0,follow:true,vol:.75,hold:false,chords:false};
+const DEFAULT={...EXTRA_DEF,...PRESETS.armchair,preset:'armchair',koct:0,bpm:100,lock:false,arp:'off',arpRate:2,pulse:0,mood:'happy',root:0,follow:true,vol:.75,hold:false,chords:false};
 const KEY='dc-pads';
 let S={...DEFAULT};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S={...DEFAULT,...o}}catch(e){}
@@ -390,7 +399,8 @@ function liveVoices(){if(!ctx)return;const t=ctx.currentTime;for(const v of voic
 
 /* ---------- presets, waves, sliders ---------- */
 const presetsEl=$('#presets');
-for(const name of Object.keys(PRESETS)){if(name===Object.keys(FOODS)[0]){const l=document.createElement('span');l.className='lbl tasty';l.textContent='or something tasty';presetsEl.append(l)}const b=document.createElement('button');if(name in FOODS)b.className='food';b.textContent=name;b.dataset.p=name;b.setAttribute('aria-pressed','false');b.onclick=()=>{load(PRESETS[name],name);demo()};presetsEl.append(b)}
+{const l=document.createElement('span');l.className='lbl';l.style.flexBasis='100%';l.textContent='dan\'s';presetsEl.append(l)}
+for(const name of Object.keys(PRESETS)){if(name==='cloud'){const l=document.createElement('span');l.className='lbl';l.style.flexBasis='100%';l.style.marginTop='4px';l.textContent='or something else';presetsEl.append(l)}if(name===Object.keys(FOODS)[0]){const l=document.createElement('span');l.className='lbl tasty';l.textContent='or something tasty';presetsEl.append(l)}const b=document.createElement('button');if(name in FOODS)b.className='food';b.textContent=name;b.dataset.p=name;b.setAttribute('aria-pressed','false');b.onclick=()=>{load(PRESETS[name],name);demo()};presetsEl.append(b)}
 const more=document.createElement('button');more.className='more';more.id='more';more.setAttribute('aria-expanded','false');more.textContent='more sounds';
 more.onclick=()=>{const open=!presetsEl.classList.contains('open');presetsEl.classList.toggle('open',open);more.setAttribute('aria-expanded',String(open));more.textContent=open?'fewer sounds':'more sounds';if(open){const f=presetsEl.querySelector('.food');f&&f.focus()}};
 presetsEl.append(more);
@@ -684,6 +694,9 @@ if(/[?&]match\b/.test(location.search)){S.follow=true;history.replaceState(null,
 {const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v))matchStudio(v,true)}
 if(S.preset&&S.preset in FOODS)more.click();
 buildKeys();paintAll();requestAnimationFrame(frame);
+/* from the postcard: a place's mood, ready to play */
+(async()=>{if(!/[?&]from=postcard/.test(location.search)||!window.crumbs)return;const h=await crumbs.handoff.take('pads');history.replaceState(null,'',location.pathname);
+ if(!h||!h.p)return;load(h.p,'');paintAll();save();toast('your postcard is on the pads: '+h.name+'. play it.')})();
 })();
 </script>
 </body></html>

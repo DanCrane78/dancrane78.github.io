@@ -1,13 +1,13 @@
 <!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="song maker">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<script src="/stats.js" defer></script><script src="/crumbs-share.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>song maker · dan crane.</title>
-<meta name="description" content="dan crane's song maker. beats, bass, chords and melody, arranged and mixed. free, in your browser.">
+<meta name="description" content="dan crane's song maker. make a tiny massive cranes song in a minute: beats, bass, chords and melody, arranged and sent as a link or a mix. free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dan crane.">
 <meta property="og:title" content="build a song. · dan crane.">
@@ -353,6 +353,7 @@ h1.brand{margin:0;line-height:inherit}
 </div></header>
 
 <main class="g"><div class="wrap">
+ <p class="lbl" style="margin:0 0 12px;max-width:66ch">make a tiny massive cranes song in a minute. a sketchpad, not a studio: bring in a beat from the <a href="../drums/">drum machine</a>, a line from the <a href="../bass/">bass maker</a>, a tune from the <a href="../doodle/">melody doodle</a>, a jam from the <a href="../jam/">jam room</a> or a sound from the <a href="../voice/">voice maker</a> (each has a send to song maker button), arrange it, and send it on.</p>
  <section class="card song" aria-label="Song">
   <h2>song. <div class="seg" id="mode" title="Pattern: loop the patterns you are editing. Song: play the arrangement below."><button data-v="pat">pattern</button><button data-v="song">song</button></div>
    <div class="seg" id="tool" aria-label="Grid tool"><button data-v="draw" title="Tap an empty bar to place the layer's pattern, drag a clip to move it, drag its right edge to stretch it">draw</button><button data-v="copy" title="Drag a clip to copy it">copy</button><button data-v="erase" title="Tap a clip to remove it">erase</button></div>
@@ -492,11 +493,13 @@ h1.brand{margin:0;line-height:inherit}
  <section class="two">
   <div class="card" aria-label="Share and export">
    <h2>share and export.</h2>
+   <div class="row"><button id="xLink">share the song as a link</button><span class="lbl">opens this song, playable, on anyone's phone. sounds you recorded or loaded yourself stay on your phone, so if you used any, share the mix instead.</span></div>
    <div class="row"><button id="xShare">share your mix</button><span class="lbl">sends the mix to messages, socials or anywhere your device can share to. on a computer it downloads, ready to send.</span></div>
    <p class="lbl" id="xRange" style="margin:0"></p>
    <div class="row" id="xLenRow"><span class="lbl">loop length</span><div class="seg" id="xLen"><button data-v="1">1 bar</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button></div></div>
    <div class="row"><button id="xMix">mix · wav</button><button id="xMaster">mastered · wav</button><button id="xTape" title="The whole mix through the machine picked under through a machine, by the sample">mix through a machine · wav</button><button id="xTracks">tracks · dry wav each</button><button id="xStems">stems · by layer</button><button id="xSlices">slices · wav each</button></div>
    <details id="credDet" hidden><summary>credits for the sounds you used</summary><div id="cred"></div><button id="credCopy">copy credits</button></details>
+   <div id="single"></div>
    <p class="hint" id="xMsg">mix has the mix, effects and master chain. mastered adds the master section and its limiter. tracks are one dry wav per layer; stems are a folder per layer with one dry wav per sound. all start at bar 1. slices are the raw chops.</p>
   </div>
   <div class="card" aria-label="Projects">
@@ -1787,7 +1790,7 @@ $('#fsList').addEventListener('keydown',e=>{const r=e.target.closest&&e.target.c
  else if(e.key==='Enter'&&e.target===r){e.preventDefault();fsLoad(r.dataset.r,false)}});
 
 /* ---------- demo kit (made here, so the sampler opens working) ---------- */
-async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioContext(2,Math.ceil(len*SR),SR),out=c.createGain();out.gain.value=.8;out.connect(c.destination);
+async function demoFiles(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioContext(2,Math.ceil(len*SR),SR),out=c.createGain();out.gain.value=.8;out.connect(c.destination);
  const nb=c.createBuffer(1,SR,SR);{const d=nb.getChannelData(0);let s=3;for(let i=0;i<d.length;i++){s=s*16807%2147483647;d[i]=s/2147483647*2-1}}
  const kick=(t,v)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(out);o.start(t);o.stop(t+.5)};
  const noise=(t,v,f,d,type)=>{const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=nb;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl).connect(g).connect(out);s.start(t);s.stop(t+d+.02)};
@@ -1799,13 +1802,28 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
  const CH=[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,62]];CH.forEach((ch,k)=>{const t=k*beat*2;for(const m of ch){for(const [type,det] of [['triangle',0],['sine',4]]){const o=c2.createOscillator(),g=c2.createGain();o.type=type;o.frequency.value=440*Math.pow(2,(m-69)/12);o.detune.value=det;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.05,t+beat*1.9);g.gain.linearRampToValueAtTime(0,t+beat*2);o.connect(g).connect(o2);o.start(t);o.stop(t+beat*2+.01)}}});
  const keys=await c2.startRendering();
  const enc=b=>wav([b.getChannelData(0),b.getChannelData(1)],SR).buffer;
- const id1=await addFile('demo break (made here).wav',enc(drums)),id2=await addFile('demo keys (made here).wav',enc(keys));await getBuf(id1);await getBuf(id2);
+ const id1=await addFile('demo break (made here).wav',enc(drums)),id2=await addFile('demo keys (made here).wav',enc(keys));await getBuf(id1);await getBuf(id2);return [id1,id2]}
+async function demo(){const [id1,id2]=await demoFiles();
  S=newState();S.name='demo kit';const D=S.layers[0];D.src={id:id1,name:'demo break (made here)',bpm:90,stretch:true};chopDiv(0,16,true);
  const pat=[[0,10],[2,4],[4],[],[],[6,14],[8],[],[12],[],[],[],[],[],[],[15]];pat.forEach((st,p)=>st.forEach(i=>D.pat[p][i]=i%4===0?118:96));for(let i=0;i<16;i+=2)if(!pat.some(s=>s.includes(i)))D.pat[11][i]=70;
  D.pads[4].rev=true;D.pads[5].ch=1;D.pads[11].ch=1;
  const M=S.layers[2];M.src={id:id2,name:'demo keys (made here)',bpm:90,stretch:true};chopDiv(2,8,true);M.vol=.7;[0,6,8,14].forEach((i,k)=>{M.pat[[0,2,4,7][k]][i]=90});M.pads.forEach(P=>{P.rs=.35;P.ft='lp';P.fc=.72});
  S.master.warm=.3;S.master.crush=.12;S.layers[1].name='bass';}
 
+
+/* ---------- the song in a link. its own recorded or loaded sounds stay on the phone; the demo's two sounds are rebuilt on arrival ---------- */
+const DEMO_SRC=/^demo (break|keys) \(made here\)$/;
+if($('#xLink'))$('#xLink').onclick=async()=>{const st=JSON.parse(snap());let own=false;
+ for(const L of st.layers){if(L.src&&!DEMO_SRC.test(L.src.name||'')){L.src=null;own=true}for(const P of L.pads||[])if(P.own){P.own=null;P.ownName='';own=true}}
+ crumbs.shareLink(await crumbs.link({v:1,s:st}),{title:S.name||'song maker.',text:'a tiny song i made in the song maker',toast,copied:own?'link copied. your own recorded sounds stay on this phone, so they are left out: share the mix to send those.':'link copied. anyone who opens it hears this song.'})};
+if(!HOST)crumbs.onLink(async o=>{if(!o||!o.s||!Array.isArray(o.s.layers)){toast("that link didn't open. it may have been cut short.");return}
+ if(playing)stop();
+ /* what was open is kept: saved to your kits first, and undo brings it back too */
+ try{const id='k'+Date.now().toString(36);await IDB.put('kits',id,{id,name:((S.name||'untitled')+' (before the link)').toLowerCase(),date:Date.now(),state:snap()});renderKits()}catch(e){}
+ push();const st=o.s;
+ if(st.layers.some(L=>L.src&&DEMO_SRC.test(L.src.name||''))){try{const [a,b]=await demoFiles();for(const L of st.layers)if(L.src)L.src.id=/break/.test(L.src.name)?a:b}catch(e){}}
+ S=st;afterLoad(true);toast('someone sent you this song. press play. what you had is saved in your kits.',5000)});
+if($('#single'))$('#single').append(crumbs.single());
 /* ---------- first visit: a way to hear something straight away ---------- */
 function hello(){const song=!!$('#arr'),key='dc-hello-'+(song?'song':'smp');try{if(localStorage.getItem(key))return}catch(e){return}
  const h=$('#hello'),seen=()=>{try{localStorage.setItem(key,'1')}catch(e){}};

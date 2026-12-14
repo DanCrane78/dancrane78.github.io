@@ -15,7 +15,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-drum-machine.jpg">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23231a15'/%3E%3Csvg x='5' y='5' width='54' height='54' viewBox='170 46 919.2 800'%3E%3Cg fill='%23e8e2d8' fill-rule='evenodd' transform='translate%28364.5 528.5%29'%3E%3Cpath d='M-190.8 -37.8A194.5 194.5 0 0 1 119 -153.8V-358.5H194.5V194.5H119V153.8A194.5 194.5 0 0 1 -190.8 37.8L-112.9 37.8A119 119 0 1 0 -112.9 -37.8Z'/%3E%3Cpath d='M612 -126.8A194.5 194.5 0 1 0 612 126.8L554.7 77.6A119 119 0 1 1 554.7 -77.6Z'/%3E%3Cpath d='M649.7 119.5h75v75h-75Z'/%3E%3C/g%3E%3C/svg%3E%3C/svg%3E">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<script src="/stats.js"></script><script src="/studio-midi.js"></script><script src="/crumbs-share.js"></script><script src="/studio-key.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -481,15 +481,18 @@ html.easy .wrap>:not(header):not(#ez):not(dialog):not(#toast){display:none!impor
       <div class="ez-tempo" role="group" aria-label="Tempo"><button id="ezDn" aria-label="Slower">−</button><b id="ezBpm" aria-live="polite">124</b><span>bpm</span><button id="ezUp" aria-label="Faster">+</button><button id="ezTap" title="Tap along to set the tempo">tap</button></div>
       <div class="ez-feel" id="ezFeel" role="group" aria-label="Feel"><button data-v="50">straight</button><button data-v="62">bouncy</button></div>
     </div>
-    <h2 class="ez-h">groove <span>pick one to start, then tap any square to change it</span></h2>
+    <h2 class="ez-h">dan crane grooves <span>slow, quiet and swung, like the record</span></h2>
+    <div class="ez-chips" id="ezDan"></div>
+    <h2 class="ez-h">more grooves <span>pick one to start, then tap any square to change it</span></h2>
     <div class="ez-chips" id="ezGroove"></div>
     <h2 class="ez-h">drum kit</h2>
     <div class="ez-chips" id="ezKit"></div>
     <div class="ez-bars" id="ezGrid"></div>
     <div class="ez-key"><span><i></i>on</span><span><i class="acc"></i>loud (from the groove)</span><span>tap a square to turn it on or off</span></div>
     <div class="ez-row"><button id="ezNew">surprise me</button><button id="ezLen">2 bars</button><button id="ezUndo">undo</button><button id="ezClear">clear drums</button></div>
-    <div class="ez-row ez-out"><button id="ezBass">→ bass maker</button><button id="ezSong">→ song maker</button><button id="ezWav">save wav</button><button id="ezShare">share as link</button></div>
+    <div class="ez-row ez-out"><button id="ezBass">→ bass maker</button><button id="ezSong">→ song maker</button><button id="ezWav">save wav</button><button id="ezShare">share as link</button><button id="ezVid">● video</button></div>
     <p class="ez-msg" id="ezMsg" role="status"></p>
+    <div id="ezSingle"></div>
     <div class="ez-more"><button id="ezAll">everything →</button><span>chords, synth, sampler, mixer, players, song mode and more</span></div>
   </section>
 
@@ -3222,10 +3225,10 @@ const ezMsg=t=>{const m=$('#ezMsg');if(m)m.textContent=t||''};
 const ezEsc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'})[c]);
 function ezPlayUI(){const b=$('#ezPlay');if(!b)return;b.textContent=playing?'■ stop':'▶ play';b.classList.toggle('on',!!playing)}
 function ezRows(){const n=S.steps,used=k=>S.pat[k].slice(0,n).some(Boolean);return KEYS.filter(k=>EZ_CORE.includes(k)||used(k))}
-function renderEz(){if(!$('#ez'))return;const n=S.steps;
+function renderEz(){if(!$('#ez'))return;const n=S.steps;renderDan();
  $('#ezBpm').textContent=+S.bpm.toFixed(2);
  $$('#ezFeel button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(S.swing>=56?62:50)));
- $('#ezGroove').innerHTML=EZ_GROOVES.map(([id,nm])=>`<button data-g="${id}" class="${S.genre===id?'on':''}" aria-pressed="${S.genre===id}">${nm}</button>`).join('');
+ $('#ezGroove').innerHTML=EZ_GROOVES.map(([id,nm])=>`<button data-g="${id}" class="${!S.dan&&S.genre===id?'on':''}" aria-pressed="${!S.dan&&S.genre===id}">${nm}</button>`).join('');
  const own=ezOwn(),allOwn=own.length&&EZ_CORE.every(k=>SAMPLES[k]);$('#ezKit').innerHTML=(own.length?`<button class="on" aria-pressed="true" disabled title="loaded in everything → sample packs">${allOwn?'sample pack':'sample pack + '+ezEsc(((EZ_KITS.find(k=>k[0]===S.kit)||[0,(KITS[S.kit]||{n:'kit'}).n.toLowerCase()])[1]))}</button>`:'')+EZ_KITS.map(([id,nm])=>`<button data-k="${id}" class="${S.kit===id&&!allOwn?'on':''}" aria-pressed="${S.kit===id&&!allOwn}">${nm}</button>`).join('')+(own.length||EZ_KITS.some(k=>k[0]===S.kit)?'':`<button class="on" aria-pressed="true" disabled>${ezEsc((KITS[S.kit]||{n:'custom'}).n.toLowerCase())}</button>`);
  const rows=ezRows(),bass=active('bs')&&S.bl.slice(0,n).some(Boolean);let h='';
  for(let b=0;b<n/16;b++){h+=`<div class="ez-bar">${n>16?`<div class="ez-n">bar ${b+1}</div>`:''}`;
@@ -3237,7 +3240,7 @@ function renderEz(){if(!$('#ez'))return;const n=S.steps;
  $('#ezGrid').innerHTML=h;$('#ezLen').textContent=n>16?'1 bar':'2 bars';ezPlayUI();painted=null;paintHead()}
 function setEasy(on){document.documentElement.classList.toggle('easy',on);try{localStorage.setItem('dm-view',on?'easy':'all')}catch(e){}
  if(on)renderEz();else{renderAll();try{layout()}catch(e){}}scrollTo(0,0)}
-function ezGroove(g){const G=GENRES[g];if(!G)return;push();S.genre=g;S.bpm=G.bpm;S.swing=G.sw;S.swingRes=16;if(KITS[G.kit])S.kit=G.kit;S.bars=S.steps>16?2:1;
+function ezGroove(g){const G=GENRES[g];if(!G)return;push();S.genre=g;S.dan=null;S.bpm=G.bpm;S.swing=G.sw;S.swingRes=16;if(KITS[G.kit])S.kit=G.kit;S.bars=S.steps>16?2:1;
  const sd=Date.now()%2147483000;generate(sd,true);if(S.bass.follow){genBass(sd+1,true);genMel(sd+2,true)}save();trkRebase&&trkRebase();
  ezMsg(`${(EZ_GROOVES.find(x=>x[0]===g)||[0,G.n])[1]} at ${S.bpm} bpm. press it again for another one, or undo to go back.`);if(!playing)start()}
 $('#ezPlay').onclick=()=>playing?stop():start();
@@ -3260,10 +3263,38 @@ $('#ezSong').onclick=()=>$('#tbSong').click();
 $('#ezShare').onclick=()=>$('#pShare').click();
 $('#ezWav').onclick=async()=>{const E=S.exp,keep=Object.assign({},E),btn=$('#ezWav');Object.assign(E,{mix:true,stems:false,midi:false,one:true});btn.disabled=true;ezMsg('making the wav…');
  try{await $('#eGo').onclick()}finally{delete E.one;Object.assign(E,keep);btn.disabled=false;try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}}ezMsg($('#eStat').textContent.toLowerCase())};
+
+/* ---------- dan crane grooves: slow, quiet and swung. X is a hit with weight, x a lighter one. the first beat anyone hears is the first of these ---------- */
+const DAN={
+ 'front room':{bpm:74,sw:62,rows:{bd:'X.........X..x..',sd:'....X.......X...',ch:'x.x.x.xxx.x.x.x.',rs:'..............x.'}},
+ 'night bus':{bpm:78,sw:60,rows:{bd:'X......x..X.....',sd:'....X.......X..x',ch:'x.xxx.x.x.xxx.x.',oh:'..............x.'}},
+ 'the long way home':{bpm:68,sw:64,rows:{bd:'X.....x...X.....',sd:'....X.......X...',ch:'x..xx..xx..xx..x',rs:'.......x........'}}};
+const danKit=()=>['lofi','brush','jazz','808'].find(k=>KITS[k]);
+function applyDan(id,quiet){const D=DAN[id];if(!D)return;if(!quiet)push();
+ for(const k of KEYS){const row=S.pat[k];if(!row)continue;const src=D.rows[k];for(let i=0;i<row.length;i++){const c=src?src[i%16]:'.';if(c==='.'){row[i]=0;continue}row[i]=c==='X'?2:1;S.rat[k][i]=1;S.flam[k][i]=0;lyReset(k,i)}}
+ S.swing=D.sw;S.swingRes=16;const kit=danKit();if(kit)S.kit=kit;S.dan=id;
+ if(quiet){S.bpm=D.bpm;return}setBpm(D.bpm);renderVoice();save();trkRebase&&trkRebase();
+ ezMsg(`${id}. ${D.bpm} bpm, swung. tap any square to make it yours.`);if(!playing)start()}
+/* a first visit: the demo beat's drums become front room, at its tempo, on its own */
+function danFirst(){applyDan('front room',true);if(Array.isArray(S.chain))S.chain=['A'];sync()}
+function renderDan(){const b=$('#ezDan');if(!b)return;b.innerHTML=Object.keys(DAN).map(id=>`<button data-dan="${ezEsc(id)}" aria-pressed="${S.dan===id}" class="${S.dan===id?'on':''}">${ezEsc(id)}</button>`).join('')}
+$('#ezDan').onclick=e=>{const b=e.target.closest('button[data-dan]');if(b){applyDan(b.dataset.dan);renderDan()}};
+/* the simple view as a 9:16 video: its rows, lit as they play */
+let ezV=null;
+function drawDrums(x,W,H){const C=crumbs.col,F=crumbs.FONT,rows=ezRows(),n=16,bar=S.steps>16&&cur>=16?1:0,top=420,rowH=Math.min(150,1150/Math.max(1,rows.length)),cw=(W-144)/16,now=playing?cur:-1;
+ x.textAlign='left';for(let r=0;r<rows.length;r++){const k=rows[r],y=top+r*rowH;x.fillStyle=C.DIM;x.font='400 34px '+F;x.fillText(EZ_NAME[k]||NAME[k].toLowerCase(),72,y+36);
+  for(let j=0;j<n;j++){const i=bar*16+j,v=S.pat[k][i],hot=i===now;x.fillStyle=v?(hot?C.SALMON:v===2?C.CREAM:'#e8e2d8b3'):(hot?'#d39a8352':C.FACE2);x.fillRect(72+j*cw+3,y+54,cw-6,Math.min(72,rowH-70));if(j%4===0&&j){x.fillStyle=C.CREAM;x.fillRect(72+j*cw-1,y+54,2,Math.min(72,rowH-70))}}}
+ x.fillStyle=C.DIM;x.font='400 32px '+F;x.fillText((S.name||'my beat').toLowerCase()+'. '+Math.round(S.bpm)+' bpm.',72,top+rows.length*rowH+20)}
+$('#ezVid').onclick=()=>{if(ezV){ezV.stop();return}ensureCtx();if(!playing)start();
+ ezV=crumbs.video({ctx:AC,from:LM.out,tool:'drum machine.',base:'drums',sec:20,draw:drawDrums,toast:t=>ezMsg(t),
+  onTick:(s,sec)=>{$('#ezVid').textContent='■ '+s+' / '+sec+' s'},onDone:()=>{ezV=null;$('#ezVid').textContent='● video'}});
+ if(ezV)ezMsg('filming twenty seconds of the squares lighting up. press it again to stop sooner.')};
+$('#ezSingle').append(crumbs.single());
 $('#ezAll').onclick=()=>setEasy(false);$('#pEasy').onclick=()=>setEasy(true);
 /* ---------- boot ---------- */
 function boot(d){buildRack();buildTabs();load(d||{});fix();restoreAudio();loadUPK();
  if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,vel:a.vel,prob:a.prob,nud:a.nud,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync();S.vox.bs.mute=false}
+ if(firstRun)danFirst();
  {const all=projAll();if(!CUR||!all[CUR]){if(!S.name||S.name==='Untitled beat')S.name=uniqName(firstRun?'Demo beat':'My beat');const id=newId();setCur(id);all[id]={name:S.name,updated:Date.now(),state:projSnap()};projPut(all)}}
  layout();renderAll();save();renderProj();
  let w=null;try{w=localStorage.getItem('dm-welcomed')}catch(e){}if(!w){try{localStorage.setItem('dm-welcomed','1')}catch(e){}const h=$('#dmHello');if(h)h.hidden=false}}

@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="bass maker">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/studio-sounds.js"></script>
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/crumbs-share.js"></script><script src="/studio-sounds.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -149,6 +149,7 @@ main{padding-top:18px;padding-bottom:48px}
   </div>
   <canvas id="pad" aria-label="Draw a line from left to right. Higher is a higher note, and every height fits the key."></canvas>
   <p class="hint" id="hint">draw a line from left to right. higher up is a higher note, and every note fits, so it can't sound wrong. lift your finger for a gap.</p>
+  <div class="sends" style="margin-top:10px"><button id="midiTop" title="The tune as a midi file, for garageband, ableton, logic or any music app">save midi</button><button id="ddLink" title="A link that opens this doodle on anyone's phone">share the tune as a link</button><button id="ddVid" title="Twenty seconds of the line playing, 1080 × 1920, with the sound">● video</button></div>
  </section>
 
  <div class="grid">
@@ -182,7 +183,8 @@ main{padding-top:18px;padding-bottom:48px}
     <button id="saveLoop" title="An exact loop at this tempo, with the drums and bass you chose">save loop (wav)</button>
     <button id="saveMidi" title="The tune as a midi file, for any music app">save midi</button>
    </div>
-   <p class="note">your doodle saves itself, and the jam room plays it with your beat and bass line.</p>
+   <p class="note">your doodle saves itself, and the jam room plays it with your beat and bass line. <b>save midi</b> drops the tune into garageband, ableton, logic or any music app.</p>
+   <div id="single"></div>
   </section>
  </div>
 </div></main>
@@ -370,6 +372,23 @@ function frame(){requestAnimationFrame(frame);if(!playing||!ctx)return;const now
 
 {const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='melody doodle'&&!studioMatches(v))matchStudio(v,true)}
 if(!S.cols.some(Boolean)){/* a first doodle so there's something to hear */const st=[5,5,6,7,7,6,5,4,3,3,4,5,5,4,4,null];st.forEach((d,i)=>{if(d!=null)S.cols[i]={d,t:i>0&&st[i-1]===d?1:0}});save()}
+
+/* ---------- send it: the doodle in a link, the line as a 9:16 video, midi one tap from the board ---------- */
+$('#midiTop').onclick=()=>$('#saveMidi').click();
+$('#ddLink').onclick=async()=>{const o={v:1,cols:S.cols.slice(0,S.len).map(x=>x?[x.d,x.t?1:0]:0),len:S.len,sound:S.sound,mood:S.mood,root:S.root,oct:S.oct,bpm:S.bpm,drums:S.drums==='yours'?'beat':S.drums,bass:S.bass==='yours'?'simple':S.bass};
+ crumbs.shareLink(await crumbs.link(o),{title:'melody doodle.',text:'a tune i drew in the melody doodle',toast})};
+crumbs.onLink(o=>{if(!o||!Array.isArray(o.cols)){toast("that link didn't open. it may have been cut short.");return}if(playing)stop();
+ const cols=Array(32).fill(null);o.cols.slice(0,32).forEach((x,i)=>{if(Array.isArray(x)&&isFinite(x[0]))cols[i]={d:clamp(Math.round(x[0]),0,ROWS-1),t:x[1]?1:0}});
+ for(const k of ['sound','mood','drums','bass'])if(typeof o[k]==='string')S[k]=o[k];for(const k of ['root','oct','bpm'])if(isFinite(o[k]))S[k]=+o[k];
+ S.len=o.len===32?32:16;S.cols=cols;S.follow=false;save();paintAll();draw();toast('someone sent you this tune. press play.',4200)});
+let vid=null;
+$('#ddVid').onclick=()=>{if(vid){vid.stop();return}audio();if(!playing)start();
+ vid=crumbs.video({ctx,from:ana,tool:'melody doodle.',base:'doodle',sec:20,toast,
+  draw:(x,W2,H2)=>{const w=W2-144,h=Math.min(1100,w*cv.height/Math.max(1,cv.width));x.fillStyle=getComputedStyle(document.body).backgroundColor||'#e8e2d8';x.fillRect(72,420,w,h);x.drawImage(cv,72,420,w,h);x.strokeStyle='#e8e2d833';x.lineWidth=2;x.strokeRect(72,420,w,h);
+   x.fillStyle=crumbs.col.DIM;x.font='400 32px '+crumbs.FONT;x.textAlign='left';x.fillText(nn(S.root)+' '+S.mood+'. '+S.bpm+' bpm.',72,420+h+56)},
+  onTick:(s2,sec)=>{$('#ddVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#ddVid').textContent='● video'}});
+ if(vid)toast('filming twenty seconds of your line playing.',2200)};
+$('#single').append(crumbs.single());
 paintAll();paintPlay();requestAnimationFrame(frame);
 })();
 </script>

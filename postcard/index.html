@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="postcard">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script>
+<script src="/stats.js" defer></script><script src="/crumbs-share.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -164,6 +164,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
    <input type="text" id="vidName" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="done">
    <div class="row"><button type="submit" class="keep" id="vidSave">save</button><button type="button" id="vidDrop">throw it away</button></div>
    <p class="note" id="vidKind"></p>
+   <div class="pcSingle"></div>
   </form>
   <input type="file" id="file" accept="image/*,video/*" class="vh" tabindex="-1" aria-hidden="true">
  </div>
@@ -228,6 +229,10 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  <p class="lab">a video, 9:16.</p>
  <div class="seg" id="vlen" role="group" aria-label="Video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
  <p class="note" id="vidNote">press <b>● video</b> on the picture. 1080 × 1920 with the sound and no words on it, for reels, tiktok, shorts and stories. it records as it plays, so the camera, your face and your nudges all go into it. keep the page open while it records, then call it whatever you like.</p>
+ <p class="lab">play it with your fingers.</p>
+ <div class="bar"><button id="pcPads">send this place to the pad maker</button></div>
+ <p class="note">postcard turns a place into a pad. the <a href="/pads/">pad maker</a> is the instrument you play. this takes the place's mood (warm or cold, bright or dark, wide or close) over to it, so you can play it.</p>
+ <div class="pcSingle"></div>
  <div id="libWrap" hidden><p class="lab">your postcards.</p><ul class="lib" id="lib"></ul></div>
 </section>
 </div>
@@ -796,7 +801,14 @@ $('#tex').onclick=()=>{S.tex=!S.tex;save();paintNudges();if(E)E.setMood(mood());
 $('#vol').oninput=e=>{S.vol=+e.target.value;save();$('#o-vol').textContent=S.vol+'%';if(E)E.vol.gain.setTargetAtTime(S.vol/100,ctx.currentTime,.05)};
 $$('#len button').forEach(b=>b.onclick=()=>{S.len=+b.dataset.len;save();paintNudges()});
 $$('#from button').forEach(b=>b.onclick=()=>{S.from=b.dataset.from;save();paintNudges()});
-$('#pcVid').onclick=makeVideo;$$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintNudges()});$('#pcWav').onclick=saveWav;$('#pcSave').onclick=savePostcard;$('#pcStory').onclick=storyCard;
+$('#pcVid').onclick=makeVideo;
+document.querySelectorAll('.pcSingle').forEach(e=>e.append(crumbs.single()));
+$('#pcPads').onclick=async()=>{if(!F){toast('open the camera, a photo or a place first.');return}const m=mood(),c=x=>Math.max(0,Math.min(1,x)),r2=x=>Math.round(c(x)*100)/100;
+ const p={w1:m.warm>.55?'triangle':'sine',w2:m.rich>.5?'sawtooth':'triangle',lv1:.7,lv2:r2(.3+m.rich*.4),o1:0,o2:m.bright>.55?1:0,det:r2(.2+m.move*.5),a:r2(.3+(1-m.move)*.5),d:.5,s:.8,r:r2(.5+m.open*.4),
+  bright:r2(.15+m.bright*.6),wig:r2(m.move*.6),space:r2(.4+m.open*.5),echo:r2(.1+(1-m.full)*.3),sub:r2((1-m.bright)*.4),air:r2(m.bright*.3),wide:r2(.4+m.open*.5),glide:0,bloom:r2((m.dream||0)*.6),
+  mood:(m.joy||0)>.55?'happy':(m.sorrow||0)>.55||m.valence<.4?'sad':m.uneasy>.5?'mysterious':'dreamy'};
+ const w=moodWords().filter(x=>!/^mostly /.test(x)).slice(0,3).join(', ');
+ await crumbs.handoff.put('pads',{p,name:w||'a place'});location.href='/pads/?from=postcard'};$$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintNudges()});$('#pcWav').onclick=saveWav;$('#pcSave').onclick=savePostcard;$('#pcStory').onclick=storyCard;
 // drag and drop, anywhere on the page
 let dragN=0;addEventListener('dragenter',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){dragN++;stage.classList.add('drag')}});
 addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;stage.classList.remove('drag')}});
