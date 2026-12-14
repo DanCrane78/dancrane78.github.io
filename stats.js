@@ -57,7 +57,9 @@
     pcCam:   ['postcard-camera', 'pointed the camera at something'],
     pcWav:   ['export-wav', 'exported a wav'],
     pcSave:  ['save-postcard', 'saved a postcard'],
-    pcStory: ['story-card', 'made a story card']
+    pcStory: ['story-card', 'made a story card'],
+    pcFaces: ['postcard-faces', 'pressed faces'],
+    pcFaces2: ['postcard-faces', 'pressed faces']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');
