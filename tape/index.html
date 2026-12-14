@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="tape machine">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script>
+<script src="/stats.js" defer></script><script src="/crumbs-share.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -123,7 +123,7 @@ body.on .pic .sp{animation:spin var(--spd,2s) linear infinite}
   <h2 id="h1">your sound</h2>
   <div class="drop" id="drop">
    <p>drop a song or a sample here</p>
-   <div class="row"><button id="pick">choose a file</button><button id="demo">try a massive cranes song</button></div>
+   <div class="row"><button id="tour" class="ink" title="A massive cranes song through six machines, a few seconds each, starting with the original">▶ the era tour</button><button id="pick">choose a file</button><button id="demo">try a massive cranes song</button></div>
    <p style="font-size:14px">mp3, wav, m4a, ogg or flac. it stays on your device.</p>
   </div>
   <div class="deck" id="deck" hidden>
@@ -149,7 +149,15 @@ body.on .pic .sp{animation:spin var(--spd,2s) linear infinite}
 
  <section class="step" aria-labelledby="h3">
   <h2 id="h3">wear it in</h2>
+  <div class="presets" id="dans" role="group" aria-label="Dan's settings" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px"></div>
   <div class="wear" id="wear"></div>
+ </section>
+
+ <section class="step" aria-labelledby="h4">
+  <h2 id="h4">send it</h2>
+  <div class="row" style="display:flex;flex-wrap:wrap;gap:8px"><button id="tour2">▶ the era tour</button><button id="tpVid">● video</button><button id="tpCard">story card</button></div>
+  <p class="note" style="color:var(--dim)"><b>the era tour</b> plays what's loaded (or girl and clown) as it came in, then through a cassette, vinyl, a 78, am radio, a phone line and a wax cylinder. <b>video</b> films twenty seconds of the machine playing, with the sound. <b>story card</b> makes a picture for a story: your song, and the year it sounds like.</p>
+  <div id="single"></div>
  </section>
 
  <div class="help">
@@ -395,6 +403,43 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=
  if(e.key===' '){if(t&&t.tagName==='BUTTON')return;e.preventDefault();playing?stop():play()}
  else if(e.key==='a'){setHear('wet');paintPlay()}else if(e.key==='b'){setHear('dry');paintPlay()}
  else if(e.key==='o'){$('#file').click()}else if(e.key==='s'){saveWav()}});
+
+/* ---------- dan's settings: a machine, worn in a particular way ---------- */
+const DANS=[['the car stereo, 1994','cassette',{age:.6,drive:.55,noise:.45,wobble:.5}],['nan\'s front room','vinyl',{age:.6,drive:.3,noise:.55,wobble:.2}],['the radio in the shed','am',{age:.5,drive:.5,noise:.6,wobble:.35}],
+ ['ringing the chippy','phone',{age:.4,drive:.5,noise:.35,wobble:.2}],['a gramophone, 1925','shellac',{age:.55,drive:.45,noise:.6,wobble:.3}],['found in the loft','cylinder',{age:.8,drive:.5,noise:.7,wobble:.5}]];
+function useSet(fmt,vals){S.fmt=fmt;S.set[fmt]=Object.assign({},S.set[fmt]||{},vals);save();paintShelf();paintWear();paintPic();rerender()}
+{const box=$('#dans');for(const [n,f,v] of DANS){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{useSet(f,v);if(dry&&!playing)play();toast(n+'.')};box.append(b)}}
+/* ---------- the era tour: the original, then six machines, a few seconds each ---------- */
+const TOUR=[['original','as it came in.'],['cassette','1983. a cassette in the car.'],['vinyl','1968. a record.'],['shellac','1925. a 78 on a wind-up gramophone.'],['am','1952. am radio, from a long way off.'],['phone','1979. down a phone line.'],['cylinder','1899. a wax cylinder.']];
+let tourT=0,touring=false;
+function endTour(msg){clearTimeout(tourT);touring=false;$('#tour').textContent=$('#tour2').textContent='▶ the era tour';if(msg)toast(msg)}
+async function tour(){if(touring){endTour('tour stopped.');return}audio();if(!dry){await demo();if(!dry)return}
+ touring=true;$('#tour').textContent=$('#tour2').textContent='■ stop the tour';const was=S.fmt;let i=0;
+ const step=()=>{if(!touring)return;if(i>=TOUR.length){S.fmt=was;save();paintShelf();paintWear();paintPic();rerender();endTour('that was the era tour. pick a machine to keep.');return}
+  const [f,say]=TOUR[i++];if(f==='original')setHear('dry');else{setHear('wet');S.fmt=f;paintShelf();paintWear();paintPic();rerender()}
+  paintPlay();if(!playing)play();toast(say,4200);tourT=setTimeout(step,i===1?3500:5000)};step()}
+$('#tour').onclick=tour;$('#tour2').onclick=tour;
+/* ---------- a 9:16 video of the machine playing, and a story card ---------- */
+const YEAR={cassette:'1983',reel:'1971',eight:'1974',vhs:'1987',dicta:'1992',vinyl:'1968',shellac:'1925',cylinder:'1899',am:'1952',phone:'1979',sp12:'1988',bit8:'1985',mp3:'1999'};
+const songName=()=>(name||'my song').replace(/^massive cranes · /,'').replace(/\.[a-z0-9]{2,4}$/i,'').toLowerCase();
+function iconImg(id){return new Promise(res=>{const C=crumbs.col,svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="640" height="400"><style>.l{fill:none;stroke:${C.CREAM};stroke-width:1.2}.f{fill:${C.SALMON}}</style>${ICON[id]}</svg>`;
+ const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace(/var\(--[a-z]+\)/g,C.SALMON))})}
+let vid=null,vIcon=null;
+$('#tpVid').onclick=async()=>{if(vid){vid.stop();return}if(!dry){await demo();if(!dry)return}audio();vIcon=await iconImg(S.fmt);let iconFor=S.fmt;if(!playing)play();
+ const wave=$('#cv'),bg=getComputedStyle(document.body).backgroundColor||'#e8e2d8';
+ vid=crumbs.video({ctx,from:master,tool:'tape machine.',base:'tape',sec:20,toast,
+  draw:(x,W,H,el)=>{if(iconFor!==S.fmt){iconFor=S.fmt;iconImg(S.fmt).then(i=>{vIcon=i})}
+   if(vIcon){x.save();x.translate(W/2,700);x.drawImage(vIcon,-400,-250,800,500);x.restore()}
+   const w=W-144,h=Math.min(260,w*wave.height/Math.max(1,wave.width));x.fillStyle=bg;x.fillRect(72,1040,w,h);x.drawImage(wave,72,1040,w,h);
+   x.fillStyle=crumbs.col.CREAM;x.font='500 64px '+crumbs.FONT;x.textAlign='left';x.fillText(songName()+', '+(hear==='dry'?'now':YEAR[S.fmt]||'')+'.',72,1440);
+   x.fillStyle=crumbs.col.DIM;x.font='400 36px '+crumbs.FONT;x.fillText(hear==='dry'?'as it came in.':'through '+(F().n==='78'?'a 78':/^[aeiou]/.test(F().n)?'an '+F().n:'a '+F().n)+'.',72,1500)},
+  onTick:(s2,sec)=>{$('#tpVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#tpVid').textContent='● video'}});
+ if(vid)toast('filming twenty seconds. try the era tour while it films.',2600)};
+$('#tpCard').onclick=async()=>{const im=await iconImg(S.fmt),y=YEAR[S.fmt]||'',f=F();
+ crumbs.card({tool:'tape machine.',base:'tape-card',toast,draw:(x,W,H)=>{const C=crumbs.col;if(im)x.drawImage(im,140,520,800,500);
+  x.fillStyle=C.CREAM;x.font='500 110px '+crumbs.FONT;x.textAlign='left';const last=crumbs.wrapText(x,(dry?songName():'my song')+', '+y+'.',72,1220,W-144,120);
+  x.fillStyle=C.SALMON;x.font='400 44px '+crumbs.FONT;x.fillText('through '+(f.n==='78'?'a 78':/^[aeiou]/.test(f.n)?'an '+f.n:'a '+f.n)+'. '+f.y+'.',72,last+90)}})};
+$('#single').append(crumbs.single());
 paintShelf();paintWear();paintPic();
 })();
 </script>
