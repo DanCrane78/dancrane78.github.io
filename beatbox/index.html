@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>beatbox · dan crane.</title>
-<meta name="description" content="dan crane's beatbox. say boots and cats into your phone and it plays a real drum kit: boots is the kick, k the snare, ts the hi-hat. loop it, layer it, make a video. free, in your browser.">
+<meta name="description" content="dan crane's beatbox. say boots and cats into your phone and it plays a real drum kit: boots is the kick, k the snare, ts the hi-hat. hum and it plays a bass line. loop it, layer it, make a video. free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dan crane.">
 <meta property="og:title" content="beatbox. boots and cats into a drum kit · dan crane.">
@@ -135,7 +135,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
 
 <main class="g"><div class="wrap cols">
 <div class="left">
- <p class="lede">say boots and cats into your phone and it plays a real drum kit. boots is the kick, k is the snare, ts is the hi-hat. loop it and layer it.</p>
+ <p class="lede">say boots and cats into your phone and it plays a real drum kit. boots is the kick, k is the snare, ts is the hi-hat. hum a note and it plays a bass line. loop it and layer it.</p>
  <div class="stage" id="stage">
   <video id="vid" class="mirror" playsinline muted hidden></video>
   <div class="hitflash" id="flash"></div>
@@ -184,6 +184,14 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
  <p class="note">if the wrong drum plays, press teach it your sounds: it learns how your own boots, k and ts sound. through a speaker it listens less closely while its own drums play, so they don't set themselves off; with headphones on, press i'm wearing headphones.</p>
 </section>
 
+<section class="step" aria-labelledby="h-hum">
+ <h2 id="h-hum">your hum.</h2>
+ <p class="note">hum a note, or ooh, and it plays it back as an instrument, in tune, under your boots and cats. hum while the loop records and the line goes into the loop.</p>
+ <div class="seg" id="humv" role="group" aria-label="Your hum plays"></div>
+ <div class="keyrow"><label class="lab">key<select id="hkey" aria-label="Key"></select></label><label class="lab">notes<select id="hscale" aria-label="Notes"></select></label></div>
+ <p class="note">every note follows your voice to the nearest note. the others only land on the notes of a scale, so a wobbly hum still sounds right. through a speaker, the bass and the whistle work best: they sit an octave away from your voice, so it can tell them apart.</p>
+</section>
+
 <section class="step" aria-labelledby="h-time">
  <h2 id="h-time">keep time.</h2>
  <div class="knobs"><label><span class="ends"><span>tempo</span><b id="o-bpm">96 bpm</b><span></span></span><input type="range" id="bpm" min="60" max="160" value="96" aria-label="Tempo"></label>
@@ -223,7 +231,7 @@ const DS=window.dcSounds;
 const DRUMS={bd:'kick',sd:'snare',cp:'clap',rs:'rim',ch:'hi-hat',oh:'open hat',lt:'low tom',mt:'mid tom',ht:'high tom',cb:'cowbell',cy:'crash',rd:'ride','':'nothing'};
 const SOUNDS=[{id:'boots',say:'boots',name:'boots: a b, a low thump',def:'bd'},{id:'k',say:'k',name:'k or pf: a click or a puff',def:'sd'},{id:'ts',say:'ts',name:'ts: a t or an s',def:'ch'}];
 const K='dc-beatbox',defMap=()=>Object.fromEntries(SOUNDS.map(m=>[m.id,m.def]));
-const S=Object.assign({map:defMap(),sens:0,phones:false,voice:false,click:false,snap:false,bpm:96,vol:85,vlen:30,bars:2,cal:null},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+const S=Object.assign({map:defMap(),sens:0,phones:false,voice:false,click:false,snap:false,bpm:96,vol:85,vlen:30,bars:2,cal:null,hum:'bass',hkey:0,hscale:'all'},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
 S.map=Object.assign(defMap(),S.map||{});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
@@ -233,7 +241,7 @@ function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContex
   master=ctx.createGain();master.connect(ctx.destination);bus=ctx.createGain();bus.gain.value=S.vol/100*1.1;bus.connect(DS.finish(ctx,master))}
  DS.unmuteIOS();if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
 /* through a speaker the microphone hears the drums too: tell the listener when they sound, so it doesn't play them back */
-function deaf(t,len){if(node&&!S.phones)node.port.postMessage({deaf:[t-.01,t+(len||.14)]})}
+function deaf(t,len){if(node&&!S.phones){node.port.postMessage({deaf:[t-.01,t+(len||.14)]});deafUntil=Math.max(deafUntil,t+(len||.14))}}
 /* time: one transport for the click, the snap and the loop. t0 is beat one of the loop */
 const TR={t0:0,on:false};let sched=0,schedTimer=0;
 const bl=()=>60/S.bpm,loopBeats=()=>S.bars*4,loopLen=()=>loopBeats()*bl();
@@ -247,13 +255,14 @@ const allHits=()=>L.cur?L.layers.flat().concat(L.cur):L.layers.flat();
 function schedTick(){if(!ctx||!TR.on)return;const now=ctx.currentTime,until=now+.12;if(sched<now-.05)sched=now;if(until<=sched)return;const b=bl();
  if(S.click||L.state==='count'){for(let i=Math.ceil((sched-TR.t0)/b-1e-6);;i++){const t=TR.t0+i*b;if(t>=until)break;if(t<sched)continue;if(S.click||i<0)clickAt(t,((i%4)+4)%4===0)}}
  const hs=allHits();if(hs.length){const ll=loopLen();for(const h of hs){const off=TR.t0+h.p*b;for(let n=Math.max(0,Math.ceil((sched-off)/ll-1e-9));;n++){const t=off+n*ll;if(t>=until)break;if(n===h.c)continue;
+   if(h.n){playHum(h.kind,t,t+h.len*b,h.m,h.v);deaf(t,h.len*b+.1);continue}
    DS.drum(ctx,bus,h.k,t,h.v);deaf(t);const id=h.id;setTimeout(()=>light(id),Math.max(0,(t-now)*1000))}}}
  sched=until}
 function loopBtn(){audio();if(L.state==='rec'){stopRec();return}if(L.state==='count'){L.state='idle';L.cur=null;paintLoop();return}
  if(!L.layers.length){TR.t0=ctx.currentTime+.12+4*bl();TR.on=true;sched=ctx.currentTime;startSched();L.state='count'}
  else{ensureTransport();L.state='rec'}
  L.cur=[];paintLoop()}
-function stopRec(){if(L.cur&&L.cur.length)L.layers.push(L.cur);L.cur=null;L.state='idle';paintLoop();if(L.layers.length)toast(L.layers.length===1?'looping. press ● add a layer to go on top.':'layer '+L.layers.length+' added.',1600)}
+function stopRec(){closeSeg();if(L.cur&&L.cur.length)L.layers.push(L.cur);L.cur=null;L.state='idle';paintLoop();if(L.layers.length)toast(L.layers.length===1?'looping. press ● add a layer to go on top.':'layer '+L.layers.length+' added.',1600)}
 function setTempo(v){v=Math.max(60,Math.min(160,Math.round(v)));if(v===S.bpm)return;if(TR.on&&ctx){const now=ctx.currentTime,ph=(now-TR.t0)/bl();S.bpm=v;TR.t0=now-ph*bl();sched=now}else S.bpm=v;save();paintKnobs()}
 function paintLoop(){const b=$('#bbLoop');b.setAttribute('aria-pressed',L.state==='rec');b.classList.toggle('wait',L.state==='count');
  b.textContent=L.state==='rec'?'■ layer '+(L.layers.length+1):L.state==='count'?'get ready':L.layers.length?'● add a layer':'● loop';
@@ -282,9 +291,14 @@ function light(id,said){const p=$('#pads [data-id="'+id+'"]');if(p){p.classList.
    where its middle sits and how often it crosses zero */
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const k=i+j,m=k+len/2,tr=re[m]*cr-im[m]*ci,ti=re[m]*ci+im[m]*cr;re[m]=re[k]-tr;im[m]=im[k]-ti;re[k]+=tr;im[k]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}}
-function features(x,sr){const N=512,re=new Float32Array(N),im=new Float32Array(N);for(let i=0;i<N;i++)re[i]=x[i+96]*(.5-.5*Math.cos(2*Math.PI*i/(N-1)));
- fft(re,im);const bw=sr/N;let tot=0,lo=0,hi=0,cen=0;for(let k=1;k<N/2;k++){const p=re[k]*re[k]+im[k]*im[k],f=k*bw;tot+=p;cen+=p*f;if(f<300)lo+=p;else if(f>4000)hi+=p}
- let z=0;for(let i=97;i<608;i++)if((x[i]>=0)!==(x[i-1]>=0))z++;tot=tot||1e-12;return{cen:cen/tot,lo:lo/tot,hi:hi/tot,zcr:z/511}}
+function spec(x,o){const N=512,re=new Float32Array(N),im=new Float32Array(N);for(let i=0;i<N;i++)re[i]=x[i+o]*(.5-.5*Math.cos(2*Math.PI*i/(N-1)));fft(re,im);
+ const p=new Float32Array(N/2);for(let k=1;k<N/2;k++)p[k]=re[k]*re[k]+im[k]*im[k];return p}
+/* what the sound is like: where its weight sits, how much is under 300 Hz and over 4 kHz, how often it crosses zero.
+   while you hum, the hum from just before the sound is taken away first, and the crossings are worked out from what is left */
+function features(x,sr,pre){const N=512,p=spec(x,96),bw=sr/N;if(pre){const q=[0,512,1024,1536].map(o=>spec(pre,o));for(let k=1;k<N/2;k++)p[k]=Math.max(0,p[k]-2.5*(q[0][k]+q[1][k]+q[2][k]+q[3][k])/4)}
+ let tot=0,lo=0,hi=0,cen=0,f2=0;for(let k=1;k<N/2;k++){const f=k*bw;tot+=p[k];cen+=p[k]*f;f2+=p[k]*f*f;if(f<300)lo+=p[k];else if(f>4000)hi+=p[k]}
+ tot=tot||1e-12;let z;if(pre)z=2*Math.sqrt(f2/tot)/sr;else{z=0;for(let i=97;i<608;i++)if((x[i]>=0)!==(x[i-1]>=0))z++;z/=511}
+ return{cen:cen/tot,lo:lo/tot,hi:hi/tot,zcr:z}}
 const vec=f=>[Math.log2(Math.max(60,f.cen))/1.5,f.lo*3,f.hi*3,f.zcr*5];
 function classify(f){if(S.cal&&SOUNDS.every(s=>S.cal[s.id])){const v=vec(f);let best=null,bd=1e9;for(const s of SOUNDS){const c=S.cal[s.id],d=c.reduce((a,x,i)=>a+(x-v[i])**2,0);if(d<bd){bd=d;best=s.id}}return best}
  if(f.lo>.3||f.cen<800)return'boots';if(f.hi>.42||f.cen>4200||f.zcr>.32)return'ts';return'k'}
@@ -299,14 +313,14 @@ async function openMic(){audio();const md=navigator.mediaDevices;if(!md||!md.get
  if(mic)mic.getTracks().forEach(t=>t.stop());mic=new MediaStream(s.getAudioTracks());
  if(!node){await ctx.audioWorklet.addModule('/beatbox/onset.js');node=new AudioWorkletNode(ctx,'onset',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
   const z=ctx.createGain();z.gain.value=0;node.connect(z);z.connect(ctx.destination);node.port.onmessage=onMsg;voiceG=ctx.createGain();voiceG.gain.value=1}
- if(src)try{src.disconnect()}catch(e){}src=ctx.createMediaStreamSource(mic);src.connect(node);src.connect(voiceG);setTh();show()}
+ if(src)try{src.disconnect()}catch(e){}src=ctx.createMediaStreamSource(mic);src.connect(node);src.connect(voiceG);if(!an){an=ctx.createAnalyser();an.fftSize=2048}src.connect(an);setTh();show()}
 const thOf=()=>.02*Math.pow(4,-S.sens/100);
 function setTh(){if(node)node.port.postMessage({th:thOf()})}
 function onMsg(e){const d=e.data;if(d.lv!=null){lv=d.lv;return}if(!d.hit)return;
- const f=features(d.hit,ctx.sampleRate);heardLog.push(Object.assign({pk:+d.pk.toFixed(3)},f));if(heardLog.length>40)heardLog.shift();
+ const f=features(d.hit,ctx.sampleRate,d.pre);heardLog.push(Object.assign({pk:+d.pk.toFixed(3)},f));if(heardLog.length>40)heardLog.shift();
  if(CAL.on){if(CAL.phase)CAL.s[CAL.phase].push(vec(f));const h=$('#heard');h.textContent='✓';h.classList.add('on');clearTimeout(h.t);h.t=setTimeout(()=>h.classList.remove('on'),140);return}
- const id=classify(f);hit(id,.45+clamp(d.pk/(thOf()*8))*.55,d.t)}
-function stopMic(){if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}if(src){try{src.disconnect()}catch(e){}src=null}vid.srcObject=null}
+ lastHitAt=ctx.currentTime;const id=classify(f);hit(id,.45+clamp(d.pk/(thOf()*8))*.55,d.t)}
+function stopMic(){if(H.on)endHum();if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}if(src){try{src.disconnect()}catch(e){}src=null}vid.srcObject=null}
 
 /* teach it your sounds: four seconds each of boots, k and ts */
 const CAL={on:false,phase:'',s:{boots:[],k:[],ts:[]},timer:0,t0:0};
@@ -322,6 +336,59 @@ function calFinish(){const s=CAL.s;calStop();const miss=SOUNDS.filter(x=>s[x.id]
  const mean=a=>a[0].map((_,i)=>a.reduce((m,v)=>m+v[i],0)/a.length);const out={};for(const x of SOUNDS)out[x.id]=mean(s[x.id]);
  const d=(a,b)=>Math.sqrt(a.reduce((m,x,i)=>m+(x-b[i])**2,0));const close=[['boots','k'],['boots','ts'],['k','ts']].filter(([a,b])=>d(out[a],out[b])<.25);
  S.cal=out;save();paintKnobs();toast(close.length?'learned. your '+close[0][0]+' and '+close[0][1]+' sound alike, so they may get mixed up: make them more different.':'learned your boots, k and ts.',4000)}
+
+/* the hum: a note held with the mouth shut, or an ooh, heard by its pitch and played back as an instrument in tune.
+   beatboxers hum a bass line under the drums; this does the same. its pitch is found about sixty times a second
+   (the yin method, on the microphone at half rate), and a held, steady pitch for three readings starts a note */
+const NOTE=['c','c♯','d','e♭','e','f','f♯','g','a♭','a','b♭','b'];
+const HUMV=[['bass','bass',-12],['synth','synth',0],['choir','choir',0],['whistle','whistle',12],['','nothing',0]];
+const HSCALES=[['all','every note',[0,1,2,3,4,5,6,7,8,9,10,11]],['major','major',[0,2,4,5,7,9,11]],['minor','minor',[0,2,3,5,7,8,10]],['five','five notes',[0,3,5,7,10]]];
+const hzOf=m=>440*Math.pow(2,(m-69)/12),midiOfHz=f=>69+12*Math.log2(f/440);
+const humOff=()=>(HUMV.find(v=>v[0]===S.hum)||HUMV[0])[2];
+let an=null,deafUntil=0,lastHitAt=-1;const tb=new Float32Array(2048),xb=new Float32Array(1024),yd=new Float32Array(520);
+function yin(){if(!an)return null;an.getFloatTimeDomainData(tb);let e=0;for(let i=0;i<1024;i++){const v=(tb[2*i]+tb[2*i+1])*.5;xb[i]=v;e+=v*v}
+ const rms=Math.sqrt(e/1024),sr=ctx.sampleRate/2,W=500,lo=Math.floor(sr/1000),hi=Math.min(519,Math.floor(sr/60));if(rms<1e-4)return{rms,c:0};
+ let run=0;yd[0]=1;for(let t=1;t<=hi;t++){let d=0;for(let i=0;i<W;i++){const q=xb[i]-xb[i+t];d+=q*q}run+=d;yd[t]=run>0?d*t/run:1}
+ let T=-1;for(let t=Math.max(2,lo);t<hi;t++){if(yd[t]<.15){while(t+1<hi&&yd[t+1]<yd[t])t++;T=t;break}}if(T<0)return{rms,c:0};
+ const a=yd[T-1],b=yd[T],c=yd[T+1],den=a+c-2*b,sh=den?(a-c)/(2*den):0;return{rms,f:sr/(T+sh),c:1-b}}
+function snapHum(m){const sc=(HSCALES.find(x=>x[0]===S.hscale)||HSCALES[0])[2];let best=null;
+ for(let k=Math.floor(m)-2;k<=Math.ceil(m)+2;k++){if(!sc.includes(((k-S.hkey)%12+12)%12))continue;if(best==null||Math.abs(k-m)<Math.abs(best-m))best=k}
+ // stay on the note until the voice is clearly nearer another
+ if(H.m!=null&&sc.includes(((H.m-S.hkey)%12+12)%12)&&Math.abs(m-H.m)<Math.abs(m-best)+.3)best=H.m;return best}
+/* the voices: a few oscillators, made for a note and stopped after it */
+function humVoice(kind,f,t,dest){const out=ctx.createGain();out.gain.value=0;out.connect(dest||bus);const os=[];let tail=out;
+ const o=(type,mul,g,det,to)=>{const x=ctx.createOscillator();x.type=type;x.frequency.setValueAtTime(f*mul,t);x.detune.value=det||0;const gg=ctx.createGain();gg.gain.value=g;x.connect(gg);gg.connect(to);x.start(t);os.push({x,mul});return x};
+ if(kind==='bass'){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(1800,f*5);lp.Q.value=3;lp.connect(out);o('sawtooth',1,.5,0,lp);o('square',.5,.35,0,lp);o('sine',1,.4,0,out)}
+ else if(kind==='synth'){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=1.5;lp.connect(out);o('sawtooth',1,.28,-8,lp);o('sawtooth',1,.28,8,lp)}
+ else if(kind==='choir'){const f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),g2=ctx.createGain();f1.type=f2.type='bandpass';f1.frequency.value=450;f1.Q.value=5;f2.frequency.value=1100;f2.Q.value=7;g2.gain.value=.5;f1.connect(out);f2.connect(g2);g2.connect(out);
+  const sum=ctx.createGain();sum.gain.value=1.6;sum.connect(f1);sum.connect(f2);for(const d of [-9,0,9])o('sawtooth',1,.5,d,sum)}
+ else{o('sine',1,.6,0,out);o('triangle',2,.04,0,out)}
+ return{out,set(f2,tau){for(const v of os)v.x.frequency.setTargetAtTime(f2*v.mul,ctx.currentTime,tau)},stop(at){for(const v of os)try{v.x.stop(at)}catch(e){}setTimeout(()=>{try{out.disconnect()}catch(e){}},Math.max(0,(at-ctx.currentTime)*1000)+200)}}}
+/* a note from the loop: the same voice, with its own start and end */
+function playHum(kind,t,end,m,v){if(!kind)return;const vo=humVoice(kind,hzOf(m),t),g=vo.out.gain;g.setValueAtTime(0,t);g.linearRampToValueAtTime(v*.55,t+.015);g.setValueAtTime(v*.55,Math.max(t+.015,end));g.setTargetAtTime(0,Math.max(t+.015,end),.05);vo.stop(end+.5)}
+/* the live note */
+const H={on:false,ok:0,bad:0,m:null,nm:null,pend:0,out:null,v:.7,hist:[],vo:null,seg:null};
+function humTick(){if(!S.hum){if(H.on)endHum();return}const r=yin();if(!r)return;
+ let voiced=r.c>.8&&r.f>60&&r.f<1000&&r.rms>thOf()*.4;
+ if(voiced&&!S.phones){const dm=midiOfHz(r.f);
+  // through a speaker the microphone also hears this page: its own note an octave away, or a note starting while its drums sound
+  if(H.on&&humOff()&&Math.abs(dm-H.out)<.6)voiced=false;if(!H.on&&ctx.currentTime<deafUntil)voiced=false}
+ if(voiced&&!H.on&&ctx.currentTime-lastHitAt<.25)voiced=false
+ if(voiced){H.bad=0;H.ok++;H.hist.push(midiOfHz(r.f));if(H.hist.length>3)H.hist.shift();const med=[...H.hist].sort((a,b)=>a-b)[H.hist.length>>1];
+  if(!H.on&&H.ok>=3)startHum(snapHum(med),r.rms);else if(H.on){const m=snapHum(med);
+  // a new note has to hold for a few readings, so a drum over the hum doesn't flick it
+  if(m===H.m)H.pend=0;else if(m===H.nm&&++H.pend>=3){H.pend=0;moveHum(m)}else if(m!==H.nm){H.nm=m;H.pend=1}}}
+ else{H.ok=0;H.hist=[];if(H.on&&++H.bad>=(r.rms>thOf()*.6?14:4))endHum()}}
+function startHum(m,rms){if(!S.hum||m==null)return;H.on=true;H.m=m;H.out=Math.max(28,m+humOff());H.v=clamp(.5+rms/(thOf()*6)*.5,.5,1);const t=ctx.currentTime;if(node)node.port.postMessage({hum:true});
+ H.vo=humVoice(S.hum,hzOf(H.out),t);H.vo.out.gain.setTargetAtTime(H.v*.55,t,.012);openSeg(t);paintHum()}
+function moveHum(m){closeSeg();H.m=m;H.out=Math.max(28,m+humOff());H.vo.set(hzOf(H.out),.02);openSeg(ctx.currentTime);paintHum()}
+function endHum(){closeSeg();H.on=false;if(node)node.port.postMessage({hum:false});H.m=null;H.bad=0;if(H.vo){const t=ctx.currentTime;H.vo.out.gain.setTargetAtTime(0,t,.05);H.vo.stop(t+.5);H.vo=null}paintHum()}
+/* into the loop: each held note is kept as where it started, in beats, and how long it lasted.
+   the note was heard about three readings after it began, so it goes in that much earlier */
+function openSeg(t){if(L.state==='rec'&&L.cur){const t0=t-.05;if(t0>=TR.t0-.002)H.seg={t0,m:H.out,v:H.v,kind:S.hum};else H.seg=null}else H.seg=null}
+function closeSeg(){const g=H.seg;H.seg=null;if(!g||!L.cur||!ctx)return;const b=bl(),len=Math.min(loopBeats(),(ctx.currentTime-g.t0)/b);if(len<.08)return;
+ const pb=(g.t0-TR.t0)/b,n=Math.floor(pb/loopBeats());L.cur.push({n:1,id:'hum',kind:g.kind,m:g.m,v:g.v,p:pb-n*loopBeats(),len,c:n});paintLoop()}
+let lastHum='';function paintHum(){const t=H.on?'♪ '+NOTE[((H.m%12)+12)%12]:'listening.';if(t!==lastHum){lastHum=t;$('#badge').textContent=t}}
 
 /* the camera, only for the video and to see yourself */
 const vid=$('#vid'),stage=$('#stage');let cam=null,facing='user',wanted=false,wantCam=true;
@@ -340,7 +407,7 @@ function show(){const on=wanted;$('#start').hidden=on;vid.hidden=!on||!cam;stage
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mic){stopMic();if(vidRec)vidRec.finish()}}else if(wanted&&!mic)openMic().catch(micError)});
 addEventListener('pagehide',()=>stopMic());
 /* the level meter, the counter, all in one frame loop */
-(function ui(){requestAnimationFrame(ui);paintCount();if(!wanted)return;const m=$('#lvl i'),th=thOf(),sc=x=>clamp(Math.sqrt(x/.25));m.style.transform='scaleX('+sc(lv)+')';$('#lvl b').style.left=(sc(th)*100)+'%'})();
+(function ui(){requestAnimationFrame(ui);paintCount();if(!wanted)return;if(mic&&ctx&&!CAL.on)humTick();const m=$('#lvl i'),th=thOf(),sc=x=>clamp(Math.sqrt(x/.25));m.style.transform='scaleX('+sc(lv)+')';$('#lvl b').style.left=(sc(th)*100)+'%'})();
 
 /* the video: 1080 × 1920, you and the drums. no words */
 let vidRec=null,pending=null;
@@ -391,7 +458,12 @@ function paintMap(){const ul=$('#map');ul.innerHTML='';for(const m of SOUNDS){co
 function paintKnobs(){$('#sens').value=S.sens;$('#o-sens').textContent=S.sens===0?'as it is':S.sens<0?'louder only':'quieter too';
  $('#bpm').value=S.bpm;$('#o-bpm').textContent=S.bpm+' bpm';$('#vol').value=S.vol;$('#o-vol').textContent=S.vol+'%';
  $('#phones').setAttribute('aria-pressed',S.phones);$('#voice').setAttribute('aria-pressed',S.voice);$('#teach').textContent=S.cal?'teach it your sounds again':'teach it your sounds';$('#click').setAttribute('aria-pressed',S.click);$('#click2').setAttribute('aria-pressed',S.click);$('#cbpm').textContent=S.bpm;$$('#bars button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bars===S.bars));$('#snap').setAttribute('aria-pressed',S.snap);
- $$('#vlen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vlen===S.vlen))}
+ $$('#vlen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vlen===S.vlen));
+ $$('#humv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.hum));$('#hkey').value=S.hkey;$('#hscale').value=S.hscale}
+HUMV.forEach(([id,n])=>{const b=document.createElement('button');b.dataset.v=id;b.textContent=n;b.onclick=()=>{if(H.on)endHum();S.hum=id;save();paintKnobs()};$('#humv').append(b)});
+NOTE.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;$('#hkey').append(o)});
+HSCALES.forEach(([id,n])=>{const o=document.createElement('option');o.value=id;o.textContent=n;$('#hscale').append(o)});
+$('#hkey').onchange=e=>{S.hkey=+e.target.value;save()};$('#hscale').onchange=e=>{S.hscale=e.target.value;save()};
 
 /* wiring */
 $('#bbMic').onclick=start;$('#go').onclick=()=>wanted?finish():start();$('#close').onclick=finish;
@@ -413,7 +485,7 @@ $('#reset').onclick=()=>{S.map=defMap();S.sens=0;S.cal=null;save();setTh();paint
 $$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintKnobs()});
 addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey)return;if(e.key==='l'){loopBtn();return}const i='123'.indexOf(e.key);if(i>=0){hit(SOUNDS[i].id,.85);e.preventDefault()}});
 paintMap();paintPads();paintKnobs();paintLoop();show();
-window.__bb={S,L,TR,log,heardLog,features,classify,CAL,calStart,calFinish,vec,get ctx(){return ctx},get node(){return node},start,makeVideo,loopBtn};
+window.__bb={H,yin,playHum,S,L,TR,log,heardLog,features,classify,CAL,calStart,calFinish,vec,get ctx(){return ctx},get node(){return node},start,makeVideo,loopBtn};
 })();
 </script>
 </body></html>
