@@ -1,7 +1,7 @@
 <!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="sampler">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/greysunday/kit.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -1714,7 +1714,20 @@ $('#fsList').addEventListener('keydown',e=>{const r=e.target.closest&&e.target.c
  else if(e.key==='Enter'&&e.target===r){e.preventDefault();fsLoad(r.dataset.r,false)}});
 
 /* ---------- demo kit (made here, so the sampler opens working) ---------- */
-async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioContext(2,Math.ceil(len*SR),SR),out=c.createGain();out.gain.value=.8;out.connect(c.destination);
+/* ---------- dan's sounds for a first visit: one bar of massive cranes, girl and clown, cut into 16, and dan's kitchen (from grey sunday) on the third layer ---------- */
+async function demo(){try{await danDemo()}catch(e){await madeDemo()}}
+async function danDemo(){const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw new Error('no song');const ab=await r.arrayBuffer();
+ const src=await new OfflineAudioContext(2,SR,SR).decodeAudioData(ab),bar=4*60/90,c=new OfflineAudioContext(2,Math.round(bar*SR),SR),b=c.createBufferSource(),g=c.createGain();
+ b.buffer=src;b.connect(g);g.connect(c.destination);g.gain.setValueAtTime(1,0);g.gain.setValueAtTime(1,bar-.006);g.gain.linearRampToValueAtTime(0,bar);b.start(0,0,bar+.01);const loop=await c.startRendering();
+ const enc=x=>wav([x.getChannelData(0),x.getChannelData(1)],SR).buffer;let kit=null;
+ if(window.dcGrey){const gap=.6,k=new OfflineAudioContext(2,Math.round(gap*8*SR),SR),o=k.createGain();o.gain.value=.8;o.connect(k.destination);dcGrey.kits.sunday.forEach((f,i)=>{try{f(k,i*gap+.002,o,dcGrey.pitchAt(i,0))}catch(e){}});kit=await k.startRendering()}
+ const id1=await addFile('girl and clown, one bar (massive cranes).wav',enc(loop));await getBuf(id1);let id2=null;if(kit){id2=await addFile("dan's kitchen (made here).wav",enc(kit));await getBuf(id2)}
+ S=newState();S.name="dan's sounds";S.bpm=90;const D=S.layers[0];D.src={id:id1,name:'girl and clown, one bar (massive cranes)',bpm:90,stretch:true};chopDiv(0,16,true);
+ for(let i=0;i<16;i++)D.pat[i][i]=i%4===0?112:96;D.name='girl and clown';
+ if(id2){const M=S.layers[2];M.src={id:id2,name:"dan's kitchen (made here)",bpm:90,stretch:false};chopDiv(2,8,true);M.vol=.6;M.name='kitchen';
+  [2,6,10,14].forEach(i=>M.pat[4][i]=64);[7,15].forEach(i=>M.pat[6][i]=56);M.pat[7][11]=50}
+ S.layers[1].name='bass';S.master.warm=.25}
+async function madeDemo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioContext(2,Math.ceil(len*SR),SR),out=c.createGain();out.gain.value=.8;out.connect(c.destination);
  const nb=c.createBuffer(1,SR,SR);{const d=nb.getChannelData(0);let s=3;for(let i=0;i<d.length;i++){s=s*16807%2147483647;d[i]=s/2147483647*2-1}}
  const kick=(t,v)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(out);o.start(t);o.stop(t+.5)};
  const noise=(t,v,f,d,type)=>{const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=nb;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl).connect(g).connect(out);s.start(t);s.stop(t+d+.02)};
@@ -1737,7 +1750,7 @@ async function demo(){const bpm=90,beat=60/bpm,len=beat*8,c=new OfflineAudioCont
 function hello(){const song=!!$('#aiCard'),key='dc-hello-'+(song?'song':'smp');try{if(localStorage.getItem(key))return}catch(e){return}
  const h=$('#hello'),seen=()=>{try{localStorage.setItem(key,'1')}catch(e){}};
  $('#helloTx').innerHTML=song?'<b>start here.</b> this demo song was made with the tools on this page. press play to hear it, then describe a part under auto compose or change any step.'
-  :'<b>start here.</b> a demo break is chopped onto 16 pads. press play to hear the pattern, or tap a pad (keys q to i, a to k) to hear one slice. then load your own sound.';
+  :(S&&S.name==="dan's sounds"?'<b>start here.</b> one bar of massive cranes, girl and clown, is chopped onto 16 pads, and dan\'s kitchen (the kettle, the toaster, the mug) is on the third layer. press play, then move the slices around to flip it. the drum machine gives you a kit; the sampler is for your sounds, so load or record your own next. want it simpler? <a href="/chop/">chop</a> flips a loop in one tap.':'<b>start here.</b> a demo break is chopped onto 16 pads. press play to hear the pattern, or tap a pad (keys q to i, a to k) to hear one slice. then load your own sound.');
  $('#helloPlay').textContent=song?'▶ play the demo song':'▶ play the demo';
  const w=h.parentElement;w.prepend(h);h.hidden=false;
  $('#helloPlay').onclick=()=>{seen();h.hidden=true;if(!playing)$('#play').click()};
