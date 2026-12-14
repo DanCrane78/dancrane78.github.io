@@ -83,7 +83,7 @@ button.chip{min-height:48px;padding:8px 14px;font-size:16px}
 /* example places */
 .places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 6px}
 .place{padding:0;display:flex;flex-direction:column;text-align:left;min-height:0;background:transparent}
-.place canvas{width:100%;aspect-ratio:4/5;display:block;border-bottom:1px solid var(--edge)}
+.place img{object-fit:cover;width:100%;aspect-ratio:4/5;display:block;border-bottom:1px solid var(--edge)}
 .place span{padding:6px 7px 8px;font-size:14px;line-height:1.2}
 .place[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .soft{color:var(--dim);font-size:15px;margin:6px 0 0}
@@ -160,6 +160,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  </div>
  <p class="lab">or try a place.</p>
  <div class="places" id="places" role="group" aria-label="Example places"></div>
+ <p class="soft">photos by wilfredo rodríguez, katerina pavlickova, rosalind chang and nikita burdin. free to use (cc0), via wikimedia commons.</p>
  <p class="soft">drop a photo or a video (up to a minute) anywhere on the page. it's read here, in your browser. nothing is uploaded.</p>
 </div>
 
@@ -235,72 +236,16 @@ const S=Object.assign({nudge:{cold:0,bright:0,move:0,full:0},vol:80,pulse:false,
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 /* =====================================================================
-   the four example places, drawn here in code. 800 × 1000, like a phone photo
+   the four example places: real photographs, free to use (cc0), from wikimedia commons. 800 × 1000, like a phone photo
    ===================================================================== */
-const PW=800,PH=1000;
-function grad(x,y0,y1,stops){const g=x.createLinearGradient(0,y0,0,y1);stops.forEach(([o,c])=>g.addColorStop(o,c));return g}
-function glow(x,cx,cy,r,col,a){const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col.replace('A',a));g.addColorStop(1,col.replace('A',0));x.fillStyle=g;x.fillRect(cx-r,cy-r,r*2,r*2)}
 const PLACES=[
- {id:'snow',name:'snowy street at dusk',draw(x){const r=rng(11);
-  x.fillStyle=grad(x,0,640,[[0,'#161d36'],[.55,'#353f5e'],[1,'#706683']]);x.fillRect(0,0,PW,PH);
-  // houses down both sides, roofs capped in snow
-  const H=[[-20,420,190,'#2c3349'],[150,470,150,'#323a52'],[280,505,110,'#384059'],[380,530,70,'#3e4660'],[455,528,80,'#3c445e'],[525,500,120,'#353d56'],[630,455,190,'#2e354c']];
-  for(const [hx,hy,w,c] of H){x.fillStyle=c;x.fillRect(hx,hy,w,700-hy);x.beginPath();x.moveTo(hx-6,hy);x.lineTo(hx+w/2,hy-w*.32);x.lineTo(hx+w+6,hy);x.closePath();x.fill();
-   x.fillStyle='#d9e0ec';x.beginPath();x.moveTo(hx-8,hy+2);x.lineTo(hx+w/2,hy-w*.32-4);x.lineTo(hx+w+8,hy+2);x.lineTo(hx+w+2,hy+7);x.lineTo(hx+w/2,hy-w*.32+5);x.lineTo(hx-2,hy+7);x.closePath();x.fill();
-   for(let wy=hy+30;wy<650;wy+=70)for(let wx=hx+16;wx<hx+w-26;wx+=Math.max(36,w/3)){const lit=r()<.22;x.fillStyle=lit?'#e9b46e':'#262c3f';x.fillRect(wx,wy,Math.min(24,w/5),32);if(lit)glow(x,wx+10,wy+16,40,'rgba(233,180,110,A)',.18)}}
-  // the road: snow, with the tyre tracks running away
-  x.fillStyle=grad(x,690,PH,[[0,'#5a6480'],[1,'#7f89a2']]);x.fillRect(0,690,PW,PH-690);
-  x.strokeStyle='#67728d';x.lineWidth=10;for(const [a,b] of [[300,90],[360,300],[440,520],[500,720]]){x.beginPath();x.moveTo(400+(a-400)*.08,700);x.lineTo(b,PH);x.stroke()}
-  // a streetlamp
-  x.fillStyle='#1b2030';x.fillRect(612,380,8,330);x.fillRect(590,374,50,10);glow(x,616,392,150,'rgba(240,196,130,A)',.38);x.fillStyle='#f6dcae';x.fillRect(604,384,26,10);
-  glow(x,616,720,120,'rgba(240,196,130,A)',.12);
-  // falling snow
-  for(let i=0;i<260;i++){x.fillStyle='rgba(230,236,246,'+(.2+r()*.45)+')';const s=1+r()*2.6;x.fillRect(r()*PW,r()*PH,s,s)}}},
- {id:'kitchen',name:'warm kitchen morning',draw(x){const r=rng(23);
-  x.fillStyle='#d8a86c';x.fillRect(0,0,PW,PH);x.fillStyle=grad(x,0,640,[[0,'#e7bd84'],[1,'#c98f55']]);x.fillRect(0,0,PW,640);
-  // the window, light pouring in
-  x.fillStyle='#fff3d6';x.fillRect(70,110,300,380);glow(x,220,300,260,'rgba(255,236,190,A)',.5);
-  x.fillStyle='#f3e6cf';x.fillRect(70,292,300,12);x.fillRect(214,110,12,380);x.strokeStyle='#f6ead4';x.lineWidth=14;x.strokeRect(63,103,314,394);
-  x.fillStyle='#cfe0d6';x.fillRect(84,124,122,160);x.fillStyle='#e8efd9';x.fillRect(234,124,122,160);
-  // sun across the wall and the counter
-  x.fillStyle='rgba(255,226,160,.28)';x.beginPath();x.moveTo(370,110);x.lineTo(780,520);x.lineTo(780,760);x.lineTo(370,490);x.closePath();x.fill();
-  // shelves of jars and cups on the right
-  for(const sy of [170,320]){x.fillStyle='#7a4a26';x.fillRect(450,sy,320,12);
-   for(let jx=462;jx<750;jx+=34+r()*14){const h=40+r()*60,c=['#b7543a','#e9dcc0','#6f8f5a','#d8b35a','#5d6e86','#a86d3f'][Math.floor(r()*6)];x.fillStyle=c;x.fillRect(jx,sy-h,24+r()*8,h);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(jx+3,sy-h+4,4,h-8)}}
-  // tiles
-  x.strokeStyle='rgba(120,80,40,.35)';x.lineWidth=2;for(let ty=520;ty<640;ty+=30){x.beginPath();x.moveTo(400,ty);x.lineTo(PW,ty);x.stroke()}for(let tx=400;tx<PW;tx+=30){x.beginPath();x.moveTo(tx,520);x.lineTo(tx,640);x.stroke()}
-  // the wooden counter, a mug and a loaf
-  x.fillStyle='#8c5730';x.fillRect(0,640,PW,360);x.strokeStyle='rgba(60,30,10,.35)';x.lineWidth=3;for(let i=0;i<14;i++){const yy=660+i*25+r()*8;x.beginPath();x.moveTo(0,yy);x.bezierCurveTo(260,yy-8,520,yy+10,PW,yy-4);x.stroke()}
-  x.fillStyle='#6b3f20';x.fillRect(0,630,PW,14);
-  x.fillStyle='#c4553a';x.fillRect(470,560,90,100);x.strokeStyle='#c4553a';x.lineWidth=12;x.beginPath();x.arc(565,605,24,-1.2,1.2);x.stroke();x.fillStyle='rgba(255,255,255,.18)';x.fillRect(480,568,14,84);
-  x.fillStyle='#d79a52';x.beginPath();x.ellipse(220,640,150,62,0,Math.PI,0);x.fill();x.strokeStyle='#a8692f';x.lineWidth=5;for(let i=0;i<4;i++){x.beginPath();x.moveTo(130+i*55,600);x.lineTo(160+i*55,640);x.stroke()}
-  x.fillStyle='#4d7a3e';for(let i=0;i<9;i++){x.beginPath();x.ellipse(690+Math.cos(i)*36,520-i*7,14,34,i*.6-2.4,0,Math.PI*2);x.fill()}x.fillStyle='#b9673c';x.fillRect(660,540,64,90);
-  glow(x,220,300,520,'rgba(255,228,170,A)',.18)}},
- {id:'rain',name:'dark rainy window',draw(x){const r=rng(31);
-  x.fillStyle=grad(x,0,PH,[[0,'#0d1219'],[.5,'#151d27'],[1,'#0b0e13']]);x.fillRect(0,0,PW,PH);
-  // the city outside, out of focus
-  for(let i=0;i<46;i++){const cx=r()*PW,cy=380+r()*360,rr=14+r()*46,c=['rgba(217,137,58,A)','rgba(80,150,150,A)','rgba(220,220,210,A)','rgba(190,70,60,A)'][Math.floor(r()*4)];glow(x,cx,cy,rr,c,.18+r()*.25)}
-  x.fillStyle='rgba(20,28,38,.55)';x.fillRect(0,0,PW,PH);
-  // drops and runs on the glass
-  for(let i=0;i<260;i++){const dx=r()*PW,dy=r()*PH,s=2+r()*7;x.fillStyle='rgba(120,140,160,'+(.25+r()*.4)+')';x.beginPath();x.ellipse(dx,dy,s*.7,s,0,0,Math.PI*2);x.fill();x.fillStyle='rgba(200,215,230,.35)';x.fillRect(dx-s*.3,dy-s*.6,1.5,1.5)}
-  x.strokeStyle='rgba(130,150,170,.22)';x.lineWidth=2;for(let i=0;i<34;i++){let sx=r()*PW,sy=r()*PH*.6;x.beginPath();x.moveTo(sx,sy);for(let k=0;k<10;k++){sx+=(r()-.5)*6;sy+=20+r()*20;x.lineTo(sx,sy)}x.stroke()}
-  // the frame
-  x.fillStyle='#07090c';x.fillRect(0,0,PW,40);x.fillRect(0,PH-60,PW,60);x.fillRect(0,0,40,PH);x.fillRect(PW-40,0,40,PH);x.fillRect(390,0,22,PH);x.fillRect(0,470,PW,20);
-  x.fillStyle='#1a1f26';x.fillRect(0,PH-60,PW,6)}},
- {id:'field',name:'bright summer field',draw(x){const r=rng(47);
-  x.fillStyle=grad(x,0,560,[[0,'#7fb1d8'],[.6,'#cfe0e0'],[1,'#f7e6b4']]);x.fillRect(0,0,PW,PH);
-  glow(x,600,250,330,'rgba(255,240,190,A)',.85);x.fillStyle='#fffbe8';x.beginPath();x.arc(600,250,46,0,Math.PI*2);x.fill();
-  // a few clouds
-  for(const [cx,cy,s] of [[170,150,1],[360,90,.7],[150,330,.55]])for(let i=0;i<6;i++)glow(x,cx+(i-2.5)*34*s,cy+Math.sin(i*1.7)*10*s,70*s,'rgba(255,255,250,A)',.55)
-  // far trees on the horizon
-  x.fillStyle='#7d8a4c';for(let tx=-20;tx<PW+20;tx+=26){const h=10+r()*26;x.beginPath();x.ellipse(tx,560-h/2,20,h,0,0,Math.PI*2);x.fill()}
-  // the field, golden going green near you
-  x.fillStyle=grad(x,555,PH,[[0,'#e6c35f'],[.5,'#d9ac45'],[1,'#a99a3c']]);x.fillRect(0,555,PW,PH-555);
-  x.lineWidth=2;for(let i=0;i<900;i++){const gx=r()*PW,gy=575+Math.pow(r(),.6)*430,h=(gy-560)*.09+4;x.strokeStyle=['rgba(250,220,120,.7)','rgba(190,150,50,.6)','rgba(140,150,60,.55)'][Math.floor(r()*3)];x.beginPath();x.moveTo(gx,gy);x.lineTo(gx+(r()-.5)*h*.6,gy-h);x.stroke()}
-  x.fillStyle='#c8432f';for(let i=0;i<26;i++){const px=r()*PW,py=640+r()*340;x.beginPath();x.arc(px,py,3+(py-600)*.012,0,Math.PI*2);x.fill()}
-  glow(x,600,250,700,'rgba(255,230,160,A)',.2)}}];
+ {id:'snow',name:'snow at dusk',src:'/postcard/places/snow.jpg',by:'wilfredo rodríguez'},
+ {id:'kitchen',name:'morning coffee',src:'/postcard/places/kitchen.jpg',by:'katerina pavlickova'},
+ {id:'rain',name:'a rainy window',src:'/postcard/places/rain.jpg',by:'rosalind chang'},
+ {id:'field',name:'a meadow at sunset',src:'/postcard/places/field.jpg',by:'nikita burdin'}];
 const placeCache={};
-function placeCanvas(p){if(placeCache[p.id])return placeCache[p.id];const c=document.createElement('canvas');c.width=PW;c.height=PH;p.draw(c.getContext('2d'));placeCache[p.id]=c;return c}
+function placeCanvas(p){if(placeCache[p.id])return placeCache[p.id];
+ return placeCache[p.id]=new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);ok(c)};im.onerror=()=>{delete placeCache[p.id];no(new Error('place'))};im.src=p.src})}
 
 /* =====================================================================
    reading the picture. everything happens on a tiny 80 × 60 copy, here in the browser
@@ -308,8 +253,11 @@ function placeCanvas(p){if(placeCache[p.id])return placeCache[p.id];const c=docu
 const AW=80,AH=60,AN=AW*AH;
 const acv=document.createElement('canvas');acv.width=AW;acv.height=AH;const ax=acv.getContext('2d',{willReadFrequently:true});
 let prevY=null,cents=null;
+/* shrink in stages (to 320, then 160, then 80 wide), so the small copy averages the picture instead of skipping most of it and inventing edges */
+const mid=[4,2].map(k=>{const c=document.createElement('canvas');c.width=AW*k;c.height=AH*k;const x=c.getContext('2d');x.imageSmoothingQuality='high';return c});
+function shrink(src){const a=mid[0].getContext('2d'),b=mid[1].getContext('2d');a.drawImage(src,0,0,AW*4,AH*4);b.clearRect(0,0,AW*2,AH*2);b.drawImage(mid[0],0,0,AW*2,AH*2)}
 function analyse(src,mirror,moving){
- ax.save();if(mirror){ax.translate(AW,0);ax.scale(-1,1)}ax.drawImage(src,0,0,AW,AH);ax.restore();
+ shrink(src);ax.save();if(mirror){ax.translate(AW,0);ax.scale(-1,1)}ax.imageSmoothingQuality='high';ax.drawImage(mid[1],0,0,AW,AH);ax.restore();
  const d=ax.getImageData(0,0,AW,AH).data,Y=new Float32Array(AN),px=new Float32Array(AN*3);
  let sy=0,sy2=0,ss=0,sw=0,warm=0,hx=0,hy=0,lx=0,ly=0,lw=0,top=0,bot=0,topB=0;
  for(let i=0;i<AN;i++){const r=d[i*4]/255,g=d[i*4+1]/255,b=d[i*4+2]/255;px[i*3]=r;px[i*3+1]=g;px[i*3+2]=b;
@@ -337,7 +285,8 @@ function analyse(src,mirror,moving){
  prevY=Y;prevY.mean=mean;
  const topY=top/N3,botY=bot/N3,tb=topB/N3;
  const sky=clamp((.3*clamp((topY-botY)*2+.5)+.7*clamp(1.25-egTop*4.5))*clamp(topY*2.5)+.08*clamp(tb*5));
- return {bright:mean,contrast:clamp(sd*3.2),sat:clamp(ss/(sw||1)*1.6),warmth:clamp(.5+warm/AN*1.5),busy:clamp((eg-.06)*2.6),topBusy:egTop,
+ const srt=Float32Array.from(Y).sort(),med=srt[AN>>1];
+ return {bright:mean*.5+med*.5,mean,contrast:clamp(sd*3.2),sat:clamp(ss/(sw||1)*1.6),warmth:clamp(.5+warm/AN*1.5),busy:clamp((eg-.15)*1.6),eg,topBusy:egTop,
   lightX:lw?lx/lw:.5,lightY:lw?ly/lw:.5,topY,botY,sky,open:clamp(sky*1.4-.2),hx:hx/AN,hy:hy/AN,motion,dx,dy,jump,palette}}
 
 /* the smoothed reading: a camera's numbers drift towards the newest look slowly, like weather */
@@ -594,7 +543,7 @@ function openFile(file){if(!file)return;const url=URL.createObjectURL(file),nm=(
   vid.play().catch(()=>{});startAnalysis();return}
  const img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);setStill(c,nm);if(!playing)toast('read it. press play.')};
  img.onerror=()=>{URL.revokeObjectURL(url);toast('that picture wouldn\'t open here. try a jpg, png or webp.')};img.src=url}
-function openPlace(p){audio();placeId=p.id;setStill(placeCanvas(p),p.name);placeId=p.id;paintPlaces();play()}
+function openPlace(p){audio();return placeCanvas(p).then(c=>{setStill(c,p.name);placeId=p.id;paintPlaces();play()},()=>toast('that place didn\'t load. check the connection and try again.'))}
 
 /* the camera stops whenever the page is hidden, and comes back when you do */
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(stream){const want=src==='live'&&!frozen;stopCam();camWanted=want}}
@@ -613,7 +562,7 @@ function moodWords(){if(!F)return[];const m=mood(),w=[];
  w.push(m.warm<.37?'cold':m.warm<.47?'cool':m.warm<.6?'mild':m.bright>.55?'golden':'warm');
  const fw=S.faces?(F.fw||0):0;if(fw>.5){const f=F;w.push(f.smile>.4?(f.smile>.7?'a big smile':'smiling'):f.frown>.35?(f.frown>.65?'a deep frown':'a frown'):f.raise>.4?'eyebrows up':f.mouth>.45?'mouth open':'a straight face')}
  if(m.full<.32)w.push('sparse');else if(m.full>.68)w.push('busy');
- w.push(m.bright<.12?'night':m.bright<.37?(m.warm>.56?'late evening':'dusk'):m.bright<.58?(m.warm>.6?'late afternoon':F.sat<.2?'overcast':'early morning'):m.open<.35?'morning light':(m.warm>.6?'high summer':'bright morning'));
+ w.push(m.bright<.12?'night':m.bright<.37||(m.warm<.33&&m.bright<.72)?(m.warm>.56?'late evening':'dusk'):m.bright<.58?(m.warm>.6?'late afternoon':F.sat<.2?'overcast':'early morning'):m.open<.35?'morning light':(m.warm>.6?'high summer':'bright morning'));
  w.push('mostly '+colourName(F.palette[0]));
  const live=(src==='live'||src==='video')&&!frozen;
  w.push(m.uneasy>.5?'uneasy':m.open>.62?'wide open':m.open<.3&&m.warm>.5?'close':live&&F.motion>.35?'moving':m.full<.4?'quiet':'still');
@@ -718,9 +667,9 @@ async function storyCard(){if(!F){toast('open the camera, a photo or a place fir
    ===================================================================== */
 function paintPlaces(){$$('#places .place').forEach(b=>b.setAttribute('aria-pressed',src==='still'&&b.dataset.id===placeId))}
 (function buildPlaces(){const box=$('#places');for(const p of PLACES){const b=document.createElement('button');b.className='place';b.dataset.id=p.id;b.setAttribute('aria-pressed','false');
- const c=document.createElement('canvas');c.width=200;c.height=250;c.getContext('2d').drawImage(placeCanvas(p),0,0,200,250);b.append(c);const s=document.createElement('span');s.textContent=p.name+'.';b.append(s);b.onclick=()=>openPlace(p);box.append(b)}})();
+ const im=document.createElement('img');im.src=p.src;im.alt='';im.width=200;im.height=250;b.append(im);const s=document.createElement('span');s.textContent=p.name+'.';b.append(s);b.onclick=()=>openPlace(p);box.append(b)}})();
 const KEYSEL=$('#key');NOTE.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;KEYSEL.append(o)});
-$('#play').onclick=()=>{if(playing)stop();else{if(!F){openPlace(PLACES[0]);toast('no picture yet, so here\'s a snowy street. point the camera at something to hear your own.');return}play()}};
+$('#play').onclick=()=>{if(playing)stop();else{if(!F){openPlace(PLACES[0]);toast('no picture yet, so here\'s snow at dusk. point the camera at something to hear your own.');return}play()}};
 $('#pcCam').onclick=startLive;
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{audio();openFile(e.target.files[0]);e.target.value=''};
