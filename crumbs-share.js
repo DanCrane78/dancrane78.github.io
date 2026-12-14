@@ -1,0 +1,124 @@
+/* crumbs. sharing, shared by every tool: what you made in a link, a 9:16 video of the tool playing, a story card,
+   the save-or-share sheet, the one quiet line about the single, and handing things from one tool to another.
+   nothing leaves the phone unless you share it yourself: links carry the creation in the part after the #,
+   which browsers never send to a server.
+
+   window.crumbs = {
+     pack(obj) / unpack(text)            the creation as short link text: json, squeezed (deflate) where the browser can,
+                                         'z' + base64url; plain 'j' + base64url where it can't. the drum machine's format
+     link(obj, path)                     a full link that opens path playing obj (#b=…)
+     readLink()                          the creation in this page's link, null if none, false if it won't open
+     onLink(fn)                          fn(creation or false) at load and whenever a link is opened on the open page
+     shareLink(url, {title,text,toast})  the share sheet on a phone, otherwise the link is copied
+     video({...})                        record the tool as a 1080 × 1920 video with its sound; opens the sheet after
+     card({...})                         a 1080 × 1920 still, for a story; opens the sheet
+     sheet({blob, ext, mt, base, ...})   name it, then save or share it
+     single(cls)                         the line: stay home. the single. 2 february. hear it first.
+     handoff.put(key,val) / take(key)    pass something to another tool through this browser's storage
+   } */
+(function(){
+'use strict';
+if(window.crumbs)return;
+const INK='#231a15',CREAM='#e8e2d8',SALMON='#d39a83',DIM='#b5aca0',FACE2='#332a25';
+const b64={enc:u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+ dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}};
+async function pack(obj){const u=new TextEncoder().encode(JSON.stringify(obj));
+ if(typeof CompressionStream==='undefined')return 'j'+b64.enc(u);
+ try{return 'z'+b64.enc(new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()))}catch(e){return 'j'+b64.enc(u)}}
+async function unpack(t){try{const u=b64.dec(t.slice(1));let txt;
+  if(t[0]==='j')txt=new TextDecoder().decode(u);
+  else if(t[0]==='z'&&typeof DecompressionStream!=='undefined')txt=new TextDecoder().decode(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  else return null;return JSON.parse(txt)}catch(e){return null}}
+async function link(obj,path){return location.origin+(path||location.pathname)+'#b='+await pack(obj)}
+/* null: no link here. false: a link that won't open (cut short, or from a newer version) */
+async function readLink(){const m=/^#b=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return null;const o=await unpack(m[1]);
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return o&&typeof o==='object'?o:false}
+/* fn(o) now, and again if a link is opened while the page is already open */
+function onLink(fn){const go=()=>readLink().then(o=>{if(o!==null)fn(o)});go();addEventListener('hashchange',go)}
+const coarse=()=>!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+async function shareLink(url,o){o=o||{};const say=o.toast||(()=>{});
+ if(navigator.share&&coarse()){try{await navigator.share({title:o.title||'crumbs.',text:o.text||'',url});say('shared.');return true}catch(e){if(e&&e.name==='AbortError')return false}}
+ try{await navigator.clipboard.writeText(url);say(o.copied||'link copied. anyone who opens it hears exactly this.');return true}
+ catch(e){try{prompt('copy this link:',url)}catch(e2){}return false}}
+
+/* ---------- the sheet: one style for every tool, the dark brown room ---------- */
+let css=false;
+function style(){if(css)return;css=true;const s=document.createElement('style');s.textContent=
+`.cr-sheet{position:fixed;inset:0;z-index:90;background:${INK};color:${CREAM};display:flex;overflow:auto;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase}
+.cr-sheet form{margin:auto;width:min(100%,440px);display:flex;flex-direction:column;gap:12px}
+.cr-sheet label{font-size:clamp(22px,6vw,28px);font-weight:500;line-height:1.15}
+.cr-sheet input{font:inherit;font-size:18px;color:${CREAM};background:${FACE2};border:1px solid ${CREAM}33;border-radius:0;padding:14px;width:100%;text-transform:none}
+.cr-sheet .cr-row{display:flex;gap:8px}.cr-sheet button{flex:1;font:inherit;text-transform:lowercase;min-height:48px;border-radius:0;border:1px solid ${CREAM}33;background:${INK};color:${CREAM};cursor:pointer}
+.cr-sheet button.cr-keep{background:${CREAM};color:${INK};border-color:${CREAM};font-weight:500}
+.cr-sheet img,.cr-sheet video{display:block;max-height:38vh;max-width:100%;margin:0 auto;border:1px solid ${CREAM}33}
+.cr-sheet .cr-note{margin:0;color:${DIM};font-size:15px}
+.cr-single{margin:10px 0 0;font-size:15px;color:${DIM}}.cr-single a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.cr-single a:hover{color:${SALMON}}
+.cr-sheet .cr-single{border-top:1px solid ${CREAM}22;padding-top:12px;margin-top:4px}`;document.head.append(s)}
+function single(cls){style();const p=document.createElement('p');p.className='cr-single'+(cls?' '+cls:'');
+ const a=document.createElement('a');a.href='/#free-song';a.textContent='stay home. the single. 2 february. hear it first.';p.append(a);return p}
+function fileName(v,ext,dflt){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
+ if(!n)n=dflt||'crumbs';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+/* videos and cards are numbered greysunday01, greysunday02… on this device; the number moves on only when one is saved */
+const numKey=b=>'dc-'+b+'-vid';
+const nextNum=b=>{try{return(+localStorage.getItem(numKey(b))||0)+1}catch(e){return 1}};
+function sheet(o){style();const {blob,ext,mt,base}=o,say=o.toast||(()=>{});
+ const box=document.createElement('div');box.className='cr-sheet';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+ const f=document.createElement('form'),lab=document.createElement('label'),inp=document.createElement('input'),row=document.createElement('div'),keep=document.createElement('button'),drop=document.createElement('button'),note=document.createElement('p');
+ const id='cr-name-'+Date.now();lab.htmlFor=id;inp.id=id;lab.textContent=o.ask||(/^video/.test(mt)?'call your video.':'call it.');
+ inp.type='text';inp.maxLength=80;inp.autocomplete='off';inp.spellcheck=false;inp.enterKeyHint='done';inp.value=o.name||(base+String(nextNum(base)).padStart(2,'0'));
+ row.className='cr-row';keep.type='submit';keep.className='cr-keep';keep.textContent=coarse()&&navigator.share?'save or share':'save';drop.type='button';drop.textContent='throw it away';row.append(keep,drop);
+ note.className='cr-note';note.textContent=o.note||((blob.size/1048576).toFixed(1)+' mb, '+ext+'.'+(ext==='webm'?' this browser only makes webm. safari and chrome make mp4, which instagram and tiktok prefer.':''));
+ let prev=null,url='';if(o.preview!==false&&/^(video|image)/.test(mt)){url=URL.createObjectURL(blob);prev=document.createElement(/^video/.test(mt)?'video':'img');prev.src=url;prev.alt='';if(prev.tagName==='VIDEO'){prev.muted=true;prev.loop=true;prev.playsInline=true;prev.autoplay=true}}
+ f.append(lab);if(prev)f.append(prev);f.append(inp,row,note,single());box.append(f);document.body.append(box);
+ const close=()=>{box.remove();if(url)URL.revokeObjectURL(url);removeEventListener('keydown',esc)};
+ const esc=e=>{if(e.key==='Escape'){e.preventDefault();drop.click()}};addEventListener('keydown',esc);
+ setTimeout(()=>{inp.focus();inp.select()},60);
+ return new Promise(res=>{
+  drop.onclick=()=>{if(!confirm(/^video/.test(mt)?'throw this video away?':'throw this away?'))return;close();res(false)};
+  f.onsubmit=async e=>{e.preventDefault();const name=fileName(inp.value,ext,base);close();try{localStorage.setItem(numKey(base),String(nextNum(base)))}catch(err){}
+   const file=typeof File==='function'?new File([blob],name,{type:mt}):null;
+   if(file&&navigator.canShare&&coarse()){try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file]});res(true);return}}catch(err){if(err&&err.name==='AbortError'){say('not shared. it\'s not saved either.');res(false);return}}}
+   download(blob,name);say('saved '+name+'.');res(true)}})}
+
+/* ---------- video: the tool drawn onto a 1080 × 1920 canvas thirty times a second, with its sound ---------- */
+const vidType=()=>{if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return '';return ['video/mp4;codecs="avc1.42E01F,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''};
+function canVideo(){return !!(vidType()&&document.createElement('canvas').captureStream)}
+let fontReady=null;
+function loadFont(){if(!fontReady)fontReady=(document.fonts&&document.fonts.load?Promise.all([document.fonts.load('500 64px Jost'),document.fonts.load('400 40px Jost')]).catch(()=>{}):Promise.resolve());return fontReady}
+const FONT='Jost,Futura,"Century Gothic",sans-serif';
+/* the burned-in words: the tool's name at the top, crumbs. by dan crane at the foot, both inside the parts reels and stories leave clear */
+function stamp(x,W,H,tool){x.save();x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle=CREAM;x.font='500 60px '+FONT;x.fillText(tool,72,250);
+ x.textAlign='center';x.fillStyle=DIM;x.font='400 38px '+FONT;x.fillText('crumbs. by dan crane',W/2,H-300);x.restore()}
+function wrapText(x,text,cx,y,maxW,lh){const words=String(text).split(/\s+/);let line='',ly=y;for(const w of words){const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){x.fillText(line,cx,ly);line=w;ly+=lh}else line=t}if(line)x.fillText(line,cx,ly);return ly}
+/* o: {ctx, from: the audio node to record, tool: 'grey sunday.', base: 'greysunday', sec, draw(x,W,H,el), onTick(el,sec), onDone(), toast}
+   draw paints the tool over the dark brown room; the words go on top. returns {stop}, or null if this browser can't */
+function video(o){const say=o.toast||(()=>{}),type=vidType(),cv=document.createElement('canvas');
+ if(!type||!cv.captureStream){say('this browser can\'t record video. the wav still works.');return null}
+ const W=1080,H=1920,sec=o.sec||20;cv.width=W;cv.height=H;const x=cv.getContext('2d'),c=o.ctx;
+ const dest=c.createMediaStreamDestination(),tap=c.createGain();tap.gain.value=1;o.from.connect(tap);tap.connect(dest);
+ const ms=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ let rec;try{rec=new MediaRecorder(ms,{mimeType:type,videoBitsPerSecond:6e6,audioBitsPerSecond:192000})}catch(e){try{rec=new MediaRecorder(ms)}catch(e2){say('this browser can\'t record video.');try{o.from.disconnect(tap)}catch(e3){}return null}}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ let raf=0,ending=false,shown=-1,t0=0;
+ const frame=()=>{const el=(performance.now()-t0)/1000;x.globalAlpha=1;x.fillStyle=INK;x.fillRect(0,0,W,H);try{o.draw(x,W,H,el)}catch(e){}stamp(x,W,H,o.tool||'crumbs.');
+  const s=Math.floor(el);if(s!==shown){shown=s;if(o.onTick)o.onTick(s,sec)}if(el>=sec&&!ending)end();raf=requestAnimationFrame(frame)};
+ const end=()=>{if(ending)return;ending=true;setTimeout(()=>{try{rec.stop()}catch(e){}},250)};
+ rec.onstop=()=>{cancelAnimationFrame(raf);try{o.from.disconnect(tap)}catch(e){}ms.getTracks().forEach(t=>t.stop());if(o.onDone)o.onDone();
+  const mt=(rec.mimeType||type).split(';')[0],ext=/mp4/.test(mt)?'mp4':'webm',blob=new Blob(chunks,{type:mt});
+  if(blob.size<2000){say('the video didn\'t record. try again?');return}sheet({blob,mt,ext,base:o.base,toast:say})};
+ loadFont().then(()=>{t0=performance.now();rec.start(1000);frame()});
+ return {stop:end,type:/mp4/.test(type)?'mp4':'webm'}}
+/* a story card: o.draw paints it, then the sheet. png */
+async function card(o){await loadFont();const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ x.fillStyle=INK;x.fillRect(0,0,W,H);o.draw(x,W,H);if(o.stamp!==false)stamp(x,W,H,o.tool||'crumbs.');
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){(o.toast||(()=>{}))('couldn\'t make the card on this device.');return}
+ return sheet({blob,mt:'image/png',ext:'png',base:o.base,toast:o.toast,ask:'call your card.'})}
+
+/* ---------- handing things between tools: the same store the drum machine and song maker already use ---------- */
+function db(fn){return new Promise(res=>{let r;try{r=indexedDB.open('dc-handoff',1)}catch(e){return res(null)}r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>res(null);
+ r.onsuccess=()=>{try{const t=r.result.transaction('x','readwrite'),q=fn(t.objectStore('x'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}}})}
+const handoff={put:(k,v)=>db(o=>o.put(v,k)),take:async k=>{const v=await db(o=>o.get(k));if(v!=null)await db(o=>o.delete(k));return v},peek:k=>db(o=>o.get(k))};
+
+window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+})();
