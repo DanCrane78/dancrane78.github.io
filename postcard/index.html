@@ -184,7 +184,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  </div>
  <div class="bar"><button id="reset">back to how it reads</button><button id="pcFaces2" aria-pressed="false" title="Let your face move the sound">read faces</button></div>
  <p class="note" id="facesNote">with <b>read faces</b> on, your face plays it too.</p>
- <dl class="moves" id="faceMoves"><dt>smile</dt><dd>warmer and brighter</dd><dt>frown</dt><dd>cooler, darker, uneasy</dd><dt>eyebrows up</dt><dd>it starts moving</dd><dt>mouth open</dt><dd>fuller</dd>
+ <dl class="moves" id="faceMoves"><dt>smile or laugh</dt><dd>euphoric: a major key, brighter, swelling, a shower of high notes</dd><dt>frown or a sad face</dt><dd>sad: a minor key, darker, slower, low falling sighs</dd><dt>eyebrows up</dt><dd>it starts moving</dd><dt>mouth open</dt><dd>fuller</dd>
   <dt>puff your cheeks</dt><dd>a deep bass swells under it</dd><dt>purse your lips</dt><dd>it wobbles, like a singer's vibrato</dd><dt>squint</dt><dd>it narrows to a sharp, ringing filter</dd>
   <dt>wrinkle your nose</dt><dd>a little grit</dd><dt>close your eyes</dt><dd>the room grows, everything slows and softens</dd><dt>mouth to one side</dt><dd>the sound leans that way</dd><dt>wink</dt><dd>another chord</dd></dl>
  <p class="note">it reads the movements of a face, not feelings. it runs on your phone like everything else; the first time, it gets about 18 mb ready.</p>
@@ -217,6 +217,10 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  <p class="lab">the picture and the mood.</p>
  <div class="bar"><button id="pcSave">save this postcard</button><button id="pcStory">story card</button></div>
  <p class="note">postcards save in this browser, on this device only. the story card is 1080 × 1920, for instagram stories.</p>
+ <p class="lab">a video, 9:16.</p>
+ <div class="seg" id="vlen" role="group" aria-label="Video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
+ <div class="bar"><button id="pcVid" class="go">make a video</button><span class="note" id="vidNote" style="margin:0"></span></div>
+ <p class="note">1080 × 1920 with the sound, for reels, tiktok, shorts and stories. it records as it plays, so the camera, your face and your nudges all go into it. keep the page open while it records.</p>
  <div id="libWrap" hidden><p class="lab">your postcards.</p><ul class="lib" id="lib"></ul></div>
 </section>
 </div>
@@ -237,7 +241,7 @@ const rng=s=>{s=(s>>>0)||1;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const NOTE=['c','c#','d','e♭','e','f','f#','g','a♭','a','b♭','b'];
 const K='dc-postcard';
-const S=Object.assign({nudge:{cold:0,bright:0,move:0,full:0},vol:80,pulse:false,tex:true,key:'auto',scale:'auto',seed:7,len:30,from:'moment',faces:false},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+const S=Object.assign({nudge:{cold:0,bright:0,move:0,full:0},vol:80,pulse:false,tex:true,key:'auto',scale:'auto',seed:7,len:30,vlen:30,from:'moment',faces:false},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 /* =====================================================================
@@ -295,7 +299,7 @@ function analyse(src,mirror,moving){
   lightX:lw?lx/lw:.5,lightY:lw?ly/lw:.5,topY,botY,sky,open:clamp(sky*1.4-.2),hx:hx/AN,hy:hy/AN,motion,dx,dy,jump,palette}}
 
 /* the smoothed reading: a camera's numbers drift towards the newest look slowly, like weather */
-const NUM=['bright','contrast','sat','warmth','busy','lightX','lightY','topY','botY','sky','open','hx','hy','motion','dx','dy'],FACE=['fw','smile','frown','raise','mouth','shut','puff','pucker','squint','sneer','side'];
+const NUM=['bright','contrast','sat','warmth','busy','lightX','lightY','topY','botY','sky','open','hx','hy','motion','dx','dy'],FACE=['fw','smile','frown','raise','mouth','shut','puff','pucker','squint','sneer','side','joy','sorrow'];
 let F=null,src='none',frozen=false;
 function smooth(f,tau,dt){if(!F||tau<=0){F=Object.assign({},f);return}const a=1-Math.exp(-dt/tau),af=1-Math.exp(-dt/Math.min(tau,1.1));for(const k of NUM)F[k]+=(f[k]-F[k])*a;for(const k of FACE)F[k]=(F[k]||0)+((f[k]||0)-(F[k]||0))*af;F.nf=f.nf||0;
  // the palette drifts too, colour by colour
@@ -305,12 +309,12 @@ function smooth(f,tau,dt){if(!F||tau<=0){F=Object.assign({},f);return}const a=1-
    from the reading to a mood (0 to 1 each), with the person's nudges on top
    ===================================================================== */
 function mood(){const f=F||{bright:.4,contrast:.4,sat:.3,warmth:.5,busy:.4,lightX:.5,lightY:.4,open:.5,hx:0,hy:0,motion:0},n=S.nudge,live=src==='live'||src==='video';
- const fw=S.faces?(f.fw||0):0,sm=(f.smile||0)*fw,fr=(f.frown||0)*fw,ra=(f.raise||0)*fw,mo=(f.mouth||0)*fw,sh=(f.shut||0)*fw;
- const warm=clamp(f.warmth-n.cold/100*.6+sm*.45-fr*.35),bright=clamp(clamp((f.bright-.1)/.6)+n.bright/100*.6+sm*.35-fr*.3-sh*.22);
- const move=clamp((live&&!frozen?f.motion*.75+f.busy*.3:f.busy*.45+.05)+n.move/100*.6+ra*.35+mo*.15-sh*.35);
- const full=clamp(f.busy*.75+f.sat*.3+n.full/100*.6+mo*.35);
- const uneasy=clamp(clamp((1-bright)*1.45-.5)*(.55+f.contrast*.5+(1-warm)*.35)+clamp(fr-.3)*1.3);
- return {warm,bright,move,full,rich:clamp(f.sat*1.1+n.full/100*.25+sm*.15),open:clamp(f.open+sh*.75),pan:clamp(clamp(f.lightX)-.5+(f.side||0)*fw*.9,-.5,.5),
+ const fw=S.faces?(f.fw||0):0,sm=(f.smile||0)*fw,fr=(f.frown||0)*fw,ra=(f.raise||0)*fw,mo=(f.mouth||0)*fw,sh=(f.shut||0)*fw,jo=(f.joy||0)*fw,so=(f.sorrow||0)*fw;
+ const warm=clamp(f.warmth-n.cold/100*.6+sm*.45-fr*.35+jo*.35-so*.3),bright=clamp(clamp((f.bright-.1)/.6)+n.bright/100*.6+sm*.35-fr*.3-sh*.22+jo*.45-so*.55);
+ const move=clamp((live&&!frozen?f.motion*.75+f.busy*.3:f.busy*.45+.05)+n.move/100*.6+ra*.35+mo*.15-sh*.35+jo*.45-so*.35);
+ const full=clamp(f.busy*.75+f.sat*.3+n.full/100*.6+mo*.35+jo*.3);
+ const uneasy=clamp(clamp((1-bright)*1.45-.5)*(.55+f.contrast*.5+(1-warm)*.35)+clamp(fr-.5)*.4-jo)*(1-so*.85);
+ return {warm,bright,move,full,rich:clamp(f.sat*1.1+n.full/100*.25+sm*.15+jo*.3),open:clamp(f.open+sh*.75+jo*.4+so*.3),joy:jo,sorrow:so,pan:clamp(clamp(f.lightX)-.5+(f.side||0)*fw*.9,-.5,.5),
   // the rest of the face: puffed cheeks, pursed lips, a squint, a sneer, eyes shut
   sub:(f.puff||0)*fw,wob:(f.pucker||0)*fw,focus:(f.squint||0)*fw,grit:(f.sneer||0)*fw,dream:sh,uneasy:clamp(uneasy),valence:warm*.5+bright*.5,
   hx:f.hx,hy:f.hy,hs:Math.hypot(f.hx,f.hy),contrast:f.contrast}}
@@ -323,7 +327,7 @@ const MODES={lydian:[0,2,4,6,7,9,11],major:[0,2,4,5,7,9,11],mixolydian:[0,2,4,5,
 const PROG={lydian:[0,1,4,5,2],major:[0,3,5,1,4],mixolydian:[0,6,3,4],dorian:[0,3,6,2,4],minor:[0,5,3,6,2],phrygian:[0,1,6,5]};
 const FIFTHS=[0,7,2,9,4,11,6,1,8,3,10,5];
 const ROOMS=[{n:'a small room',s:1.3,p:.004},{n:'a wooden hall',s:2.8,p:.012},{n:'a big hall',s:4.6,p:.022},{n:'a huge space',s:7.2,p:.034}];
-function modeFor(m){if(S.scale!=='auto')return S.scale;if(m.uneasy>.5)return'phrygian';const v=m.valence;return v>.7?'lydian':v>.58?'major':v>.5?'mixolydian':v>.4?'dorian':'minor'}
+function modeFor(m){if(S.scale!=='auto')return S.scale;if((m.joy||0)>.35)return m.joy>.6?'lydian':'major';if((m.sorrow||0)>.35)return'minor';if(m.uneasy>.5)return'phrygian';const v=m.valence;return v>.7?'lydian':v>.58?'major':v>.5?'mixolydian':v>.4?'dorian':'minor'}
 function rootFor(m){if(S.key!=='auto')return+S.key;if(m.hs<.06)return[9,2,7,0,5][Math.min(4,Math.floor(m.bright*5))];
  let a=Math.atan2(m.hy,m.hx)/(Math.PI*2);if(a<0)a+=1;return FIFTHS[Math.round(a*12)%12]}
 function softCurve(){const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1,a=Math.abs(x);c[i]=Math.sign(x)*(a<.8?a:.8+.18*Math.tanh((a-.8)/.18))}return c}
@@ -392,7 +396,7 @@ class Engine{
   const fo=m.focus||0,dr=m.dream||0;T(this.lp.frequency,230*Math.pow(2,m.bright*5.5)*(.85+m.warm*.25)*(1-fo*.35));T(this.lp.Q,.5+m.uneasy*2.2+fo*7);
   T(this.grit.gain,(m.grit||0)*4,.5);T(this.padIn.gain,1-(m.grit||0)*.3,.5);T(this.subG.gain,(m.sub||0)*.32,.5);T(this.vib.gain,(m.wob||0)*38,.4);T(this.vibO.frequency,4.6+(m.wob||0)*1.4,.4);
   T(this.fD.gain,250+m.move*900);T(this.fL.frequency,.03+m.move*.13);T(this.phL.frequency,.03+m.move*.09);T(this.phWet.gain,.12+m.move*.2);
-  T(this.pL.frequency,.45+m.move*.55);T(this.pD.gain,S.pulse?.42:0,.6);T(this.pulse.gain,S.pulse?.58:1,.6);
+  const jp=clamp(((m.joy||0)-.4)*1.6)*.3;T(this.pL.frequency,.45+m.move*.55+jp*3);T(this.pD.gain,S.pulse?.42:jp,.6);T(this.pulse.gain,S.pulse?.58:1-jp,.6);
   T(this.bal.pan,m.pan*.55);for(const d of this.chDepth)T(d.gain,.0012+m.move*.0025);
   T(this.send.gain,.3+m.open*.5+dr*.3);T(this.dry.gain,.85-m.open*.3-dr*.2);T(this.wet.gain,.45+m.open*.35);
   const ri=Math.min(3,Math.floor(m.open*4));if(this.room<0)this.setRoom(ri,t,true);else if(ri!==this.room&&(hard||Math.abs(m.open-(this.room+.5)/4)>.17))this.setRoom(ri,t);
@@ -406,9 +410,9 @@ class Engine{
   const fam=m.uneasy>.5||k.mode==='phrygian'?'uneasy':m.valence>.55?'warm':'cold';
   let order=fam==='uneasy'?[0,4,1,2,8,5]:fam==='warm'?[0,2,6,8,4,12]:[0,4,8,9,6,11];
   if(r()<.4){order=order.slice();const a=2+Math.floor(r()*(order.length-3));[order[a],order[a+1]]=[order[a+1],order[a]]}
-  const n=3+Math.round(m.full*3),gap=fam==='uneasy'?1:fam==='warm'?3:5;
+  const n=Math.min(7,3+Math.round(m.full*3)+((m.joy||0)>.5?1:0)),gap=fam==='uneasy'?1:fam==='warm'?3:5;
   const step=s=>sc[(this.deg+s)%7]+12*Math.floor((this.deg+s)/7)-sc[this.deg];
-  const cr=(k.root+sc[this.deg])%12;let bass=Math.round(35+m.bright*13+m.warm*3);while(((bass%12)+12)%12!==cr)bass++;
+  const cr=(k.root+sc[this.deg])%12;let bass=Math.round(35+m.bright*13+m.warm*3-(m.sorrow||0)*4);while(((bass%12)+12)%12!==cr)bass++;
   const notes=[bass];for(let i=1;i<order.length&&notes.length<n;i++){const pc=((cr+step(order[i]))%12+12)%12;let x=notes[notes.length-1]+gap;while(((x%12)+12)%12!==pc)x++;if(x<=88)notes.push(x)}
   this.chordName=NOTE[cr]+(((sc[(this.deg+2)%7]-sc[this.deg]+12)%12)===3?' minor':' major')+(fam==='warm'?(notes.length>3?' 7/9':''):fam==='cold'?' add9':' cluster');
   this.chordNotes=notes;this.fam=fam;this.subO.frequency.setTargetAtTime(mtof(bass-12),t,.25);
@@ -441,15 +445,19 @@ class Engine{
  release(v,t,tau){if(v.gone)return;v.gone=true;v.env.gain.setTargetAtTime(0,t,tau);v.end=t+tau*7;v.oscs.forEach(o=>{try{o.stop(v.end)}catch(e){}})}
  drift(v,t){const r=this.rnd,i=1.5+this.m.move*3+this.m.uneasy*2;[v.A,v.B,v.C].forEach((o,k)=>o.detune.setTargetAtTime(v.base[k]+(r()*2-1)*i,t,1.6+r()*2));v.nextDrift=t+2+r()*3}
  /* one distant high note, like a harmonic on a piano a few rooms away */
- sparkle(t){const c=this.c,r=this.rnd,m=this.m,k=this.key||this.keyOf(m),sc=MODES[k.mode],g=this.g;
-  const cand=[];for(let x=74;x<=93;x++)if(sc.includes(((x-k.root)%12+12)%12))cand.push(x);const midi=cand[Math.floor(r()*cand.length)],f=mtof(midi);
+ sparkle(t,after,sad){const c=this.c,r=this.rnd,m=this.m,k=this.key||this.keyOf(m),sc=MODES[k.mode],g=this.g;
+  // sad: lower, and the second note of a sigh is the step below the first
+  const lo=sad?64:74,hi=sad?82:93,cand=[];for(let x=lo;x<=hi;x++)if(sc.includes(((x-k.root)%12+12)%12))cand.push(x);
+  let midi=cand[Math.floor(r()*cand.length)];if(after){const i=cand.indexOf(after);midi=i>0?cand[i-1]:after-2}const f=mtof(midi);
   const p=this.pan(r()*1.6-.8),amp=.075*(.6+r()*.4);p.connect(this.spk);
   [[1,1,4.2],[2,.42,2.4],[3,.18,1.5],[4,.08,1]].forEach(([h,a,dec])=>{const o=this.osc('sine',f*h*(1+.0004*h*h)),e=g(0);dec*=.7+m.open*.7;
-   e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(a*amp,t+.008);e.gain.setTargetAtTime(0,t+.008,dec/4);o.connect(e);e.connect(p);o.start(t);o.stop(t+dec*1.6)})}
+   e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(a*amp,t+.008);e.gain.setTargetAtTime(0,t+.008,dec/4);o.connect(e);e.connect(p);o.start(t);o.stop(t+dec*1.6)});return midi}
  /* the scheduler: everything is put on the audio clock ahead of time, so the same code makes a wav offline */
  tick(until){const m=this.m;if(!m)return;
-  while(this.nextChordT<until){const t=this.nextChordT;this.playChord(t,this.started?2.2:1.1);this.started=true;this.nextChordT=t+clamp(16-m.move*8+(this.rnd()*3-1.5),8,16)}
-  while(this.nextSparkT<until){const t=this.nextSparkT,pr=Math.pow(clamp(m.bright*.65+(1-m.full)*.45-.15),1.6)*.55*(1-(m.dream||0)*.9);if(this.started&&this.rnd()<pr){this.sparkle(t);if(this.rnd()<.3)this.sparkle(t+.35+this.rnd()*.6)}this.nextSparkT=t+1.4+this.rnd()*2.6}
+  while(this.nextChordT<until){const t=this.nextChordT;this.playChord(t,this.started?2.2:1.1);this.started=true;this.nextChordT=t+clamp(16-m.move*8-(m.joy||0)*3+(m.sorrow||0)*5+(this.rnd()*3-1.5),7,20)}
+  while(this.nextSparkT<until){const t=this.nextSparkT,jo=m.joy||0,so=m.sorrow||0,pr=Math.max(Math.pow(clamp(m.bright*.65+(1-m.full)*.45-.15),1.6)*.55,jo*.95,so*.5)*(1-(m.dream||0)*.9);
+   if(this.started&&this.rnd()<pr){if(so>.4&&so>jo){const a=this.sparkle(t,0,-1);this.sparkle(t+1.1+this.rnd()*.4,a,-1)}else{this.sparkle(t);if(this.rnd()<.3+jo*.6)this.sparkle(t+.2+this.rnd()*.4);if(jo>.55&&this.rnd()<jo)this.sparkle(t+.5+this.rnd()*.5)}}
+   this.nextSparkT=t+(1.4+this.rnd()*2.6)*(1-jo*.65)}
   for(const v of this.voices)if(!v.gone)while(v.nextDrift<until)this.drift(v,v.nextDrift);
   const now=this.c.currentTime;this.voices=this.voices.filter(v=>!v.gone||v.end>now)}
  begin(t){this.nextChordT=t;this.nextSparkT=t+3}
@@ -518,12 +526,14 @@ function loadFaces(){if(FL)return Promise.resolve(FL);if(flLoading)return flLoad
   try{FL=await V.FaceLandmarker.createFromOptions(files,opts('GPU'))}catch(e){FL=await V.FaceLandmarker.createFromOptions(files,opts('CPU'))}flMode='VIDEO';return FL})();
  flLoading.catch(()=>{flLoading=null});return flLoading}
 function faceMode(m){if(flMode===m)return Promise.resolve();if(!flSwitch)flSwitch=FL.setOptions({runningMode:m}).then(()=>{flMode=m;flSwitch=null},()=>{flSwitch=null});return flSwitch}
-const NOFACE={nf:0,fw:0,smile:0,frown:0,raise:0,mouth:0,shut:0,puff:0,pucker:0,squint:0,sneer:0,side:0,wink:0};
+const NOFACE={nf:0,fw:0,smile:0,frown:0,raise:0,mouth:0,shut:0,puff:0,pucker:0,squint:0,sneer:0,side:0,wink:0,joy:0,sorrow:0};
 function readFaces(res){const list=(res&&res.faceBlendshapes)||[];if(!list.length)return Object.assign({},NOFACE);let best=null;
  for(const fb of list){const c={};for(const x of fb.categories)c[x.categoryName]=x.score;const av=(a,b)=>((c[a]||0)+(c[b]||0))/2;
   const smile=clamp(av('mouthSmileLeft','mouthSmileRight')*1.3-.08);
   const frown=clamp(av('mouthFrownLeft','mouthFrownRight')*1.6+av('browDownLeft','browDownRight')*.9+av('mouthPressLeft','mouthPressRight')*.3-.14-smile*.6);
-  const raise=clamp((c.browInnerUp||0)*.6+av('browOuterUpLeft','browOuterUpRight')*.5+av('eyeWideLeft','eyeWideRight')*.6-.1);
+  // sad brows: the inner ends lifted, the outer ends not. the face that goes with crying
+  const sadBrow=clamp((c.browInnerUp||0)*1.4-av('browOuterUpLeft','browOuterUpRight')*.6-.18-smile);
+  const raise=clamp((c.browInnerUp||0)*.6+av('browOuterUpLeft','browOuterUpRight')*.5+av('eyeWideLeft','eyeWideRight')*.6-.1)*(1-sadBrow);
   const mouth=clamp((c.jawOpen||0)*1.4-.06);
   const bl=c.eyeBlinkLeft||0,br=c.eyeBlinkRight||0,shut=clamp((Math.min(bl,br)-.45)*2.4);
   const wink=Math.abs(bl-br)>.45&&Math.max(bl,br)>.6&&Math.min(bl,br)<.3&&smile<.85?1:0;
@@ -532,8 +542,11 @@ function readFaces(res){const list=(res&&res.faceBlendshapes)||[];if(!list.lengt
   const squint=clamp((av('eyeSquintLeft','eyeSquintRight')*1.4+av('cheekSquintLeft','cheekSquintRight')*.6)-.35-smile*.6-shut);
   const sneer=clamp(av('noseSneerLeft','noseSneerRight')*2.2-.15);
   const side=Math.max(-1,Math.min(1,((c.mouthLeft||0)-(c.mouthRight||0))*-2.4));
-  const e=smile+frown+raise*.6+mouth*.5+shut*.7+puff+pucker+squint*.6+sneer+Math.abs(side)*.5;
-  if(!best||e>best.e)best={smile,frown,raise,mouth,shut,wink,puff,pucker,squint,sneer,side,e}}
+  // a smile, more so a laugh, is joy in the sound. a frown, sad brows or a stretched, crying mouth is sorrow
+  const joy=clamp(smile*1.15+smile*mouth*.7+smile*av('cheekSquintLeft','cheekSquintRight')*.4);
+  const sorrow=clamp(frown*.95+sadBrow*.9+av('mouthStretchLeft','mouthStretchRight')*.5*(1-smile)+av('mouthLowerDownLeft','mouthLowerDownRight')*.25*frown-smile*.9);
+  const e=smile+frown+raise*.6+mouth*.5+shut*.7+puff+pucker+squint*.6+sneer+Math.abs(side)*.5+sorrow*.5;
+  if(!best||e>best.e)best={smile,frown,raise,mouth,shut,wink,puff,pucker,squint,sneer,side,joy,sorrow,e}}
  // the most expressive face leads the sound
  const o=Object.assign({nf:list.length,fw:1},best);delete o.e;return o}
 function facesNow(){if(!S.faces||!FL)return Object.assign({},NOFACE);if(flMode!=='VIDEO'){faceMode('VIDEO');return faceLast||Object.assign({},NOFACE)}
@@ -589,10 +602,10 @@ function moodWords(){if(!F)return[];const m=mood(),w=[];
  w.push(m.bright<.12?'night':m.bright<.37||(m.warm<.33&&m.bright<.72)?(m.warm>.56?'late evening':'dusk'):m.bright<.58?(m.warm>.6?'late afternoon':F.sat<.2?'overcast':'early morning'):clamp(F.open)<.35?'morning light':(m.warm>.6?'high summer':'bright morning'));
  w.push('mostly '+colourName(F.palette[0]));
  const live=(src==='live'||src==='video')&&!frozen;
- w.push(m.uneasy>.5?'uneasy':(m.dream||0)>.45?'far away':m.open>.62?'wide open':m.open<.3&&m.warm>.5?'close':live&&F.motion>.35?'moving':m.full<.4?'quiet':'still');
+ w.push((m.joy||0)>.55?'euphoric':(m.sorrow||0)>.55?'sad':m.uneasy>.5?'uneasy':(m.dream||0)>.45?'far away':m.open>.62?'wide open':m.open<.3&&m.warm>.5?'close':live&&F.motion>.35?'moving':m.full<.4?'quiet':'still');
  return w}
 /* the strongest move on the face, in a few words */
-function faceWord(f,short){const L=[['shut',.45,'eyes closed'],['puff',.4,'cheeks puffed'],['pucker',.4,'lips pursed'],['sneer',.4,'a sneer'],['smile',.4,f.smile>.7?'a big smile':'smiling'],
+function faceWord(f,short){if(f.smile>.4&&f.mouth>.4)return'laughing';if((f.sorrow||0)>.5&&(f.sorrow||0)>=(f.shut||0))return(f.sorrow>.75?'a very sad face':'a sad face');const L=[['shut',.45,'eyes closed'],['puff',.4,'cheeks puffed'],['pucker',.4,'lips pursed'],['sneer',.4,'a sneer'],['smile',.4,f.smile>.7?'a big smile':'smiling'],
   ['frown',.35,f.frown>.65?'a deep frown':'a frown'],['squint',.4,'a squint'],['raise',.4,'eyebrows up'],['mouth',.45,'mouth open']];
  let b=null,bv=0;for(const [k,th,word] of L){const v=(f[k]||0)/th;if(v>=1&&v>bv){b=word;bv=v}}
  if(!b&&Math.abs(f.side||0)>.4)b='mouth to one side';return b||'a straight face'}
@@ -621,7 +634,7 @@ function nudgeWord(k){const v=S.nudge[k];if(!v)return'as it reads';const a=Math.
  return a+({cold:v>0?'colder':'warmer',bright:v>0?'brighter':'darker',move:v>0?'more moving':'stiller',full:v>0?'fuller':'sparser'})[k]}
 function paintNudges(){for(const k of ['cold','bright','move','full']){$('#n-'+k).value=S.nudge[k];$('#o-'+k).textContent=nudgeWord(k)}$('#vol').value=S.vol;$('#o-vol').textContent=S.vol+'%';
  $('#pulse').setAttribute('aria-pressed',S.pulse);$('#tex').setAttribute('aria-pressed',S.tex);$('#key').value=S.key;$('#scale').value=S.scale;
- $$('#len button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.len===S.len));$$('#from button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.from===S.from));
+ $$('#len button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.len===S.len));$$('#from button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.from===S.from));$$('#vlen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vlen===S.vlen));
  $('#pcWav').textContent=recOn?'■ finish the recording':'save the sound'}
 setInterval(()=>{if(playing)paintPlays()},2000);
 
@@ -691,6 +704,55 @@ async function storyCard(){if(!F){toast('open the camera, a photo or a place fir
  if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
  download(blob,name);toast('story card saved.')}
 
+/* the video: 1080 × 1920, the picture moving slowly, the words, and the sound as it plays.
+   recorded in real time from the same output you hear, so it follows the camera and the face */
+let vidRec=null;
+function vidType(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return'';
+ return['video/mp4;codecs="avc1.42E01F,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''}
+async function makeVideo(){if(vidRec){vidRec.finish();return}if(!F){toast('open the camera, a photo or a place first.');return}
+ const type=vidType(),cv=document.createElement('canvas');
+ if(!type||!cv.captureStream){toast('this browser can\'t record video. the story card and the wav still work.');return}
+ audio();play();try{await document.fonts.load('500 80px Jost');await document.fonts.load('400 40px Jost')}catch(e){}
+ const sec=S.vlen||30,W=1080,H=1920;cv.width=W;cv.height=H;const x=cv.getContext('2d'),fam='Jost, Futura, "Century Gothic", sans-serif';
+ // the sound: a branch off the master, with its own fade in and out
+ const vg=ctx.createGain(),dest=ctx.createMediaStreamDestination(),an=ctx.createAnalyser();an.fftSize=1024;const lv=new Float32Array(an.fftSize);
+ vg.gain.value=0;E.vol.connect(vg);vg.connect(dest);vg.connect(an);const t0=ctx.currentTime;vg.gain.setTargetAtTime(1,t0,.25);
+ const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ let rec;try{rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6e6,audioBitsPerSecond:192000})}catch(e){try{rec=new MediaRecorder(stream)}catch(e2){toast('this browser can\'t record video. the story card and the wav still work.');return}}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ let words=[],plays='',wT=0,level=0,raf=0,ending=false;const start=performance.now();
+ const frame=()=>{const now=performance.now(),el=(now-start)/1000,k=Math.min(1,el/sec);
+  if(now-wT>400){wT=now;words=moodWords().map(w=>w+'.');plays=$('#plays').textContent}
+  an.getFloatTimeDomainData(lv);let ss=0;for(let i=0;i<lv.length;i++)ss+=lv[i]*lv[i];level+=(Math.min(1,Math.sqrt(ss/lv.length)*5)-level)*.15;
+  x.fillStyle='#231a15';x.fillRect(0,0,W,H);
+  // the picture: the live camera or video as it moves, or the still, drifting slowly closer
+  const liveNow=(src==='live'||src==='video')&&!frozen,pic=liveNow?vid:still,pw=liveNow?vid.videoWidth:still.width,ph=liveNow?vid.videoHeight:still.height;
+  if(pw&&ph){const z=1.02+(liveNow?0:.1*k),s=Math.max(W/pw,H/ph)*z,dw=pw*s,dh=ph*s;x.save();
+   if(src==='live'&&facing==='user'&&liveNow){x.translate(W,0);x.scale(-1,1)}x.drawImage(pic,(W-dw)/2,(H-dh)/2-(liveNow?0:30*k),dw,dh);x.restore()}
+  const gr=x.createLinearGradient(0,H*.42,0,H);gr.addColorStop(0,'rgba(35,26,21,0)');gr.addColorStop(.45,'rgba(35,26,21,.78)');gr.addColorStop(1,'rgba(35,26,21,.96)');x.fillStyle=gr;x.fillRect(0,H*.42,W,H*.58);
+  const tg=x.createLinearGradient(0,0,0,260);tg.addColorStop(0,'rgba(35,26,21,.6)');tg.addColorStop(1,'rgba(35,26,21,0)');x.fillStyle=tg;x.fillRect(0,0,W,260);
+  x.textBaseline='alphabetic';x.fillStyle='#d39a83';x.font='500 50px '+fam;x.fillText('postcard.',80,140);
+  // the words, from the bottom up
+  x.font='500 76px '+fam;const lines=[];let line='';for(const w of words){const t=line?line+' '+w:w;if(x.measureText(t).width>W-160&&line){lines.push(line);line=w}else line=t}if(line)lines.push(line);
+  let y=H-200-46;x.fillStyle='#b5aca0';x.font='400 40px '+fam;x.fillText(plays,80,y,W-160);y-=80;
+  x.fillStyle='#e8e2d8';x.font='500 76px '+fam;for(let i=lines.length-1;i>=0;i--){x.fillText(lines[i],80,y);y-=90}
+  // the palette, breathing with the sound
+  const pal=F.palette,bh=14+level*26,by=y-10-bh;let px=80;const tot=pal.reduce((a,p)=>a+.4+p.n*4,0);pal.forEach(p=>{const w=(W-160)*(.4+p.n*4)/tot;x.fillStyle='rgb('+[p.r,p.g,p.b].map(v=>Math.round(clamp(v)*255)).join(',')+')';x.fillRect(px,by,w+1,bh);px+=w});
+  x.fillStyle='#d39a83';x.font='500 40px '+fam;x.fillText('crumbs. by dan crane',80,H-110);x.fillStyle='#b5aca0';x.font='400 32px '+fam;x.fillText('dancrane78.github.io/postcard',80,H-64);
+  const left=Math.max(0,Math.ceil(sec-el));$('#vidNote').textContent='recording. '+Math.floor(el)+' / '+sec+' s.';
+  if(el>=sec-1.2&&!ending)finish();
+  raf=requestAnimationFrame(frame)};
+ const finish=(quick)=>{if(ending)return;ending=true;const t=ctx.currentTime;vg.gain.cancelScheduledValues(t);vg.gain.setValueAtTime(vg.gain.value,t);vg.gain.setTargetAtTime(0,t,quick?.12:.3);setTimeout(()=>{try{rec.stop()}catch(e){}},quick?500:1200)};
+ rec.onstop=async()=>{cancelAnimationFrame(raf);try{E.vol.disconnect(vg)}catch(e){}stream.getTracks().forEach(t=>t.stop());vidRec=null;paintVid();
+  const mt=(rec.mimeType||type).split(';')[0],ext=/mp4/.test(mt)?'mp4':'webm',blob=new Blob(chunks,{type:mt});
+  if(blob.size<2000){$('#vidNote').textContent='the video didn\'t record. try again?';return}
+  const name='postcard-'+slug()+'.'+ext;$('#vidNote').textContent='saved '+name+(ext==='webm'?'. this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
+  const file=typeof File==='function'?new File([blob],name,{type:mt}):null;
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
+  download(blob,name)};
+ vidRec={finish:()=>finish(true)};rec.start(1000);frame();paintVid();toast('recording '+sec+' seconds. smile, frown, move the camera.',2200)}
+function paintVid(){$('#pcVid').textContent=vidRec?'■ finish the video':'make a video'}
+
 /* =====================================================================
    wiring
    ===================================================================== */
@@ -720,7 +782,7 @@ $('#tex').onclick=()=>{S.tex=!S.tex;save();paintNudges();if(E)E.setMood(mood());
 $('#vol').oninput=e=>{S.vol=+e.target.value;save();$('#o-vol').textContent=S.vol+'%';if(E)E.vol.gain.setTargetAtTime(S.vol/100,ctx.currentTime,.05)};
 $$('#len button').forEach(b=>b.onclick=()=>{S.len=+b.dataset.len;save();paintNudges()});
 $$('#from button').forEach(b=>b.onclick=()=>{S.from=b.dataset.from;save();paintNudges()});
-$('#pcWav').onclick=saveWav;$('#pcSave').onclick=savePostcard;$('#pcStory').onclick=storyCard;
+$('#pcVid').onclick=makeVideo;$$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintNudges()});$('#pcWav').onclick=saveWav;$('#pcSave').onclick=savePostcard;$('#pcStory').onclick=storyCard;
 // drag and drop, anywhere on the page
 let dragN=0;addEventListener('dragenter',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){dragN++;stage.classList.add('drag')}});
 addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;stage.classList.remove('drag')}});
@@ -729,7 +791,7 @@ addEventListener('drop',e=>{e.preventDefault();dragN=0;stage.classList.remove('d
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type!=='range'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
  if(e.key===' '&&!(t&&t.tagName==='BUTTON')){e.preventDefault();$('#play').click()}else if(e.key==='n')$('#another').click();else if(e.key==='w')$('#weather').click()});
 showMode();paintNudges();paintLib();fitView();paintFaces();if(S.faces)loadFaces().catch(()=>{});
-window.__pc={get F(){return F},mood,moodWords,analyse,get E(){return E},get ctx(){return ctx},renderOffline,PLACES,placeCanvas,openPlace,get src(){return src},loadFaces,get FL(){return FL},setFaces,get frozen(){return frozen},S,slug,storyCard,snapshot};
+window.__pc={get F(){return F},mood,moodWords,analyse,get E(){return E},get ctx(){return ctx},renderOffline,PLACES,placeCanvas,openPlace,get src(){return src},loadFaces,get FL(){return FL},setFaces,get frozen(){return frozen},S,slug,storyCard,snapshot,makeVideo,vidType};
 })();
 </script>
 </body></html>

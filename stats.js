@@ -58,6 +58,7 @@
     pcWav:   ['export-wav', 'exported a wav'],
     pcSave:  ['save-postcard', 'saved a postcard'],
     pcStory: ['story-card', 'made a story card'],
+    pcVid: ['story-video', 'made a postcard video'],
     pcFaces: ['postcard-faces', 'pressed faces'],
     pcFaces2: ['postcard-faces', 'pressed faces']
   };
