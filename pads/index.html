@@ -701,11 +701,20 @@ buildKeys();paintAll();requestAnimationFrame(frame);
  if(!h||!h.p)return;load(h.p,'');paintAll();save();toast('your postcard is on the pads: '+h.name+'. play it.')})();
 /* a link carries the whole sound: every knob, the key and the moves. opening one plays it as it was */
 const LINKSKIP=['vol','hold','follow'];
+/* send to tiny song: four bars of chords in this key and mood (one a bar), on its chords layer, as a soft pad */
+async function padsToSong(){const m=isMinor(),d=S.mood==='dreamy',r=48+((S.root%12)+12)%12;
+ const prog=m?[[0,3,7],[8,12,15],[3,7,10],[10,14,17]]:d?[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]]:[[0,4,7],[9,12,16],[5,9,12],[7,11,14]];
+ const beat={v:1,from:'pads',name:'soft chords'+(S.preset?' · '+S.preset:''),bpm:S.bpm,swing:50,steps:64,drums:[],hits:[],bass:[],melody:[],synth:[],chords:prog.map((c,i)=>({s:i*16,e:i*16+16,ms:c.map(x=>r+x),v:90})),models:{pad:'juno'}};
+ try{await new Promise((res,rej)=>{const q=indexedDB.open('dc-handoff',1);q.onupgradeneeded=()=>q.result.createObjectStore('x');q.onerror=()=>rej(q.error);
+  q.onsuccess=()=>{const t=q.result.transaction('x','readwrite');t.objectStore('x').put(beat,'beat');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}})}
+ catch(e){toast("couldn't hand it over: this browser's storage is full.");return}
+ location.href='/songmaker/?from=pads'}
 async function padLink(){const o={v:1};for(const k of Object.keys(DEFAULT))if(!LINKSKIP.includes(k))o[k]=S[k];
  const u=await crumbs.link(o,'/pads/');crumbs.shareLink(u,{title:'my soft chords, by dan crane',text:'a sound i made. press a key.',toast})}
 if(window.crumbs){crumbs.onLink(o=>{if(o===false){toast("that link didn't open. it may have been cut short.");return}if(!o||o.v!==1)return;
   for(const k of Object.keys(DEFAULT)){if(LINKSKIP.includes(k)||!(k in o))continue;if(typeof o[k]===typeof DEFAULT[k]||DEFAULT[k]===null)S[k]=o[k]}
   paintAll();applyFx();liveVoices();save();toast('someone sent you a sound'+(S.preset?': '+S.preset:'')+'. press a key.')});
+ {const b=document.createElement('button');b.id='toSong';b.textContent='send to tiny song.';b.title='Four bars of chords in your key and mood, on tiny song\'s chords, ready to arrange';b.onclick=padsToSong;const r=document.createElement('div');r.className='row';r.style.marginTop='10px';r.append(b);$('#padSingle').before(r)}
  crumbs.keep('#padSingle',{before:true,link:padLink,wav:'#rec',video:"no video from soft chords yet. record a wav and it's yours.",midi:"no midi from soft chords yet. with midi on, your music app records what you play.",toast})}
 })();
 </script>

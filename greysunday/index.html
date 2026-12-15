@@ -152,6 +152,10 @@ const fromRows=r=>r.map(s=>[...s].map(c=>c==='x'));
 const S=Object.assign({pat:null,bpm:86,swing:18,vol:80,echo:false,name:'rainy tuesday',kit:'sunday'},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
 if(!Array.isArray(S.pat)||S.pat.length!==8||S.pat.some(r=>!Array.isArray(r)||r.length!==16))S.pat=fromRows(P['rainy tuesday'].rows);
 if(!KITN[S.kit])S.kit='sunday';KIT=KITN[S.kit];
+/* a groove nobody has changed follows the kit: the christmas kit opens on christmas eve, not rainy tuesday */
+const untouched=()=>{const pr=P[S.name];return!!pr&&JSON.stringify(S.pat)===JSON.stringify(fromRows(pr.rows))&&S.bpm===pr.bpm};
+const kitGroove=k=>{const pr=P[S.name];if(!untouched()||(pr.kit||'sunday')===k)return false;const n=k==='xmas'?'christmas eve':'rainy tuesday',q=P[n];S.pat=fromRows(q.rows);S.bpm=q.bpm;S.swing=q.swing;S.name=n;return true};
+kitGroove(S.kit);
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 const KITS=dcGrey.kits,pitchAt=dcGrey.pitchAt;let SND=KITS[S.kit];
@@ -228,7 +232,7 @@ function paintKnobs(){$('#bpm').value=S.bpm;$('#bpmOut').textContent=S.bpm+' bpm
  $('#vol').value=S.vol;$('#volOut').textContent=S.vol+'%';$('#echo').setAttribute('aria-pressed',S.echo)}
 function paintAll(){paintGrid();paintPresets();paintKnobs();paintKits()}
 function paintKits(){$$('[data-kit]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kit===S.kit))}
-function setKit(k,quiet){if(!KITS[k])return;S.kit=k;SND=KITS[k];KIT=KITN[k];save();$('#grid').innerHTML='';paintPads();paintAll();if(!quiet)toast(k==='xmas'?'the christmas kit. a knock at the door, a cracker, sellotape and the oven timer.':'the grey sunday kit.')}
+function setKit(k,quiet){if(!KITS[k])return;S.kit=k;const moved=!quiet&&kitGroove(k);SND=KITS[k];KIT=KITN[k];save();$('#grid').innerHTML='';paintPads();paintAll();if(!quiet)toast((k==='xmas'?'the christmas kit. a knock at the door, a cracker, sellotape and the oven timer.':'the grey sunday kit.')+(moved?' '+S.name+', '+S.bpm+' bpm.':''))}
 
 /* ---------- wiring ---------- */
 $('#play').onclick=()=>playing?stop():play();

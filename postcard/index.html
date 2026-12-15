@@ -147,7 +147,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
 
 <main class="g"><div class="wrap cols">
 <div class="left">
- <p class="lede">point your phone at a place and hear the pad it sounds like. a grey street sounds cold and sparse. a sunset sounds golden and wide.</p>
+ <p class="lede"><span class="cr-dev" data-desk="point your camera">point your phone</span> at a place and hear the pad it sounds like. a grey street sounds cold and sparse. a sunset sounds golden and wide.</p>
  <div class="stage" id="stage">
   <canvas id="view" aria-label="The picture being played"></canvas>
   <video id="vid" playsinline muted hidden></video>
@@ -158,7 +158,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
   <div class="start" id="start">
    <button class="big" id="pcCam">point it at something.</button>
    <button class="line" id="pick">use a photo or video</button>
-   <p>the camera stays on your phone. nothing is recorded or sent anywhere.</p>
+   <p>the camera stays on <span class="cr-dev" data-desk="this computer">your phone</span>. nothing is recorded or sent anywhere.</p>
    <p class="msg" id="msg" role="alert" hidden></p>
   </div>
   <form class="namebox" id="namebox" hidden>
@@ -203,7 +203,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  <dl class="moves" id="faceMoves"><dt>smile or laugh</dt><dd>euphoric: a major key, brighter, swelling, a shower of high notes</dd><dt>frown or a sad face</dt><dd>sad: a minor key, darker, slower, low falling sighs</dd><dt>eyebrows up</dt><dd>it starts moving</dd><dt>mouth open</dt><dd>fuller</dd>
   <dt>puff your cheeks</dt><dd>a deep bass swells under it</dd><dt>purse your lips</dt><dd>it wobbles, like a singer's vibrato</dd><dt>squint</dt><dd>it narrows to a sharp, ringing filter</dd>
   <dt>wrinkle your nose</dt><dd>a little grit</dd><dt>close your eyes</dt><dd>the room grows, everything slows and softens</dd><dt>mouth to one side</dt><dd>the sound leans that way</dd><dt>wink</dt><dd>another chord</dd></dl>
- <p class="note">it reads the movements of a face, not feelings. it runs on your phone like everything else; the first time, it gets about 18 mb ready.</p>
+ <p class="note">it reads the movements of a face, not feelings. it runs on <span class="cr-dev" data-desk="this computer">your phone</span> like everything else; the first time, it gets about 18 mb ready.</p>
 </section>
 
 <section class="step" aria-labelledby="h-chords">
@@ -246,7 +246,7 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
 </div></main>
 
 <footer class="foot g"><div class="wrap">
- <p>postcard. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: the camera stays on your phone.</p>
+ <p>postcard. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: the camera stays on <span class="cr-dev" data-desk="this computer">your phone</span>.</p>
  <p>made by dan crane of massive cranes. <a href="/discography/">hear the music →</a></p>
 </div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -606,7 +606,7 @@ function setStill(canvas,name,keepNudges){leaveSource();still=canvas;stillName=n
  const f=Object.assign(analyse(canvas,false,false),NOFACE);F=f;if(E){E.setMood(mood(),1.2,true);if(E.chord)E.nextChord()}paintRead();facesStill(canvas)}
 function freeze(){if(frozen)return;const w=vid.videoWidth,h=vid.videoHeight;if(!w)return;const c=document.createElement('canvas'),s=Math.min(1,1280/Math.max(w,h));c.width=Math.round(w*s);c.height=Math.round(h*s);const x=c.getContext('2d');
  if(src==='live'&&facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(vid,0,0,c.width,c.height);still=c;frozen=true;
- if(src==='live'){stopCam()}else vid.pause();showMode();paintRead();toast(src==='live'?'kept. the camera is off. put the phone down and listen.':'kept. the video is paused.')}
+ if(src==='live'){stopCam()}else vid.pause();showMode();paintRead();toast(src==='live'?(matchMedia('(pointer:coarse)').matches?'kept. the camera is off. put the phone down and listen.':'kept. the camera is off. sit back and listen.'):'kept. the video is paused.')}
 async function unfreeze(){if(!frozen)return;frozen=false;prevY=null;if(src==='live'){camWanted=true;showMode();if(!(await openCam()))return;startAnalysis()}else{showMode();vid.play().catch(()=>{});startAnalysis()}}
 function openFile(file){if(!file)return;const url=URL.createObjectURL(file),nm=(file.name||'').replace(/\.[^.]+$/,'');$('#msg').hidden=true;placeId='';
  if(/^video\//.test(file.type)||/\.(mp4|webm|mov|m4v)$/i.test(file.name||'')){leaveSource();src='video';F=null;showMode();vid.classList.remove('mirror');vid.srcObject=null;vid.src=url;vid.loop=true;vid.muted=true;

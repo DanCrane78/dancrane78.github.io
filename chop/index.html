@@ -334,6 +334,12 @@ const setBpm=v=>{S.bpm=Math.max(50,Math.min(200,Math.round(v)));save();paintAll(
 $('#bpmDn').onclick=()=>setBpm(bpm()-1);$('#bpmUp').onclick=()=>setBpm(bpm()+1);$('#bpmSrc').onclick=()=>{S.bpm=null;save();paintAll()};
 $('#mono').onclick=()=>{S.mono=!S.mono;save();paintAll()};$('#pitch').onclick=()=>{S.pitch=!S.pitch;save();paintAll()};
 $('#saveWav').onclick=saveWav;
+/* send to the sampler: one time round of the flip, which the sampler chops back onto 16 pads */
+async function toSmp(){if(!buf)return;try{const sr=44100,sd=60/bpm()/4,n=Math.ceil(16*sd*sr),c=new OfflineAudioContext(2,n,sr),st={v:null};
+  for(let i=0;i<16;i++){const v=S.pattern[i];if(v>=0)playSlice(v,i*sd,c,c.destination,st)}const r=await c.startRendering();
+  if(playing)stop();toast('sending the flip to the sampler…');await crumbs.toSampler({from:'chop',name:(S.name||'my flip').replace(/^massive cranes · /,'').replace(/ \(.*\)$/,'')+', flipped',bpm:Math.round(bpm()*10)/10,wav:crumbs.wav([r.getChannelData(0),r.getChannelData(1)],sr)},toast)}
+ catch(e){toast("couldn't make it on this device.")}}
+{const b=document.createElement('button');b.id='cpSmp';b.textContent='send to the sampler';b.title='One time round of the flip, chopped onto the sampler\'s 16 pads';b.onclick=toSmp;$('#cpLink').parentNode.append(b)}
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;
  const k=e.key.toLowerCase(),i=KEYS.indexOf(k);
  if(e.key===' '){e.preventDefault();if(buf)playing?stop():play()}

@@ -333,13 +333,13 @@ a{color:inherit}
 input[type=range]{min-height:24px}
 .lay input{height:24px}
 .site nav a{display:inline-block;padding:3px 0}
-h1.brand{margin:0;line-height:inherit}
+h1.brand{margin:0;line-height:inherit}.brand a{text-decoration:none;color:var(--dim);font-weight:400}.brand a:hover{color:var(--acc)}
 </style>
 <script>try{var t=localStorage.getItem("dc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 
-<div class="site g"><div class="wrap"><a href="/" aria-label="dan crane. home"><svg class="wm" role="img" aria-label="dan crane." xmlns="http://www.w3.org/2000/svg" viewBox="38 -48 561 284"><defs><mask id="wmCuts2" maskUnits="userSpaceOnUse" x="0" y="-60" width="700" height="320"><rect x="0" y="-60" width="700" height="320" fill="#fff"/><rect x="216" y="168" width="36" height="18" fill="#000"/><rect x="392" y="120" width="18" height="34" fill="#000"/><rect x="338" y="46" width="36" height="18" fill="#000"/><rect x="514" y="-2" width="18" height="34" fill="#000"/></mask></defs><g mask="url(#wmCuts2)"><g fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter"><g transform="translate(222 0)"><circle cx="57" cy="57" r="46"/><path d="M103 -48 V114"/></g><g transform="translate(344 0)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(466 0)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(38 122)"><path d="M92.2 27.4 A46 46 0 1 0 92.2 86.6"/></g><g transform="translate(145 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 80 17.2"/></g><g transform="translate(222 122)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(344 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(466 122)"><path d="M103 57 A46 46 0 1 0 92.2 86.6"/><path d="M11 57 H103"/></g></g></g><rect x="577" y="214" width="22" height="22" fill="currentColor"/></svg></a><span class="sp"></span><nav aria-label="tools"><a href="../drums/">drum machine.</a><a href="../sampler/">sampler.</a><a href="../songmaker/" aria-current="page">tiny song.</a><button id="keysBtn" class="nb" title="Keyboard shortcuts (?)">keys.</button><button id="theme" title="Switch between paper and ink">night.</button></nav></div></div>
+<div class="site g"><div class="wrap"><a href="/" aria-label="dan crane. home"><svg class="wm" role="img" aria-label="dan crane." xmlns="http://www.w3.org/2000/svg" viewBox="38 -48 561 284"><defs><mask id="wmCuts2" maskUnits="userSpaceOnUse" x="0" y="-60" width="700" height="320"><rect x="0" y="-60" width="700" height="320" fill="#fff"/><rect x="216" y="168" width="36" height="18" fill="#000"/><rect x="392" y="120" width="18" height="34" fill="#000"/><rect x="338" y="46" width="36" height="18" fill="#000"/><rect x="514" y="-2" width="18" height="34" fill="#000"/></mask></defs><g mask="url(#wmCuts2)"><g fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter"><g transform="translate(222 0)"><circle cx="57" cy="57" r="46"/><path d="M103 -48 V114"/></g><g transform="translate(344 0)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(466 0)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(38 122)"><path d="M92.2 27.4 A46 46 0 1 0 92.2 86.6"/></g><g transform="translate(145 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 80 17.2"/></g><g transform="translate(222 122)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(344 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(466 122)"><path d="M103 57 A46 46 0 1 0 92.2 86.6"/><path d="M11 57 H103"/></g></g></g><rect x="577" y="214" width="22" height="22" fill="currentColor"/></svg></a><span class="sp"></span><nav aria-label="tools"><a href="/crumbs/">crumbs.</a><a href="../drums/">drum machine.</a><a href="../sampler/">sampler.</a><a href="../songmaker/" aria-current="page">tiny song.</a><button id="keysBtn" class="nb" title="Keyboard shortcuts (?)">keys.</button><button id="theme" title="Switch between paper and ink">night.</button></nav></div></div>
 <header class="top g"><div class="wrap">
- <h1 class="brand">tiny song.</h1>
+ <h1 class="brand">tiny song. <a href="/crumbs/">crumbs.</a></h1>
  <div class="tp">
   <button id="play" title="Play or stop (space)" aria-keyshortcuts="Space">play</button>
   <button id="toStart" title="Play the whole song from bar 1">⏮</button>
@@ -2143,17 +2143,17 @@ const freePads=(l=0)=>{const D=S.layers[l],used=new Set();D.pats.forEach(pt=>pt.
 /* ---------- a beat sent from the drum machine: its drum sounds go on free pads, every part becomes patterns after the song's last bar ---------- */
 function hoDB(fn){return new Promise((res,rej)=>{let r;try{r=indexedDB.open('dc-handoff',1)}catch(e){return res(null)}r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>res(null);
  r.onsuccess=()=>{try{const t=r.result.transaction('x','readwrite'),q=fn(t.objectStore('x'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}}})}
-async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location.search).get('from');if(!['drums','sampler','bass','voice','doodle','jam'].includes(from))return;const SRC={sampler:'sampler',bass:'bass maker',voice:'ooh.',doodle:'melody doodle',jam:'the band.'}[from]||'drum machine';
+async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location.search).get('from');if(!['drums','sampler','bass','voice','doodle','jam','pads'].includes(from))return;const SRC={sampler:'sampler',bass:'bass maker',voice:'ooh.',doodle:'melody doodle',jam:'the band.',pads:'soft chords.'}[from]||'drum machine',FROM=['voice','jam','pads'].includes(from)?SRC:'the '+SRC;
  try{history.replaceState(null,'',location.pathname)}catch(e){}
- const B=await hoDB(o=>o.get('beat'));await hoDB(o=>o.delete('beat'));if(!B||!B.steps)return toast('nothing was waiting from the '+SRC);
+ const B=await hoDB(o=>o.get('beat'));await hoDB(o=>o.delete('beat'));if(!B||!B.steps)return toast('nothing was waiting from '+FROM);
  push();const msgs=[];try{
   if(B.bpm)setBpm(B.bpm);if(B.swing)S.swing=clamp(Math.round(B.swing),50,75);
-  const bars=Math.min(16,Math.ceil(B.steps/16)),at=songEnd(),label='from the '+SRC;
+  const bars=Math.min(16,Math.ceil(B.steps/16)),at=songEnd(),label='from '+FROM;
   // drum sounds onto free pads of the drums layer
   let DL=0;if(freePads(0).length<B.drums.length){let best=freePads(0).length;for(let l=1;l<NL;l++){const n=freePads(l).length;if(n>best){best=n;DL=l}}}
   const free=freePads(DL),pad={},cur=S.cur;S.cur=DL;
   for(const d of B.drums){if(!free.length){msgs.push('some drum sounds were left out: no free pads');break}const p=free.shift();
-   if(await dataToPad(d.name+' · '+SRC,d.wav.buffer.slice(d.wav.byteOffset,d.wav.byteOffset+d.wav.byteLength),p,'rendered from the '+SRC+' on this site',true))pad[d.k]=p}
+   if(await dataToPad(d.name+' · '+SRC,d.wav.buffer.slice(d.wav.byteOffset,d.wav.byteOffset+d.wav.byteLength),p,'rendered from '+FROM+' on this site',true))pad[d.k]=p}
   S.cur=cur;
   const dr=Array.from({length:bars},emptyBar);for(const h of B.hits){const p=pad[h.k],b=Math.floor(h.s/16);if(p==null||b>=bars||h.s<0)continue;const row=dr[b].pat[p],i=h.s%16;row[i]=Math.max(row[i],clamp(h.v,1,127))}
   const notesTo=list=>{const out=Array.from({length:bars},emptyBar);for(const e of list||[]){let s=e.s;const end=e.e;while(s<end){const b=Math.floor(s/16);if(b>=bars||b<0)break;const st=s%16,l=Math.min(16-st,end-s);if(s===e.s||st===0)for(const m of e.ms)out[b].notes.push({s:st,n:clamp(Math.round(m),12,108),l,v:clamp(e.v,1,127)});s+=l}}return out};
@@ -2164,9 +2164,9 @@ async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location
   put(3,notesTo(B.chords),{ep:'ep',piano:'keys',organ:'organ',clav:'pluck',juno:'pad',glass:'pad'}[M.pad]||'keys');
   put(2,notesTo(B.melody),M.mel==='bell'?'bell':M.mel==='vibes'?'ep':'pluck');
   put(4,notesTo(B.synth),'lead');
-  if(!made.length){H.pop();return toast('what came from the '+SRC+' was empty')}
+  if(!made.length){H.pop();return toast('what came from '+FROM+' was empty')}
   S.mode='song';S.song.loop={a:at,b:at+bars,on:true};S.song.start=at;S.cur=0;selClip=-1;renderAll();dirty();
-  toast(`${B.name?B.name.toLowerCase()+': ':''}${made.join(', ')} from the ${SRC} at bar ${at+1}, ${bars} bar${bars>1?'s':''} at ${S.bpm} bpm${msgs.length?'. '+msgs[0]:''}. undo takes it out.`);
+  toast(`${B.name?B.name.toLowerCase()+': ':''}${made.join(', ')} from ${FROM} at bar ${at+1}, ${bars} bar${bars>1?'s':''} at ${S.bpm} bpm${msgs.length?'. '+msgs[0]:''}. undo takes it out.`);
   const sec=document.querySelector('section[aria-label="Song"]');if(sec)sec.scrollIntoView({block:'start'})}
  catch(e){console.error(e);toast(e.message||"couldn't add the beat");if(H.length){S=JSON.parse(H.pop());afterLoad(false)}}}
 

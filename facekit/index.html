@@ -147,7 +147,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
   <div class="start" id="start">
    <button class="big" id="fkCam">open the camera and pull a face.</button>
    <p>headphones help: then the drums don't leak back into anything.</p>
-   <p>the camera stays on your phone. your face is read here, in the browser. nothing is recorded or sent anywhere unless you make a video.</p>
+   <p>the camera stays on <span class="cr-dev" data-desk="this computer">your phone</span>. your face is read here, in the browser. nothing is recorded or sent anywhere unless you make a video.</p>
    <p class="msg" id="msg" role="alert" hidden></p>
   </div>
   <div class="namebox calbox" id="calbox" hidden>
@@ -199,7 +199,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
 </div></main>
 
 <footer class="foot g"><div class="wrap">
- <p>facekit. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: the camera stays on your phone.</p>
+ <p>facekit. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: the camera stays on <span class="cr-dev" data-desk="this computer">your phone</span>.</p>
  <p>made by dan crane of massive cranes. <a href="/discography/">hear the music →</a></p>
 </div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -457,6 +457,11 @@ crumbs.onLink(o=>{if(o===false){toast("that link didn't open. it may have been c
  L.cur=null;L.state='idle';paintLoop();paintKnobs();
  if(!heard){heard=document.createElement('button');heard.type='button';heard.className='big';heard.onclick=playSent;$('#fkCam').after(heard)}
  heard.textContent='▶ play the beat you were sent';toast('someone sent you a face beat. press play, then open the camera and add yours.',4200)});
+/* send the beat on: the loop to the drum machine, where it's squares you can change */
+async function fkToDrums(){const hs=L.layers.flat();if(!hs.length){toast('make a loop first: press ● loop on the camera, then pull faces.');return}
+ try{await crumbs.handoff.put('drums',{v:1,from:'facekit',bpm:S.bpm,bars:S.bars,hits:hs.map(h=>[h.k,h.p,h.v])})}catch(e){toast("couldn't hand it over: this browser's storage is full.");return}
+ if(stream)stopCam();location.href='/drums/?from=facekit'}
+{const b=document.createElement('button');b.type='button';b.id='fkDrums';b.textContent='send the beat to the drum machine';b.onclick=fkToDrums;const row=document.createElement('div');row.className='bar';row.append(b);$('#h-keep').parentNode.append(row)}
 crumbs.keep('#h-keep',{link:fkLink,wav:"the drums play from your face, so keep it as a video, or send the beat on.",video:'#fkVid',midi:"no midi from facekit yet. send the beat to the drum machine for midi.",toast});
 })();
 </script>

@@ -149,10 +149,16 @@ function keep(where,o){style();o=o||{};const say=o.toast||(()=>{});const row=doc
  for(const h of o.hide||[]){const e=document.querySelector(h);if(e)e.classList.add('cr-kept')}
  if(typeof where==='string')where=document.querySelector(where);if(where){if(o.before)where.before(row);else if(o.inside)where.append(row);else where.after(row)}return row}
 
+/* ---------- a 16-bit stereo wav of channels, for handing a sound to another tool ---------- */
+function wav(chs,sr){const n=chs[0].length,R=chs[1]||chs[0],B=new ArrayBuffer(44+n*4),v=new DataView(B),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+ let o=44;for(let i=0;i<n;i++){v.setInt16(o,Math.max(-1,Math.min(1,chs[0][i]))*32767,true);v.setInt16(o+2,Math.max(-1,Math.min(1,R[i]))*32767,true);o+=4}return new Uint8Array(B)}
+/* send a sound to the sampler: it lands on the first empty layer there, chopped onto pads */
+async function toSampler(o,say){try{await handoff.put('sampler',{v:1,from:o.from,name:o.name,bpm:o.bpm,wav:o.wav})}catch(e){(say||(()=>{}))("couldn't hand it over: this browser's storage is full.");return}location.href='/sampler/?from='+encodeURIComponent(o.from)}
 /* ---------- phone or not: words in a .cr-dev span read their data-desk text on a computer ---------- */
 function deviceWords(){if(coarse())return;for(const s of document.querySelectorAll('.cr-dev[data-desk]'))s.textContent=s.dataset.desk}
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
 ready(()=>{watchVideos();deviceWords()});
 
-window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();

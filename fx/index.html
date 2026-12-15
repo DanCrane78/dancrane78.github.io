@@ -149,7 +149,7 @@ section.step{margin-bottom:26px}
 
 <section class="step" aria-labelledby="h3">
  <h2 id="h3">send it</h2>
- <div class="row" style="display:flex;flex-wrap:wrap;gap:8px"><button id="fxVid" class="ink">● video</button></div>
+ <div class="row" style="display:flex;flex-wrap:wrap;gap:8px"><button id="fxVid" class="ink">● video</button><button id="toSmp" title="Your last recording, or two bars from where you are, chopped onto the sampler's pads">send to the sampler</button></div>
  <p class="about" style="margin-top:10px">films fifteen seconds of the square with your finger on it, with the sound, ready for a story or a reel.</p>
  <div id="single"></div>
 </section>
@@ -280,7 +280,9 @@ function gotRec(L,R){if(L.length<ctx.sampleRate*.2)return;const sr=ctx.sampleRat
  w(0,'RIFF');v.setUint32(4,36+n*6,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*6,true);
  let o=44;for(let i=0;i<n;i++)for(const ch of [L,R]){let s=Math.round(clamp(ch[i],-1,1)*8388607);if(s<0)s+=16777216;v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([B],{type:'audio/wav'}));a.download=((name||'song')+' - next door’s party.wav').replace(/\s*·\s*/g,' - ').replace(/[\/\\:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ lastRec={B,secs:n/sr};
  toast('saved '+Math.round(n/sr)+' seconds as a wav')}
+let lastRec=null;
 
 /* ---------- the waveform ---------- */
 let peaks=null;const wcv=$('#wcv'),pcv=$('#pcv');
@@ -379,6 +381,17 @@ $('#fxVid').onclick=async()=>{if(vid){vid.stop();return}if(!song){await demo();i
   onTick:(s2,sec)=>{$('#fxVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#fxVid').textContent='● video'}});
  if(vid){toast('filming fifteen seconds. play the square.');if(innerWidth<=820)$('#h2').scrollIntoView({behavior:'smooth',block:'start'})}};
 $('#single').append(crumbs.single());
+/* send to the sampler: your last recording if there is one, otherwise two bars of the song from where you are. it lands on a layer, chopped onto pads */
+function wav16(chs,sr){const n=chs[0].length,B=new ArrayBuffer(44+n*4),v=new DataView(B),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+ let o=44;for(let i=0;i<n;i++)for(const ch of chs){v.setInt16(o,Math.round(clamp(ch[i],-1,1)*32767),true);o+=2}return new Uint8Array(B)}
+$('#toSmp').onclick=async()=>{if(!song&&!lastRec){toast(isLoading()?'nearly there. girl and clown is loading.':'open a song first.');return}
+ let wav,nm,what;const base=(name||'song').replace(/^massive cranes · /,'');
+ if(lastRec){wav=new Uint8Array(lastRec.B);nm=base+', next door’s party';what='your recording'}
+ else{const bar=4*60/bpm,sr=song.sampleRate,at=Math.max(0,off+Math.floor((heard()-off)/bar)*bar),a=Math.round(at*sr),n=Math.min(Math.round(2*bar*sr),song.length-a);
+  wav=wav16([song.getChannelData(0).slice(a,a+n),song.getChannelData(1).slice(a,a+n)],sr);nm=base+', two bars';what='two bars'}
+ try{await crumbs.handoff.put('sampler',{v:1,from:'fx',name:nm,wav,bpm:Math.round(bpm*10)/10})}catch(e){toast("couldn't hand it over: this browser's storage is full.");return}
+ if(playing)stop();toast('sending '+what+' to the sampler…');location.href='/sampler/?from=fx'};
 /* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
 crumbs.keep($('#fxVid').parentNode,{before:true,link:"a link can't carry your song. save the wav or a video.",wav:'#recBtn',video:'#fxVid',midi:"it bends a song, not notes, so there's no midi.",hide:['#fxVid'],toast});
 })();

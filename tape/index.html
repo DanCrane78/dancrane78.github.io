@@ -157,7 +157,7 @@ body.on .pic .sp{animation:spin var(--spd,2s) linear infinite}
 
  <section class="step" aria-labelledby="h4">
   <h2 id="h4">send it</h2>
-  <div class="row" style="display:flex;flex-wrap:wrap;gap:8px"><button id="tour2">▶ the era tour</button><button id="tpVid">● video</button><button id="tpCard">story card</button></div>
+  <div class="row" style="display:flex;flex-wrap:wrap;gap:8px"><button id="tour2">▶ the era tour</button><button id="tpVid">● video</button><button id="tpCard">story card</button><button id="tpSmp" title="What you hear, through the machine, up to 30 seconds, chopped onto the sampler's pads">send to the sampler</button></div>
   <p class="note" style="color:var(--dim)"><b>the era tour</b> plays what's loaded (or girl and clown) as it came in, then through a cassette, vinyl, a 78, am radio, a phone line and a wax cylinder. <b>video</b> films twenty seconds of the machine playing, with the sound. <b>story card</b> makes a picture for a story: your song, and the year it sounds like.</p>
   <div id="single"></div>
  </section>
@@ -391,6 +391,10 @@ $('#pick').onclick=$('#openBtn').onclick=()=>{audio();$('#file').click()};
 $('#file').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
 $('#demo').onclick=()=>demo();
 $('#saveBtn').onclick=saveWav;
+/* send to the sampler: what you hear (through the machine, or the original), up to 30 seconds */
+$('#tpSmp').onclick=async()=>{if(!dry){toast($('#drop').classList.contains('loading')?'nearly there. girl and clown is loading.':'open a sound first.');return}
+ const b=hear==='wet'&&wet?wet:dry,n=Math.min(b.length,Math.round(30*b.sampleRate)),ch=k=>b.getChannelData(Math.min(k,b.numberOfChannels-1)).slice(0,n);
+ if(playing)stop();toast('sending it to the sampler…');await crumbs.toSampler({from:'tape',bpm:/girl and clown/.test(name)?90:null,name:songName()+', '+(hear==='wet'?(YEAR[S.fmt]||'1925'):'now'),wav:crumbs.wav([ch(0),ch(1)],b.sampleRate)},toast)};
 $('#play').onclick=()=>playing?stop():play();
 $('#loop').onclick=()=>{S.loop=!S.loop;save();$('#loop').setAttribute('aria-pressed',S.loop);if(playing){stop();play()}};
 $('#loop').setAttribute('aria-pressed',S.loop);
