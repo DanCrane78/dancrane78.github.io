@@ -236,7 +236,8 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .cd.soon .cd-left{color:var(--acc)}
 .cd-part{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:14px;align-items:baseline;border-top:1px solid var(--edge);padding-top:10px}.cd-part[hidden]{display:none}
 .cd-part .pn{font-weight:500;font-size:clamp(24px,6vw,48px);line-height:1.1}.cd-part b{font-weight:500;font-size:clamp(40px,11vw,96px);line-height:1;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2}.cd-part .pt{font-size:17px;color:var(--dim)}.cd-part.soon b{color:var(--acc)}.cd.ready .cd-left{color:var(--dim)}
-.cd-next{border-top:1px solid var(--edge);padding-top:12px;display:flex;flex-direction:column;gap:2px}.cd-next b{font-weight:500;font-size:clamp(26px,6.5vw,52px);line-height:1.15}.cd-next b span{color:var(--dim);font-weight:400;font-size:.6em}
+.cd-next{border-top:1px solid var(--edge);padding-top:12px;display:flex;flex-direction:column;gap:2px}.cd-next b{font-weight:500;font-size:clamp(26px,6.5vw,52px);line-height:1.15;color:var(--acc)}
+.cd-line{margin:8px 0 4px;font-size:clamp(24px,6.4vw,46px);line-height:1.2;font-weight:500;min-height:1.2em;overflow-wrap:anywhere}.cd-line .who{font-size:.5em;vertical-align:.3em;margin-right:.35em}.cd-line.soon{color:var(--dim);font-weight:400}.cd-line small{display:block;font-size:15px;color:var(--dim);font-weight:400;margin-bottom:2px}.cd-next b span{color:var(--dim);font-weight:400;font-size:.6em}
 .cd-rest{list-style:none;margin:0;padding:0;overflow:auto;font-size:19px;color:var(--dim)}.cd-rest li{padding:6px 0;border-top:1px solid var(--edge)}.cd-rest li span{font-size:16px}
 .cd-foot{display:flex;gap:12px;align-items:center;font-size:18px}.cd-foot span{margin-right:auto}#cdPlay{min-height:64px;min-width:9em;font-size:22px;background:var(--ink);color:var(--bg);border-color:var(--ink)}#cdPlay.playing{background:var(--face);color:var(--ink)}
 .counter .cd-foot button,.counter #cdWin,.counter #cdBack{display:none}
@@ -290,7 +291,8 @@ html.locked .top{display:none}
 .st-state{display:flex;gap:6px;align-items:center;min-height:22px;font-size:15px;color:var(--dim)}
 .st-state .beats{margin-left:auto}
 .st-state .tag{border:1px solid var(--acc);color:var(--acc);padding:0 6px;white-space:nowrap;display:inline-block;margin:1px 0}
-.lyr{position:relative;overflow:hidden;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.lyr{position:relative;overflow:hidden;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent)}
+.lyr .ln.far{visibility:hidden}
 .lyr .roll{position:absolute;left:0;right:0;top:0;transition:transform .32s ease-out;will-change:transform}
 .lyr .ln{padding:.18em 0;font-size:calc(var(--ls,1) * clamp(20px,3.6vw,34px));line-height:1.25;color:var(--dim);opacity:.55;text-transform:none;transition:opacity .2s,color .2s}
 .lyr .ln.past{opacity:.28}
@@ -747,7 +749,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 <!-- ============ the words window ============ -->
 <div id="cdView" class="night cd g" hidden role="region" aria-label="Countdown">
  <div class="cd-top"><span id="cdSet"></span><button id="cdWin" title="Open the countdown in its own window, for a second screen">window</button><button id="cdBack">← stage</button></div>
- <div class="cd-now"><span id="cdLbl"></span><b id="cdName"></b><div class="cd-left" id="cdLeft" aria-live="off">–</div></div>
+ <div class="cd-now"><span id="cdLbl"></span><b id="cdName"></b><div class="cd-left" id="cdLeft" aria-live="off">–</div><p class="cd-line" id="cdLine"></p></div>
  <div class="cd-part" id="cdPart" hidden aria-label="This part"></div>
  <div class="cd-next"><span id="cdNextL">next</span><b id="cdNext"></b></div>
  <ol class="cd-rest" id="cdRest"></ol>
@@ -1051,8 +1053,8 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
     d.innerHTML=h;if(!l.wt||manual)d.classList.add('nowords')}
    roll.append(d);els.push(d)}cur=-2;lastW=-1;paintMine()}
  function paintMine(){lines.forEach((l,i)=>els[i].classList.toggle('notmine',show!=='all'&&l.x!==''&&l.w!==''&&!l.w.includes(show)))}
- function place(){const e=els[Math.max(0,cur)];if(!e){roll.style.transform='';return}const y=e.offsetTop-box.clientHeight*.32;roll.style.transform='translateY('+(-Math.max(0,cur<0?0:y))+'px)'}
- function go(i){if(i===cur)return;if(els[cur])els[cur].classList.remove('cur');els.forEach((e,k)=>e.classList.toggle('past',k<i));cur=i;if(els[i])els[i].classList.add('cur');lastW=-1;place()}
+ function place(){const e=els[Math.max(0,cur)];if(!e){roll.style.transform='';return}const room=box.clientHeight-e.offsetHeight,y=e.offsetTop-Math.max(box.clientHeight*.06,Math.min(box.clientHeight*.32,room*.4));roll.style.transform='translateY('+(-Math.max(0,cur<0?0:y))+'px)'}
+ function go(i){if(i===cur)return;if(els[cur])els[cur].classList.remove('cur');els.forEach((e,k)=>{e.classList.toggle('past',k<i);e.classList.toggle('far',k<i-1)});cur=i;if(els[i])els[i].classList.add('cur');lastW=-1;place()}
  return{set(s,opts){const nsig=s?s.id+':'+!!s.manual+':'+JSON.stringify(s.lines):'';show=opts&&opts.show||'all';if(nsig!==sig||s!==sg){sg=s;sig=nsig;build()}else paintMine()},
   refit(){place()},
   // words that move when you tap: the line is chosen, not the time
@@ -1150,15 +1152,20 @@ function cdModel(){const its=items(),i=show.idx,sg=curSong(),m={at:Date.now(),se
  {const sc=[...(sg.sections||[])].sort((a,b)=>a.t-b.t),tot={},seen={};sc.forEach(s=>tot[s.n]=(tot[s.n]||0)+1);
   const named=sc.map(s=>{seen[s.n]=(seen[s.n]||0)+1;return{t:s.t,n:tot[s.n]>1?s.n+' '+seen[s.n]:s.n}});let k=-1;named.forEach((s,j)=>{if(s.t<=p+.02)k=j});
   if(named.length){const end=k+1<named.length?named[k+1].t:sg.dur;m.part=k<0?{name:'before '+named[0].n,left:(named[0].t-p)/tp,next:named[0].n}:{name:named[k].n,left:Math.max(0,(end-p)/tp),next:k+1<named.length?named[k+1].n:null}}}
+ {const said=l=>l&&String(l.x||'').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim(),ls=sg.lines||[];let k=-1;
+  if(sg.manual)k=show.line;else ls.forEach((l,j)=>{if(l.t!=null&&l.t<=p+.05)k=j});
+  const l=ls[k];if(l&&said(l))m.line={x:said(l),w:l.w||''};else if(l&&l.x==='')m.line={x:'· · ·',w:''};
+  else if(k<0){const f=ls.find(l=>said(l)&&(sg.manual||l.t!=null));if(f)m.line={x:said(f),w:f.w||'',soon:true}}}
  m.next=rest[0]||null;m.rest=rest.slice(1);m.setLeft=(show.ended?0:m.left)+rest.reduce((a,r)=>a+r.dur,0);m.num=i+1;m.of=its.length;return m}
 function cdPaint(m){const left=m.state==='play'?Math.max(0,m.left-(Date.now()-m.at)/1000*m.rate):m.left,v=$('#cdView');
  const L=$('#cdLeft'),lbl=$('#cdLbl');$('#cdSet').textContent=m.set||'';
- if(m.state==='none'){$('#cdPart').hidden=true;lbl.textContent='nothing in this set yet';$('#cdName').textContent='';L.textContent='–';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';return}
- if(m.state==='end'){$('#cdPart').hidden=true;lbl.textContent="that's the set";$('#cdName').textContent='';L.textContent='done';$('#cdNextL').textContent='';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';v.classList.remove('soon','ready');return}
+ if(m.state==='none'){$('#cdPart').hidden=true;$('#cdLine').textContent='';$('#cdLine').dataset.h='';lbl.textContent='nothing in this set yet';$('#cdName').textContent='';L.textContent='–';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';return}
+ if(m.state==='end'){$('#cdPart').hidden=true;$('#cdLine').textContent='';$('#cdLine').dataset.h='';lbl.textContent="that's the set";$('#cdName').textContent='';L.textContent='done';$('#cdNextL').textContent='';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';v.classList.remove('soon','ready');return}
  lbl.textContent=m.state==='pre'?'counting in · '+m.pre:m.state==='play'?'left in song '+m.num+' of '+m.of:'ready · song '+m.num+' of '+m.of;
  $('#cdName').textContent=m.name;L.textContent=fmtT(m.state==='play'?Math.ceil(left-.001):left);v.classList.toggle('soon',m.state==='play'&&left<=30);v.classList.toggle('ready',m.state!=='play'&&m.state!=='pre');
  {const pt=$('#cdPart'),q=m.part;pt.hidden=!q||m.state==='end';if(q&&m.state!=='end'){const pl=m.state==='play'?Math.max(0,q.left-(Date.now()-m.at)/1000*m.rate):q.left;
    pt.innerHTML='<span class="pn">'+esc(q.name)+'</span><b>'+fmtT(m.state==='play'?Math.ceil(pl-.001):pl)+'</b><span class="pt">'+(q.next?'then '+esc(q.next):'to the end')+'</span>';pt.classList.toggle('soon',m.state==='play'&&pl<=8&&pl>0)}}
+ {const cl=$('#cdLine'),q=m.line,h=q?(q.soon?'<small>first line</small>':badge(q.w))+esc(q.x):'';if(cl.dataset.h!==h){cl.dataset.h=h;cl.innerHTML=h}cl.className='cd-line'+(q&&q.soon?' soon':'')}
  $('#cdNextL').textContent=m.next?'next':'';$('#cdNext').innerHTML=m.next?esc(m.next.name)+' <span>'+fmtT(m.next.dur)+'</span>':'the last song';
  $('#cdRest').innerHTML=m.rest.map(r=>'<li>'+esc(r.name)+' <span>'+fmtT(r.dur)+'</span></li>').join('');
  const sl=m.state==='play'?m.setLeft-(m.left-left):m.setLeft;$('#cdSetLeft').textContent='set left '+fmtT(m.state==='play'?Math.ceil(sl-.001):sl)+(m.slot&&m.started?' · slot ends in '+fmtT(m.slot-(Date.now()-m.started)/1000):'');
