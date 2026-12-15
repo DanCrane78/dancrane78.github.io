@@ -1,4 +1,4 @@
-/* shared midi input for the drum machine, sampler and song maker.
+/* shared midi input for the drum machine, sampler and tiny song.
    a tool calls dcMidi.attach(onNote, {buttons, toast, cc, bend, clock}); onNote(note, velocity 0–1, on, channel).
    optional: cc(number, value 0–1, channel), bend(-1…1, channel), clock('tick'|'start'|'continue'|'stop', time in ms),
    pc(program 0–127, channel) for program change, and any(data) for every message but clock ticks (an activity light).

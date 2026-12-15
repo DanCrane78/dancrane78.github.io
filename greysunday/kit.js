@@ -1,4 +1,4 @@
-/* the grey sunday beat machine's two kits, shared with the jam room. every sound is made from oscillators and noise as it plays.
+/* the grey sunday beat machine's two kits, shared with the band. every sound is made from oscillators and noise as it plays.
    window.dcGrey = {kits:{sunday,xmas}, names:{sunday,xmas}, pitchAt(row,step)} ; each sound is fn(ctx, time, destination, pitch) */
 (function(){'use strict';
 const KITN={sunday:[['skip lid','the big one'],['bus doors','hiss, thunk'],['letterbox','flap'],['toaster pop','pop'],['kettle click','click'],['rain on the bin','patter'],['mug & spoon','clink'],['tap drip','drip']],

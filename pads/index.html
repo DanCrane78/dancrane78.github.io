@@ -1,18 +1,24 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="pad maker">
-<link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/crumbs-share.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>pad maker · dan crane.</title>
-<meta name="description" content="dan crane's pad maker. pick two waves, draw a shape, play big soft synth pads. easy enough for kids. free, in your browser.">
+<!doctype html><html lang="en" data-cr-hold><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>soft chords. · crumbs. by dan crane</title>
+<meta name="description" content="an instrument you play: big, soft chords under your fingers. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
+<link rel="canonical" href="https://dancrane78.github.io/pads/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="dan crane.">
-<meta property="og:title" content="make a cloud of sound. · dan crane.">
-<meta property="og:description" content="dan crane's pad maker. pick two waves, draw a shape, play big soft synth pads. easy enough for kids. free, in your browser.">
+<meta property="og:site_name" content="crumbs.">
+<meta property="og:title" content="soft chords. an instrument you play: big, soft chords under your fingers.">
+<meta property="og:description" content="an instrument you play: big, soft chords under your fingers. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
 <meta property="og:url" content="https://dancrane78.github.io/pads/">
+<meta property="og:image" content="https://dancrane78.github.io/img/make/pad-maker.jpg">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="500">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/make/pad-maker.jpg">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="soft chords.">
+<link rel="manifest" href="/crumbs/crumbs.webmanifest">
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/crumbs-share.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/crumbs/icon-180.png">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
@@ -93,7 +99,7 @@ main .wrap{display:flex;flex-direction:column}
 .env .h{cursor:grab}
 .env .h circle.hit{fill:transparent}
 .env .h circle.dot{fill:var(--bg);stroke:var(--ink);stroke-width:2}
-.env .h:focus{outline:none}
+.env .h:focus{outline:none}.env .h:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .env .h:focus circle.dot,.env .h.drag circle.dot{fill:var(--acc);stroke:var(--acc)}
 .env .h text{paint-order:stroke;stroke:var(--face);stroke-width:5px;stroke-linejoin:round;fill:var(--dim);font:13px Jost,Futura,system-ui,sans-serif;text-anchor:middle}
 .env .ball{fill:var(--acc)}
@@ -134,92 +140,95 @@ main .wrap{display:flex;flex-direction:column}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style></head><body>
 
+
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">soft chords.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">pad maker. <a href="/crumbs/">crumbs.</a></h1>
- <button id="hold" aria-pressed="false" title="Notes keep playing until you tap them again (space bar)">hold</button>
- <button id="chords" aria-pressed="false" title="Each key plays three notes that go together (z)">chords</button>
- <button id="stop" title="Stop every note (esc)">stop all</button>
- <button id="rec" class="rec" aria-pressed="false" title="Record what you play as a wav file, to drag into pro tools or any music app (r)"><i aria-hidden="true"></i><span>record</span></button>
+ 
+ <button id="hold" aria-pressed="false" title="notes keep playing until you tap them again (space bar)">hold</button>
+ <button id="chords" aria-pressed="false" title="each key plays three notes that go together (z)">chords</button>
+ <button id="stop" title="stop every note (esc)">stop all</button>
+ <button id="rec" class="rec" aria-pressed="false" title="record what you play as a wav file, to drag into pro tools or any music app (r)"><i aria-hidden="true"></i><span>record</span></button>
  <button id="midiBtn" aria-pressed="false">midi</button>
 </div></header>
 
-<main class="g"><div class="wrap">
+<main id="crmain" class="g"><div class="wrap">
  <style>.lede a{color:inherit}</style><p class="lede" style="margin:0 0 14px;max-width:60ch">an instrument you play. pick a sound, then play it with your fingers: big, soft chords that always fit. (to turn a place into a pad, point the <a href="/postcard/">postcard</a> at it and send it here.)</p>
  <h2 class="first">start with a sound</h2>
- <div class="presets" id="presets" role="group" aria-label="Ready-made sounds"></div>
+ <div class="presets" id="presets" role="group" aria-label="ready-made sounds"></div>
 
  <div class="grid">
   <section class="card" aria-labelledby="o1h">
    <h2 id="o1h">sound one</h2>
-   <div class="waves" id="w1" role="group" aria-label="Sound one wave"></div>
-   <div class="row"><span class="lbl">loud</span><input type="range" id="lv1" min="0" max="1" step="0.01" aria-label="Sound one loudness"></div>
-   <div class="oct"><button id="o1d" aria-label="Sound one lower">−</button><output id="o1o">middle</output><button id="o1u" aria-label="Sound one higher">+</button></div>
+   <div class="waves" id="w1" role="group" aria-label="sound one wave"></div>
+   <div class="row"><span class="lbl">loud</span><input type="range" id="lv1" min="0" max="1" step="0.01" aria-label="sound one loudness"></div>
+   <div class="oct"><button id="o1d" aria-label="sound one lower">−</button><output id="o1o">middle</output><button id="o1u" aria-label="sound one higher">+</button></div>
   </section>
 
   <section class="card" aria-labelledby="o2h">
    <h2 id="o2h">sound two</h2>
-   <div class="waves" id="w2" role="group" aria-label="Sound two wave"></div>
-   <div class="row"><span class="lbl">loud</span><input type="range" id="lv2" min="0" max="1" step="0.01" aria-label="Sound two loudness"></div>
-   <div class="row"><span class="lbl">shimmer</span><input type="range" id="det" min="0" max="1" step="0.01" aria-label="Sound two shimmer: pulls its notes slightly apart"></div>
-   <div class="oct"><button id="o2d" aria-label="Sound two lower">−</button><output id="o2o">middle</output><button id="o2u" aria-label="Sound two higher">+</button></div>
+   <div class="waves" id="w2" role="group" aria-label="sound two wave"></div>
+   <div class="row"><span class="lbl">loud</span><input type="range" id="lv2" min="0" max="1" step="0.01" aria-label="sound two loudness"></div>
+   <div class="row"><span class="lbl">shimmer</span><input type="range" id="det" min="0" max="1" step="0.01" aria-label="sound two shimmer: pulls its notes slightly apart"></div>
+   <div class="oct"><button id="o2d" aria-label="sound two lower">−</button><output id="o2o">middle</output><button id="o2u" aria-label="sound two higher">+</button></div>
   </section>
 
   <section class="card shape" aria-labelledby="eh">
    <h2 id="eh">the shape: drag the dots</h2>
-   <div class="env"><svg id="env" viewBox="0 0 400 150" role="group" aria-label="The shape of each note over time"></svg></div>
+   <div class="env"><svg id="env" viewBox="0 0 400 150" role="group" aria-label="the shape of each note over time"></svg></div>
    <div class="envtips"><span><b>fade in</b> how slowly it arrives</span><span><b>stay</b> how loud it stays</span><span><b>fade out</b> how long it lingers</span></div>
   </section>
 
   <section class="card" aria-labelledby="ch">
    <h2 id="ch">colour</h2>
-   <div class="row"><span class="lbl">dark</span><input type="range" id="bright" min="0" max="1" step="0.01" aria-label="Brightness, from dark to bright"><span class="lbl" style="width:auto">bright</span></div>
-   <div class="row"><span class="lbl">wiggle</span><input type="range" id="wig" min="0" max="1" step="0.01" aria-label="Wiggle: the sound slowly opens and closes"></div>
+   <div class="row"><span class="lbl">dark</span><input type="range" id="bright" min="0" max="1" step="0.01" aria-label="brightness, from dark to bright"><span class="lbl" style="width:auto">bright</span></div>
+   <div class="row"><span class="lbl">wiggle</span><input type="range" id="wig" min="0" max="1" step="0.01" aria-label="wiggle: the sound slowly opens and closes"></div>
   </section>
 
   <section class="card" aria-labelledby="sh">
    <h2 id="sh">space</h2>
-   <div class="row"><span class="lbl">room</span><input type="range" id="space" min="0" max="1" step="0.01" aria-label="Room: from a small room to a huge hall"></div>
-   <div class="row"><span class="lbl">echo</span><input type="range" id="echo" min="0" max="1" step="0.01" aria-label="Echo"></div>
+   <div class="row"><span class="lbl">room</span><input type="range" id="space" min="0" max="1" step="0.01" aria-label="room: from a small room to a huge hall"></div>
+   <div class="row"><span class="lbl">echo</span><input type="range" id="echo" min="0" max="1" step="0.01" aria-label="echo"></div>
   </section>
 
   <section class="card" aria-labelledby="mh">
    <h2 id="mh">key and mood</h2>
-   <div class="oct" style="margin:0 0 10px"><button id="kDn" aria-label="Key down">−</button><output id="kOut" aria-live="polite">c</output><button id="kUp" aria-label="Key up">+</button></div>
-   <div class="oct" style="margin:0 0 10px"><button id="kOd" aria-label="Keys an octave lower (x)" title="lower (x)">−</button><output id="kOo" aria-live="polite">middle keys</output><button id="kOu" aria-label="Keys an octave higher (c)" title="higher (c)">+</button></div>
-   <div class="seg" id="mood" role="group" aria-label="Mood: which notes the keys play"></div>
+   <div class="oct" style="margin:0 0 10px"><button id="kDn" aria-label="key down">−</button><output id="kOut" aria-live="polite">c</output><button id="kUp" aria-label="key up">+</button></div>
+   <div class="oct" style="margin:0 0 10px"><button id="kOd" aria-label="keys an octave lower (x)" title="lower (x)">−</button><output id="kOo" aria-live="polite">middle keys</output><button id="kOu" aria-label="keys an octave higher (c)" title="higher (c)">+</button></div>
+   <div class="seg" id="mood" role="group" aria-label="mood: which notes the keys play"></div>
    <button id="follow" class="follow" aria-pressed="false" hidden></button>
    <p class="lbl" style="margin:10px 0 0">every key fits the mood, so nothing sounds wrong.</p>
   </section>
 
   <section class="card" aria-labelledby="vh">
    <h2 id="vh">volume</h2>
-   <div class="row"><span class="lbl">all</span><input type="range" id="vol" min="0" max="1" step="0.01" aria-label="Volume"></div>
+   <div class="row"><span class="lbl">all</span><input type="range" id="vol" min="0" max="1" step="0.01" aria-label="volume"></div>
   </section>
 
   <section class="card wide2" aria-labelledby="th">
    <h2 id="th">tempo and moves</h2>
-   <div class="tempo"><button id="bDn" aria-label="Slower (shift for 10)">−</button><input id="bpm" type="number" min="40" max="240" step="1" inputmode="decimal" aria-label="Tempo in beats per minute"><button id="bUp" aria-label="Faster (shift for 10)">+</button><span class="bpm">bpm</span><button id="tap" class="tap" title="Tap along to set the tempo">tap</button></div>
-   <div class="row"><span class="lbl">arp</span><div class="seg" id="arp" role="group" aria-label="Arp: plays the notes you hold one at a time"></div></div>
-   <div class="row"><span class="lbl">arp speed</span><div class="seg" id="arpRate" role="group" aria-label="Arp speed"></div></div>
-   <div class="row"><span class="lbl">pulse</span><div class="seg" id="pulse" role="group" aria-label="Pulse: chops the sound in time with the tempo"></div></div>
+   <div class="tempo"><button id="bDn" aria-label="slower (shift for 10)">−</button><input id="bpm" type="number" min="40" max="240" step="1" inputmode="decimal" aria-label="tempo in beats per minute"><button id="bUp" aria-label="faster (shift for 10)">+</button><span class="bpm">bpm</span><button id="tap" class="tap" title="tap along to set the tempo">tap</button></div>
+   <div class="row"><span class="lbl">arp</span><div class="seg" id="arp" role="group" aria-label="arp: plays the notes you hold one at a time"></div></div>
+   <div class="row"><span class="lbl">arp speed</span><div class="seg" id="arpRate" role="group" aria-label="arp speed"></div></div>
+   <div class="row"><span class="lbl">pulse</span><div class="seg" id="pulse" role="group" aria-label="pulse: chops the sound in time with the tempo"></div></div>
    <button id="lock" class="follow" aria-pressed="false">lock the echo and wiggle to the tempo</button>
-   <button id="click" class="follow" aria-pressed="false" title="A click on every beat, louder on the first beat of the bar. You hear it, but recordings leave it out.">click track: off</button>
+   <button id="click" class="follow" aria-pressed="false" title="a click on every beat, louder on the first beat of the bar. You hear it, but recordings leave it out.">click track: off</button>
    <p class="note" id="tNote">arp, pulse and the click follow the tempo. the click is never in a recording. with midi on, the tempo follows your music app's midi clock.</p>
   </section>
 
   <section class="card wide2" aria-labelledby="xh">
    <h2 id="xh">extras</h2>
-   <div class="row"><span class="lbl">sub</span><input type="range" id="sub" min="0" max="1" step="0.01" aria-label="Sub: a deep round note underneath"></div>
-   <div class="row"><span class="lbl">air</span><input type="range" id="air" min="0" max="1" step="0.01" aria-label="Air: a breathy whoosh"></div>
-   <div class="row"><span class="lbl">wide</span><input type="range" id="wide" min="0" max="1" step="0.01" aria-label="Wide: spreads sound two left and right"></div>
-   <div class="row"><span class="lbl">slide</span><input type="range" id="glide" min="0" max="1" step="0.01" aria-label="Slide: each note glides in from the last one"></div>
-   <div class="row"><span class="lbl">bloom</span><input type="range" id="bloom" min="0" max="1" step="0.01" aria-label="Bloom: each note starts dark and opens up"></div>
+   <div class="row"><span class="lbl">sub</span><input type="range" id="sub" min="0" max="1" step="0.01" aria-label="sub: a deep round note underneath"></div>
+   <div class="row"><span class="lbl">air</span><input type="range" id="air" min="0" max="1" step="0.01" aria-label="air: a breathy whoosh"></div>
+   <div class="row"><span class="lbl">wide</span><input type="range" id="wide" min="0" max="1" step="0.01" aria-label="wide: spreads sound two left and right"></div>
+   <div class="row"><span class="lbl">slide</span><input type="range" id="glide" min="0" max="1" step="0.01" aria-label="slide: each note glides in from the last one"></div>
+   <div class="row"><span class="lbl">bloom</span><input type="range" id="bloom" min="0" max="1" step="0.01" aria-label="bloom: each note starts dark and opens up"></div>
   </section>
  </div>
 
- <section class="play" aria-label="Play">
+ <section class="play" aria-label="play">
   <canvas class="scope" id="scope" aria-hidden="true"></canvas>
-  <div class="keys" id="keys" role="group" aria-label="Keys"></div>
+  <div class="keys" id="keys" role="group" aria-label="keys"></div>
   <p class="hint" id="hint">press and hold a key. slide your finger across for more. on a computer, use the letters a to ;.</p>
   <details class="daw" id="daw">
    <summary>into pro tools (or any music app)</summary>
@@ -227,8 +236,11 @@ main .wrap{display:flex;flex-direction:column}
    <p><b>play it live:</b> on a mac, install blackhole (free), then in audio midi setup make an aggregate device of your interface and blackhole and pick it as pro tools' playback engine. send the pads to blackhole below, and record an audio track with blackhole as its input. to play the pads from a pro tools midi track, turn on the iac driver in audio midi setup, set the track's output to it, and tap midi here.</p>
    <label id="outWrap" hidden><span>sound out to</span><select id="outDev"></select></label>
   </details>
+  <div id="padSingle"></div>
  </section>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -237,6 +249,7 @@ main .wrap{display:flex;flex-direction:column}
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const toastEl=$('#toast');let tt=0;
+
 function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 
 /* ---------- the sound settings ---------- */
@@ -418,7 +431,7 @@ octBtns(1);octBtns(2);
 const moodEl=$('#mood');for(const m of Object.keys(MOODS)){const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;byHand();paintAll();buildKeys();save();demo()};moodEl.append(b)}
 $('#kDn').onclick=()=>{S.root=(S.root+11)%12;byHand();paintAll();buildKeys();save();demo()};
 $('#kUp').onclick=()=>{S.root=(S.root+1)%12;byHand();paintAll();buildKeys();save();demo()};
-/* the studio key: follow the key of the song in the sampler, drum machine or song maker */
+/* the studio key: follow the key of the song in the sampler, drum machine or tiny song */
 function studioMatches(v){return v&&S.root===v.k%12&&isMinor()===(v.k>=12)}
 function byHand(){const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v)){S.follow=false;toast('your own key now. tap match to follow your song again.')}}
 function matchStudio(v,quiet){if(!v)return;const minor=v.k>=12;S.root=v.k%12;if(minor!==isMinor())S.mood=minor?'sad':'happy';paintAll();buildKeys();save();if(!quiet)toast('matched your song: '+keyLabel(v.k)+'.')}
@@ -435,7 +448,7 @@ function paintAll(){
  $('#kOo').textContent=OCT_NAMES[S.koct]+' keys';
  if(document.activeElement!==$('#bpm'))$('#bpm').value=String(+S.bpm.toFixed(1));
  for(const [id,k] of [['arp','arp'],['arpRate','arpRate'],['pulse','pulse']])for(const b of $('#'+id).children)b.setAttribute('aria-pressed',String(b.dataset.v===String(S[k])));
- $('#arpRate').style.opacity=S.arp==='off'?.5:1;
+ $('#arpRate').style.opacity=S.arp==='off'?.72:1;
  $('#click').setAttribute('aria-pressed',String(clickOn));$('#click').textContent=clickOn?'✓ click track on (not recorded)':'click track: off';$('#lock').setAttribute('aria-pressed',String(!!S.lock));$('#lock').textContent=(S.lock?'✓ echo and wiggle locked to the tempo':'lock the echo and wiggle to the tempo');
  $('#hold').setAttribute('aria-pressed',String(S.hold));$('#chords').setAttribute('aria-pressed',String(S.chords));
  paintPresets();drawEnv()}
@@ -578,7 +591,7 @@ function finishRec(){const r=rec;rec=null;tap.on(false);clearInterval(recTick);p
  const blob=wav24(r.L,r.R,len,sr),a=document.createElement('a');
  const kn=NOTE[S.root]+' '+(MINOR_MOODS.includes(S.mood)?'minor':'major');
  const d=new Date(),pad=v=>String(v).padStart(2,'0');
- a.download=('pad maker - '+(S.preset||'my sound')+' - '+kn+' - '+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.wav').replace(/[\/\\:*?"<>|]/g,'');
+ a.download=crumbs.plainName('soft chords - '+(S.preset||'my sound')+' - '+kn+' - '+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.wav');
  a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  toast('saved '+fmt(len/sr)+' as a wav. drag it onto a track.')}
 function wav24(Ls,Rs,len,sr){const b=new ArrayBuffer(44+len*6),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
@@ -697,6 +710,23 @@ buildKeys();paintAll();requestAnimationFrame(frame);
 /* from the postcard: a place's mood, ready to play */
 (async()=>{if(!/[?&]from=postcard/.test(location.search)||!window.crumbs)return;const h=await crumbs.handoff.take('pads');history.replaceState(null,'',location.pathname);
  if(!h||!h.p)return;load(h.p,'');paintAll();save();toast('your postcard is on the pads: '+h.name+'. play it.')})();
+/* a link carries the whole sound: every knob, the key and the moves. opening one plays it as it was */
+const LINKSKIP=['vol','hold','follow'];
+/* send to tiny song: four bars of chords in this key and mood (one a bar), on its chords layer, as a soft pad */
+async function padsToSong(){const m=isMinor(),d=S.mood==='dreamy',r=48+((S.root%12)+12)%12;
+ const prog=m?[[0,3,7],[8,12,15],[3,7,10],[10,14,17]]:d?[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]]:[[0,4,7],[9,12,16],[5,9,12],[7,11,14]];
+ const beat={v:1,from:'pads',name:'soft chords'+(S.preset?' · '+S.preset:''),bpm:S.bpm,swing:50,steps:64,drums:[],hits:[],bass:[],melody:[],synth:[],chords:prog.map((c,i)=>({s:i*16,e:i*16+16,ms:c.map(x=>r+x),v:90})),models:{pad:'juno'}};
+ try{await new Promise((res,rej)=>{const q=indexedDB.open('dc-handoff',1);q.onupgradeneeded=()=>q.result.createObjectStore('x');q.onerror=()=>rej(q.error);
+  q.onsuccess=()=>{const t=q.result.transaction('x','readwrite');t.objectStore('x').put(beat,'beat');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}})}
+ catch(e){toast("couldn't hand it over: this browser's storage is full.");return}
+ location.href='/songmaker/?from=pads'}
+async function padLink(){const o={v:1};for(const k of Object.keys(DEFAULT))if(!LINKSKIP.includes(k))o[k]=S[k];
+ const u=await crumbs.link(o,'/pads/');crumbs.shareLink(u,{title:'my soft chords, by dan crane',text:'a sound i made. press a key.',toast})}
+if(window.crumbs){crumbs.onLink(o=>{if(o===false){toast("that link didn't open. it may have been cut short.");return}if(!o||o.v!==1)return;
+  for(const k of Object.keys(DEFAULT)){if(LINKSKIP.includes(k)||!(k in o))continue;if(typeof o[k]===typeof DEFAULT[k]||DEFAULT[k]===null)S[k]=o[k]}
+  paintAll();applyFx();liveVoices();save();toast('someone sent you a sound'+(S.preset?': '+S.preset:'')+'. press a key.')});
+ {const b=document.createElement('button');b.id='toSong';b.textContent='send to tiny song.';b.title='four bars of chords in your key and mood, on tiny song\'s chords, ready to arrange';b.onclick=padsToSong;const r=document.createElement('div');r.className='row';r.style.marginTop='10px';r.append(b);$('#padSingle').before(r)}
+ crumbs.keep('#padSingle',{before:true,link:padLink,wav:'#rec',video:"no video from soft chords yet. record a wav and it's yours.",midi:"no midi from soft chords yet. with midi on, your music app records what you play.",toast})}
 })();
 </script>
 </body></html>

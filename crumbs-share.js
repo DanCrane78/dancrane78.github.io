@@ -15,6 +15,8 @@
      sheet({blob, ext, mt, base, ...})   name it, then save or share it
      single(cls)                         the line: stay home. the single. 2 february. hear it first.
      handoff.put(key,val) / take(key)    pass something to another tool through this browser's storage
+     keep(where, {link,wav,video,midi})   the keep it: row. each a selector of the tool's own button, a function, or why not
+     vidLabel() / vidFormat()            '● 9:16 video (mp4)' or '(webm)', as this browser records; plain '● video' buttons are relabelled
    } */
 (function(){
 'use strict';
@@ -53,12 +55,15 @@ function style(){if(css)return;css=true;const s=document.createElement('style');
 .cr-sheet img,.cr-sheet video{display:block;max-height:38vh;max-width:100%;margin:0 auto;border:1px solid ${CREAM}33}
 .cr-sheet .cr-note{margin:0;color:${DIM};font-size:15px}
 .cr-single{margin:10px 0 0;font-size:15px;color:${DIM}}.cr-single a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.cr-single a:hover{color:${SALMON}}
-.cr-sheet .cr-single{border-top:1px solid ${CREAM}22;padding-top:12px;margin-top:4px}`;document.head.append(s)}
+.cr-sheet .cr-single{border-top:1px solid ${CREAM}22;padding-top:12px;margin-top:4px}
+.cr-keeprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}.cr-keeprow .cr-keeplab{opacity:.75;margin-right:2px}.cr-keeprow button[aria-disabled=true]{opacity:.38;cursor:default}.cr-keeprow button.cr-wait{opacity:.6}.cr-kept{display:none!important}`;document.head.append(s)}
 function single(cls){style();const p=document.createElement('p');p.className='cr-single'+(cls?' '+cls:'');
  const a=document.createElement('a');a.href='/#free-song';a.textContent='stay home. the single. 2 february. hear it first.';p.append(a);return p}
 function fileName(v,ext,dflt){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
  if(!n)n=dflt||'crumbs';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
-function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+/* a file name every browser keeps: no curly quotes, middle dots, accents or characters a file system refuses */
+function plainName(n){return String(n).replace(/\s*·\s*/g,' - ').replace(/[‘’]/g,"'").replace(/[“”]/g,'').replace(/[\\/:*?"<>|]+/g,'').replace(/[–—]/g,'-').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').replace(/\s+/g,' ').trim()||'crumbs'}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=plainName(name);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 /* videos and cards are numbered greysunday01, greysunday02… on this device; the number moves on only when one is saved */
 const numKey=b=>'dc-'+b+'-vid';
 const nextNum=b=>{try{return(+localStorage.getItem(numKey(b))||0)+1}catch(e){return 1}};
@@ -115,10 +120,93 @@ async function card(o){await loadFont();const W=1080,H=1920,cv=document.createEl
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){(o.toast||(()=>{}))('couldn\'t make the card on this device.');return}
  return sheet({blob,mt:'image/png',ext:'png',base:o.base,toast:o.toast,ask:'call your card.'})}
 
-/* ---------- handing things between tools: the same store the drum machine and song maker already use ---------- */
+/* ---------- handing things between tools: the same store the drum machine and tiny song already use ---------- */
 function db(fn){return new Promise(res=>{let r;try{r=indexedDB.open('dc-handoff',1)}catch(e){return res(null)}r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>res(null);
  r.onsuccess=()=>{try{const t=r.result.transaction('x','readwrite'),q=fn(t.objectStore('x'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}}})}
 const handoff={put:(k,v)=>db(o=>o.put(v,k)),take:async k=>{const v=await db(o=>o.get(k));if(v!=null)await db(o=>o.delete(k));return v},peek:k=>db(o=>o.get(k))};
 
-window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+/* ---------- what a video button makes, said on the button: mp4 where this browser records mp4, webm where it falls
+   back. it's the same check the recorders use, so it never promises one and hands over the other ---------- */
+function vidFormat(){const t=vidType();return t&&document.createElement('canvas').captureStream?(/mp4/.test(t)?'mp4':'webm'):''}
+function vidLabel(dot){const f=vidFormat();return (dot===false?'':'● ')+'9:16 video'+(f?' ('+f+')':'')}
+/* every button that reads plain "● video" (the tools set that again after each recording) reads what it makes */
+function labelVideos(root){for(const b of (root||document).querySelectorAll('button')){if(b.childElementCount)continue;const t=b.textContent.trim();
+ if(t==='● video')b.textContent=vidLabel();
+ // while one films, its button reads "■ 3 / 20 s": say so to a screen reader too
+ const rec=/^■ \d+ \/ \d+ s$/.test(t);if(rec)b.dataset.crVid='1';if(b.dataset.crVid&&b.getAttribute('aria-pressed')!==String(rec))b.setAttribute('aria-pressed',String(rec))}}
+function watchVideos(){labelVideos();if(!window.MutationObserver)return;let q=false;
+ new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;labelVideos()})}).observe(document.body,{subtree:true,childList:true,characterData:true})}
+
+/* ---------- keep it: the same row on every tool. link · wav · video · midi. each one presses the tool's own button,
+   so what it makes stays the tool's; one a tool can't make is greyed, and a tap says why ---------- */
+function keep(where,o){style();o=o||{};const say=o.toast||(()=>{});const row=document.createElement('div');row.className='cr-keeprow';row.setAttribute('role','group');row.setAttribute('aria-label','keep it');
+ const lab=document.createElement('span');lab.className='cr-keeplab';lab.textContent='keep it:';row.append(lab);
+ for(const k of ['link','wav','video','midi']){let v=o[k];const b=document.createElement('button');b.type='button';b.dataset.k=k;const base=k==='video'?vidLabel(false):k;b.textContent=base;
+  if(k==='video'&&v&&!canVideo())v='this browser can\'t record video.';
+  if(typeof v==='string'&&!/^[#.]/.test(v)||!v){const why=v||'not from this one.';b.setAttribute('aria-disabled','true');b.title=why;b.onclick=()=>say(why)}
+  else if(typeof v==='function')b.onclick=v;
+  else{const sel=v;const tgt=()=>document.querySelector(sel);b.onclick=()=>{const t=tgt();if(!t)return;if(t.disabled){say(t.title||'not yet.');return}t.click()};
+   // follow the tool's own button: greyed while it is, and showing its count while it records
+   const sync=()=>{const t=tgt();if(!t)return;const on=t.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',on);b.textContent=on?t.textContent.trim():base;b.classList.toggle('cr-wait',!!t.disabled)};
+   const t=tgt();if(t&&window.MutationObserver)new MutationObserver(sync).observe(t,{attributes:true,childList:true,characterData:true,subtree:true});sync()}
+  row.append(b)}
+ // the tool's own buttons the row stands in for: still there (and pressed by the row), just not shown twice
+ for(const h of o.hide||[]){const e=document.querySelector(h);if(e)e.classList.add('cr-kept')}
+ if(typeof where==='string')where=document.querySelector(where);if(where){if(o.before)where.before(row);else if(o.inside)where.append(row);else where.after(row)}return row}
+
+/* ---------- a 16-bit stereo wav of channels, for handing a sound to another tool ---------- */
+function wav(chs,sr){const n=chs[0].length,R=chs[1]||chs[0],B=new ArrayBuffer(44+n*4),v=new DataView(B),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+ let o=44;for(let i=0;i<n;i++){v.setInt16(o,Math.max(-1,Math.min(1,chs[0][i]))*32767,true);v.setInt16(o+2,Math.max(-1,Math.min(1,R[i]))*32767,true);o+=4}return new Uint8Array(B)}
+/* send a sound to the sampler: it lands on the first empty layer there, chopped onto pads */
+async function toSampler(o,say){try{await handoff.put('sampler',{v:1,from:o.from,name:o.name,bpm:o.bpm,wav:o.wav})}catch(e){(say||(()=>{}))("couldn't hand it over: this browser's storage is full.");return}location.href='/sampler/?from='+encodeURIComponent(o.from)}
+/* ---------- when something goes wrong: one calm notice, in plain words, with a way back. it stays until you close it ---------- */
+function notice(text,o){o=o||{};const old=document.querySelector('.cr-notice');if(old)old.remove();
+ const box=document.createElement('div');box.className='cr-state cr-notice';box.setAttribute('role','alert');
+ const h=document.createElement('p');h.className='cr-state-h';h.textContent=o.title||"that didn't work.";const p=document.createElement('p');p.textContent=text;box.append(h,p);
+ const row=document.createElement('div');row.className='cr-state-row';
+ for(const a of o.actions||[]){const b=document.createElement(a.href?'a':'button');if(a.href)b.href=a.href;else b.type='button';b.textContent=a.label;b.onclick=e=>{if(!a.href){box.remove();a.fn&&a.fn()}};row.append(b)}
+ const ok=document.createElement('button');ok.type='button';ok.textContent=o.actions&&o.actions.length?'not now':'ok';ok.onclick=()=>box.remove();row.append(ok);box.append(row);
+ document.body.append(box);(row.querySelector('button,a')||ok).focus({preventScroll:true});return box}
+/* the camera or the microphone said no: why, and what to do instead */
+function problem(e,o){o=o||{};const d=o.device||'microphone',n=e&&e.name,back=o.back?' '+o.back:'';let t,m;
+ if(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError'){t='the '+d+' isn\'t allowed.';m='you can let it in from your browser\'s settings (on an iphone: settings, apps, safari, '+(d==='camera'?'camera':'microphone')+').'+back}
+ else if(n==='NotFoundError'||n==='OverconstrainedError'||n==='DevicesNotFoundError'){t='no '+d+' found.';m='this device doesn\'t seem to have one, or it\'s switched off.'+back}
+ else if(n==='NotReadableError'||n==='TrackStartError'||n==='AbortError'){t='the '+d+'\'s busy.';m='another app is using it. close that, then try again.'+back}
+ else{t='this browser can\'t use the '+d+' here.';m='an up-to-date safari, chrome or firefox can.'+back}
+ return notice(m,{title:t,actions:o.retry?[{label:'try again',fn:o.retry}]:[]})}
+/* a save or an export failed */
+function failed(what,o){o=o||{};return notice((o.why?o.why+' ':'')+'nothing is lost: what you made is still here. a shorter one, or closing other tabs, often helps.',{title:'the '+what+" didn't save.",actions:o.retry?[{label:'try again',fn:o.retry}]:[]})}
+/* a browser that can't make sound at all */
+function needAudio(){if(window.AudioContext||window.webkitAudioContext)return true;notice('crumbs. needs a browser that can make sound. an up-to-date safari, chrome or firefox will do.',{title:"this browser can't play these.",actions:[{label:'all the tools',href:'/crumbs/'}]});return false}
+/* ---------- phone or not: words in a .cr-dev span read their data-desk text on a computer ---------- */
+function deviceWords(){if(coarse())return;for(const s of document.querySelectorAll('.cr-dev[data-desk]'))s.textContent=s.dataset.desk}
+/* ---------- sound and camera follow the page ----------
+   every tool's audio context and camera/mic stream is noted here, so that:
+   the first tap anywhere wakes the sound (iphone safari starts it asleep), and lets it play with the ring switch on silent;
+   leaving the page stops the sound and lets go of the camera and microphone; coming back with the back button wakes the sound again. */
+const ACS=new Set(),STREAMS=new Set();
+/* ---------- a tool that builds its screen in script asks (data-cr-hold on <html>) for its main area to stay
+   hidden, with a quiet "loading…", until that's done: so nothing jumps about while a slow connection brings the page in */
+let release=()=>{};
+(function(){const h=document.documentElement;if(!h.hasAttribute('data-cr-hold'))return;h.classList.add('cr-wait');
+ const go=release=()=>requestAnimationFrame(()=>h.classList.remove('cr-wait'));
+ // data-cr-hold="boot": the tool says when (crumbs.release()), once its starting song or kit is in
+ if(h.getAttribute('data-cr-hold')!=='boot')document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go,{once:true}):go();setTimeout(go,15000)})();
+(function(){const N=window.AudioContext||window.webkitAudioContext;if(!N)return;
+ try{class A extends N{constructor(...a){super(...a);ACS.add(this)}}
+  if(window.AudioContext)window.AudioContext=A;if(window.webkitAudioContext)window.webkitAudioContext=A}catch(e){}
+ const md=navigator.mediaDevices;if(md&&md.getUserMedia){const g=md.getUserMedia.bind(md);md.getUserMedia=c=>g(c).then(s=>{STREAMS.add(s);return s})}
+ const wake=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  for(const c of ACS)if(c.state==='suspended')c.resume().catch(()=>{})};
+ for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,wake,{once:true,capture:true,passive:true});
+ let was=[];
+ addEventListener('pagehide',()=>{was=[...ACS].filter(c=>c.state==='running');for(const c of was)c.suspend().catch(()=>{});
+  for(const s of STREAMS)for(const t of s.getTracks())t.stop();STREAMS.clear()});
+ addEventListener('pageshow',e=>{if(e.persisted)for(const c of was)c.resume().catch(()=>{})});
+})();
+const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
+ready(()=>{watchVideos();deviceWords();if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox)\//.test(location.pathname))needAudio()});
+
+window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();

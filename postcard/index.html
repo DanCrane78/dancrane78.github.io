@@ -1,24 +1,24 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="postcard">
-<link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/crumbs-share.js"></script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>postcard · dan crane.</title>
-<meta name="description" content="dan crane's postcard. point your phone at a place and hear the pad it sounds like. a live camera, a photo or a video turns into a slow, evolving ambient pad. free, in your browser, nothing uploaded.">
+<title>postcard. · crumbs. by dan crane</title>
+<meta name="description" content="point the camera at a place and hear the chords it sounds like. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
+<link rel="canonical" href="https://dancrane78.github.io/postcard/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="dan crane.">
-<meta property="og:title" content="postcard. hear the place you're in · dan crane.">
-<meta property="og:description" content="point your phone at a place and hear the pad it sounds like. a live camera, a photo or a video turns into a slow, evolving ambient pad. free, in your browser, nothing uploaded.">
+<meta property="og:site_name" content="crumbs.">
+<meta property="og:title" content="postcard. point the camera at a place and hear the chords it sounds like.">
+<meta property="og:description" content="point the camera at a place and hear the chords it sounds like. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
 <meta property="og:url" content="https://dancrane78.github.io/postcard/">
-<meta property="og:image" content="https://dancrane78.github.io/img/og/og-postcard.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="dan crane's postcard: a golden summer field, its palette of five colours and the words golden. high summer. wide open.">
+<meta property="og:image" content="https://dancrane78.github.io/img/make/postcard.jpg">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="500">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-postcard.jpg">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/make/postcard.jpg">
+<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="postcard.">
+<link rel="manifest" href="/crumbs/crumbs.webmanifest">
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/crumbs-share.js"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/crumbs/icon-180.png">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
@@ -86,7 +86,9 @@ button.chip{min-height:48px;padding:8px 14px;font-size:16px}
 /* example places */
 .places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 6px}
 .place{padding:0;display:flex;flex-direction:column;text-align:left;min-height:0;background:transparent}
-.place img{object-fit:cover;width:100%;aspect-ratio:4/5;display:block;border-bottom:1px solid var(--edge)}
+.place i{position:relative;display:block;aspect-ratio:4/5;border-bottom:1px solid var(--edge);background:#2c211b;font-style:normal}
+.place i::before{content:'loading…';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px}
+.place img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;display:block;opacity:0;transition:opacity .4s}.place img.in{opacity:1}
 .place span{padding:6px 7px 8px;font-size:14px;line-height:1.2}
 .place[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .soft{color:var(--dim);font-size:15px;margin:6px 0 0}
@@ -138,25 +140,28 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
 </head>
 <body>
 
+
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">postcard.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">postcard. <a href="/crumbs/">crumbs.</a></h1>
- <button id="play" class="play" aria-pressed="false" title="Play or stop (space)">▶ play</button>
+ 
+ <button id="play" class="play" aria-pressed="false" title="play or stop (space)">▶ play</button>
 </div></header>
 
-<main class="g"><div class="wrap cols">
+<main id="crmain" class="g"><div class="wrap cols">
 <div class="left">
- <p class="lede">point your phone at a place and hear the pad it sounds like. a grey street sounds cold and sparse. a sunset sounds golden and wide.</p>
+ <p class="lede"><span class="cr-dev" data-desk="point your camera">point your phone</span> at a place and hear the pad it sounds like. a grey street sounds cold and sparse. a sunset sounds golden and wide.</p>
  <div class="stage" id="stage">
-  <canvas id="view" aria-label="The picture being played"></canvas>
+  <canvas id="view" aria-label="the picture being played"></canvas>
   <video id="vid" playsinline muted hidden></video>
-  <div class="tl" id="tl" hidden><span class="chip" id="badge">live.</span><span class="tr"><button class="chip" id="pcFaces" aria-pressed="false" title="Let your face move the sound">faces</button><button class="chip" id="flip" title="Use the other camera">flip</button><button class="chip" id="close" title="Stop and choose something else">done</button></span></div>
+  <div class="tl" id="tl" hidden><span class="chip" id="badge">live.</span><span class="tr"><button class="chip" id="pcFaces" aria-pressed="false" title="let your face move the sound">faces</button><button class="chip" id="flip" title="use the other camera">flip</button><button class="chip" id="close" title="stop and choose something else">done</button></span></div>
   <div class="ov" id="ov" hidden>
-   <div class="row" id="ovrow"><button class="keep" id="keep">keep this moment</button><button class="rec" id="pcVid" title="Record a 9:16 video with the sound">● video</button></div>
+   <div class="row" id="ovrow"><button class="keep" id="keep">keep this moment</button><button class="rec" id="pcVid" title="record a 9:16 video with the sound">● video</button></div>
   </div>
   <div class="start" id="start">
    <button class="big" id="pcCam">point it at something.</button>
    <button class="line" id="pick">use a photo or video</button>
-   <p>the camera stays on your phone. nothing is recorded or sent anywhere.</p>
+   <p>the camera stays on <span class="cr-dev" data-desk="this computer">your phone</span>. nothing is recorded or sent anywhere.</p>
    <p class="msg" id="msg" role="alert" hidden></p>
   </div>
   <form class="namebox" id="namebox" hidden>
@@ -169,7 +174,12 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
   <input type="file" id="file" accept="image/*,video/*" class="vh" tabindex="-1" aria-hidden="true">
  </div>
  <p class="lab">or try a place.</p>
- <div class="places" id="places" role="group" aria-label="Example places"></div>
+ <div class="places" id="places" role="group" aria-label="example places">
+  <button class="place" data-id="snow" aria-pressed="false"><i><img src="/postcard/places/snow.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>snow at dusk.</span></button>
+  <button class="place" data-id="kitchen" aria-pressed="false"><i><img src="/postcard/places/kitchen.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>morning coffee.</span></button>
+  <button class="place" data-id="rain" aria-pressed="false"><i><img src="/postcard/places/rain.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>a rainy window.</span></button>
+  <button class="place" data-id="field" aria-pressed="false"><i><img src="/postcard/places/field.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>a meadow at sunset.</span></button>
+ </div>
  <p class="soft">photos by wilfredo rodríguez, katerina pavlickova, rosalind chang and nikita burdin. free to use (cc0), via wikimedia commons.</p>
  <p class="soft">drop a photo or a video (up to a minute) anywhere on the page. it's read here, in your browser. nothing is uploaded.</p>
 </div>
@@ -186,62 +196,60 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
 <section class="step" aria-labelledby="h-nudge">
  <h2 id="h-nudge">nudge it.</h2>
  <div class="knobs">
-  <label><span class="ends"><span>warm</span><b id="o-cold">as it reads</b><span>cold</span></span><input type="range" id="n-cold" min="-100" max="100" value="0" aria-label="Warm to cold"></label>
-  <label><span class="ends"><span>dark</span><b id="o-bright">as it reads</b><span>bright</span></span><input type="range" id="n-bright" min="-100" max="100" value="0" aria-label="Dark to bright"></label>
-  <label><span class="ends"><span>still</span><b id="o-move">as it reads</b><span>moving</span></span><input type="range" id="n-move" min="-100" max="100" value="0" aria-label="Still to moving"></label>
-  <label><span class="ends"><span>sparse</span><b id="o-full">as it reads</b><span>full</span></span><input type="range" id="n-full" min="-100" max="100" value="0" aria-label="Sparse to full"></label>
+  <label><span class="ends"><span>warm</span><b id="o-cold">as it reads</b><span>cold</span></span><input type="range" id="n-cold" min="-100" max="100" value="0" aria-label="warm to cold"></label>
+  <label><span class="ends"><span>dark</span><b id="o-bright">as it reads</b><span>bright</span></span><input type="range" id="n-bright" min="-100" max="100" value="0" aria-label="dark to bright"></label>
+  <label><span class="ends"><span>still</span><b id="o-move">as it reads</b><span>moving</span></span><input type="range" id="n-move" min="-100" max="100" value="0" aria-label="still to moving"></label>
+  <label><span class="ends"><span>sparse</span><b id="o-full">as it reads</b><span>full</span></span><input type="range" id="n-full" min="-100" max="100" value="0" aria-label="sparse to full"></label>
  </div>
- <div class="bar"><button id="reset">back to how it reads</button><button id="pcFaces2" aria-pressed="false" title="Let your face move the sound">read faces</button></div>
+ <div class="bar"><button id="reset">back to how it reads</button><button id="pcFaces2" aria-pressed="false" title="let your face move the sound">read faces</button></div>
  <p class="note" id="facesNote">with <b>read faces</b> on, your face plays it too.</p>
  <dl class="moves" id="faceMoves"><dt>smile or laugh</dt><dd>euphoric: a major key, brighter, swelling, a shower of high notes</dd><dt>frown or a sad face</dt><dd>sad: a minor key, darker, slower, low falling sighs</dd><dt>eyebrows up</dt><dd>it starts moving</dd><dt>mouth open</dt><dd>fuller</dd>
   <dt>puff your cheeks</dt><dd>a deep bass swells under it</dd><dt>purse your lips</dt><dd>it wobbles, like a singer's vibrato</dd><dt>squint</dt><dd>it narrows to a sharp, ringing filter</dd>
   <dt>wrinkle your nose</dt><dd>a little grit</dd><dt>close your eyes</dt><dd>the room grows, everything slows and softens</dd><dt>mouth to one side</dt><dd>the sound leans that way</dd><dt>wink</dt><dd>another chord</dd></dl>
- <p class="note">it reads the movements of a face, not feelings. it runs on your phone like everything else; the first time, it gets about 18 mb ready.</p>
+ <p class="note">it reads the movements of a face, not feelings. it runs on <span class="cr-dev" data-desk="this computer">your phone</span> like everything else; the first time, it gets about 18 mb ready.</p>
 </section>
 
 <section class="step" aria-labelledby="h-chords">
  <h2 id="h-chords">the chords.</h2>
  <div class="bar">
-  <button id="another" class="go" title="Move to the next chord now (n)">another chord</button>
-  <button id="weather" title="New voicings and a new path through the chords, same mood (w)">new weather</button>
+  <button id="another" class="go" title="move to the next chord now (n)">another chord</button>
+  <button id="weather" title="new voicings and a new path through the chords, same mood (w)">new weather</button>
  </div>
  <div class="two">
   <label>key<select id="key"><option value="auto">from the picture</option></select></label>
   <label>scale<select id="scale"><option value="auto">from the picture</option><option value="lydian">lydian · floating</option><option value="major">major · open</option><option value="mixolydian">mixolydian · easy</option><option value="dorian">dorian · wistful</option><option value="minor">minor · melancholy</option><option value="phrygian">phrygian · uneasy</option></select></label>
  </div>
  <div class="bar">
-  <button id="pulse" aria-pressed="false" title="A slow swell in the pad">slow pulse</button>
-  <button id="tex" aria-pressed="true" title="A very quiet layer of rain, wind or room tone, picked by the mood">rain, wind, room</button>
+  <button id="pulse" aria-pressed="false" title="a slow swell in the pad">slow pulse</button>
+  <button id="tex" aria-pressed="true" title="a very quiet layer of rain, wind or room tone, picked by the mood">rain, wind, room</button>
  </div>
- <div class="knobs"><label><span class="ends"><span>volume</span><b id="o-vol">80%</b></span><input type="range" class="plain" id="vol" min="0" max="100" value="80" aria-label="Volume"></label></div>
+ <div class="knobs"><label><span class="ends"><span>volume</span><b id="o-vol">80%</b></span><input type="range" class="plain" id="vol" min="0" max="100" value="80" aria-label="volume"></label></div>
  <p class="note">best on headphones: the pad is wide and slow, and most of it lives in the reverb.</p>
 </section>
 
 <section class="step" aria-labelledby="h-keep">
  <h2 id="h-keep">keep it.</h2>
  <p class="lab">the sound, as a wav.</p>
- <div class="seg" id="len" role="group" aria-label="Length"><button data-len="30">30 s</button><button data-len="60">60 s</button><button data-len="0">while you listen</button></div>
- <div class="seg" id="from" role="group" aria-label="What to record" hidden><button data-from="moment">this moment</button><button data-from="feed">as it changes</button></div>
+ <div class="seg" id="len" role="group" aria-label="length"><button data-len="30">30 s</button><button data-len="60">60 s</button><button data-len="0">while you listen</button></div>
+ <div class="seg" id="from" role="group" aria-label="what to record" hidden><button data-from="moment">this moment</button><button data-from="feed">as it changes</button></div>
  <div class="bar"><button id="pcWav" class="go">save the sound</button><span class="note" id="wavNote" style="margin:0"></span></div>
  <p class="lab">the picture and the mood.</p>
  <div class="bar"><button id="pcSave">save this postcard</button><button id="pcStory">story card</button></div>
  <p class="note">postcards save in this browser, on this device only. the story card is the picture alone at 1080 × 1920, for instagram stories.</p>
  <p class="lab">a video, 9:16.</p>
- <div class="seg" id="vlen" role="group" aria-label="Video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
+ <div class="seg" id="vlen" role="group" aria-label="video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
  <p class="note" id="vidNote">press <b>● video</b> on the picture. 1080 × 1920 with the sound and no words on it, for reels, tiktok, shorts and stories. it records as it plays, so the camera, your face and your nudges all go into it. keep the page open while it records, then call it whatever you like.</p>
  <p class="lab">play it with your fingers.</p>
- <div class="bar"><button id="pcPads">send this place to the pad maker</button></div>
- <p class="note">postcard turns a place into a pad. the <a href="/pads/">pad maker</a> is the instrument you play. this takes the place's mood (warm or cold, bright or dark, wide or close) over to it, so you can play it.</p>
+ <div class="bar"><button id="pcPads">send this place to soft chords.</button></div>
+ <p class="note">postcard turns a place into a pad. <a href="/pads/">soft chords</a> is the instrument you play. this takes the place's mood (warm or cold, bright or dark, wide or close) over to it, so you can play it.</p>
  <div class="pcSingle"></div>
  <div id="libWrap" hidden><p class="lab">your postcards.</p><ul class="lib" id="lib"></ul></div>
 </section>
 </div>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
 
-<footer class="foot g"><div class="wrap">
- <p>postcard. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: the camera stays on your phone.</p>
- <p>made by dan crane of massive cranes. <a href="/discography/">hear the music →</a></p>
-</div></footer>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -526,7 +534,10 @@ function camError(e){const n=e&&e.name;let m;
  else if(n==='NotReadableError'||n==='TrackStartError')m='the camera\'s busy in another app. close that and try again, or use a photo instead.';
  else if(n==='NoMedia')m='this browser can\'t open the camera here. use a photo or video instead, or try a place below.';
  else m='the camera didn\'t open. use a photo or video instead, or try a place below.';
- leaveSource();src='none';showMode();const el=$('#msg');el.textContent=m;el.hidden=false;if(playing&&!F)stop()}
+ leaveSource();src='none';showMode();if(playing&&!F)stop();
+ // the same calm notice as every crumbs tool, with a way back
+ if(window.crumbs){crumbs.problem(n==='NoMedia'?{name:'NoMedia'}:(e||{}),{device:'camera',back:'use a photo or video instead, or try a place below.',retry:()=>$('#pcCam').click()});return}
+ const el=$('#msg');el.textContent=m;el.hidden=false}
 async function startLive(){$('#msg').hidden=true;audio();play();leaveSource();placeId='';camWanted=true;src='live';F=null;showMode();
  if(!(await openCam()))return;camWanted=true;startAnalysis()}
 function startAnalysis(){clearInterval(anaTimer);lastAna=performance.now();anaTimer=setInterval(analyseTick,250)}
@@ -599,7 +610,7 @@ function setStill(canvas,name,keepNudges){leaveSource();still=canvas;stillName=n
  const f=Object.assign(analyse(canvas,false,false),NOFACE);F=f;if(E){E.setMood(mood(),1.2,true);if(E.chord)E.nextChord()}paintRead();facesStill(canvas)}
 function freeze(){if(frozen)return;const w=vid.videoWidth,h=vid.videoHeight;if(!w)return;const c=document.createElement('canvas'),s=Math.min(1,1280/Math.max(w,h));c.width=Math.round(w*s);c.height=Math.round(h*s);const x=c.getContext('2d');
  if(src==='live'&&facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(vid,0,0,c.width,c.height);still=c;frozen=true;
- if(src==='live'){stopCam()}else vid.pause();showMode();paintRead();toast(src==='live'?'kept. the camera is off. put the phone down and listen.':'kept. the video is paused.')}
+ if(src==='live'){stopCam()}else vid.pause();showMode();paintRead();toast(src==='live'?(matchMedia('(pointer:coarse)').matches?'kept. the camera is off. put the phone down and listen.':'kept. the camera is off. sit back and listen.'):'kept. the video is paused.')}
 async function unfreeze(){if(!frozen)return;frozen=false;prevY=null;if(src==='live'){camWanted=true;showMode();if(!(await openCam()))return;startAnalysis()}else{showMode();vid.play().catch(()=>{});startAnalysis()}}
 function openFile(file){if(!file)return;const url=URL.createObjectURL(file),nm=(file.name||'').replace(/\.[^.]+$/,'');$('#msg').hidden=true;placeId='';
  if(/^video\//.test(file.type)||/\.(mp4|webm|mov|m4v)$/i.test(file.name||'')){leaveSource();src='video';F=null;showMode();vid.classList.remove('mirror');vid.srcObject=null;vid.src=url;vid.loop=true;vid.muted=true;
@@ -671,7 +682,7 @@ setInterval(()=>{if(playing)paintPlays()},2000);
 function wav16(chans,sr){const len=chans[0].length,b=new ArrayBuffer(44+len*4),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+len*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*4,true);
  let o=44;const L=chans[0],R=chans[1]||chans[0];for(let i=0;i<len;i++){for(const x of [L[i],R[i]]){v.setInt16(o,Math.round(clamp(x,-1,1)*32767),true);o+=2}}return new Blob([b],{type:'audio/wav'})}
-function download(blob,name){const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function download(blob,name){const a=document.createElement('a');a.download=window.crumbs?crumbs.plainName(name):name;a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 /* this moment: the whole engine again on an offline context, faster than real time */
 async function renderOffline(sec){const sr=44100,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(2,sr*sec,sr);
  const e=new Engine(oc,S.seed+1);e.out(oc.destination);e.vol.gain.value=Math.max(.5,S.vol/100);e.setMood(mood(),0);
@@ -707,7 +718,7 @@ async function savePostcard(){if(!F){toast('open the camera, a photo or a place 
  try{await tx('readwrite',st=>st.put(card));toast('saved. it\'s in your postcards, below.');paintLib()}catch(e){toast('couldn\'t save here. the browser may be out of space, or in private mode.')}}
 async function paintLib(){let all=[];try{all=await tx('readonly',st=>st.getAll())||[]}catch(e){}all.sort((a,b)=>b.id-a.id);$('#libWrap').hidden=!all.length;
  const ul=$('#lib');ul.innerHTML='';for(const c of all){const li=document.createElement('li');const d=new Date(c.date);
-  li.innerHTML='<button class="open" title="Play this postcard"><img alt="" loading="lazy"><span class="w"></span></button><span class="d"></span><button class="x">delete</button>';
+  li.innerHTML='<button class="open" title="play this postcard"><img alt="" loading="lazy"><span class="w"></span></button><span class="d"></span><button class="x">delete</button>';
   li.querySelector('img').src=c.img;li.querySelector('.w').textContent=c.words.join('. ')+'.';li.querySelector('.d').textContent=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}).toLowerCase()+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   li.querySelector('.open').onclick=()=>openCard(c);li.querySelector('.x').onclick=async()=>{if(!confirm('delete this postcard?'))return;await tx('readwrite',st=>st.delete(c.id));paintLib()};ul.append(li)}}
 function openCard(c){audio();const img=new Image();img.onload=()=>{const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;cv.getContext('2d').drawImage(img,0,0);
@@ -761,9 +772,8 @@ function paintVid(){const b=$('#pcVid');b.setAttribute('aria-pressed',!!vidRec);
 let pending=null;
 /* videos are numbered postcard01, postcard02… on this device; the number moves on only when one is saved */
 const vidNum=()=>{try{return(+localStorage.getItem('dc-postcard-vid')||0)+1}catch(e){return 1}};
-function askName(blob,mt,ext){pending={blob,mt,ext};const box=$('#namebox'),inp=$('#vidName');inp.value='postcard'+String(vidNum()).padStart(2,'0');
- $('#vidKind').textContent=(blob.size/1048576).toFixed(1)+' mb, '+ext+'.'+(ext==='webm'?' this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
- box.hidden=false;setTimeout(()=>{inp.focus();inp.select()},50)}
+/* the same 'call your video.' sheet as every crumbs tool, numbered postcard01, postcard02… as before */
+function askName(blob,mt,ext){crumbs.sheet({blob,mt,ext,base:'postcard',toast})}
 function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
  if(!n)n='postcard';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
 $('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;try{localStorage.setItem('dc-postcard-vid',String(vidNum()))}catch(err){}
@@ -776,8 +786,8 @@ $('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return
    wiring
    ===================================================================== */
 function paintPlaces(){$$('#places .place').forEach(b=>b.setAttribute('aria-pressed',src==='still'&&b.dataset.id===placeId))}
-(function buildPlaces(){const box=$('#places');for(const p of PLACES){const b=document.createElement('button');b.className='place';b.dataset.id=p.id;b.setAttribute('aria-pressed','false');
- const im=document.createElement('img');im.src=p.src;im.alt='';im.width=200;im.height=250;b.append(im);const s=document.createElement('span');s.textContent=p.name+'.';b.append(s);b.onclick=()=>openPlace(p);box.append(b)}})();
+/* the four cards are in the page from the start, each saying loading… until its photo arrives */
+(function wirePlaces(){for(const p of PLACES){const b=$('#places .place[data-id="'+p.id+'"]');if(!b)continue;const im=b.querySelector('img');if(im.complete&&im.naturalWidth)im.className='in';b.onclick=()=>openPlace(p)}})();
 const KEYSEL=$('#key');NOTE.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;KEYSEL.append(o)});
 $('#play').onclick=()=>{if(playing)stop();else{if(!F){openPlace(PLACES[0]);toast('no picture yet, so here\'s snow at dusk. point the camera at something to hear your own.');return}play()}};
 $('#pcCam').onclick=startLive;
@@ -802,7 +812,9 @@ $('#vol').oninput=e=>{S.vol=+e.target.value;save();$('#o-vol').textContent=S.vol
 $$('#len button').forEach(b=>b.onclick=()=>{S.len=+b.dataset.len;save();paintNudges()});
 $$('#from button').forEach(b=>b.onclick=()=>{S.from=b.dataset.from;save();paintNudges()});
 $('#pcVid').onclick=makeVideo;
-document.querySelectorAll('.pcSingle').forEach(e=>e.append(crumbs.single()));
+
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep('#h-keep',{link:"a postcard is your own picture, so it stays on your device. save the wav or a video.",wav:'#pcWav',video:'#pcVid',midi:"the sound comes from the picture, not notes, so there's no midi.",toast});
 $('#pcPads').onclick=async()=>{if(!F){toast('open the camera, a photo or a place first.');return}const m=mood(),c=x=>Math.max(0,Math.min(1,x)),r2=x=>Math.round(c(x)*100)/100;
  const p={w1:m.warm>.55?'triangle':'sine',w2:m.rich>.5?'sawtooth':'triangle',lv1:.7,lv2:r2(.3+m.rich*.4),o1:0,o2:m.bright>.55?1:0,det:r2(.2+m.move*.5),a:r2(.3+(1-m.move)*.5),d:.5,s:.8,r:r2(.5+m.open*.4),
   bright:r2(.15+m.bright*.6),wig:r2(m.move*.6),space:r2(.4+m.open*.5),echo:r2(.1+(1-m.full)*.3),sub:r2((1-m.bright)*.4),air:r2(m.bright*.3),wide:r2(.4+m.open*.5),glide:0,bloom:r2((m.dream||0)*.6),

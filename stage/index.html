@@ -857,7 +857,7 @@ function findTempo(b){const sr=b.sampleRate,n=Math.min(b.length,sr*90),a=b.getCh
  const ac=new Float32Array(421);for(let L=8;L<=420&&L<H;L++){let s=0;for(let h=L;h<H;h++)s+=nov[h]*nov[h-L];ac[L]=s/(H-L)}
  // tolerant of tempos that fall between two steps: take the stronger neighbour
  const r=x=>{const i=Math.floor(x);return i+1<=420?Math.max(ac[i],ac[i+1]):0};
- // hip hop sits low, so lean the guess a little slower than the effects pad does
+ // hip hop sits low, so lean the guess a little slower than next door’s party does
  let best=-1,bl=50;for(let L=30;L<=100;L+=.5){const t=6000/L,w=Math.exp(-.5*Math.pow(Math.log2(t/95)/1,2)),s=(r(L)+.75*r(2*L)+.75*r(4*L)+.5*r(L/2)+.5*r(L/4))*w;if(s>best){best=s;bl=L}}
  const comb=(t,v=nov)=>{const P=6000/t;let bs=-1,bp=0;for(let ph=0;ph<P;ph+=.5){let s=0;for(let x=ph;x<H-1;x+=P){const i=x|0,f=x-i;s+=v[i]*(1-f)+v[i+1]*f}if(s>bs){bs=s;bp=ph}}return[bs,bp]};
  const t0=6000/bl;let bt=t0,bs=-1;for(let t=t0*.97;t<=t0*1.03;t+=.02){const[s]=comb(t);if(s>bs){bs=s;bt=t}}

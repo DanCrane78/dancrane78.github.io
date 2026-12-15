@@ -1,8 +1,8 @@
-/* the studio key: the key of the project last open in the sampler, drum machine or song maker.
-   those tools call dcKey.set(key, tool) whenever their project key shows; the pad maker reads it to match.
+/* the studio key: the key of the project last open in the sampler, drum machine or tiny song.
+   those tools call dcKey.set(key, tool) whenever their project key shows; soft chords reads it to match.
    a key is 0–11 for c major to b major and 12–23 for c minor to b minor (the sampler's numbering).
-   while a tool shows its key, this also warns when the pad maker is set to a key that won't fit,
-   unless the pad maker is matching the song (then it catches up by itself next time it opens). */
+   while a tool shows its key, this also warns when soft chords is set to a key that won't fit,
+   unless soft chords is matching the song (then it catches up by itself next time it opens). */
 (function(){
  const K='dc-key',PADS='dc-pads',SEEN='dc-padwarn';
  const read=()=>{try{const v=JSON.parse(localStorage.getItem(K)||'null');return v&&v.k>=0&&v.k<24?v:null}catch(e){return null}};
@@ -24,8 +24,8 @@
    x.style.cssText='flex:none;min-width:36px;min-height:36px;padding:0;font:inherit;font-size:18px;line-height:1;background:transparent;color:inherit;border:1px solid var(--edge,var(--hairline,#231a1533));border-radius:0;cursor:pointer';
    x.onclick=()=>{try{sessionStorage.setItem(SEEN,box.dataset.pair)}catch(e){}hide()};box.append(x);document.body.append(box)}
   box.dataset.pair=pair;
-  box.firstChild.innerHTML='<b style="font-weight:500">the pad maker isn\'t in key.</b> it\'s set to '+name(p.k)+', and this '+(tool==='drum machine'?'beat':tool==='bass maker'?'bass line':'song')+' is in '+name(here)+', so pads made there will clash. <a href="/pads/?match" style="color:inherit;text-underline-offset:3px">match it in the pad maker</a>'}
- /* the pad maker may change in another tab: look again when this page comes back into view */
+  box.firstChild.innerHTML='<b style="font-weight:500">soft chords isn\'t in key.</b> it\'s set to '+name(p.k)+', and this '+(tool==='drum machine'?'beat':tool==='bass maker'?'bass line':'song')+' is in '+name(here)+', so pads made there will clash. <a href="/pads/?match" style="color:inherit;text-underline-offset:3px">match it in soft chords</a>'}
+ /* soft chords may change in another tab: look again when this page comes back into view */
  addEventListener('storage',e=>{if(e.key===PADS)check()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  let t=0;
  window.dcKey={
