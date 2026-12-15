@@ -64,3 +64,7 @@ body :is(button,select):not(.c,.ez-c,.cell,.st,.gc,.mini__cell,.stp,.pad,.key,.k
 /* less motion when asked: decorative animation and smooth scrolling stop */
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}
  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+
+/* the main area waits, hidden, while a tool builds its screen (see crumbs-share.js) */
+html.cr-wait #crmain{visibility:hidden}
+html.cr-wait #crmain::before{content:"loading\2026";visibility:visible;display:block;padding:24px 20px;font-size:15px;color:var(--cr-dim)}

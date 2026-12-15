@@ -13,13 +13,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://dancrane78.github.io/img/make/chop.jpg">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="flip.">
-<link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
+<link rel="manifest" href="/crumbs/crumbs.webmanifest">
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
 <script src="/crumbs-share.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/crumbs/icon-180.png">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
@@ -90,7 +90,7 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
 </head>
 <body>
 
-<link rel="stylesheet" href="/crumbs.css">
+
 <a class="cr-skip" href="#crmain">skip to the tool</a>
 <header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">flip.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
@@ -179,7 +179,7 @@ if(!Array.isArray(S.pattern)||S.pattern.length!==16)S.pattern=Array(16).fill(-1)
 
 /* ---------- audio. the first tap anywhere starts it (an iphone only lets sound start from a tap) ---------- */
 let ctx=null,out=null,buf=null,slices=[0],playing=false;
-function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});out=ctx.createGain();out.gain.value=.9;out.connect(ctx.destination);
+function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});out=ctx.createGain();out.gain.value=.8;out.connect(ctx.destination);
   const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}return ctx}
 ['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>audio(),{capture:true,passive:true}));
@@ -241,11 +241,14 @@ function rechop(){if(!buf)return;slices=S.hits?onsets(buf,16):Array.from({length
 const sEnd=i=>i+1<slices.length?slices[i+1]:buf.duration;
 
 /* ---------- playing a slice. one at a time: the next one cuts the last off ---------- */
-let voice=null;
+let voice=null;const ACT=new Set();
+/* stop: every slice still sounding or waiting to sound fades out over a few ms, so stopping never clicks */
+function hush(){if(!ctx)return;const t=ctx.currentTime;for(const v of ACT){try{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.006);v.src.stop(t+.06)}catch(e){}}ACT.clear()}
 function playSlice(i,when,c,dest,state){c=c||ctx;dest=dest||out;state=state||{v:null};if(!buf||i<0||i>=slices.length)return state;
  const s0=slices[i],len=sEnd(i)-s0,rate=S.pitch?bpm()/srcBpm():1,src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.playbackRate.value=rate;
  const real=len/rate;g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(1,when+.003);g.gain.setValueAtTime(1,when+Math.max(.004,real-.006));g.gain.linearRampToValueAtTime(0,when+real);
  src.connect(g);g.connect(dest);src.start(when,s0,len+.01);src.stop(when+real+.02);
+ if(c===ctx){const v={src,g};ACT.add(v);src.onended=()=>ACT.delete(v)}
  if(S.mono&&state.v){const p=state.v;try{p.g.gain.cancelScheduledValues(when);p.g.gain.setValueAtTime(p.g.gain.value,when);p.g.gain.linearRampToValueAtTime(0,when+.005);p.src.stop(when+.01)}catch(e){}}
  state.v={src,g};return state}
 const live={v:null};
@@ -257,7 +260,7 @@ function hit(i){if(!buf||i>=slices.length)return;audio();playSlice(i,ctx.current
 let nextT=0,step=0,timer=0,loopStart=0,writeOn=false,selStep=-1;const q=[];
 function sched(){const sd=60/bpm()/4;while(nextT<ctx.currentTime+.12){const v=S.pattern[step];if(v>=0)playSlice(v,nextT,ctx,out,live);q.push({step,t:nextT});if(step===0)loopStart=nextT;step=(step+1)%16;nextT+=sd}}
 function play(){if(!buf)return;audio();playing=true;step=0;nextT=ctx.currentTime+.06;loopStart=nextT;sched();timer=setInterval(sched,25);paintPlay()}
-function stop(){playing=false;clearInterval(timer);q.length=0;if(live.v){try{live.v.g.gain.setTargetAtTime(0,ctx.currentTime,.01);live.v.src.stop(ctx.currentTime+.06)}catch(e){}live.v=null}paintPlay();paintSteps()}
+function stop(){playing=false;clearInterval(timer);q.length=0;hush();live.v=null;paintPlay();paintSteps()}
 function paintPlay(){const b=$('#play');b.textContent=playing?'■ stop':'▶ play';b.setAttribute('aria-pressed',playing)}
 
 /* ---------- flip it: a pattern that grooves. a hit on the one, the rest on rhythms that work, slices that run on or repeat ---------- */

@@ -176,8 +176,32 @@ function failed(what,o){o=o||{};return notice((o.why?o.why+' ':'')+'nothing is l
 function needAudio(){if(window.AudioContext||window.webkitAudioContext)return true;notice('crumbs. needs a browser that can make sound. an up-to-date safari, chrome or firefox will do.',{title:"this browser can't play these.",actions:[{label:'all the tools',href:'/crumbs/'}]});return false}
 /* ---------- phone or not: words in a .cr-dev span read their data-desk text on a computer ---------- */
 function deviceWords(){if(coarse())return;for(const s of document.querySelectorAll('.cr-dev[data-desk]'))s.textContent=s.dataset.desk}
+/* ---------- sound and camera follow the page ----------
+   every tool's audio context and camera/mic stream is noted here, so that:
+   the first tap anywhere wakes the sound (iphone safari starts it asleep), and lets it play with the ring switch on silent;
+   leaving the page stops the sound and lets go of the camera and microphone; coming back with the back button wakes the sound again. */
+const ACS=new Set(),STREAMS=new Set();
+/* ---------- a tool that builds its screen in script asks (data-cr-hold on <html>) for its main area to stay
+   hidden, with a quiet "loading…", until that's done: so nothing jumps about while a slow connection brings the page in */
+let release=()=>{};
+(function(){const h=document.documentElement;if(!h.hasAttribute('data-cr-hold'))return;h.classList.add('cr-wait');
+ const go=release=()=>requestAnimationFrame(()=>h.classList.remove('cr-wait'));
+ // data-cr-hold="boot": the tool says when (crumbs.release()), once its starting song or kit is in
+ if(h.getAttribute('data-cr-hold')!=='boot')document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go,{once:true}):go();setTimeout(go,15000)})();
+(function(){const N=window.AudioContext||window.webkitAudioContext;if(!N)return;
+ try{class A extends N{constructor(...a){super(...a);ACS.add(this)}}
+  if(window.AudioContext)window.AudioContext=A;if(window.webkitAudioContext)window.webkitAudioContext=A}catch(e){}
+ const md=navigator.mediaDevices;if(md&&md.getUserMedia){const g=md.getUserMedia.bind(md);md.getUserMedia=c=>g(c).then(s=>{STREAMS.add(s);return s})}
+ const wake=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  for(const c of ACS)if(c.state==='suspended')c.resume().catch(()=>{})};
+ for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,wake,{once:true,capture:true,passive:true});
+ let was=[];
+ addEventListener('pagehide',()=>{was=[...ACS].filter(c=>c.state==='running');for(const c of was)c.suspend().catch(()=>{});
+  for(const s of STREAMS)for(const t of s.getTracks())t.stop();STREAMS.clear()});
+ addEventListener('pageshow',e=>{if(e.persisted)for(const c of was)c.resume().catch(()=>{})});
+})();
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
 ready(()=>{watchVideos();deviceWords();if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx)\//.test(location.pathname))needAudio()});
 
-window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();

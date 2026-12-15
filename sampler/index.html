@@ -1,4 +1,4 @@
-<!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en" data-cr-hold="boot" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>sampler. · crumbs. by dan crane</title>
 <meta name="description" content="your sounds, chopped onto sixteen pads, played in time. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
 <link rel="canonical" href="https://dancrane78.github.io/sampler/">
@@ -12,13 +12,13 @@
 <meta property="og:image:height" content="500">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://dancrane78.github.io/img/make/sampler.jpg">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="sampler">
-<link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/greysunday/kit.js"></script><script src="/crumbs-share.js"></script>
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="sampler.">
+<link rel="manifest" href="/crumbs/crumbs.webmanifest">
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/greysunday/kit.js"></script><script src="/crumbs-share.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/crumbs/icon-180.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>html.dcboot body{visibility:hidden}</style>
@@ -279,7 +279,7 @@ h1.brand{margin:0;line-height:inherit}.brand a{text-decoration:none;color:var(--
 </style>
 <script>try{var t=localStorage.getItem("dc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 
-<link rel="stylesheet" href="/crumbs.css">
+
 <style>/* crumbs. header above: this tool's own bar */@media (max-width:600px){.top{position:static}}@media (pointer:coarse){#keysBtn{display:none}}</style>
 <a class="cr-skip" href="#crmain">skip to the tool</a>
 <header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">sampler.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
@@ -1804,7 +1804,7 @@ async function takeIn(){if(HOST||!/[?&]from=/.test(location.search)||!window.cru
  let l=S.layers.findIndex(L=>!L.src);if(l<0)l=S.cur;S.cur=l;if(h.bpm>=40&&h.bpm<=220&&!S.layers.some(L=>L.src&&L.src.bpm))S.bpm=h.bpm;
  await fileToLayer((h.name||'a sound')+(h.bpm>=40&&h.bpm<=240?' '+Math.round(h.bpm)+'bpm':'')+'.wav',u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength),l);
  if(S.layers[l])S.layers[l].name=({fx:'next door',tape:'1925',chop:'flip'}[h.from]||h.from||'sent').slice(0,16);renderAll();dirty()}
-boot().then(takeIn).catch(e=>console.error(e)).finally(function(){window.dcReady&&dcReady()});
+boot().then(takeIn).catch(e=>console.error(e)).finally(function(){window.dcReady&&dcReady();window.crumbs&&crumbs.release()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()});window.addEventListener('pagehide',()=>autosave());
 if(document.documentElement.dataset.sw==='1'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* ---------- hosted inside the drum machine ---------- */
