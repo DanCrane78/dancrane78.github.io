@@ -535,7 +535,11 @@ function renderFinish(){stop(true);const pl=plan(),own=LAYERS.filter(l=>P[l].don
  $('#stems').onclick=saveStems;$('#fPlay').onclick=()=>{if(playing){stop();$('#fPlay').textContent='▶ play it'}else{play('song');$('#fPlay').textContent='■ stop'}};
  $('#back').onclick=()=>go(4);
  paintBar();const h=$('#name');if(wire.focus){h.focus();wire.focus=false}}
-function again(){if(!confirm('start a new song? this one goes. your own sounds stay, ready to use again.'))return;const f=P.feel;P=fresh((f+1)%FEELS.length);saveNow();wire.focus=true;render();play()}
+/* starting again asks on the button itself, not in a browser pop-up (in-app browsers, instagram's among them, can block those, and then the button seems dead) */
+let againArm=0;
+function again(){const g=$('#go');
+ if(Date.now()-againArm>4000){againArm=Date.now();g.textContent='sure? tap again →';g.setAttribute('aria-live','polite');toast('start a new song? this one goes. your own sounds stay, ready to use again.');setTimeout(()=>{if(Date.now()-againArm>=4000){againArm=0;paintBar()}},4100);return}
+ againArm=0;const f=P.feel;P=fresh((f+1)%FEELS.length);saveNow();wire.focus=true;render();play()}
 async function shareSong(){const o={v:1,root:P.root,minor:P.minor,bpm:P.bpm,feel:P.feel,size:P.size,tape:P.tape,name:P.name||defaultName(),
   beat:{src:P.beat.src==='grey'?'grey':'kit',kit:P.beat.kit,grey:P.beat.grey,done:P.beat.done},bass:{line:P.bass.line,done:P.bass.done},chords:{prog:P.chords.prog,done:P.chords.done},tune:{cols:P.tune.cols,voice:P.tune.voice,done:P.tune.done},
   own:LAYERS.filter(l=>['loop','note'].includes(P[l].src)&&P[l].done===1)};

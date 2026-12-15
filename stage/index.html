@@ -400,7 +400,9 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 .pb-r1{display:flex;align-items:center;gap:8px;min-height:24px;font-size:14px}
 .pb-ready{font:inherit;font-weight:500;color:var(--acc);border:0;background:transparent;padding:0;min-height:32px;text-align:left}.pb-ready.go{color:var(--ink)}.pb-ready.has::after{content:' ▾';font-size:.8em}.pb-ready[aria-expanded=true]::after{content:' ▴'}
 .pb-list{list-style:none;margin:2px 0 6px;padding:0;max-height:40svh;overflow:auto}.pb-list[hidden]{display:none}
-.pb-list li{border-top:1px solid var(--edge)}.pb-list button{width:100%;text-align:left;border:0;background:transparent;padding:8px 0;min-height:40px;font-size:16px;color:var(--ink)}
+.pb-list li{border-top:1px solid var(--edge)}
+/* on the stage the list drops down over the song name and words, so the moves and transport stay where they are and still work */
+html.onstage .pb-list:not([hidden]){position:fixed;z-index:61;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--toph,64px) + 8px);max-height:38svh;margin:0;padding:4px 12px;background:var(--bg);border:1px solid var(--edge);box-shadow:0 8px 24px #0006}.pb-list button{width:100%;text-align:left;border:0;background:transparent;padding:8px 0;min-height:40px;font-size:16px;color:var(--ink)}
 .pb-list button::before{content:'! ';color:var(--acc);font-weight:500}
 .pb.min .pb-r2{display:none}.pb.tight .pb-r1{min-height:0}.pb.tight .pb-r2{margin:0 0 2px}.pb.tight .pb-say{font-size:15px;min-height:40px}.pb.tight .pb-say small{display:none}.pb.tight .pb-go{min-height:44px;font-size:17px;padding:6px 14px}.pb.min .pb-steps button,.pb.tight .pb-steps button{min-height:36px;flex-direction:row;gap:5px}
 .pb-x{margin-left:auto;min-height:32px;min-width:40px;padding:0 10px;border:0;background:transparent;color:var(--dim);font-size:15px}
@@ -732,15 +734,15 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
   <div class="st-prog" id="stProg" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
   <div class="st-state"><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
-  <button class="st-stall" id="stStall" hidden>the sound hasn't started. tap here to start it.</button>
+  <button class="st-stall" id="stStall" hidden>the sound isn't playing. tap here to start it.</button>
   <div class="lyr" id="stLyr"></div>
   <div class="parts" id="stParts" role="group" aria-label="Jump to a part"></div>
   <div class="moves" role="group" aria-label="Moves">
-   <button id="mvCut" title="Cut the beat. it comes back on the next bar (c)">cut<small>on the bar</small></button>
+   <button id="mvCut" title="Cut the beat. it comes back on the next bar (c)">cut<small id="cutLen">on the bar</small></button>
    <button id="mvLoop" title="Loop the bars you're in (l)">loop<small id="loopLen">2 bars</small></button>
    <button id="mvSweep" title="Close the music down; it opens back up on the next bar (w)">sweep<small id="swLen">muffle</small></button>
    <button id="mvRew" title="Rewind and start again (r)">rewind<small id="rewTo">to the top</small></button>
-   <button id="mvEcho" title="Echo out and end the song (e)">echo out<small>ends it</small></button>
+   <button id="mvEcho" title="Echo out and end the song (e)">echo out<small id="echoLen">ends it</small></button>
    <button id="mvLine" title="The next line of the words (enter)" hidden>next line<small>or tap words</small></button>
   </div>
   <div class="padgrid" id="stPads" role="group" aria-label="Drop pads" hidden></div>
@@ -901,7 +903,7 @@ function audio(){unmuteIOS();
  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
-   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos')at=m;else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
+   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){at=m;posAt=performance.now()}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
    send({t:'mix',mono:S.mono,master:S.master});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 const send=m=>{if(node)node.port.postMessage(m)};
@@ -1643,8 +1645,14 @@ function press(a){if(a==='go'){if(at.play)return;if(show.ended||!curSong())retur
  else if(a==='line')nextLine(1);else if(a==='lineBack')nextLine(-1);
  else if(a==='click')toggleClick();else if(a==='keyDn'||a==='keyUp')keyStep(curSong(),a==='keyUp'?1:-1);
  else if(/^pad\d$/.test(a))padPress(+a[3]);
- else if(HOLDS[a]){if(S.latch==='latch'){const on=a==='cut'?at.cut&&!at.back:a==='sweep'?at.sweep&&!at.swBack:!!at.loop;on?HOLDS[a][1]():HOLDS[a][0]()}else{pressed[a]=true;HOLDS[a][0]()}}}
-function release(a){if(/^pad\d$/.test(a)){padRelease(+a[3]);return}if(HOLDS[a]&&S.latch!=='latch'&&pressed[a]){pressed[a]=false;HOLDS[a][1]()}}
+ else if(HOLDS[a]){const on=moveOn(a);
+  if(S.latch==='latch'||tapped[a]){tapped[a]=false;on?HOLDS[a][1]():HOLDS[a][0]()}
+  else{pressed[a]=performance.now();HOLDS[a][0]()}}}
+/* while held: a long press lets go when you do. a quick tap keeps it going (it says tap to end), and the next tap ends it */
+const tapped={};
+const moveOn=a=>a==='cut'?!!at.cut&&!at.back:a==='sweep'?!!at.sweep&&!at.swBack:!!at.loop;
+function release(a){if(/^pad\d$/.test(a)){padRelease(+a[3]);return}if(HOLDS[a]&&S.latch!=='latch'&&pressed[a]){const quick=performance.now()-pressed[a]<300;pressed[a]=0;
+  if(quick&&moveOn(a)){tapped[a]=true;paintMoves()}else HOLDS[a][1]()}}
 function padBtn(el,a){el.addEventListener('pointerdown',e=>{e.preventDefault();cap(el,e);press(a)});
  const up=()=>release(a);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
  el.addEventListener('click',e=>{if(e.detail===0){press(a);setTimeout(()=>release(a),150)}});el.addEventListener('contextmenu',e=>e.preventDefault())}
@@ -1692,8 +1700,14 @@ function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of 
  $('#mvRew').classList.toggle('on',at.spin);$('#mvEcho').classList.toggle('on',at.echo);
  const tap=S.latch==='latch'?' · tap':'';
  const lp=!!at.loop;$('#mvLoop').setAttribute('aria-pressed',String(lp));
- $('#loopLen').textContent=lp?'looping · '+(S.latch==='latch'?'tap to end':'let go to end'):(S.loopBars==='part'?'this part':S.loopBars+' bar'+(S.loopBars>1?'s':''))+tap;$('#rewTo').textContent=S.rewTo==='part'?"to this part":'to the top';
+ $('#loopLen').textContent=lp?'looping · '+(S.latch==='latch'||tapped.loop?'tap to end':'let go to end'):(S.loopBars==='part'?'this part':S.loopBars+' bar'+(S.loopBars>1?'s':''))+tap;$('#rewTo').textContent=S.rewTo==='part'?"to this part":'to the top';
  $('#swLen').textContent=(S.swMode==='high'?'thin':'muffle')+' · '+S.swBars+(S.latch==='latch'?' · tap':'');
+ /* each move says what it's doing while it does it */
+ const end=k=>S.latch==='latch'||tapped[k]?'tap to end':'let go to end',cOn=!!at.cut&&!at.back,sOn=!!at.sweep&&!at.swBack;
+ $('#mvCut').setAttribute('aria-pressed',String(cOn));$('#mvSweep').setAttribute('aria-pressed',String(sOn));$('#mvRew').setAttribute('aria-pressed',String(!!at.spin));$('#mvEcho').setAttribute('aria-pressed',String(!!at.echo));
+ $('#cutLen').textContent=cOn?'cut · '+end('cut'):at.cut&&at.back?'back on the bar':'on the bar';
+ if(sOn)$('#swLen').textContent='sweeping · '+end('sweep');else if(at.sweep&&at.swBack)$('#swLen').textContent='opens on the bar';
+ if(at.spin)$('#rewTo').textContent='rewinding…';$('#echoLen').textContent=at.echo?'ending…':'ends it';
  const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: back on the next bar':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opens on the next bar':'sweep');if(at.loop)tags.push('looping');if(at.jump)tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
  if(sg&&sg.manual)tags.push('words move when you tap');if(sg&&((sg.tempo||1)!==1||sg.key))tags.push((sg.tempo&&sg.tempo!==1?Math.round(sg.tempo*100)+'%':'')+(sg.key?' key '+(sg.key>0?'+':'−')+Math.abs(sg.key):''));
  $('#stTags').innerHTML=tags.map(t=>'<span class="tag">'+t+'</span>').join(' ')}
@@ -2271,16 +2285,21 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
  else if(tab==='learn')trTick();
  else if(tab==='check'){const m=$('#meter');const v=at.play?Math.min(1,at.pk/.89):0;m.style.width=Math.round(v*100)+'%';m.classList.toggle('hot',at.gr<.9)}
  if(at.play||tab==='stage')bcastNow(false)})();
-/* if play is on but the audio clock isn't moving (a phone that wouldn't start sound), say so and offer a tap to start it */
-var stallT=-1,stallAt=0;
+/* if play is on but nothing is moving for 2 s, say so and offer a tap to start it. three ways a phone can stall:
+   the audio isn't running (an iphone that wouldn't start sound, or 'interrupted' after a call), its clock is frozen,
+   or the engine has stopped reporting where it is */
+var stallT=-1,stallAt=0,posAt=0;
 function stallWatch(now){const b=$('#stStall');let bad=false;
- if(at.play&&curSong()){if(!ctx||ctx.state!=='running')bad=now-(stallAt||(stallAt=now))>1500;
-  else{if(ctx.currentTime!==stallT){stallT=ctx.currentTime;stallAt=now}bad=now-stallAt>1500}}
+ if(at.play&&curSong()){if(!stallAt)stallAt=now;
+  if(!ctx||ctx.state!=='running')bad=now-stallAt>2000;
+  else{if(ctx.currentTime!==stallT){stallT=ctx.currentTime;if(now-posAt<2000)stallAt=now}bad=now-stallAt>2000}}
  else{stallAt=0;stallT=-1}
  if(b.hidden===bad)b.hidden=!bad}
 $('#stStall').onclick=async()=>{const b=$('#stStall');b.textContent='starting the sound…';stallAt=0;stallT=-1;
- try{await audio();if(ctx&&ctx.state!=='running')await ctx.resume()}catch(e){}
- setTimeout(()=>{b.textContent=ctx&&ctx.state==='running'?'the sound hasn\'t started. tap here to start it.':'still no sound. check the phone isn\'t on silent, then tap again.'},1600)};
+ try{await audio();if(ctx&&ctx.state!=='running')await ctx.resume();
+  // the engine went quiet: start this song again from where it was
+  if(ctx&&ctx.state==='running'&&performance.now()-posAt>2000&&curSong()){const s=pos(),sg=curSong();send({t:'cue',id:sg.id,s});send({t:'play',fade:0,count:0});at.play=true;at.s=s;at.at=ctx.currentTime}}catch(e){}
+ setTimeout(()=>{b.textContent=ctx&&ctx.state==='running'?'the sound isn\'t playing. tap here to start it.':'still no sound. check the phone isn\'t on silent, then tap again.'},1600)};
 addEventListener('resize',()=>{document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');sizeCv();drawWave();lv.refit()});
 
 /* ---------- getting ready: a guided path from first arrival to a show-ready set ----------
