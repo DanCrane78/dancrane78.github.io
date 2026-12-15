@@ -1,12 +1,12 @@
-/* shared sounds and helpers for the melody doodle, the jam room and the voice maker.
+/* shared sounds and helpers for the melody doodle, the band and ooh.
    everything is made in the browser with web audio, so nothing is downloaded.
    window.dcSounds = {
      drum(c,out,k,t,vel)                     one drum hit. k is a drum machine row: bd sd cp rs ch oh lt mt ht cb cy rd
      lead(c,out,model,t,end,midi,vel)        one melody note. models are in LEADS
      pad(c,out,t,end,midis,vel,bright)       a soft chord
      bass(c,out,B,t,end,m,vel,from,leg)      the bass maker's bass voice (B holds model, cut, res, rel, drive, glide)
-     padNote(c,out,P,t,end,m,vel,opt)        one note in the pad maker's sound (P from readPads); padFx(c,dest) is its tone, room and echo
-     readDrums() readBass() readDoodle() readPads()  what the drum machine, bass maker, doodle and pad maker saved, or null
+     padNote(c,out,P,t,end,m,vel,opt)        one note in soft chords' sound (P from readPads); padFx(c,dest) is its tone, room and echo
+     readDrums() readBass() readDoodle() readPads()  what the drum machine, bass maker, doodle and soft chords saved, or null
      tap(c,node,onChunk)                     listens to a node for recording; returns {on(bool)}
      wav24(Ls,Rs,len,sr) download(blob,name) save a take
    } */
@@ -90,7 +90,7 @@ function bass(c,out,B,t,end,m,vel,from,leg){const f=hz(m),f0=from!=null?hz(from)
  const off=e=>{e=Math.max(e,t+atk+.001);amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);for(const o of oscs)try{o.stop(e+rel*5+.05)}catch(x){}};
  if(end!=null)off(end);return {off}}
 
-/* ---------- the pad maker's sound, from its saved settings (dc-pads) ---------- */
+/* ---------- soft chords' sound, from its saved settings (dc-pads) ---------- */
 const PDEF={w1:'sine',w2:'triangle',lv1:.7,lv2:.5,o1:0,o2:1,det:.35,a:.55,d:.4,s:.8,r:.6,bright:.45,wig:.15,space:.7,echo:.15,sub:0,air:0,wide:.35,glide:0,bloom:0,lock:false};
 function readPads(){const p=js('dc-pads');if(!p||typeof p!=='object'||!p.w1)return null;return {...PDEF,...p}}
 /* one note of it. opt.atkMax and opt.relMax keep short chords short */
@@ -144,7 +144,7 @@ function wav24(Ls,Rs,len,sr){const b=new ArrayBuffer(44+len*6),v=new DataView(b)
  for(let c=0;c<Ls.length&&k<len;c++){const L=Ls[c],R=Rs[c];for(let i=0;i<L.length&&k<len;i++,k++){put(L[i]);put(R[i])}}
  return new Blob([b],{type:'audio/wav'})}
 function download(blob,name){const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-/* the song maker reads a handoff from indexeddb dc-handoff, key beat */
+/* tiny song reads a handoff from indexeddb dc-handoff, key beat */
 function handoff(beat){return new Promise((res,rej)=>{const r=indexedDB.open('dc-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>rej(r.error);
  r.onsuccess=()=>{const t=r.result.transaction('x','readwrite');t.objectStore('x').put(beat,'beat');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}})}
 /* iphones play web audio only with the ring switch on, unless a silent media element is playing */

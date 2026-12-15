@@ -1,18 +1,25 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="chop">
-<link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>chop · dan crane.</title>
-<meta name="description" content="dan crane's chop. drop in a loop, it's cut on the beat into slices on pads, and you play them back in a new order. flip it makes a new pattern for you. free, in your browser.">
+<title>flip. · crumbs. by dan crane</title>
+<meta name="description" content="flip a massive cranes loop into a new beat in one tap. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
+<link rel="canonical" href="https://dancrane78.github.io/chop/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="dan crane.">
-<meta property="og:title" content="chop a loop, flip it · dan crane.">
-<meta property="og:description" content="dan crane's chop. drop in a loop, it's cut on the beat into slices on pads, and you play them back in a new order. flip it makes a new pattern for you. free, in your browser.">
+<meta property="og:site_name" content="crumbs.">
+<meta property="og:title" content="flip. flip a massive cranes loop into a new beat in one tap.">
+<meta property="og:description" content="flip a massive cranes loop into a new beat in one tap. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
 <meta property="og:url" content="https://dancrane78.github.io/chop/">
+<meta property="og:image" content="https://dancrane78.github.io/img/make/chop.jpg">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="500">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/make/chop.jpg">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="flip.">
+<link rel="manifest" href="/crumbs/crumbs.webmanifest">
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
+<script src="/crumbs-share.js"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/crumbs/icon-180.png">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
@@ -47,7 +54,7 @@ main{padding-top:18px;padding-bottom:56px}
 section.step{margin-bottom:26px}
 /* chop */
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--ink);padding:24px 16px;text-align:center;min-height:150px}
-.drop.over{background:var(--face2)}.drop p{margin:0;color:var(--dim)}.drop .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.drop.over{background:var(--face2)}.drop .loadmsg{display:none}.drop.loading>:not(.loadmsg){display:none!important}.drop.loading>.loadmsg{display:block}.drop p{margin:0;color:var(--dim)}.drop .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .ink{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
 .deck{border:1px solid var(--edge)}
 .deck .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-bottom:1px solid var(--edge)}
@@ -83,35 +90,39 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
 </head>
 <body>
 
+
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">flip.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">chop. <a href="/crumbs/">crumbs.</a></h1>
- <button id="openBtn" title="Open a sample from this device (o)">open a sample</button>
+ 
+ <button id="openBtn" title="open a sample from this device (o)">open a sample</button>
  <button id="midiBtn" aria-pressed="false">midi</button>
- <button id="saveWav" class="ink" disabled title="Save the flip as a wav file">save the flip</button>
+ <button id="saveWav" class="ink" disabled title="save the flip as a wav file">save the flip</button>
 </div></header>
 
-<main class="g"><div class="wrap">
-<p class="lede">drop in a loop or a sample. it's cut on the beat into slices, the slices go on pads, and you play them back in a new order. press <b>flip it</b> and it makes a new pattern from the chops for you: kicks on the beat, snares on 2 and 4.</p>
+<main id="crmain" class="g"><div class="wrap">
+<p class="lede">flip it. two bars of massive cranes, girl and clown, are already cut into pads. press <b>play</b>, then <b>flip it</b> for a new beat from the chops, kicks on the beat and snares on 2 and 4. send the flip as a link or a video. or drop in a loop of your own.</p>
 
 <section class="step" aria-labelledby="h1">
  <h2 id="h1">the sample</h2>
- <div class="drop" id="drop">
+ <div class="drop loading" id="drop" aria-busy="true">
+  <p class="loadmsg" id="loadMsg" role="status">loading girl and clown…</p>
   <p>drop a sample here, or</p>
-  <div class="row"><button id="pick">open a sample</button><button id="demo" class="ink">try one we made</button></div>
+  <div class="row"><button id="pick">open a sample</button><button id="demo" class="ink">flip girl and clown</button></div>
   <p style="font-size:15px">mp3, wav, m4a. a loop of 1, 2, 4 or 8 bars chops best. it stays on your device.</p>
  </div>
  <div class="deck" id="deck" hidden>
   <div class="head"><span class="name" id="name"></span><button id="change">change it</button></div>
-  <div class="wave" id="wave" role="img" aria-label="The sample, with its chop lines. Tap a slice to hear it."><canvas id="wcv"></canvas></div>
+  <div class="wave" id="wave" role="img" aria-label="the sample, with its chop lines. Tap a slice to hear it."><canvas id="wcv"></canvas></div>
   <div class="ctl">
    <span class="lab">it's</span>
-   <span class="seg" role="group" aria-label="How many bars the sample is"><button data-bars="1">1 bar</button><button data-bars="2">2</button><button data-bars="4">4</button><button data-bars="8">8</button></span>
+   <span class="seg" role="group" aria-label="how many bars the sample is"><button data-bars="1">1 bar</button><button data-bars="2">2</button><button data-bars="4">4</button><button data-bars="8">8</button></span>
    <output class="lab" id="srcBpm"></output>
   </div>
   <div class="ctl">
    <span class="lab">chop</span>
-   <span class="seg" role="group" aria-label="Even slices"><button data-n="4">4</button><button data-n="8">8</button><button data-n="16">16</button></span>
-   <button id="hits" aria-pressed="false" title="Cut where the hits are instead of evenly">at the hits</button>
+   <span class="seg" role="group" aria-label="even slices"><button data-n="4">4</button><button data-n="8">8</button><button data-n="16">16</button></span>
+   <button id="hits" aria-pressed="false" title="cut where the hits are instead of evenly">at the hits</button>
    <small>even slices land on the beat. at the hits cuts where each sound starts. tap a slice on the waveform to hear it.</small>
   </div>
  </div>
@@ -121,31 +132,40 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
  <h2 id="h2">play it</h2>
  <div class="play-area">
   <div>
-   <div class="pads" id="pads" role="group" aria-label="Pads: one slice each"></div>
+   <div class="pads" id="pads" role="group" aria-label="pads: one slice each"></div>
    <p class="note" style="margin-top:10px">keys <kbd>1 2 3 4</kbd> <kbd>q w e r</kbd> <kbd>a s d f</kbd> <kbd>z x c v</kbd> play the pads. a midi pad controller works too, from note 36.</p>
   </div>
   <div>
    <div class="bar">
     <button id="play" class="big ink" aria-pressed="false">▶ play</button>
-    <button id="flip" title="A new pattern from the chops (f)">flip it</button>
-    <button id="write" aria-pressed="false" title="Pads you hit while it plays go into the pattern">write</button>
+    <button id="flip" title="a new pattern from the chops (f)">flip it</button>
+    <button id="write" aria-pressed="false" title="pads you hit while it plays go into the pattern">write</button>
     <button id="clear">clear</button>
    </div>
-   <div class="steps" id="steps" role="group" aria-label="The pattern: 16 steps"></div>
+   <div class="steps" id="steps" role="group" aria-label="the pattern: 16 steps"></div>
    <p class="note" id="stepHelp">tap a step, then a pad, to put that slice there. tap the step again to empty it. or press <b>write</b> and play the pads while it loops.</p>
    <div class="bar">
-    <span class="seg" role="group" aria-label="Tempo"><button id="bpmDn" aria-label="Slower">−</button><output id="bpm">90 bpm</output><button id="bpmUp" aria-label="Faster">+</button></span>
-    <button id="bpmSrc" title="Back to the sample's own tempo">the sample's tempo</button>
+    <span class="seg" role="group" aria-label="tempo"><button id="bpmDn" aria-label="slower">−</button><output id="bpm">90 bpm</output><button id="bpmUp" aria-label="faster">+</button></span>
+    <button id="bpmSrc" title="back to the sample's own tempo">the sample's tempo</button>
    </div>
    <div class="bar">
-    <button id="mono" aria-pressed="true" title="A new slice cuts off the last one, like a classic chop">one at a time</button>
-    <button id="pitch" aria-pressed="false" title="Slices follow the tempo, getting higher when faster, like speeding up a record">speed and pitch together</button>
+    <button id="mono" aria-pressed="true" title="a new slice cuts off the last one, like a classic chop">one at a time</button>
+    <button id="pitch" aria-pressed="false" title="slices follow the tempo, getting higher when faster, like speeding up a record">speed and pitch together</button>
    </div>
    <p class="note">one at a time cuts each slice off when the next one plays, the classic chopped sound. turn it off to let slices ring over each other. for fine editing, moving chop lines and building whole beats, open the sample in the <a href="/sampler/">sampler</a>.</p>
   </div>
  </div>
 </section>
+
+<section class="step" aria-labelledby="h3" id="sendSec" hidden>
+ <h2 id="h3">send the flip</h2>
+ <div class="bar"><button id="cpLink" class="ink">share as a link</button><button id="cpVid">● video</button></div>
+ <p class="note">a link opens your flip of girl and clown, playing on their phone. a flip of your own sample can't go in a link, because the sound stays on your phone, so send a video of it instead.</p>
+ <div id="single"></div>
+</section>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aif,.aiff,.flac,.ogg" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -159,7 +179,7 @@ if(!Array.isArray(S.pattern)||S.pattern.length!==16)S.pattern=Array(16).fill(-1)
 
 /* ---------- audio. the first tap anywhere starts it (an iphone only lets sound start from a tap) ---------- */
 let ctx=null,out=null,buf=null,slices=[0],playing=false;
-function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});out=ctx.createGain();out.gain.value=.9;out.connect(ctx.destination);
+function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});out=ctx.createGain();out.gain.value=.8;out.connect(ctx.destination);
   const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}return ctx}
 ['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>audio(),{capture:true,passive:true}));
@@ -190,14 +210,23 @@ async function makeDemo(){const sr=44100,bpm=90,beat=60/bpm,len=8*beat,c=new Off
  [[1.5,74],[3.5,76],[5.5,79],[7.25,77],[7.5,76]].forEach(([b,m])=>bell(b*beat,m));
  const r=await c.startRendering();return{buf:r,bars:2,name:'two bars we made (90 bpm)'}}
 
+/* ---------- the loop to flip: two bars of massive cranes, girl and clown (90 bpm), cut from the song 1925 uses ---------- */
+async function loadGC(){const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw new Error('no song');const ab=await r.arrayBuffer();
+ const b=await (new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100,44100)).decodeAudioData(ab);
+ const n=Math.min(b.length,Math.round(8*60/90*b.sampleRate)),c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,n,b.sampleRate).createBuffer(2,n,b.sampleRate);
+ for(let k=0;k<2;k++){const d=c.getChannelData(k);d.set(b.getChannelData(Math.min(k,b.numberOfChannels-1)).subarray(0,n));const f=Math.round(.004*b.sampleRate);for(let i=0;i<f;i++){d[n-1-i]*=i/f}}
+ return{buf:c,bars:2,name:'massive cranes · girl and clown (2 bars, 90 bpm)'}}
+async function seed(){try{return {d:await loadGC(),kind:'gc'}}catch(e){return {d:await makeDemo(),kind:true}}}
+
 /* ---------- loading ---------- */
 async function decode(bytes){audio();return await ctx.decodeAudioData(bytes.slice(0))}
 function guessBars(d){let best=2,bd=1e9;for(const b of [1,2,4,8]){const bpm=b*4*60/d,dist=bpm<70?(70-bpm)*2:bpm>160?(bpm-160)*2:Math.abs(bpm-92);if(dist<bd){bd=dist;best=b}}return best}
-async function useBuffer(b,name,keep){buf=b;S.name=name;if(!keep){S.bars=guessBars(b.duration);S.bpm=null;S.pattern=Array(16).fill(-1)}save();
- $('#drop').hidden=true;$('#deck').hidden=false;$('#playSec').hidden=false;$('#name').textContent=name;$('#saveWav').disabled=false;rechop();if(!keep||S.pattern.every(v=>v<0))flip(true);paintAll()}
+function loaded(){const d=$('#drop');d.classList.remove('loading');d.removeAttribute('aria-busy')}
+async function useBuffer(b,name,keep){loaded();buf=b;S.name=name;if(!keep){S.bars=guessBars(b.duration);S.bpm=null;S.pattern=Array(16).fill(-1)}save();
+ $('#drop').hidden=true;$('#deck').hidden=false;$('#playSec').hidden=false;$('#sendSec').hidden=false;$('#name').textContent=name;$('#saveWav').disabled=false;rechop();if(!keep||S.pattern.every(v=>v<0))flip(true);paintAll()}
 async function openFile(f){if(!f)return;try{const bytes=await f.arrayBuffer();const b=await decode(bytes);if(b.duration<.2)return toast('that sample is too short to chop.');if(b.duration>60)toast('that\'s long for a sample. a loop of a few bars chops best.',3500);
   S.demo=false;await putFile({name:f.name,bytes});await useBuffer(b,f.name.replace(/\.[^.]+$/,''),false)}catch(e){toast("couldn't open that one. try an mp3, wav or m4a.")}}
-async function openDemo(){toast('making it…');const d=await makeDemo();S.demo=true;await putFile(null);await useBuffer(d.buf,d.name,false);S.bars=2;save();paintAll();toast('two bars of keys and drums. press play, then flip it.')}
+async function openDemo(quiet){if(quiet!==true)toast('one moment…');const {d,kind}=await seed();S.demo=kind;await putFile(null);await useBuffer(d.buf,d.name,false);S.bars=2;S.n=8;S.hits=false;rechop();flip(true);save();paintAll();if(quiet!==true)toast(kind==='gc'?'two bars of girl and clown. press play, then flip it.':'two bars of keys and drums. press play, then flip it.')}
 
 /* ---------- chopping ---------- */
 const srcBpm=()=>buf?S.bars*4*60/buf.duration:90;
@@ -212,11 +241,14 @@ function rechop(){if(!buf)return;slices=S.hits?onsets(buf,16):Array.from({length
 const sEnd=i=>i+1<slices.length?slices[i+1]:buf.duration;
 
 /* ---------- playing a slice. one at a time: the next one cuts the last off ---------- */
-let voice=null;
+let voice=null;const ACT=new Set();
+/* stop: every slice still sounding or waiting to sound fades out over a few ms, so stopping never clicks */
+function hush(){if(!ctx)return;const t=ctx.currentTime;for(const v of ACT){try{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.006);v.src.stop(t+.06)}catch(e){}}ACT.clear()}
 function playSlice(i,when,c,dest,state){c=c||ctx;dest=dest||out;state=state||{v:null};if(!buf||i<0||i>=slices.length)return state;
  const s0=slices[i],len=sEnd(i)-s0,rate=S.pitch?bpm()/srcBpm():1,src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.playbackRate.value=rate;
  const real=len/rate;g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(1,when+.003);g.gain.setValueAtTime(1,when+Math.max(.004,real-.006));g.gain.linearRampToValueAtTime(0,when+real);
  src.connect(g);g.connect(dest);src.start(when,s0,len+.01);src.stop(when+real+.02);
+ if(c===ctx){const v={src,g};ACT.add(v);src.onended=()=>ACT.delete(v)}
  if(S.mono&&state.v){const p=state.v;try{p.g.gain.cancelScheduledValues(when);p.g.gain.setValueAtTime(p.g.gain.value,when);p.g.gain.linearRampToValueAtTime(0,when+.005);p.src.stop(when+.01)}catch(e){}}
  state.v={src,g};return state}
 const live={v:null};
@@ -228,7 +260,7 @@ function hit(i){if(!buf||i>=slices.length)return;audio();playSlice(i,ctx.current
 let nextT=0,step=0,timer=0,loopStart=0,writeOn=false,selStep=-1;const q=[];
 function sched(){const sd=60/bpm()/4;while(nextT<ctx.currentTime+.12){const v=S.pattern[step];if(v>=0)playSlice(v,nextT,ctx,out,live);q.push({step,t:nextT});if(step===0)loopStart=nextT;step=(step+1)%16;nextT+=sd}}
 function play(){if(!buf)return;audio();playing=true;step=0;nextT=ctx.currentTime+.06;loopStart=nextT;sched();timer=setInterval(sched,25);paintPlay()}
-function stop(){playing=false;clearInterval(timer);q.length=0;if(live.v){try{live.v.g.gain.setTargetAtTime(0,ctx.currentTime,.01);live.v.src.stop(ctx.currentTime+.06)}catch(e){}live.v=null}paintPlay();paintSteps()}
+function stop(){playing=false;clearInterval(timer);q.length=0;hush();live.v=null;paintPlay();paintSteps()}
 function paintPlay(){const b=$('#play');b.textContent=playing?'■ stop':'▶ play';b.setAttribute('aria-pressed',playing)}
 
 /* ---------- flip it: a pattern that grooves. a hit on the one, the rest on rhythms that work, slices that run on or repeat ---------- */
@@ -293,9 +325,12 @@ async function saveWav(){if(!buf)return;const b=$('#saveWav');b.disabled=true;b.
   for(let l=0;l<loops;l++)for(let i=0;i<16;i++){const v=S.pattern[i];if(v>=0)playSlice(v,(l*16+i)*sd,c,c.destination,st)}
   const r=await c.startRendering(),n=Math.ceil(16*sd*loops*sr),ab=new ArrayBuffer(44+n*4),dv=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');dv.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*4,true);dv.setUint16(32,4,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*4,true);
-  const L=r.getChannelData(0),R=r.getChannelData(1);for(let i=0;i<n;i++){dv.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);dv.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));a.download=(S.name||'chop').replace(/[\\/:*?"<>|]+/g,'').slice(0,60)+' flip '+Math.round(bpm())+'bpm.wav';document.body.append(a);a.click();a.remove();
-  toast('saved: two times round at '+Math.round(bpm())+' bpm. it\'s in your downloads.')}catch(e){toast("couldn't make the wav on this device.")}
+  const L=r.getChannelData(0),R=r.getChannelData(1);
+  // slices that overlap can add up past full scale: bring the whole loop down just enough that nothing clips
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));const k=pk>.97?.97/pk:1;
+  for(let i=0;i<n;i++){dv.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]*k))*32767,true);dv.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]*k))*32767,true)}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));a.download=crumbs.plainName((S.name||'flip').replace(/\s*\(.*?\)/g,'').slice(0,60)+' flip '+Math.round(bpm())+'bpm.wav');document.body.append(a);a.click();a.remove();
+  toast('saved: two times round at '+Math.round(bpm())+' bpm. it\'s in your downloads.')}catch(e){crumbs.failed('wav',{retry:()=>setTimeout(saveWav,0)})}
  finally{b.disabled=false;b.textContent='save the flip'}}
 
 /* ---------- wiring ---------- */
@@ -316,6 +351,12 @@ const setBpm=v=>{S.bpm=Math.max(50,Math.min(200,Math.round(v)));save();paintAll(
 $('#bpmDn').onclick=()=>setBpm(bpm()-1);$('#bpmUp').onclick=()=>setBpm(bpm()+1);$('#bpmSrc').onclick=()=>{S.bpm=null;save();paintAll()};
 $('#mono').onclick=()=>{S.mono=!S.mono;save();paintAll()};$('#pitch').onclick=()=>{S.pitch=!S.pitch;save();paintAll()};
 $('#saveWav').onclick=saveWav;
+/* send to the sampler: one time round of the flip, which the sampler chops back onto 16 pads */
+async function toSmp(){if(!buf)return;try{const sr=44100,sd=60/bpm()/4,n=Math.ceil(16*sd*sr),c=new OfflineAudioContext(2,n,sr),st={v:null};
+  for(let i=0;i<16;i++){const v=S.pattern[i];if(v>=0)playSlice(v,i*sd,c,c.destination,st)}const r=await c.startRendering();
+  if(playing)stop();toast('sending the flip to the sampler…');await crumbs.toSampler({from:'chop',name:(S.name||'my flip').replace(/^massive cranes · /,'').replace(/ \(.*\)$/,'')+', flipped',bpm:Math.round(bpm()*10)/10,wav:crumbs.wav([r.getChannelData(0),r.getChannelData(1)],sr)},toast)}
+ catch(e){crumbs.failed('flip',{why:"it couldn't be made for the sampler."})}}
+{const b=document.createElement('button');b.id='cpSmp';b.textContent='send to the sampler';b.title='one time round of the flip, chopped onto the sampler\'s 16 pads';b.onclick=toSmp;$('#cpLink').parentNode.append(b)}
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;
  const k=e.key.toLowerCase(),i=KEYS.indexOf(k);
  if(e.key===' '){e.preventDefault();if(buf)playing?stop():play()}
@@ -325,13 +366,47 @@ addEventListener('keyup',e=>{const t=e.target;if(e.key===' '&&!(t&&(t.tagName===
 // w is a pad key, so write has no key of its own
 if(window.dcMidi)dcMidi.attach((n,v,on)=>{if(on){const i=n-36;if(i>=0&&i<16)hit(i)}},{buttons:[$('#midiBtn')],toast});
 addEventListener('resize',sizeCv);
+let curStep=-1;
 (function loop(){requestAnimationFrame(loop);if(!ctx)return;
- while(q.length&&q[0].t<=ctx.currentTime){const s=q.shift();$$('.stp').forEach((b,i)=>b.classList.toggle('now',playing&&i===s.step));const v=S.pattern[s.step];if(v>=0)lightPad(v)}
+ while(q.length&&q[0].t<=ctx.currentTime){const s=q.shift();curStep=s.step;$$('.stp').forEach((b,i)=>b.classList.toggle('now',playing&&i===s.step));const v=S.pattern[s.step];if(v>=0)lightPad(v)}
  if(litI!=null&&performance.now()-litT>160){litI=null;drawWave()}})();
 /* open what was here last time */
-(async()=>{paintSteps();const f=await getFile();
+(async()=>{paintSteps();const f=await getFile();if(f&&f.bytes)$('#loadMsg').textContent='loading your sample…';
  if(f&&f.bytes){try{const b=await (new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100,44100)).decodeAudioData(f.bytes.slice(0));await useBuffer(b,S.name||f.name,true);return}catch(e){}}
- if(S.demo){const d=await makeDemo();await useBuffer(d.buf,d.name,true)}})();
+ if(linked)return;
+ if(S.demo==='gc'){try{const d=await loadGC();await useBuffer(d.buf,d.name,true);return}catch(e){}}
+ if(S.demo){const d=await makeDemo();await useBuffer(d.buf,d.name,true);return}
+ if(!f||!f.bytes)openDemo(true)})();
+/* ---------- send the flip: a link (girl and clown only) and a 9:16 video ---------- */
+let linked=/[#&]b=/.test(location.hash);
+const HEX='0123456789abcdef';
+function snap(){return{v:1,d:'gc',b:S.bars,n:S.n,h:S.hits?1:0,p:S.pattern.map(v=>v<0?'.':HEX[v]).join(''),t:S.bpm||0,m:S.mono?1:0,q:S.pitch?1:0}}
+$('#cpLink').onclick=async()=>{if(S.demo!=='gc'){toast("a link can only carry a flip of girl and clown. your own sample stays on your phone, so send a video.",4200);return}
+ const u=await crumbs.link(snap(),'/chop/');crumbs.shareLink(u,{title:'my flip, by dan crane',text:'i flipped a massive cranes loop. press play.',toast})};
+crumbs.onLink(async o=>{if(o===false){toast("that link didn't open. it may have been cut short.",4000);return}
+ if(!o||o.d!=='gc'||!/^[0-9a-f.]{16}$/.test(o.p||''))return;linked=true;stop();
+ try{const d=await loadGC();S.demo='gc';await putFile(null);await useBuffer(d.buf,d.name,true)}catch(e){loaded();toast("couldn't load girl and clown. try again when you're online.");return}
+ S.bars=[1,2,4,8].includes(o.b)?o.b:2;S.n=[4,8,16].includes(o.n)?o.n:8;S.hits=!!o.h;S.bpm=o.t>=40&&o.t<=240?o.t:null;S.mono=o.m!==0;S.pitch=!!o.q;
+ rechop();S.pattern=[...o.p].map(c=>c==='.'?-1:Math.min(HEX.indexOf(c),slices.length-1));save();paintAll();
+ toast('someone sent you a flip of girl and clown. press play.',4200)});
+let vid=null;
+$('#cpVid').onclick=()=>{if(vid){vid.stop();return}if(!buf)return;audio();if(!playing)play();
+ const bg=getComputedStyle(document.body).backgroundColor,C=crumbs.col;
+ vid=crumbs.video({ctx,from:out,tool:'flip.',base:'flip',sec:15,toast,
+  draw:(x,W,H)=>{const L=72,w=W-144;x.fillStyle=bg;x.fillRect(L,330,w,280);if(wcv.width>1)x.drawImage(wcv,L,330,w,280);
+   const lit=litI!=null&&performance.now()-litT<160?litI:-1,cols=4,gap=16,pw=(w-gap*3)/4,ph=140,n=slices.length;
+   for(let i=0;i<16;i++){const cx=L+(i%cols)*(pw+gap),cy=650+Math.floor(i/cols)*(ph+gap);
+    x.fillStyle=i===lit?C.SALMON:i<n?C.FACE2:'rgba(0,0,0,0)';x.fillRect(cx,cy,pw,ph);x.strokeStyle=i<n?C.DIM:'rgba(181,172,160,.25)';x.lineWidth=2;x.strokeRect(cx+1,cy+1,pw-2,ph-2);
+    if(i<n){x.fillStyle=i===lit?C.INK:C.CREAM;x.font='500 44px '+crumbs.FONT;x.textAlign='left';x.fillText(String(i+1),cx+20,cy+56)}}
+   const sw=(w-15*8)/16,sy=1310;for(let i=0;i<16;i++){const sx=L+i*(sw+8),v=S.pattern[i];
+    x.fillStyle=playing&&i===curStep?C.SALMON:v>=0?C.CREAM:C.FACE2;x.fillRect(sx,sy,sw,70);
+    if(v>=0){x.fillStyle=playing&&i===curStep?C.INK:C.INK;x.font='500 28px '+crumbs.FONT;x.textAlign='center';x.fillText(String(v+1),sx+sw/2,sy+46)}}
+   x.textAlign='left';x.fillStyle=C.CREAM;x.font='500 56px '+crumbs.FONT;x.fillText(S.demo==='gc'?'girl and clown, flipped.':'flipped.',L,1480)},
+  onTick:(s2,sec)=>{$('#cpVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#cpVid').textContent='● video'}});
+ if(vid)toast('filming fifteen seconds. play the pads, or flip it.')};
+
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep($('#cpLink').parentNode,{before:true,link:'#cpLink',wav:'#saveWav',video:'#cpVid',midi:"a flip is slices of a sound, not notes, so there's no midi.",hide:['#cpLink','#cpVid'],toast});
 })();
 </script>
 </body></html>

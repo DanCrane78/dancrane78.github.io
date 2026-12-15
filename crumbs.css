@@ -1,0 +1,70 @@
+/* crumbs. one design system for every tool: the header, the footer, the keep it row, the states, focus and motion.
+   each tool keeps its own colours (paper or ink); these read them, so the parts look the same in both.
+   paper #e8e2d8, ink #231a15, brick #8a5240, salmon #d39a83. jost, lowercase, square corners, hairline rules. */
+:root{--cr-ink:var(--ink,var(--title,#231a15));--cr-bg:var(--bg,var(--ground,#e8e2d8));--cr-dim:var(--dim,var(--sub,#5f554d));
+ --cr-acc:var(--acc,var(--brick,#8a5240));--cr-edge:var(--edge,var(--hairline,rgba(35,26,21,.18)));--cr-salmon:#d39a83;
+ --cr-gut:max(16px,min(5vw,48px));--cr-font:"Jost","Futura","Century Gothic",system-ui,sans-serif}
+
+/* the header: c. crumbs. / tool name / everything → */
+.crh{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;padding:4px var(--cr-gut);border-bottom:1px solid var(--cr-edge);
+ background:var(--cr-bg);color:var(--cr-ink);font:400 16px/1.2 var(--cr-font);letter-spacing:normal;text-transform:none}
+.crh a{color:inherit;text-decoration:none}
+.crh-home{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:500;font-size:18px;letter-spacing:-.02em;white-space:nowrap}
+.crh-home svg{width:28px;height:28px;flex:none;display:block}
+.crh-home .crh-box{fill:var(--cr-ink)}.crh-home .crh-c{stroke:var(--cr-bg)}.crh-home .crh-dot{fill:var(--cr-salmon)}
+.crh-sl{color:var(--cr-dim)}
+.crh h1.crh-tool{margin:0;font:500 18px/1.2 var(--cr-font);letter-spacing:-.02em;white-space:nowrap;color:var(--cr-ink)}
+.crh-all{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;color:var(--cr-dim)!important;white-space:nowrap}
+.crh a:hover,.crh-all:hover{color:var(--cr-acc)!important}
+@media (max-width:440px){.crh{gap:0 9px;padding-left:14px;padding-right:14px}.crh-sl{display:none}.crh-home{font-size:17px;gap:8px}.crh-home svg{width:26px;height:26px}.crh h1.crh-tool{font-size:17px}.crh-all{font-size:15px}}
+@media (max-width:370px){.crh h1.crh-tool{order:3;flex-basis:100%;padding:0 0 8px}}
+.cr-skip{position:absolute;left:8px;top:-80px;z-index:100;background:var(--cr-ink);color:var(--cr-bg);padding:12px 14px;font:500 15px var(--cr-font)}
+.cr-skip:focus{top:8px}
+
+/* the footer: the single, crumbs, about. the same on every tool */
+.crf{margin:48px 0 0;padding:20px var(--cr-gut) calc(28px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--cr-edge);
+ color:var(--cr-dim);font:400 15px/1.5 var(--cr-font);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 24px}
+.crf p{margin:0;max-width:none}
+.crf a{color:var(--cr-ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
+.crf a:hover{color:var(--cr-acc)}
+.crf .crf-links{display:flex;flex-wrap:wrap;gap:0 18px}
+body .crf .cr-single{margin:0;color:var(--cr-dim);font-size:15px;flex-basis:100%;border:0;padding:0}body .crf .cr-single a{color:var(--cr-ink)}
+
+/* the keep it row: the same size, order and words everywhere */
+body .cr-keeprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+body .cr-keeprow .cr-keeplab{color:var(--cr-dim);font:400 15px var(--cr-font);margin-right:2px;opacity:1}
+body .cr-keeprow button{min-height:44px;min-width:0;padding:0 14px;font:500 15px/1 var(--cr-font);letter-spacing:normal;text-transform:none;
+ background:transparent;color:var(--cr-ink);border:1px solid var(--cr-ink);border-radius:0;box-shadow:none;cursor:pointer;flex:0 0 auto;width:auto;height:auto}
+body .cr-keeprow button:hover{background:var(--cr-ink);color:var(--cr-bg)}
+body .cr-keeprow button[aria-pressed=true]{background:var(--cr-acc);border-color:var(--cr-acc);color:var(--cr-bg)}
+body .cr-keeprow button[aria-disabled=true]{opacity:1;color:var(--cr-dim);border-color:var(--cr-edge);border-style:dashed;cursor:default}
+body .cr-keeprow button[aria-disabled=true]:hover{background:transparent;color:var(--cr-dim)}
+body .cr-keeprow button.cr-wait{opacity:.6}
+
+/* states: loading, empty, a problem. one calm box, in the tool's colours */
+.cr-state{border:1px solid var(--cr-edge);padding:16px;margin:12px 0;color:var(--cr-ink);font:400 16px/1.5 var(--cr-font);text-align:left}
+.cr-state p{margin:0 0 10px;max-width:60ch}.cr-state p:last-child{margin-bottom:0}
+.cr-state .cr-state-h{font-weight:500}
+.cr-state .cr-state-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cr-state .cr-state-row button,.cr-state .cr-state-row a{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;font:500 15px var(--cr-font);
+ background:transparent;color:var(--cr-ink);border:1px solid var(--cr-ink);text-decoration:none;cursor:pointer}
+.cr-state .cr-state-row :first-child{background:var(--cr-ink);color:var(--cr-bg)}
+
+/* a notice: fixed at the bottom, over everything, until it's closed */
+.cr-notice{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:200;max-width:560px;margin:0 auto;background:var(--cr-bg);border-color:var(--cr-ink)}
+
+/* focus you can see, on every control, in both colours */
+:where(a,button,input,select,textarea,summary,[tabindex],[role=button],[role=slider]):focus-visible{outline:2px solid var(--cr-acc);outline-offset:2px}
+
+/* touch: everything you press is at least 44px tall. the step grids keep their squares: sixteen of them have to fit across a phone */
+.crh a,.crf a,.cr-keeprow button,.cr-skip{min-height:44px}
+body :is(button,select,summary,input[type=text],input[type=number],input[type=search],input[type=password],input[type=url],input[type=email],input:not([type])):not(.c,.ez-c,.cell,.st,.gc,.mini__cell,.stp,.pad,.key,.k,.clip,.aname,.chip,[role=gridcell]){min-height:44px!important}
+body :is(button,select):not(.c,.ez-c,.cell,.st,.gc,.mini__cell,.stp,.pad,.key,.k,.clip,.aname,.chip,[role=gridcell]){min-width:44px}
+
+/* less motion when asked: decorative animation and smooth scrolling stop */
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}
+ *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+
+/* the main area waits, hidden, while a tool builds its screen (see crumbs-share.js) */
+html.cr-wait #crmain{visibility:hidden}
+html.cr-wait #crmain::before{content:"loading\2026";visibility:visible;display:block;padding:24px 20px;font-size:15px;color:var(--cr-dim)}

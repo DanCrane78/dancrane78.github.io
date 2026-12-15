@@ -1,0 +1,359 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>wobble. · crumbs. by dan crane</title>
+<meta name="description" content="tilt your phone and the bass wobbles. a riff, a drop, a groove behind it. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
+<link rel="canonical" href="https://dancrane78.github.io/wobble/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="crumbs.">
+<meta property="og:title" content="wobble. tilt your phone and the bass wobbles. a riff, a drop, a groove behind it.">
+<meta property="og:description" content="tilt your phone and the bass wobbles. a riff, a drop, a groove behind it. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
+<meta property="og:url" content="https://dancrane78.github.io/wobble/">
+<meta property="og:image" content="https://dancrane78.github.io/img/og/og-wobble.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-wobble.jpg">
+<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="wobble.">
+<link rel="manifest" href="/crumbs/crumbs.webmanifest">
+<link rel="stylesheet" href="/crumbs.css"><script src="/crumbs-share.js"></script><script src="/stats.js" defer></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/crumbs/icon-180.png">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* IDEA a wobble bass played by tilting the phone: tip it to open the filter, tilt it to speed the wobble, shake for a drop
+   COLOUR always the dark brown room: ink #231a15 ground, cream #e8e2d8 type, salmon #d39a83 for anything sounding
+   TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
+:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--onb:#231a15}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button,select{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+select{-webkit-appearance:none;appearance:none;padding-right:30px;background:var(--face) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e8e2d8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;width:100%}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--ink)}a:hover{color:var(--acc)}
+.g{padding-left:max(5vw,14px,env(safe-area-inset-left,0px));padding-right:max(5vw,14px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge);padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top .wrap{display:flex;align-items:center;gap:10px}
+.brand{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 auto 0 0;white-space:nowrap}
+.brand a{text-decoration:none;color:var(--dim);font-weight:400}.brand a:hover{color:var(--acc)}
+.play{min-width:112px;font-weight:500;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.play:hover{background:var(--ink);filter:brightness(.94)}
+.play.on{background:var(--acc);border-color:var(--acc);color:var(--onb)}
+h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:0 0 10px}
+main{padding-top:14px;padding-bottom:40px}
+.lede{margin:0 0 14px;color:var(--dim);max-width:62ch}
+.cols{display:grid;gap:0 36px}
+@media (min-width:980px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.left{position:sticky;top:76px}}
+section.step{margin-bottom:26px;border-top:1px solid var(--edge);padding-top:14px}
+
+/* the pad: 9:16, the same shape as the video. hold anywhere on it to play; across is the note */
+.stage{position:relative;aspect-ratio:9/16;width:min(100%,calc((100svh - 240px - env(safe-area-inset-top,0px))*9/16));min-width:min(100%,260px);margin:0 auto 10px;background:#231a15;border:1px solid var(--edge);overflow:hidden;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 68px);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (min-width:980px){.stage{width:min(100%,calc((100svh - 350px)*9/16))}.under{width:min(100%,max(260px,calc((100svh - 350px)*9/16)))!important}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;padding:22px;text-align:center;background:#231a15}
+.start p{margin:0;color:var(--dim)}
+.start .msg{color:var(--ink);background:var(--face2);padding:12px 14px;text-align:left}
+.big{background:var(--acc);border-color:var(--acc);color:var(--onb);font-size:clamp(22px,6vw,28px);font-weight:500;min-height:84px;padding:14px 20px;letter-spacing:-.01em}
+.big:hover{background:var(--acc);filter:brightness(1.06)}
+.tl{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.tl>*{pointer-events:auto}
+.chip{background:#231a15e6;border:1px solid var(--edge);padding:6px 10px;font-size:15px;min-height:0;color:var(--ink)}
+button.chip{min-height:48px;padding:8px 14px;font-size:16px}
+.under{margin:0 auto 12px;width:min(100%,max(260px,calc((100svh - 240px - env(safe-area-inset-top,0px))*9/16)));display:flex;flex-direction:column;gap:8px}
+.under .row{display:flex;gap:8px}.under .row button{flex:1;min-height:52px;font-size:17px;padding:8px 8px;white-space:nowrap}
+.rec{font-variant-numeric:tabular-nums}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
+.drop{background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}.drop:hover{background:var(--acc);filter:brightness(1.06)}
+.count{display:flex;align-items:center;gap:8px}
+.dots{display:flex;gap:5px;flex:1}.dots i{width:14px;height:14px;border:1px solid var(--dim);display:block}.dots i.on{background:var(--ink);border-color:var(--ink)}.dots i.on.one{background:var(--acc);border-color:var(--acc)}
+.tempo{display:flex;align-items:center;border:1px solid var(--edge)}.tempo b{min-width:3ch;text-align:center;font-weight:500;font-variant-numeric:tabular-nums}.tempo button{border:0;min-height:42px;min-width:44px;padding:0 8px;font-size:20px}
+.namebox{position:absolute;inset:0;background:#231a15f2;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px;z-index:3}
+.namebox label{font-size:clamp(22px,6vw,28px);font-weight:500}.namebox input{font:inherit;font-size:18px;color:var(--ink);background:var(--face2);border:1px solid var(--edge);padding:14px;width:100%;border-radius:0}
+.namebox .row{display:flex;gap:8px}.namebox .row button{min-height:56px;font-size:17px}.namebox .keep{flex:1;background:var(--acc);border-color:var(--acc);color:var(--onb);font-weight:500}.namebox .note{margin:0}
+
+.how{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.how li{border:1px solid var(--edge);padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}.how b{font-weight:500}.how span{color:var(--dim)}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px 22px;margin:0 0 12px}
+.knobs label{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--dim)}
+.knobs .ends{display:flex;justify-content:space-between}
+.knobs b{font-weight:500;color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;background:var(--acc);border:0;border-radius:0}
+input[type=range]::-moz-range-track{height:6px;background:var(--edge)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc);border:0;border-radius:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.bar>button{min-height:52px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.seg button{min-height:48px}
+.lab{font-size:15px;color:var(--dim);margin:0 0 6px}
+.note{color:var(--dim);font-size:15px;margin:0 0 10px;max-width:66ch}
+.keyrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 10px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;max-width:min(92vw,520px);z-index:50;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--edge);padding-top:16px;padding-bottom:30px;color:var(--dim);font-size:15px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+.foot p{margin:0}
+</style>
+</head>
+<body>
+
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">wobble.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
+<header class="top g"><div class="wrap">
+ <button id="go" class="play" aria-pressed="false" title="start or stop">▶ start</button>
+</div></header>
+
+<main id="crmain" class="g"><div class="wrap cols">
+<div class="left">
+ <p class="lede">a wobble bass you play by tilting your phone. hold a thumb on the pad to play: across is the note. tip the top away from you to open it up, tilt it left and right to slow or speed the wobble, and shake it for a drop.</p>
+ <div class="stage" id="stage">
+  <canvas id="paint" aria-hidden="true"></canvas>
+  <div class="tl" id="tl" hidden><span class="chip" id="speed">eighths</span><button class="chip" id="close" title="stop">done</button></div>
+  <div class="start" id="start">
+   <button class="big" id="wbStart">hold your phone upright and start.</button>
+   <p>it asks to read the tilt of your phone. that stays on your phone too.</p>
+   <p>phone speakers can't play the lowest notes, so headphones or a speaker make it much bigger.</p>
+   <p class="msg" id="msg" role="alert" hidden></p>
+  </div>
+  <form class="namebox" id="namebox" hidden>
+   <label for="vidName">call your video.</label>
+   <input type="text" id="vidName" maxlength="80" autocomplete="off" spellcheck="false" enterkeyhint="done">
+   <div class="row"><button type="submit" class="keep" id="vidSave">save</button><button type="button" id="vidDrop">throw it away</button></div>
+   <p class="note" id="vidKind"></p>
+  </form>
+ </div>
+ <div class="under" id="under" hidden>
+  <div class="count"><span class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="tempo"><button type="button" id="slower" title="slower" aria-label="slower">−</button><b id="cbpm">140</b><button type="button" id="faster" title="faster" aria-label="faster">+</button></span></div>
+  <div class="row"><button id="riff" aria-pressed="false" title="the bass plays a line on its own; you just tilt">riff</button><button class="drop" id="wbDrop" title="or shake the phone">drop</button><button class="rec" id="wbVid" title="record a 9:16 video with the sound">● video</button></div>
+ </div>
+</div>
+
+<div class="right">
+<section class="step" aria-labelledby="h-how">
+ <h2 id="h-how">how to play.</h2>
+ <ul class="how">
+  <li><b>hold the pad</b><span>plays the bass. left is low, right is high. let go for silence.</span></li>
+  <li><b>tip it away</b><span>tip the top of the phone away from you and the bass opens up and growls. bring it back for a dark, closed sound.</span></li>
+  <li><b>tilt left and right</b><span>left is a slow wobble, right is fast. it always wobbles in time with the beat.</span></li>
+  <li><b>shake it</b><span>a drop: a crash and a big low boom.</span></li>
+  <li><b>riff</b><span>the bass plays a line on its own, so you only tilt.</span></li>
+ </ul>
+ <p class="note">no tilt on a computer: hold the mouse on the pad and move it up and down to open it up, and pick the wobble speed below.</p>
+ <div class="seg" id="speeds" role="group" aria-label="wobble speed"></div>
+ <div class="bar"><button id="zero" title="take the way you're holding the phone now as the middle">this is the middle</button></div>
+</section>
+
+<section class="step" aria-labelledby="h-sound">
+ <h2 id="h-sound">the sound.</h2>
+ <div class="keyrow"><label class="lab">key<select id="key" aria-label="key"></select></label><label class="lab">notes<select id="scale" aria-label="notes"></select></label></div>
+ <div class="knobs"><label><span class="ends"><span>clean</span><b id="o-grit">50%</b><span>dirty</span></span><input type="range" id="grit" min="0" max="100" value="50" aria-label="grit"></label>
+  <label><span class="ends"><span>tempo</span><b id="o-bpm">140 bpm</b><span></span></span><input type="range" id="bpm" min="70" max="180" value="140" aria-label="tempo"></label>
+  <label><span class="ends"><span>volume</span><b id="o-vol">85%</b><span></span></span><input type="range" id="vol" min="0" max="100" value="85" aria-label="volume"></label></div>
+ <div class="bar"><button id="beat" aria-pressed="true" title="a half-time beat underneath">drums</button></div>
+</section>
+
+<section class="step" aria-labelledby="h-keep">
+ <h2 id="h-keep">keep it.</h2>
+ <p class="lab">a video, 9:16.</p>
+ <div class="seg" id="vlen" role="group" aria-label="video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
+ <p class="note">press <b>● video</b> under the pad. 1080 × 1920, the wobble as it moves and the sound, no words, for reels, tiktok, shorts and stories. then call it whatever you like.</p>
+</section>
+</div>
+</div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/studio-sounds.js"></script>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2800)};
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const DS=window.dcSounds,hz=m=>440*2**((m-69)/12);
+
+const NOTE=['c','c♯','d','e♭','e','f','f♯','g','a♭','a','b♭','b'];
+const SCALES=[['dark','dark five',[0,3,5,7,10,12]],['minor','minor',[0,2,3,5,7,8]],['phryg','phrygian',[0,1,3,5,7,8]],['bright','bright five',[0,2,4,7,9,12]]];
+/* how fast it wobbles, in beats per wobble. left to right on the tilt */
+const SPEEDS=[[2,'halves'],[1,'quarters'],[.5,'eighths'],[1/3,'triplets'],[.25,'sixteenths'],[1/6,'fast triplets']];
+const K='dc-wobble';
+const S=Object.assign({key:4,scale:'dark',grit:50,bpm:140,vol:85,beat:true,vlen:30,speed:2},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+/* opened from make a song.: play in the song's key and tempo */
+{const F=window.crumbs&&crumbs.songFit&&crumbs.songFit();if(F){S.bpm=F.bpm;S.key=F.root;S.scale=F.minor?'minor':'bright';}}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const PADS=6,scaleOf=()=>(SCALES.find(s=>s[0]===S.scale)||SCALES[0])[2];
+const noteOf=i=>40+((S.key-4+12)%12)-(S.key>7?12:0)+scaleOf()[i];// e2 and around it
+
+/* the sound: two buzzing saws and a square, through a sharp low-pass whose tuning swings with a wobble in time,
+   then some dirt; a clean sine an octave down holds the floor */
+let ctx=null,master=null,bus=null,drumBus=null,B=null;
+function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}
+  master=ctx.createGain();master.connect(ctx.destination);bus=ctx.createGain();bus.gain.value=S.vol/100;bus.connect(DS.finish(ctx,master));drumBus=ctx.createGain();drumBus.gain.value=.75;drumBus.connect(bus);build()}
+ DS.unmuteIOS();if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
+function shaper(amt){const k=amt*80,n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=(1+k)*x/(1+k*Math.abs(x))}return c}
+function build(){const t=ctx.currentTime,f=hz(noteOf(0));
+ const mix=ctx.createGain();mix.gain.value=.5;
+ const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=11;lp.frequency.value=200;
+ const lp2=ctx.createBiquadFilter();lp2.type='lowpass';lp2.Q.value=4;lp2.frequency.value=200;
+ const ws=ctx.createWaveShaper();ws.curve=shaper(S.grit/100);ws.oversample='2x';
+ const tame=ctx.createBiquadFilter();tame.type='lowpass';tame.frequency.value=5200;
+ const gate=ctx.createGain();gate.gain.value=0;const sub=ctx.createOscillator(),subG=ctx.createGain();sub.type='sine';sub.frequency.value=f/2;subG.gain.value=.55;
+ mix.connect(lp);lp.connect(lp2);lp2.connect(ws);ws.connect(tame);tame.connect(gate);sub.connect(subG);subG.connect(gate);gate.connect(bus);
+ const oscs=[];for(const [type,mul,det,g] of [['sawtooth',1,-9,.45],['sawtooth',1,9,.45],['square',.5,0,.35],['sawtooth',2,4,.12]]){const o=ctx.createOscillator();o.type=type;o.frequency.value=f*mul;o.detune.value=det;const gg=ctx.createGain();gg.gain.value=g;o.connect(gg);gg.connect(mix);o.start();oscs.push({o,mul})}
+ sub.start();oscs.push({o:sub,mul:.5});
+ // the wobble: one oscillator swinging both filters' tuning, in cents, starting each cycle closed
+ const lfoG=ctx.createGain();lfoG.gain.value=0;lfoG.connect(lp.detune);lfoG.connect(lp2.detune);
+ B={lp,lp2,ws,gate,lfoG,oscs,lfo:null,lfoAt:0,cyc:1};setWobble()}
+/* the wobble: -cos, so each wobble starts shut on its beat. a new speed starts at once, at the phase the beat is at */
+function setWobble(){if(!B)return;ensureTransport();const cyc=SPEEDS[S.speed][0]*60/S.bpm,t=ctx.currentTime+.02,fr=(((t-TR.t0)/cyc)%1+1)%1,ph=2*Math.PI*fr;
+ const w=ctx.createPeriodicWave(new Float32Array([0,-Math.cos(ph)]),new Float32Array([0,Math.sin(ph)]),{disableNormalization:true});
+ const o=ctx.createOscillator();o.setPeriodicWave(w);o.frequency.value=1/cyc;o.connect(B.lfoG);o.start(t);
+ if(B.lfo){try{B.lfo.stop(t)}catch(e){}}B.lfo=o;B.lfoAt=t-fr*cyc;B.cyc=cyc}
+/* what the hands and the tilt are doing now */
+const P={open:.45,tiltX:0,note:0,down:false,riffNote:null,drop:-9,tilted:false,beta0:null,beta:null,gamma:0};
+function shape(){if(!B)return;const t=ctx.currentTime,o=P.open,base=90*Math.pow(2,o*4.2);// 90 hz shut to about 1.6 khz open
+ B.lp.frequency.setTargetAtTime(base,t,.03);B.lp2.frequency.setTargetAtTime(base*1.3,t,.03);B.lfoG.gain.setTargetAtTime(600+o*3000,t,.03)}
+function setNote(i,t,glide){if(!B)return;const f=hz(noteOf(i));t=t||ctx.currentTime;for(const x of B.oscs)x.o.frequency.setTargetAtTime(f*x.mul,t,glide?.03:.004)}
+function gate(on,t){if(!B)return;t=t||ctx.currentTime;B.gate.gain.cancelScheduledValues(t);B.gate.gain.setTargetAtTime(on?1:0,t,on?.004:.03)}
+
+/* time: the beat, the riff and the wobble all count from TR.t0 */
+const TR={t0:0,on:false,n:0};let schedTimer=0;
+const sixt=()=>60/S.bpm/4;
+function ensureTransport(){if(!TR.on){TR.t0=ctx.currentTime+.06;TR.n=0;TR.on=true;clearInterval(schedTimer);schedTimer=setInterval(tick,25)}}
+// two bars of sixteenths at half time: a number starts that note, - holds it, null lets go
+const RIFF=[0,'-','-',null, 0,'-',3,'-', '-','-',0,'-', 2,'-',1,null, 0,'-','-',null, 0,'-',3,'-', 5,'-',4,'-', 3,'-',2,1];
+function tick(){if(!TR.on||!ctx)return;const until=ctx.currentTime+.12;
+ while(TR.t0+TR.n*sixt()<until){const t=TR.t0+TR.n*sixt(),st=TR.n%32;
+  if(t>ctx.currentTime-.02){
+   if(S.beat){const s16=st%16;// half time: kick on one, snare on three
+    if(s16===0||s16===10||(st===26))DS.drum(ctx,drumBus,'bd',t,s16===0?1:.8);if(s16===8)DS.drum(ctx,drumBus,'sd',t,.85);if(st%2===0)DS.drum(ctx,drumBus,'ch',t,st%4===0?.32:.2);if(s16===15&&st===31)DS.drum(ctx,drumBus,'oh',t,.3)}
+   if(riff&&!P.down){const n=RIFF[st];if(typeof n==='number'){setNote(n,t);gate(true,t);setTimeout(()=>{if(riff)P.riffNote=n},Math.max(0,(t-ctx.currentTime)*1000))}
+    else if(n===null){gate(false,t);setTimeout(()=>{if(riff)P.riffNote=null},Math.max(0,(t-ctx.currentTime)*1000))}}}
+  TR.n++}}
+let riff=false;
+function setRiff(on){riff=on;$('#riff').setAttribute('aria-pressed',on);if(!on&&!P.down)gate(false);if(!on)P.riffNote=null}
+function setTempo(v){v=Math.max(70,Math.min(180,Math.round(v)));if(v===S.bpm)return;if(TR.on&&ctx){const now=ctx.currentTime,ph=(now-TR.t0)/sixt();S.bpm=v;TR.t0=now-ph*sixt()}else S.bpm=v;save();paintKnobs();if(B)setWobble()}
+function setSpeed(i){i=Math.max(0,Math.min(SPEEDS.length-1,i));if(i===S.speed)return;S.speed=i;save();paintKnobs();if(B)setWobble()}
+
+/* the drop: a crash, a kick and a boom that falls from 150 hz to the floor, with the filter thrown open for a beat */
+function drop(){audio();ensureTransport();const t=ctx.currentTime+.01;DS.drum(ctx,drumBus,'cy',t,1);DS.drum(ctx,drumBus,'bd',t,1);
+ const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(34,t+.9);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9,t+.01);g.gain.setTargetAtTime(0,t+.25,.35);o.connect(g);g.connect(bus);o.start(t);o.stop(t+2.2);
+ P.drop=performance.now()}
+
+/* the tilt. beta is front to back, gamma left to right. the way it's held at the start is the middle */
+let sawTilt=false,lastShake=0;
+function onTilt(e){if(e.beta==null)return;if(!sawTilt){sawTilt=true;P.beta0=e.beta}P.beta=e.beta;P.gamma=e.gamma||0;P.tilted=true;
+ if(!wanted)return;
+ const d=(P.beta0-e.beta);P.open=clamp(.45+d/55);// the top tipped away opens it
+ P.tiltX=clamp((P.gamma+35)/70);const sp=P.tiltX*(SPEEDS.length-1);if(Math.abs(sp-S.speed)>.65)setSpeed(Math.round(sp));shape()}// a little give between speeds
+function onMotion(e){const a=e.acceleration;if(!a||a.x==null)return;const m=Math.hypot(a.x,a.y,a.z),now=performance.now();if(wanted&&m>17&&now-lastShake>900){lastShake=now;drop()}}
+async function askSensors(){try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return false}
+  if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){await DeviceMotionEvent.requestPermission().catch(()=>{})}}catch(e){return false}
+ addEventListener('deviceorientation',onTilt);addEventListener('devicemotion',onMotion);return true}
+
+/* the pad: hold to play. across is the note; with no tilt, up and down is how open it is */
+const stage=$('#stage'),paint=$('#paint'),pc=paint.getContext('2d');
+function padAt(e){const r=paint.getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width,0,.9999),y=clamp((e.clientY-r.top)/r.height);
+ const i=Math.floor(x*PADS);if(i!==P.note||!P.down){P.note=i;setNote(i,0,P.down)}if(!sawTilt){P.open=clamp(1.1-y*1.2);shape()}}
+let pid=null;
+paint.addEventListener('pointerdown',e=>{if(!wanted)return;audio();ensureTransport();pid=e.pointerId;paint.setPointerCapture(pid);padAt(e);P.down=true;gate(true);e.preventDefault()});
+paint.addEventListener('pointermove',e=>{if(P.down&&e.pointerId===pid)padAt(e)});
+const up=e=>{if(!P.down||e.pointerId!==pid)return;P.down=false;pid=null;if(!riff)gate(false)};paint.addEventListener('pointerup',up);paint.addEventListener('pointercancel',up);
+paint.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* the picture: six lanes for the notes, a wave that opens and wobbles with the sound, and a bubble for the tilt */
+function lfoNow(){if(!B||!ctx)return 0;const t=ctx.currentTime-(ctx.outputLatency||ctx.baseLatency||0);if(t<B.lfoAt)return-1;return-Math.cos(2*Math.PI*(t-B.lfoAt)/B.cyc)}
+function draw(x,W,H){const u=W/360,now=performance.now();x.fillStyle='#231a15';x.fillRect(0,0,W,H);
+ const lw=W/PADS,on=P.down?P.note:(riff&&P.riffNote!=null?P.riffNote:null),sounding=on!=null;
+ for(let i=0;i<PADS;i++){if(i===on){x.fillStyle='rgba(211,154,131,.16)';x.fillRect(i*lw,0,lw,H)}if(i){x.fillStyle='rgba(232,226,216,.1)';x.fillRect(i*lw,0,1*u,H)}}
+ // the wave: wider and wilder the more open, its swing following the wobble
+ const l=lfoNow(),open=P.open,amp=sounding?(.25+.75*(l*.5+.5))*(.35+open*.65):0,cy=H*.5,fx=(2.5+open*6)*(1+((l+1)/2)*1.2);
+ const fl=clamp(1-(now-P.drop)/700);
+ x.strokeStyle=fl>0?'#e8e2d8':'#d39a83';x.lineWidth=(3+open*6+fl*10)*u;x.lineJoin='round';x.beginPath();
+ for(let i=0;i<=160;i++){const px=i/160*W,ph=i/160*fx*Math.PI*2+now/90,s=Math.sin(ph),sq=Math.sign(s)*Math.pow(Math.abs(s),1-open*.7);const py=cy+sq*amp*H*.18*(1+fl*1.5);i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+ // the tilt: a bubble, high when open, across for the speed
+ const bx=W*(.1+.8*(sawTilt?P.tiltX:S.speed/(SPEEDS.length-1))),by=H*(.86-.12*open);x.strokeStyle='rgba(232,226,216,.75)';x.lineWidth=2*u;x.beginPath();x.arc(bx,by,14*u,0,7);x.stroke();
+ for(let i=0;i<SPEEDS.length;i++){x.fillStyle=i===S.speed?'#d39a83':'rgba(232,226,216,.3)';x.fillRect(W*(.1+.8*i/(SPEEDS.length-1))-3*u,H*.95,6*u,6*u)}
+ if(fl>0){x.globalAlpha=fl;x.strokeStyle='#d39a83';x.lineWidth=14*u;x.strokeRect(7*u,7*u,W-14*u,H-14*u);x.globalAlpha=1}}
+function sizePaint(){const r=paint.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(w&&(paint.width!==w||paint.height!==h)){paint.width=w;paint.height=h}}
+let lastBeat=null,lastSp=null;
+function loop(){requestAnimationFrame(loop);if(!wanted||document.hidden)return;sizePaint();draw(pc,paint.width,paint.height);
+ if(ctx&&TR.on){const bi=Math.floor((ctx.currentTime-TR.t0)/(60/S.bpm));if(bi!==lastBeat){lastBeat=bi;const ib=((bi%4)+4)%4;$$('#dots i').forEach((x,i)=>{x.className=i<=ib?'on'+(i===0?' one':''):''})}}
+ if(S.speed!==lastSp){lastSp=S.speed;$('#speed').textContent=SPEEDS[S.speed][1]}}
+requestAnimationFrame(loop);
+
+/* starting and stopping */
+let wanted=false;
+async function start(){$('#msg').hidden=true;const asked=askSensors();audio();wanted=true;const fresh=!TR.on;ensureTransport();if(fresh)setWobble();shape();show();stage.scrollIntoView({block:'start',behavior:'smooth'});
+ const ok=await asked;setTimeout(()=>{if(!wanted)return;if(!sawTilt){if(!ok&&window.crumbs)crumbs.notice('you can let it in from your browser\'s settings (on an iphone: settings, apps, safari, motion and orientation access). you can still hold the pad and move up and down to open it.',{title:'tilt isn\'t allowed.',actions:[{label:'try again',fn:()=>start()}]});else toast(ok?'no tilt here. hold the pad and move up and down to open it.':'tilt isn\'t allowed. hold the pad and move up and down to open it.',3600)}else toast('hold the pad and tilt.',1800)},1200)}
+function finish(){if(vidRec)vidRec.finish();wanted=false;P.down=false;setRiff(false);if(ctx){gate(false);TR.on=false;clearInterval(schedTimer)}show()}
+function show(){const on=wanted;$('#start').hidden=on;$('#tl').hidden=!on;$('#under').hidden=!on;const b=$('#go');b.textContent=on?'■ stop':'▶ start';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(!on)pc.clearRect(0,0,paint.width,paint.height)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&wanted)finish()});
+
+/* the video: 1080 × 1920, the wobble as it moves and the sound. no words */
+let vidRec=null,pending=null;
+function vidType(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return'';
+ return['video/mp4;codecs="avc1.42E01F,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''}
+function makeVideo(){if(vidRec){vidRec.finish();return}if(!wanted){toast('press start first.');return}
+ const type=vidType(),cv=document.createElement('canvas');if(!type||!cv.captureStream){toast('this browser can\'t record video.');return}
+ audio();const sec=S.vlen||30,W=1080,H=1920;cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const vg=ctx.createGain(),dest=ctx.createMediaStreamDestination();master.connect(vg);vg.connect(dest);
+ const ms=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ let rec;try{rec=new MediaRecorder(ms,{mimeType:type,videoBitsPerSecond:6e6,audioBitsPerSecond:192000})}catch(e){try{rec=new MediaRecorder(ms)}catch(e2){toast('this browser can\'t record video.');return}}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ let raf=0,ending=false,shown=-1;const t0=performance.now();
+ const frame=()=>{const el=(performance.now()-t0)/1000;draw(x,W,H);
+  const c2=Math.floor(el);if(c2!==shown){shown=c2;$('#wbVid').textContent='■ '+c2+' / '+sec+' s'}
+  if((el>=sec||!wanted)&&!ending)end();raf=requestAnimationFrame(frame)};
+ const end=()=>{if(ending)return;ending=true;setTimeout(()=>{try{rec.stop()}catch(e){}},250)};
+ rec.onstop=()=>{cancelAnimationFrame(raf);try{master.disconnect(vg)}catch(e){}ms.getTracks().forEach(t=>t.stop());vidRec=null;paintVid();
+  const mt=(rec.mimeType||type).split(';')[0],ext=/mp4/.test(mt)?'mp4':'webm',blob=new Blob(chunks,{type:mt});
+  if(blob.size<2000){toast('the video didn\'t record. try again?');return}askName(blob,mt,ext)};
+ vidRec={finish:end};rec.start(1000);frame();paintVid();toast('recording '+sec+' seconds. play.',1800)}
+function paintVid(){const b=$('#wbVid');b.setAttribute('aria-pressed',!!vidRec);if(!vidRec)b.textContent='● video'}
+/* videos are numbered wobble01, wobble02… on this device; the number moves on only when one is saved */
+const vidNum=()=>{try{return(+localStorage.getItem('dc-wobble-vid')||0)+1}catch(e){return 1}};
+/* the same 'call your video.' sheet as every crumbs tool, numbered wobble01, wobble02… as before */
+function askName(blob,mt,ext){crumbs.sheet({blob,mt,ext,base:'wobble',toast})}
+function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
+ if(!n)n='wobble';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
+$('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;try{localStorage.setItem('dc-wobble-vid',String(vidNum()))}catch(err){}
+ const file=typeof File==='function'?new File([blob],name,{type:mt}):null;
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(err){if(err&&err.name==='AbortError'){toast('not shared. press ● video to make another.');return}}}
+ DS.download(blob,name);toast('saved '+name+'.',2400)};
+$('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return;pending=null;$('#namebox').hidden=true};
+
+/* painting the settings */
+function paintKnobs(){$$('#speeds button').forEach((b,i)=>b.setAttribute('aria-pressed',i===S.speed));$('#key').value=S.key;$('#scale').value=S.scale;
+ $('#grit').value=S.grit;$('#o-grit').textContent=S.grit+'%';$('#bpm').value=S.bpm;$('#o-bpm').textContent=S.bpm+' bpm';$('#cbpm').textContent=S.bpm;$('#vol').value=S.vol;$('#o-vol').textContent=S.vol+'%';
+ $('#beat').setAttribute('aria-pressed',S.beat);$$('#vlen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vlen===S.vlen))}
+SPEEDS.forEach(([,n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>setSpeed(i);$('#speeds').append(b)});
+NOTE.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;$('#key').append(o)});
+SCALES.forEach(([id,n])=>{const o=document.createElement('option');o.value=id;o.textContent=n;$('#scale').append(o)});
+
+/* wiring */
+$('#wbStart').onclick=start;$('#go').onclick=()=>wanted?finish():start();$('#close').onclick=finish;
+$('#riff').onclick=()=>{audio();ensureTransport();setRiff(!riff)};$('#wbDrop').onclick=drop;$('#wbVid').onclick=makeVideo;
+crumbs.keep($('#wbVid').parentNode,{link:"wobble is how you move your phone, so a link can't carry it. keep it as a video.",wav:'no wav from wobble yet. keep it as a video.',video:'#wbVid',midi:'no midi from wobble yet.',hide:['#wbVid'],toast});
+$('#zero').onclick=()=>{if(P.beta!=null){P.beta0=P.beta;toast('that\'s the middle now.',1400)}else toast('no tilt here.',1400)};
+$('#slower').onclick=()=>setTempo(S.bpm-4);$('#faster').onclick=()=>setTempo(S.bpm+4);$('#bpm').oninput=e=>setTempo(+e.target.value);
+$('#key').onchange=e=>{S.key=+e.target.value;save();setNote(P.note)};$('#scale').onchange=e=>{S.scale=e.target.value;save();setNote(P.note)};
+$('#grit').oninput=e=>{S.grit=+e.target.value;save();paintKnobs();if(B)B.ws.curve=shaper(S.grit/100)};
+$('#vol').oninput=e=>{S.vol=+e.target.value;save();paintKnobs();if(bus)bus.gain.value=S.vol/100};
+$('#beat').onclick=()=>{S.beat=!S.beat;save();paintKnobs()};
+$$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintKnobs()});
+addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey)return;if(e.key==='d'&&wanted)drop()});
+paintKnobs();show();
+window.__wb={S,P,onTilt,onMotion,get B(){return B},get ctx(){return ctx},start,drop,setRiff,makeVideo,TR,lfoNow};
+})();
+</script>
+</body></html>

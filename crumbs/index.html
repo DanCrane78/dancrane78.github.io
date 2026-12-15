@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>crumbs. free music tools</title>
-  <meta name="description" content="little things to make music with: a drum machine, a sampler, a song maker, a bass maker, a pad maker, a voice maker, a melody doodle, a jam room, a tape machine and an effects pad. free, in your browser, nothing to install.">
+  <meta name="description" content="little things to make music with: a drum machine, a sampler, tiny song, a bass maker, soft chords, ooh, a melody doodle, the band, 1925, next door’s party, facekit, a drum kit you play with your face, and postcard, which turns the place you're in into a pad. free, in your browser, nothing to install.">
   <link rel="canonical" href="https://dancrane78.github.io/crumbs/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="crumbs.">
   <meta property="og:title" content="crumbs. free music tools">
-  <meta property="og:description" content="little things to make music with: a drum machine, a sampler, a song maker, a bass maker, a pad maker, a voice maker, a melody doodle, a jam room, a tape machine and an effects pad. free, in your browser, nothing to install.">
+  <meta property="og:description" content="little things to make music with: a drum machine, a sampler, tiny song, a bass maker, soft chords, ooh, a melody doodle, the band, 1925, next door’s party, facekit, a drum kit you play with your face, and postcard, which turns the place you're in into a pad. free, in your browser, nothing to install.">
   <meta property="og:url" content="https://dancrane78.github.io/crumbs/">
   <meta property="og:image" content="https://dancrane78.github.io/img/make/drum-machine.jpg">
   <meta property="og:image:width" content="800">
@@ -26,15 +26,27 @@
   <link rel="stylesheet" href="/site.css">
   <style>
     .cbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px var(--gutter); border-bottom: 1px solid var(--rule); }
-    .cbar__mark { display: inline-flex; align-items: center; gap: 12px; font-weight: 500; font-size: 22px; letter-spacing: -.02em; text-decoration: none; color: var(--ink); }
+    .cbar__mark { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 500; font-size: 22px; letter-spacing: -.02em; text-decoration: none; color: var(--ink); }
     .cbar__mark img { width: 34px; height: 34px; display: block; }
-    .cbar__by { font-size: 15px; color: var(--muted); text-decoration: none; }
+    .cbar__by { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; color: var(--muted); text-decoration: none; }
     .cbar__by:hover { color: var(--brick); }
     .crumbs { padding: clamp(32px, 6vw, 80px) 0 0; }
     .crumbs h1 { font-size: clamp(56px, 10vw, 120px); line-height: .9; letter-spacing: -.04em; font-weight: 500; margin: 0 0 clamp(18px, 2.5vw, 28px); }
     .cfoot { max-width: var(--max); margin: var(--gap) auto 0; padding: 20px var(--gutter) 36px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 15px; color: var(--muted); }
     .cfoot p { margin: 0; }
-    .cfoot a { color: var(--ink); }
+    .cfoot a { color: var(--ink); display: inline-flex; align-items: center; min-height: 44px; }
+    .tools__h { font-weight: 500; font-size: clamp(24px, 3.4vw, 32px); letter-spacing: -.02em; margin: clamp(30px, 4vw, 48px) 0 14px; }
+    .crumbs__promise { font-weight: 500; font-size: clamp(19px, 2.2vw, 22px); margin: 0 0 4px; }
+    .cfoot .cr-single { margin: 0; font-size: 15px; color: var(--muted); flex-basis: 100%; }
+    .cfoot__dep { color: var(--muted); }
+    .cfoot .cr-single a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .cfoot .cr-single a:hover { color: var(--brick); }
+    .songgo { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 8px; padding: 20px 22px; min-height: 96px; background: var(--ink); color: var(--paper, #e8e2d8); text-decoration: none; border: 0; }
+    .songgo:hover, .songgo:focus-visible { background: #3a2d26; color: var(--paper, #e8e2d8); }
+    .songgo__t { display: block; font-weight: 500; font-size: clamp(30px, 8vw, 44px); line-height: 1; letter-spacing: -.02em; }
+    .songgo__s { display: block; margin-top: 8px; font-size: 17px; color: #d39a83; }
+    .songgo__go { font-size: 36px; line-height: 1; color: #d39a83; }
+    .songgo__or { margin: 6px 0 0; color: var(--muted, #5f554d); font-size: 16px; }
   </style>
   <script src="/stats.js" defer></script>
   <script src="/mini.js" defer></script>
@@ -50,7 +62,96 @@
     <section class="crumbs" id="make" aria-labelledby="make-h">
       <p class="kicker">free music tools · in your browser</p>
       <h1 id="make-h">crumbs.</h1>
-      <p class="lede">little things to make music with. nothing to install, they keep working offline once opened, and a midi keyboard or pad controller plugs straight in.</p>
+      <p class="lede">nineteen little things to make music with, made by dan crane of massive cranes. they open in your browser and keep working offline.</p>
+      <p class="crumbs__promise">free. no account. nothing you make leaves your device.</p>
+      <a class="songgo" href="/song/"><span><span class="songgo__t">make a song.</span><span class="songgo__s">five steps. your sounds. finished at the end.</span></span><span class="songgo__go" aria-hidden="true">→</span></a>
+      <p class="songgo__or">or pick a tool and play.</p>
+      <h2 class="tools__h" id="g-fun">just for fun.</h2>
+      <ul class="tools" aria-labelledby="g-fun" id="tools">
+        <li><a class="tool" href="/greysunday/">
+          <img class="tool__img" src="/img/make/grey-sunday.jpg" srcset="/img/make/grey-sunday-480.jpg 480w, /img/make/grey-sunday.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The grey sunday beat machine: rows for a skip lid, bus doors, a letterbox, the toaster, the kettle, rain on the bin, a mug and the tap, with the playhead lit.">
+          <span class="tool__body"><span class="tool__tag">christmas kit</span><h3 class="tool__name">the grey sunday beat machine</h3><span class="soft">a drum machine with no drums: the kettle, the bus doors, the rain. now with a christmas kit.</span><span class="tool__out">you leave with a link, a wav and a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/facekit/">
+          <img class="tool__img" src="/img/make/facekit.jpg" srcset="/img/make/facekit-480.jpg 480w, /img/make/facekit.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Facekit: a grid of drum pads, each named for the face that plays it, with the kick and hi-hat lit, and the words wink. kick. open. hi-hat. eyebrows. crash.">
+          <span class="tool__body"><span class="tool__tag">new</span><h3 class="tool__name">facekit</h3><span class="soft">a drum kit you play with your face. wink for a kick, open your mouth for a hi-hat. the camera stays on your phone.</span><span class="tool__out">you leave with a link and a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/voice/">
+          <img class="tool__img" src="/img/make/voice-maker.jpg" srcset="/img/make/voice-maker-480.jpg 480w, /img/make/voice-maker.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Ooh.'s waveform: a recorded 'ooh' cut into four numbered slices, tuned to the keys below.">
+          <span class="tool__body"><h3 class="tool__name">ooh.</h3><span class="soft">record anything. play it in key.</span><span class="tool__out">you leave with your sound as a wav, and a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/doodle/">
+          <img class="tool__img" src="/img/make/melody-doodle.jpg" srcset="/img/make/melody-doodle-480.jpg 480w, /img/make/melody-doodle.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The melody doodle's grid: a drawn line rising and falling, snapped to notes of the scale.">
+          <span class="tool__body"><h3 class="tool__name">melody doodle</h3><span class="soft">draw a line and it turns into a tune. every note fits.</span><span class="tool__out">you leave with a link, a wav, a 9:16 video and midi.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/postcard/">
+          <img class="tool__img" src="/img/make/postcard.jpg" srcset="/img/make/postcard-480.jpg 480w, /img/make/postcard.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Postcard: a photo of a meadow at sunset read into a palette of five colours and the words golden. sparse. wide open.">
+          <span class="tool__body"><span class="tool__tag">new</span><h3 class="tool__name">postcard</h3><span class="soft">point your phone at a place and hear the pad it sounds like. the camera stays on your phone.</span><span class="tool__out">you leave with a wav, a 9:16 video and a story card.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/tape/">
+          <img class="tool__img" src="/img/make/tape-machine.jpg" srcset="/img/make/tape-machine-480.jpg 480w, /img/make/tape-machine.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="1925: girl and clown by massive cranes loaded and played through a cassette, above a shelf of machines from reel to reel to wax cylinder.">
+          <span class="tool__body"><h3 class="tool__name">1925.</h3><span class="soft">hear your song as if it turned up in 1925: a cassette, vinyl, a 78, a wax cylinder.</span><span class="tool__out">you leave with a wav, a 9:16 video and a story card.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/theremin/">
+          <img class="tool__img" src="/img/make/theremin.jpg" srcset="/img/make/theremin-480.jpg 480w, /img/make/theremin.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The hand theremin: a glowing dot riding the lines of the scale with a wave above it, and the words higher. louder. pinch to hold.">
+          <span class="tool__body"><span class="tool__tag">new</span><h3 class="tool__name">hand theremin</h3><span class="soft">wave your hands at the camera and play a theremin. every note fits. the camera stays on your phone.</span><span class="tool__out">you leave with a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/colours/">
+          <img class="tool__img" src="/img/make/colours.jpg" srcset="/img/make/colours-480.jpg 480w, /img/make/colours.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Colours: a grid of coloured squares read off the camera, with one row lit as it plays, and the words reds. bass. greens. marimba. blues. flute.">
+          <span class="tool__body"><span class="tool__tag">new</span><h3 class="tool__name">colours</h3><span class="soft">point the camera at something and hear its colours, each one an instrument.</span><span class="tool__out">you leave with a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/wobble/">
+          <img class="tool__img" src="/img/make/wobble.jpg" srcset="/img/make/wobble-480.jpg 480w, /img/make/wobble.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Wobble: a bass wave swelling and shrinking across the screen, and the words tip it. tilt it. shake it.">
+          <span class="tool__body"><span class="tool__tag">new</span><h3 class="tool__name">wobble</h3><span class="soft">tilt your phone and the bass wobbles. a riff, a drop, a groove behind it.</span><span class="tool__out">you leave with a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/beatbox/">
+          <img class="tool__img" src="/img/make/beatbox.jpg" srcset="/img/make/beatbox-480.jpg 480w, /img/make/beatbox.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Beatbox: three pads marked kick (boots), snare (k) and hi-hat (ts), with the kick lit, and the words boots. kick. k. snare. ts. hi-hat.">
+          <span class="tool__body"><span class="tool__tag">new</span><h3 class="tool__name">beatbox</h3><span class="soft">say boots and cats and hear a drum kit. your mouth is the drummer. the microphone stays on your phone.</span><span class="tool__out">you leave with a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+      </ul>
+      <h2 class="tools__h" id="g-music">make music.</h2>
+      <ul class="tools" aria-labelledby="g-music">
+        <li><a class="tool" href="/drums/">
+          <img class="tool__img" src="/img/make/drum-machine.jpg" srcset="/img/make/drum-machine-480.jpg 480w, /img/make/drum-machine.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The drum machine's step grid: rows for kick, snare, clap and hats, with lit steps across the first beats of a bar.">
+          <span class="tool__body"><h3 class="tool__name">drum machine</h3><span class="soft">tap the squares and press play. dan&rsquo;s grooves are already in.</span><span class="tool__out">you leave with a link, a wav, a 9:16 video and midi.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/bass/">
+          <img class="tool__img" src="/img/make/bass-maker.jpg" srcset="/img/make/bass-maker-480.jpg 480w, /img/make/bass-maker.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The bass maker's grid: rows of notes from g1 to d3, with a bass line of brick squares and a slide into g2.">
+          <span class="tool__body"><h3 class="tool__name">bass maker</h3><span class="soft">warm, round bass lines over a quiet groove. every note fits.</span><span class="tool__out">you leave with a link, a wav and midi.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/pads/">
+          <img class="tool__img" src="/img/make/pad-maker.jpg" srcset="/img/make/pad-maker-480.jpg 480w, /img/make/pad-maker.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Soft chords.'s controls: wave buttons for sound two, and the shape graph with dots for fade in, stay and fade out.">
+          <span class="tool__body"><h3 class="tool__name">soft chords.</h3><span class="soft">an instrument you play: big, soft chords under your fingers.</span><span class="tool__out">you leave with a link and a wav.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/sampler/">
+          <img class="tool__img" src="/img/make/sampler.jpg" srcset="/img/make/sampler-480.jpg 480w, /img/make/sampler.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The sampler's waveform: a drum break chopped at each hit into slices marked pad 1, pad 2, pad 3 and on.">
+          <span class="tool__body"><h3 class="tool__name">sampler</h3><span class="soft">your sounds, chopped onto sixteen pads. the drum machine brings the kit; this is for yours.</span><span class="tool__out">you leave with a wav and midi.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/songmaker/">
+          <img class="tool__img" src="/img/make/song-maker.jpg" srcset="/img/make/song-maker-480.jpg 480w, /img/make/song-maker.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Tiny song.'s timeline: drums, bass, melody, texture and vocals lanes with pattern blocks arranged across the bars.">
+          <span class="tool__body"><h3 class="tool__name">tiny song.</h3><span class="soft">make a tiny massive cranes song in a minute. a sketchpad, not a studio.</span><span class="tool__out">you leave with a link and a wav.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/jam/">
+          <img class="tool__img" src="/img/make/jam-room.jpg" srcset="/img/make/jam-room-480.jpg 480w, /img/make/jam-room.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The band.'s band: bass and chords cards, with the g chord lit as the progression plays.">
+          <span class="tool__body"><h3 class="tool__name">the band.</h3><span class="soft">your own crumbs, already in key. every move lands on the bar.</span><span class="tool__out">you leave with a link and a wav.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+      </ul>
+      <h2 class="tools__h" id="g-mangle">mangle a song.</h2>
+      <ul class="tools" aria-labelledby="g-mangle">
+        <li><a class="tool" href="/chop/">
+          <img class="tool__img" src="/img/make/chop.jpg" srcset="/img/make/chop-480.jpg 480w, /img/make/chop.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Flip: a two-bar loop cut on the beat into eight numbered slices, with pads to play them below.">
+          <span class="tool__body"><h3 class="tool__name">flip.</h3><span class="soft">flip a massive cranes loop into a new beat in one tap.</span><span class="tool__out">you leave with a link, a wav and a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/fx/">
+          <img class="tool__img" src="/img/make/effects-pad.jpg" srcset="/img/make/effects-pad-480.jpg 480w, /img/make/effects-pad.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Next door’s party: a finger dragging across a square marked in note lengths, with echo picked from nine effects beside it.">
+          <span class="tool__body"><h3 class="tool__name">next door&rsquo;s party.</h3><span class="soft">slide a finger round a square: the bad signal, a scratched cd, the power cut.</span><span class="tool__out">you leave with a wav and a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+        <li><a class="tool" href="/hues/">
+          <img class="tool__img" src="/img/make/hues.jpg" srcset="/img/make/hues-480.jpg 480w, /img/make/hues.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Hues: a song painted as a grid of coloured squares, one row lit as it plays, and the words a song. painted. scratch it.">
+          <span class="tool__body"><span class="tool__tag">new</span><h3 class="tool__name">hues</h3><span class="soft">a song, painted as moving squares of colour. scratch it, slow it, turn it into a video.</span><span class="tool__out">you leave with a 9:16 video.</span></span>
+          <span class="tool__go" aria-hidden="true">→</span></a></li>
+      </ul>
+      <h2 class="tools__h" id="g-try">or try one here.</h2>
       <div class="mini" id="mini">
         <div class="mini__head"><h3 class="mini__title">boom bap, boom boom bap.</h3><p class="soft">tap the squares, then press play.</p></div>
         <div class="mini__grid" role="group" aria-label="mini drum machine: kick, snare, hat and clap, eight steps each">
@@ -69,66 +170,18 @@
           <a class="btn btn--line" id="miniOpen" href="/drums/">keep going in the drum machine →</a>
         </div>
       </div>
-      <ul class="tools" id="tools">
-        <li><a class="tool" href="/drums/">
-          <img class="tool__img" src="/img/make/drum-machine.jpg" srcset="/img/make/drum-machine-480.jpg 480w, /img/make/drum-machine.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The drum machine's step grid: rows for kick, snare, clap and hats, with lit steps across the first beats of a bar.">
-          <span class="tool__body"><span class="tool__tag">start here</span><h3 class="tool__name">drum machine</h3><span class="soft">build a beat in seconds, then send it to a friend as a link.</span><span class="tool__out">you leave with a shareable link.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/sampler/">
-          <img class="tool__img" src="/img/make/sampler.jpg" srcset="/img/make/sampler-480.jpg 480w, /img/make/sampler.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The sampler's waveform: a drum break chopped at each hit into slices marked pad 1, pad 2, pad 3 and on.">
-          <span class="tool__body"><h3 class="tool__name">sampler</h3><span class="soft">chop any sound onto sixteen pads and play it.</span><span class="tool__out">you leave with a chopped sample.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/songmaker/">
-          <img class="tool__img" src="/img/make/song-maker.jpg" srcset="/img/make/song-maker-480.jpg 480w, /img/make/song-maker.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The song maker's timeline: drums, bass, melody, texture and vocals lanes with pattern blocks arranged across the bars.">
-          <span class="tool__body"><h3 class="tool__name">song maker</h3><span class="soft">arrange it all into a song and share the mix.</span><span class="tool__out">you leave with an exported mix.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/bass/">
-          <img class="tool__img" src="/img/make/bass-maker.jpg" srcset="/img/make/bass-maker-480.jpg 480w, /img/make/bass-maker.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The bass maker's grid: rows of notes from g1 to d3, with a bass line of brick squares and a slide into g2.">
-          <span class="tool__body"><h3 class="tool__name">bass maker</h3><span class="soft">tap a grid to make a bass line, then send it to the drum machine.</span><span class="tool__out">you leave with a bass loop.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/pads/">
-          <img class="tool__img" src="/img/make/pad-maker.jpg" srcset="/img/make/pad-maker-480.jpg 480w, /img/make/pad-maker.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The pad maker's controls: wave buttons for sound two, and the shape graph with dots for fade in, stay and fade out.">
-          <span class="tool__body"><h3 class="tool__name">pad maker</h3><span class="soft">shape a big, soft sound and play it on the keys.</span><span class="tool__out">you leave with a recorded pad.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/voice/">
-          <img class="tool__img" src="/img/make/voice-maker.jpg" srcset="/img/make/voice-maker-480.jpg 480w, /img/make/voice-maker.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The voice maker's waveform: a recorded 'ooh' cut into four numbered slices, tuned to the keys below.">
-          <span class="tool__body"><h3 class="tool__name">voice maker</h3><span class="soft">record your voice, a clap or the dog, and play it as an instrument.</span><span class="tool__out">you leave with your own sound.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/doodle/">
-          <img class="tool__img" src="/img/make/melody-doodle.jpg" srcset="/img/make/melody-doodle-480.jpg 480w, /img/make/melody-doodle.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The melody doodle's grid: a drawn line rising and falling, snapped to notes of the scale.">
-          <span class="tool__body"><h3 class="tool__name">melody doodle</h3><span class="soft">draw a line and it turns into a tune. every note fits.</span><span class="tool__out">you leave with a midi melody.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/jam/">
-          <img class="tool__img" src="/img/make/jam-room.jpg" srcset="/img/make/jam-room-480.jpg 480w, /img/make/jam-room.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The jam room's band: bass and chords cards, with the g chord lit as the progression plays.">
-          <span class="tool__body"><h3 class="tool__name">jam room</h3><span class="soft">a band that plays along with you, using the parts you made.</span><span class="tool__out">you leave with a recorded jam.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/tape/">
-          <img class="tool__img" src="/img/make/tape-machine.jpg" srcset="/img/make/tape-machine-480.jpg 480w, /img/make/tape-machine.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The tape machine: girl and clown by massive cranes loaded and played through a cassette, above a shelf of machines from reel to reel to wax cylinder.">
-          <span class="tool__body"><h3 class="tool__name">tape machine</h3><span class="soft">put any song or sample through a cassette, vinyl, a 78, am radio and more.</span><span class="tool__out">you leave with a worn-in wav.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/fx/">
-          <img class="tool__img" src="/img/make/effects-pad.jpg" srcset="/img/make/effects-pad-480.jpg 480w, /img/make/effects-pad.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The effects pad: a finger dragging across a square marked in note lengths, with echo picked from nine effects beside it.">
-          <span class="tool__body"><h3 class="tool__name">effects pad</h3><span class="soft">slide a finger round a square and a song echoes, stutters and spins backwards, on the beat.</span><span class="tool__out">you leave with a wav of what you played.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/chop/">
-          <img class="tool__img" src="/img/make/chop.jpg" srcset="/img/make/chop-480.jpg 480w, /img/make/chop.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Chop: a two-bar loop cut on the beat into eight numbered slices, with pads to play them below.">
-          <span class="tool__body"><h3 class="tool__name">chop</h3><span class="soft">drop in a loop. it&rsquo;s cut on the beat into slices, and you play them back in a new order.</span><span class="tool__out">you leave with a flipped wav.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-        <li><a class="tool" href="/greysunday/">
-          <img class="tool__img" src="/img/make/grey-sunday.jpg" srcset="/img/make/grey-sunday-480.jpg 480w, /img/make/grey-sunday.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The grey sunday beat machine: rows for a skip lid, bus doors, a letterbox, the toaster, the kettle, rain on the bin, a mug and the tap, with the playhead lit.">
-          <span class="tool__body"><h3 class="tool__name">the grey sunday beat machine</h3><span class="soft">a drum machine with no drums. the kit is a skip lid, the bus doors, the kettle and the rain.</span><span class="tool__out">you leave with a recorded beat.</span></span>
-          <span class="tool__go" aria-hidden="true">→</span></a></li>
-      </ul>
       <div class="make__notes">
-        <p><b>how it works.</b> everything you make saves itself in this browser as you go, on this device only. to send it to someone, share a drum machine beat as a link, or share a song maker mix as a file.</p>
+        <p><b>how it works.</b> everything you make saves itself in this browser as you go, on this device only. to send it to someone, most tools make a link that opens it playing, or a 9:16 video for stories and reels.</p>
         <p><b>midi and offline.</b> plug a midi keyboard or pad controller into your computer, press <b>midi</b> in the tool and allow access when the browser asks. pads start at note 36 (c1); chrome or edge work best. once a tool has opened, it works offline too.</p>
       </div>
     </section>
   </main>
 
   <footer class="cfoot">
+    <p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p>
+    <p><a href="/crumbs/about/">about crumbs.</a></p>
     <p>crumbs. free music tools by <a href="/">dan crane</a>.</p>
-    <p>nothing to sign up for. what you make stays on your device.</p>
+    <p class="cfoot__dep">playing it live? <a href="/stage/">dep.</a></p>
   </footer>
   <script>if('serviceWorker' in navigator&&location.hostname!=='localhost')navigator.serviceWorker.register('/studio-sw.js').catch(()=>{});</script>
 </body>

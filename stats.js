@@ -22,9 +22,9 @@
   document.head.appendChild(s);
 
   // Which tool this page is, from its address.
-  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage)\//) || [])[1];
+  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage|postcard|facekit|theremin|colours|hues|wobble|beatbox)\//) || [])[1];
   if (!tool) return;
-  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage' }[tool];
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'tiny song.', pads: 'soft chords.', bass: 'bass maker', voice: 'ooh.', doodle: 'melody doodle', jam: 'the band.', stage: 'stage', postcard: 'postcard', facekit: 'facekit', theremin: 'hand theremin', colours: 'colours', hues: 'hues', wobble: 'wobble', beatbox: 'beatbox' }[tool];
 
   // Button id -> [event, label]. One event per kind of thing someone made.
   var ACTIONS = {
@@ -36,9 +36,9 @@
     xTracks: ['export-wav', 'exported a wav'],
     xStems:  ['export-wav', 'exported a wav'],
     xSlices: ['export-wav', 'exported a wav'],
-    tbSong:  ['to-song-maker', 'sent a beat to the song maker'],
-    eSong:   ['to-song-maker', 'sent a beat to the song maker'],
-    toSong:  ['to-song-maker', 'sent a beat to the song maker'],
+    tbSong:  ['to-song-maker', 'sent a beat to tiny song.'],
+    eSong:   ['to-song-maker', 'sent a beat to tiny song.'],
+    toSong:  ['to-song-maker', 'sent a beat to tiny song.'],
     pExport: ['save-file', 'saved a project file'],
     kExp:    ['save-file', 'saved a project file'],
     saveLoop: ['export-wav', 'exported a wav'],
@@ -53,7 +53,36 @@
     fill:    ['jam-fill', 'called a fill'],
     brk:     ['jam-breakdown', 'called a breakdown or drop'],
     goStage: ['stage-go', 'went on stage'],
-    lrcOut:  ['save-lyrics', 'saved timed words as .lrc']
+    lrcOut:  ['save-lyrics', 'saved timed words as .lrc'],
+    pcCam:   ['postcard-camera', 'pointed the camera at something'],
+    pcWav:   ['export-wav', 'exported a wav'],
+    pcSave:  ['save-postcard', 'saved a postcard'],
+    pcStory: ['story-card', 'made a story card'],
+    pcVid: ['story-video', 'made a postcard video'],
+    pcFaces: ['postcard-faces', 'pressed faces'],
+    pcFaces2: ['postcard-faces', 'pressed faces'],
+    fkCam: ['facekit-camera', 'opened the camera in facekit'],
+    fkVid: ['facekit-video', 'made a facekit video'],
+    fkLoop: ['facekit-loop', 'recorded a facekit loop'],
+    thCam: ['theremin-camera', 'opened the camera in the hand theremin'],
+    thTouch: ['theremin-finger', 'played the hand theremin with a finger'],
+    thVid: ['theremin-video', 'made a hand theremin video'],
+    coCam: ['colours-camera', 'opened the camera in colours'],
+    coPhoto: ['colours-photo', 'played a photo in colours'],
+    coVid: ['colours-video', 'made a colours video'],
+    coHues: ['colours-from-hues', 'played a bar from hues in colours'],
+    prSong: ['hues-song', 'opened a song in hues'],
+    prSong2: ['hues-song', 'opened a song in hues'],
+    prDemo: ['hues-demo', 'tried girl and clown in hues'],
+    prDemo2: ['hues-demo', 'tried girl and clown in hues'],
+    prVid: ['hues-video', 'made a hues video'],
+    prBar: ['hues-to-colours', 'took a bar from hues to colours'],
+    wbStart: ['wobble-start', 'started the wobble bass'],
+    wbDrop: ['wobble-drop', 'pressed drop on the wobble bass'],
+    wbVid: ['wobble-video', 'made a wobble video'],
+    bbMic: ['beatbox-mic', 'opened the microphone in beatbox'],
+    bbLoop: ['beatbox-loop', 'recorded a beatbox loop'],
+    bbVid: ['beatbox-video', 'made a beatbox video']
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[id]');

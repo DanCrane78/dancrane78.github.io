@@ -1,18 +1,25 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="effects pad">
-<link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>effects pad · dan crane.</title>
-<meta name="description" content="dan crane's effects pad. play a song and slide your finger round a pad: filter, echo, repeat, chop, backwards, tape stop, space, crush and jet, all in time with the song. free, in your browser.">
+<title>next door’s party. · crumbs. by dan crane</title>
+<meta name="description" content="slide a finger round a square: the bad signal, a scratched cd, the power cut. the song stays in time. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
+<link rel="canonical" href="https://dancrane78.github.io/fx/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="dan crane.">
-<meta property="og:title" content="slide your finger, mess up a song, stay in time. · dan crane.">
-<meta property="og:description" content="play a song and slide your finger round a pad: filter, echo, repeat, chop, backwards, tape stop, space, crush and jet, all in time with the song. free, in your browser.">
+<meta property="og:site_name" content="crumbs.">
+<meta property="og:title" content="next door’s party. slide a finger round a square: the bad signal, a scratched cd, the power cut. the song stays in time.">
+<meta property="og:description" content="slide a finger round a square: the bad signal, a scratched cd, the power cut. the song stays in time. free, no account, nothing you make leaves your device. one of the crumbs. music tools by dan crane.">
 <meta property="og:url" content="https://dancrane78.github.io/fx/">
+<meta property="og:image" content="https://dancrane78.github.io/img/make/effects-pad.jpg">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="500">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/make/effects-pad.jpg">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="next door’s party.">
+<link rel="manifest" href="/crumbs/crumbs.webmanifest">
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script>
+<script src="/crumbs-share.js"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/crumbs/icon-180.png">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
@@ -49,6 +56,7 @@ section.step{margin-bottom:26px}
 /* the song */
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--ink);padding:24px 16px;text-align:center;min-height:150px}
 .drop.over{background:var(--face2)}
+.drop .loadmsg{display:none}.drop.loading>:not(.loadmsg){display:none!important}.drop.loading>.loadmsg{display:block}
 .drop p{margin:0;color:var(--dim)}
 .drop .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .drop .ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -98,32 +106,36 @@ section.step{margin-bottom:26px}
 </head>
 <body>
 
+
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">next door’s party.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">effects pad. <a href="/crumbs/">crumbs.</a></h1>
- <button id="openBtn" title="Open a song from this device (o)">open a song</button>
- <button id="recBtn" class="ink rec" disabled aria-pressed="false" title="Record what you play and save it as a wav file (r)">● record</button>
+ 
+ <button id="openBtn" title="open a song from this device (o)">open a song</button>
+ <button id="recBtn" class="ink rec" disabled aria-pressed="false" title="record what you play and save it as a wav file (r)">● record</button>
 </div></header>
 
-<main class="g"><div class="wrap">
-<p class="lede">play a song, then slide your finger round the square. the song bends, echoes, stutters and spins backwards, and it all stays on the beat.</p>
+<main id="crmain" class="g"><div class="wrap">
+<p class="lede">girl and clown is already in. press play, then slide your finger round the square: next door's party, a scratched cd, the power cut. the song bends and stutters and it all stays on the beat. or open a song of your own.</p>
 
 <section class="step" aria-labelledby="h1">
  <h2 id="h1">your song</h2>
- <div class="drop" id="drop">
+ <div class="drop loading" id="drop" aria-busy="true">
+  <p class="loadmsg" role="status">loading girl and clown…</p>
   <p>drop a song here, or</p>
   <div class="row"><button id="pick">open a song</button><button id="demo" class="ink">try a massive cranes song</button></div>
   <p style="font-size:14px">mp3, wav, m4a. it stays on your device.</p>
  </div>
  <div class="deck" id="deck" hidden>
   <div class="head"><span class="name" id="name"></span><span class="time" id="time">0:00</span></div>
-  <div class="wave" id="wave" tabindex="0" role="slider" aria-label="Where you are in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas id="wcv"></canvas></div>
+  <div class="wave" id="wave" tabindex="0" role="slider" aria-label="where you are in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas id="wcv"></canvas></div>
   <div class="ctl">
    <button class="play" id="play" aria-pressed="false">▶ play</button>
    <span class="tempo">
-    <span class="seg bpm" role="group" aria-label="Tempo"><button id="bpmDn" title="Slower" aria-label="Slower">−</button><output id="bpm">120 bpm</output><button id="bpmUp" title="Faster" aria-label="Faster">+</button></span>
-    <span class="seg" role="group" aria-label="Halve or double the tempo"><button id="half" title="Half the tempo">½</button><button id="dbl" title="Double the tempo">×2</button></span>
-    <button id="tap" title="Tap along with the beat a few times (t)">tap</button>
-    <button id="one" title="Press on the first beat of a bar (1 on the keyboard is the filter, so use the button)">this is the one</button>
+    <span class="seg bpm" role="group" aria-label="tempo"><button id="bpmDn" title="slower" aria-label="slower">−</button><output id="bpm">120 bpm</output><button id="bpmUp" title="faster" aria-label="faster">+</button></span>
+    <span class="seg" role="group" aria-label="halve or double the tempo"><button id="half" title="half the tempo">½</button><button id="dbl" title="double the tempo">×2</button></span>
+    <button id="tap" title="tap along with the beat a few times (t)">tap</button>
+    <button id="one" title="press on the first beat of a bar (1 on the keyboard is the filter, so use the button)">this is the one</button>
    </span>
    <span class="beats" id="beats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span>
   </div>
@@ -133,15 +145,22 @@ section.step{margin-bottom:26px}
 <section class="step" aria-labelledby="h2">
  <h2 id="h2">play it</h2>
  <div class="play-area">
-  <div class="padbox" id="pad" role="application" aria-label="Effects pad. Drag to play the effect, across and up and down."><canvas id="pcv"></canvas></div>
+  <div class="padbox" id="pad" role="application" aria-label="next door’s party. Drag to play the effect, across and up and down."><canvas id="pcv"></canvas></div>
   <div class="side">
-   <div class="progs" id="progs" role="group" aria-label="Effect"></div>
+   <div class="progs" id="progs" role="group" aria-label="effect"></div>
    <div class="opts">
-    <button id="hold" aria-pressed="false" title="Keep the effect on when you let go (h)">hold</button>
+    <button id="hold" aria-pressed="false" title="keep the effect on when you let go (h)">hold</button>
    </div>
    <p class="about" id="about"></p>
   </div>
  </div>
+</section>
+
+<section class="step" aria-labelledby="h3">
+ <h2 id="h3">send it</h2>
+ <div class="row" style="display:flex;flex-wrap:wrap;gap:8px"><button id="fxVid" class="ink">● video</button><button id="toSmp" title="your last recording, or two bars from where you are, chopped onto the sampler's pads">send to the sampler</button></div>
+ <p class="about" style="margin-top:10px">films fifteen seconds of the square with your finger on it, with the sound, ready for a story or a reel.</p>
+ <div id="single"></div>
 </section>
 
 <div class="help">
@@ -151,6 +170,8 @@ section.step{margin-bottom:26px}
  <p><b>keys:</b> space plays and stops, 1 to 9 pick an effect, h is hold, r is record, o opens a song. a mouse works on the square too.</p>
 </div>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
 
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -162,23 +183,23 @@ const toast=(()=>{let t=0;return m=>{const e=$('#toast');e.textContent=m;e.class
 
 /* the effects. steps match fx/engine.js */
 const PROGS=[
- {id:'filter',n:'filter',s:'darker or thinner',x:'← darker · thinner →',y:'sharper',mid:true,
+ {id:'filter',n:'filter',s:'next door\'s party',x:'← darker · thinner →',y:'sharper',mid:true,
   a:'<b>filter.</b> left of the middle takes the top off, right takes the bottom off. up makes it ring. the middle leaves it alone.'},
- {id:'echo',n:'echo',s:'in time with the song',x:'echo length',y:'more echoes',xs:['1/16','1/8','3/16','1/4','3/8','1/2'],
+ {id:'echo',n:'echo',s:'shouting down the stairwell',x:'echo length',y:'more echoes',xs:['1/16','1/8','3/16','1/4','3/8','1/2'],
   a:'<b>echo.</b> bounces left and right in time. across picks how far apart, up keeps them going longer. it carries on when you let go.'},
- {id:'repeat',n:'repeat',s:'stutter a slice',x:'slice',y:'higher · lower',ymid:true,xs:['1/2','1/4','1/8','1/16','1/32'],
+ {id:'repeat',n:'repeat',s:'a scratched cd',x:'slice',y:'higher · lower',ymid:true,xs:['1/2','1/4','1/8','1/16','1/32'],
   a:'<b>repeat.</b> grabs a slice on the next sixteenth and loops it. across makes the slice shorter, up and down change its pitch. let go and the song is right where it should be.'},
- {id:'gate',n:'chop',s:'on, off, on, off',x:'speed',y:'deeper',xs:['1/4','1/8','1/16','1/32'],
+ {id:'gate',n:'chop',s:'the bad signal',x:'speed',y:'deeper',xs:['1/4','1/8','1/16','1/32'],
   a:'<b>chop.</b> cuts the song on and off in time. across goes faster, up cuts deeper.'},
- {id:'reverse',n:'backwards',s:'each beat in reverse',x:'piece',y:'wash',xs:['1 bar','1/2','1/4','1/8'],
+ {id:'reverse',n:'backwards',s:'rewinding the tape',x:'piece',y:'wash',xs:['1 bar','1/2','1/4','1/8'],
   a:'<b>backwards.</b> plays each piece of the song in reverse, still on the beat. up adds a wash of reverb.'},
- {id:'stop',n:'tape stop',s:'slow to a halt',x:'← quick · slow →',y:'spin back',
+ {id:'stop',n:'tape stop',s:'the power cut',x:'← quick · slow →',y:'spin back',
   a:'<b>tape stop.</b> the song slows down to nothing, like pulling the plug on a deck. low on the square it stops, high up it spins back like a dj. let go and it jumps back in, in time.'},
- {id:'space',n:'space',s:'room to cathedral',x:'← room · cathedral · freeze',y:'wetter',freeze:true,
+ {id:'space',n:'space',s:'the empty church',x:'← room · cathedral · freeze',y:'wetter',freeze:true,
   a:'<b>space.</b> a reverb. across makes the room bigger, up makes it wetter. the strip at the far right freezes the sound and holds it.'},
- {id:'crush',n:'crush',s:'old computer',x:'← clean · crunchy →',y:'fewer bits',
+ {id:'crush',n:'crush',s:'the old games console',x:'← clean · crunchy →',y:'fewer bits',
   a:'<b>crush.</b> makes it sound like an old games console. across lowers the sample rate, up takes away bits.'},
- {id:'jet',n:'jet',s:'a whoosh in time',x:'sweep',y:'stronger',xs:['1 bar','1/2','1/4','1/8','1/16'],
+ {id:'jet',n:'jet',s:'the plane going over',x:'sweep',y:'stronger',xs:['1 bar','1/2','1/4','1/8','1/16'],
   a:'<b>jet.</b> a flanger that sweeps in time with the song. across makes the sweeps quicker, up makes them stronger.'},
 ];
 const KEY='dc-fx';let S={prog:'filter',hold:false};
@@ -200,7 +221,7 @@ function audio(){unmuteIOS();
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/fx/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    node=new AudioWorkletNode(ctx,'fxpad',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(master);
    node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){headAt={h:m.h,t:m.at};eng=m.eng}else if(m.t==='rec')gotRec(m.L,m.R)};
-   send({t:'prog',p:S.prog});return node}).catch(e=>{toast('this browser is too old for the effects pad. try a newer chrome, safari or firefox.');throw e})}
+   send({t:'prog',p:S.prog});return node}).catch(e=>{toast('this browser is too old for next door’s party. try a newer chrome, safari or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 const send=m=>{if(node)node.port.postMessage(m)};
 const dur=()=>song?song.length/song.sampleRate:0;
@@ -241,7 +262,7 @@ function tap(){const now=performance.now();if(taps.length&&now-taps[taps.length-
 function theOne(){if(!song)return;const bar=4*60/bpm;setTempo(bpm,heard()%bar);toast('got it. that beat is the one.')}
 
 /* ---------- loading ---------- */
-async function loadBuf(ab,nm,known){await audio().catch(()=>{});if(!node)return;let b;
+async function loadBuf(ab,nm,known){const quiet=known&&known.quiet;await audio().catch(()=>{});if(!node)return;let b;
  try{b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}catch(e){toast('could not open that one. try an mp3 or a wav.');return}
  const max=ctx.sampleRate*600;let n=Math.min(b.length,max);if(known&&known.len)n=Math.min(n,Math.round(known.len*b.sampleRate));
  if(b.length>max)toast('that is long, so it plays the first ten minutes.');
@@ -252,11 +273,13 @@ async function loadBuf(ab,nm,known){await audio().catch(()=>{});if(!node)return;
  headAt={h:0,t:ctx.currentTime};
  const t=known||findTempo(c);setTempo(t.bpm,t.off);
  $('#drop').hidden=true;$('#deck').hidden=false;$('#name').textContent=nm;$('#recBtn').disabled=false;
- peaks=mkPeaks(c);sizeCv();drawWave();play();
+ peaks=mkPeaks(c);sizeCv();drawWave();if(quiet)return;play();
  if(innerWidth<=820){const r=$('#pad').getBoundingClientRect();if(r.bottom>innerHeight)$('#h2').scrollIntoView({behavior:'smooth',block:'start'})}
  if(!known)toast('about '+Math.round(bpm)+' bpm. if the lights are off the beat, tap along.')}
 function openFile(f){if(!f)return;const nm=f.name.replace(/\.[a-z0-9]+$/i,'');f.arrayBuffer().then(ab=>loadBuf(ab,nm))}
-async function demo(){$('#demo').disabled=true;try{const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw 0;await loadBuf(await r.arrayBuffer(),'massive cranes · girl and clown',{bpm:90,off:0,len:32})}catch(e){toast('could not load the song. try opening one of yours.')}$('#demo').disabled=false}
+async function demo(quiet){$('#demo').disabled=true;try{const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw 0;await loadBuf(await r.arrayBuffer(),'massive cranes · girl and clown',{bpm:90,off:0,len:32,quiet:quiet===true})}catch(e){if(quiet!==true)toast('could not load the song. try opening one of yours.')}$('#demo').disabled=false;loaded()}
+function loaded(){const d=$('#drop');d.classList.remove('loading');d.removeAttribute('aria-busy')}
+const isLoading=()=>$('#drop').classList.contains('loading');
 
 /* ---------- recording ---------- */
 async function rec(){if(!song)return;await audio();
@@ -264,11 +287,13 @@ async function rec(){if(!song)return;await audio();
  else{recOn=false;send({t:'rec',on:false})}
  $('#recBtn').setAttribute('aria-pressed',recOn);paintRec()}
 function paintRec(){const b=$('#recBtn');if(!recOn){b.textContent='● record';return}const s=Math.floor((performance.now()-recT)/1000);b.textContent='■ stop · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function gotRec(L,R){if(L.length<ctx.sampleRate*.2)return;const sr=ctx.sampleRate,n=L.length,B=new ArrayBuffer(44+n*6),v=new DataView(B),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+function gotRec(L,R){if(L.length<ctx.sampleRate*.2)return;{const n=L.length,F=Math.min(n>>1,Math.round(ctx.sampleRate*.005));for(let i=0;i<F;i++){const g=i/F;L[i]*=g;R[i]*=g;L[n-1-i]*=g;R[n-1-i]*=g}}const sr=ctx.sampleRate,n=L.length,B=new ArrayBuffer(44+n*6),v=new DataView(B),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*6,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*6,true);
  let o=44;for(let i=0;i<n;i++)for(const ch of [L,R]){let s=Math.round(clamp(ch[i],-1,1)*8388607);if(s<0)s+=16777216;v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([B],{type:'audio/wav'}));a.download=((name||'song')+' - effects pad.wav').replace(/\s*·\s*/g,' - ').replace(/[\/\\:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([B],{type:'audio/wav'}));a.download=crumbs.plainName((name||'song')+' - next door’s party.wav');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ lastRec={B,secs:n/sr};
  toast('saved '+Math.round(n/sr)+' seconds as a wav')}
+let lastRec=null;
 
 /* ---------- the waveform ---------- */
 let peaks=null;const wcv=$('#wcv'),pcv=$('#pcv');
@@ -301,7 +326,7 @@ function padDraw(){const g=pcv.getContext('2d'),W=pcv.width,H=pcv.height,d=devic
  if(P.freeze){g.fillStyle=acc;g.globalAlpha=.25;g.fillRect(W*.92,0,W*.08,H);g.globalAlpha=1}
  g.fillStyle=dim;g.font=(13*d)+'px Jost,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillText('↑ '+P.y,8*d,12*d);
  g.textAlign='right';g.textBaseline='bottom';g.fillText(P.x+(P.xs?' →':''),W-8*d,H-(P.xs?22:6)*d);
- if(!touched){g.fillStyle=dim;g.textAlign='center';g.textBaseline='middle';g.font=(18*d)+'px Jost,sans-serif';g.fillText(song?'touch and slide':'open a song first',W/2,H/2)}
+ if(!touched){g.fillStyle=dim;g.textAlign='center';g.textBaseline='middle';g.font=(18*d)+'px Jost,sans-serif';g.fillText(song?'touch and slide':isLoading()?'loading girl and clown…':'open a song first',W/2,H/2)}
  // the finger and its trail
  const now=performance.now();trail=trail.filter(t=>now-t.t<500);
  for(const t of trail){const a=1-(now-t.t)/500;g.globalAlpha=a*.5;g.fillStyle=acc;g.beginPath();g.arc(t.x*W,(1-t.y)*H,(6+10*a)*d,0,7);g.fill()}g.globalAlpha=1;
@@ -310,7 +335,7 @@ function padDraw(){const g=pcv.getContext('2d'),W=pcv.width,H=pcv.height,d=devic
  $('#pad').classList.toggle('live',eng)}
 function at(e){const r=pcv.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp(1-(e.clientY-r.top)/r.height,0,1)]}
 let pid=null;
-pcv.parentNode.addEventListener('pointerdown',async e=>{if(pid!==null)return;e.preventDefault();if(!song){toast('open a song first, or try the massive cranes one');return}
+pcv.parentNode.addEventListener('pointerdown',async e=>{if(pid!==null)return;e.preventDefault();if(!song){toast(isLoading()?'nearly there. girl and clown is loading.':'open a song first, or try the massive cranes one');return}
  pid=e.pointerId;pcv.parentNode.setPointerCapture(pid);[fx,fy]=at(e);down=true;touched=true;held=S.hold;
  if(!playing)await play();send({t:'xy',x:fx,y:fy,on:true});trail.push({x:fx,y:fy,t:performance.now()})});
 pcv.parentNode.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;[fx,fy]=at(e);send({t:'xy',x:fx,y:fy,on:true});trail.push({x:fx,y:fy,t:performance.now()})});
@@ -320,7 +345,7 @@ pcv.parentNode.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- effects list ---------- */
 function paintProgs(){const box=$('#progs');box.innerHTML='';PROGS.forEach((p,i)=>{const b=document.createElement('button');b.className='prog';b.setAttribute('aria-pressed',p.id===S.prog);b.title=p.n+' ('+(i+1)+')';
- b.innerHTML='<b>'+p.n+'</b><small>'+p.s+'</small>';b.onclick=()=>pickProg(p.id);box.appendChild(b)});$('#about').innerHTML=PG().a;
+ b.innerHTML='<b>'+p.n+'</b><small>'+p.s+'</small>';b.onclick=()=>pickProg(p.id);box.appendChild(b)});$('#about').innerHTML='<span style="color:var(--dim,inherit)">'+PG().s+'.</span> '+PG().a;
  const on=box.querySelector('[aria-pressed=true]');if(on&&box.scrollWidth>box.clientWidth)box.scrollLeft=Math.max(0,on.offsetLeft-box.clientWidth/2+on.offsetWidth/2)}
 function pickProg(id){S.prog=id;save();send({t:'prog',p:id});if(down||held)send({t:'xy',x:fx,y:fy,on:true});paintProgs()}
 function setHold(v){S.hold=v;save();$('#hold').setAttribute('aria-pressed',v);if(!v&&held&&!down){held=false;send({t:'xy',x:fx,y:fy,on:false})}}
@@ -353,6 +378,36 @@ let lastB=-1;
 (function loop(){requestAnimationFrame(loop);padDraw();if(song&&playing)drawWave();if(recOn)paintRec();
  if(song){const b=Math.floor((heard()-off)/(60/bpm)),k=((b%4)+4)%4;if(b!==lastB){lastB=b;$('#beats').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',playing&&i===k))}}})();
 setHold(S.hold);paintProgs();sizeCv();
+/* girl and clown is loaded when the page opens, ready to play on the first press */
+/* make a song. sent its finished song here: open it instead of the demo */
+async function fromSong(){if(new URLSearchParams(location.search).get('from')!=='song'||!window.crumbs)return false;try{history.replaceState(null,'',location.pathname)}catch(e){}
+ const H=await crumbs.handoff.take('song-audio');if(!H||!H.wav)return false;return H}
+fromSong().then(async H=>{if(!H)return demo(true);await loadBuf(H.wav.buffer.slice(H.wav.byteOffset,H.wav.byteOffset+H.wav.byteLength),H.name,{bpm:H.bpm,off:.05});loaded();toast('your song is playing. slide a finger round the square to bend it.')}).catch(()=>demo(true));
+/* a 9:16 video of the square, the finger and the effect, with the sound */
+let vid=null;
+$('#fxVid').onclick=async()=>{if(vid){vid.stop();return}if(!song){await demo();if(!song)return}await audio();if(!playing)play();
+ const bg=()=>{const c=getComputedStyle($('#pad')).backgroundColor;return !c||/rgba\(.*,\s*0\)|transparent/.test(c)?getComputedStyle(document.body).backgroundColor:c};
+ vid=crumbs.video({ctx,from:master,tool:'next door’s party.',base:'effects-pad',sec:15,toast,
+  draw:(x,W,H)=>{const S2=W-144,top=420;x.fillStyle=bg();x.fillRect(72,top,S2,S2);if(pcv.width>1)x.drawImage(pcv,72,top,S2,S2);
+   x.strokeStyle=crumbs.col.DIM;x.lineWidth=2;x.strokeRect(72,top,S2,S2);const P=PG();
+   x.fillStyle=crumbs.col.CREAM;x.font='500 64px '+crumbs.FONT;x.textAlign='left';x.fillText(P.s+'.',72,top+S2+110);
+   x.fillStyle=crumbs.col.DIM;x.font='400 36px '+crumbs.FONT;x.fillText(P.n+'. '+(name||'').replace(/^massive cranes · /,'')+'.',72,top+S2+170)},
+  onTick:(s2,sec)=>{$('#fxVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#fxVid').textContent='● video'}});
+ if(vid){toast('filming fifteen seconds. play the square.');if(innerWidth<=820)$('#h2').scrollIntoView({behavior:'smooth',block:'start'})}};
+
+/* send to the sampler: your last recording if there is one, otherwise two bars of the song from where you are. it lands on a layer, chopped onto pads */
+function wav16(chs,sr){const n=chs[0].length,B=new ArrayBuffer(44+n*4),v=new DataView(B),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+ let o=44;for(let i=0;i<n;i++)for(const ch of chs){v.setInt16(o,Math.round(clamp(ch[i],-1,1)*32767),true);o+=2}return new Uint8Array(B)}
+$('#toSmp').onclick=async()=>{if(!song&&!lastRec){toast(isLoading()?'nearly there. girl and clown is loading.':'open a song first.');return}
+ let wav,nm,what;const base=(name||'song').replace(/^massive cranes · /,'');
+ if(lastRec){wav=new Uint8Array(lastRec.B);nm=base+', next door’s party';what='your recording'}
+ else{const bar=4*60/bpm,sr=song.sampleRate,at=Math.max(0,off+Math.floor((heard()-off)/bar)*bar),a=Math.round(at*sr),n=Math.min(Math.round(2*bar*sr),song.length-a);
+  wav=wav16([song.getChannelData(0).slice(a,a+n),song.getChannelData(1).slice(a,a+n)],sr);nm=base+', two bars';what='two bars'}
+ try{await crumbs.handoff.put('sampler',{v:1,from:'fx',name:nm,wav,bpm:Math.round(bpm*10)/10})}catch(e){toast("couldn't hand it over: this browser's storage is full.");return}
+ if(playing)stop();toast('sending '+what+' to the sampler…');location.href='/sampler/?from=fx'};
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep($('#fxVid').parentNode,{before:true,link:"a link can't carry your song. save the wav or a video.",wav:'#recBtn',video:'#fxVid',midi:"it bends a song, not notes, so there's no midi.",hide:['#fxVid'],toast});
 })();
 </script>
 </body></html>

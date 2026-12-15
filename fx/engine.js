@@ -1,4 +1,4 @@
-// effects pad engine. an audio worklet that plays the song and puts it through one effect at a time,
+// next door’s party engine. an audio worklet that plays the song and puts it through one effect at a time,
 // with every effect locked to the song's beat. the page sends the song, the tempo, the program and where the finger is.
 // x and y are 0..1 (y = 1 at the top of the pad). on = the finger is down (or hold is on).
 const STEPS = {
@@ -42,6 +42,8 @@ class FxPad extends AudioWorkletProcessor {
     this.prog = 'filter'; this.tx = .5; this.ty = .5; this.x = .5; this.y = .5; this.on = false;
     this.env = 0; this.kxy = 1 - Math.exp(-1 / (.02 * sr)); this.kenv = 1 - Math.exp(-1 / (.004 * sr));
     this.ks = 1 - Math.exp(-1 / (.06 * sr));
+    // the song fades in and out over a few milliseconds on play and stop, so neither clicks
+    this.pg = 0; this.stopping = false; this.kpg = 1 - Math.exp(-1 / (.005 * sr));
     // echo: a ping-pong delay up to 4 seconds
     this.dN = Math.ceil(sr * 4.2); this.dL = new Float32Array(this.dN); this.dR = new Float32Array(this.dN); this.dw = 0;
     this.dt = sr * .5; this.dfb = .5; this.dlp = [0, 0]; this.dhp = [0, 0];
@@ -58,8 +60,8 @@ class FxPad extends AudioWorkletProcessor {
   }
   msg(m) {
     if (m.t === 'load') { this.L = m.L; this.R = m.R; this.N = m.L.length; this.head = 0; this.rep = this.tp = null }
-    else if (m.t === 'play') this.playing = !!this.N;
-    else if (m.t === 'stop') { this.playing = false; this.rep = this.tp = null }
+    else if (m.t === 'play') { if (!this.playing) this.pg = 0; this.playing = !!this.N; this.stopping = false }
+    else if (m.t === 'stop') { if (this.playing) this.stopping = true }
     else if (m.t === 'seek') { this.head = Math.max(0, Math.min(this.N - 1, Math.round(m.s * this.sr))); this.rep = null; if (this.tp) this.tp.pos = this.head }
     else if (m.t === 'tempo') { this.bpm = m.bpm; this.off = m.off }
     else if (m.t === 'prog') { this.prog = m.p; this.rep = this.tp = null; this.env = 0 }
@@ -120,6 +122,7 @@ class FxPad extends AudioWorkletProcessor {
       this.env += ((eng ? 1 : 0) - this.env) * this.kenv;
       const e = this.env;
       l = l + (fl - l) * e; r = r + (fr - r) * e;
+      if (play) { this.pg += ((this.stopping ? 0 : 1) - this.pg) * this.kpg; l *= this.pg; r *= this.pg }
       // ---- effects that colour the sound ----
       if (P === 'filter') {
         const lo = x < .5, fc = lo ? 70 * Math.pow(20000 / 70, Math.min(1, x / .46)) : 20 * Math.pow(9000 / 20, Math.max(0, (x - .54) / .46));
@@ -171,6 +174,7 @@ class FxPad extends AudioWorkletProcessor {
       }
       oL[i] = soft(l); oR[i] = soft(r);
       if (play && ++this.head >= this.N) this.head = 0;
+      if (this.stopping && this.pg < 1e-4) { this.playing = false; this.stopping = false; this.rep = this.tp = null }
     }
     if (this.rec) this.rec.push([Float32Array.from(oL), Float32Array.from(oR)]);
     if (++this.tick >= 3) { this.tick = 0; this.port.postMessage({ t: 'pos', h: this.head, at: currentTime + n / sr, eng: this.env > .5 }) }
