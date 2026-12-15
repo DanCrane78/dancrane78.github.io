@@ -68,7 +68,7 @@ section.step{margin-bottom:26px;border-top:1px solid var(--edge);padding-top:14p
 .tl>*{pointer-events:auto}
 button.chip{background:#231a15e6;border:1px solid var(--edge);min-height:48px;padding:8px 14px;font-size:16px;color:var(--ink)}
 .under{margin:0 auto 12px;width:min(100%,max(260px,calc((100svh - 240px - env(safe-area-inset-top,0px))*9/16)));display:flex;flex-direction:column;gap:8px}
-.under .row{display:flex;gap:8px}.under .fing button{min-height:46px;font-size:16px}.look{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.look button{min-height:44px;padding:6px 2px;font-size:15px}.stage.song #paint{touch-action:none;cursor:grab}.under .row button{flex:1;min-height:52px;font-size:17px;padding:8px 8px;white-space:nowrap}
+.under .row{display:flex;gap:8px}.under .fing button{min-height:46px;font-size:16px}.look{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.buzz{width:100%;min-height:44px;font-size:15px;margin-top:4px}.look button{min-height:44px;padding:6px 2px;font-size:15px}.stage.song #paint{touch-action:none;cursor:grab}.under .row button{flex:1;min-height:52px;font-size:17px;padding:8px 8px;white-space:nowrap}
 .rec{font-variant-numeric:tabular-nums}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
 .hold[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .count{display:flex;align-items:center;gap:8px}
@@ -134,6 +134,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--face2);bo
  </div>
  <div class="under" id="songUnder" hidden>
   <div class="look" id="look" role="group" aria-label="how the colours come in"></div>
+  <button class="buzz" id="sBuzz" aria-pressed="false" title="your phone buzzes on every kick drum, so you can feel the beat" hidden>buzz on the kick.</button>
   <div class="count"><span class="stime" id="sTime">0:00</span><span class="tempo"><button type="button" id="sSlower" title="slower" aria-label="slower">−</button><b id="sbpm">90</b><button type="button" id="sFaster" title="faster" aria-label="faster">+</button></span></div>
   <button class="tap" id="sTap" hidden>tap</button>
   <div class="row fing"><button id="sRev" aria-pressed="false" title="play it backwards">◀ back</button><button id="sSlow" aria-pressed="false" title="half speed, an octave down">slow</button></div>
@@ -151,6 +152,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--face2);bo
   <p class="note" id="sAbout"></p>
   <ul class="notes" id="noteKey" aria-label="which colour is which note"></ul>
   <p class="note">the colours go round the notes in fifths (c red, g orange, d yellow…), so notes that sound good together sit next to each other and every key has its own colours. drums and noise have no note, so they come out grey.</p>
+  <p class="note"><b>boom</b> is made to be watched as much as heard: every row bursts out of the middle as it plays, the kick sends out a shockwave, the snare throws squares, the hats sparkle, and the four squares at the top count the beats, the one in salmon. on a phone that can, <b>buzz on the kick</b> lets you feel it too. nothing big flashes, and with reduced motion on it doesn't shake.</p>
   <div class="knobs"><label><span class="ends"><span>the video starts</span><b id="o-from">bar 1</b><span></span></span><input type="range" id="sFrom" min="0" max="0" value="0" step="1" aria-label="which bar the video starts on"></label></div>
   <div class="bar"><button id="sShift" title="if the bars don't start on the one, move them a beat">move the bar a beat</button></div>
  </div>
@@ -196,7 +198,7 @@ const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
 const DS=window.dcSounds;
 const NOTE=['c','c♯','d','e♭','e','f','f♯','g','a♭','a','b♭','b'];
 const K='dc-hues';
-const S=Object.assign({look:'fill',vol:85,vlen:30},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+const S=Object.assign({look:'boom',vol:85,vlen:30},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 /* sound: just the song, through its own volume */
@@ -268,9 +270,16 @@ async function analyse(m,bpm,off){const st=60/bpm/4,bar=st*16,o=((off%bar)+bar)%
  const cells=new Float32Array(nRows*BANDS*3);
  for(let i=0;i<nRows*BANDS;i++){const b=i%BANDS,d=raw[i*2],sh=raw[i*2+1],lb=clamp((d-ref[b]+30)/30),lg=clamp((d-gref+45)/45);
   cells[i*3]=NOTEH(pcs[i]);cells[i*3+1]=clamp((sh-.14)/.3);cells[i*3+2]=Math.pow(clamp(.6*lb+.4*lg),1.25)}
+ // the hits, for boom: how much louder each part got than just before. the low end is the kick, the middle the snare, the top the hats
+ const ev=new Float32Array(nRows*3),GR=[[0,1],[3,5],[6,7]];
+ for(let k=0;k<3;k++){const db=new Float32Array(nRows),v=new Float32Array(nRows),ld=new Float32Array(nRows);
+  for(let g=0;g<nRows;g++){let e=0,l=0;for(let b=GR[k][0];b<=GR[k][1];b++){e+=Math.pow(10,raw[(g*BANDS+b)*2]/10);l+=cells[(g*BANDS+b)*3+2]}db[g]=10*Math.log10(e+1e-12);ld[g]=l/(GR[k][1]-GR[k][0]+1)}
+  for(let g=1;g<nRows;g++)v[g]=ld[g]<.2?0:Math.max(0,db[g]-db[g-1]);
+  const nz=Array.from(v).filter(q=>q>0).sort((a,b)=>a-b),ref=nz.length?nz[Math.floor((nz.length-1)*.95)]:1;
+  for(let g=1;g<nRows-1;g++)if(v[g]>=v[g-1]&&v[g]>v[g+1])ev[g*3+k]=clamp(v[g]/(ref||1))}
  // how loud the song gets, for the pulse on the row that's playing
  const lv=[];for(let i=0;i+882<m.length;i+=1103){let s=0;for(let j=i;j<i+882;j++)s+=m[j]*m[j];lv.push(Math.sqrt(s/882))}lv.sort((x,y)=>x-y);
- return{T0,st,bpm,off,nRows,cells,key:keyOf(chroma),lref:lv.length?lv[Math.floor((lv.length-1)*.95)]||.1:.1}}
+ return{T0,st,bpm,off,nRows,cells,ev,key:keyOf(chroma),lref:lv.length?lv[Math.floor((lv.length-1)*.95)]||.1:.1}}
 const cellCol=(A,i,boost)=>{const h=A.cells[i*3],s=A.cells[i*3+1],l=Math.min(1,A.cells[i*3+2]*(boost||1));return 'hsl('+h+','+(8+60*s).toFixed(1)+'%,'+(5+50*l).toFixed(1)+'%)'};
 function lvl(t){const sg=SM.song,m=sg.m,c=Math.round(t*FS),w=441;let s=0,n=0;for(let i=Math.max(0,c-w),e=Math.min(m.length,c+w);i<e;i++){s+=m[i]*m[i];n++}return n?Math.sqrt(s/n)/sg.a.lref:0}
 const mmss=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
@@ -280,13 +289,14 @@ const nBars=()=>SM.song?Math.max(1,Math.ceil(SM.song.a.nRows/16)):1;
 
 /* the picture. how the colours come in is a choice (S.look): fill in row by row, rain down, bloom bigger the louder they
    are, flow up past a line that stays still, or flash and fade. a finger on it shows too, and the words go on top */
-const LOOKS=[['fill','fill in'],['rain','rain'],['bloom','bloom'],['flow','flow'],['flash','flash']];
+const LOOKS=[['boom','boom'],['fill','fill in'],['rain','rain'],['bloom','bloom'],['flow','flow'],['flash','flash']];
 const ease3=f=>1-Math.pow(1-clamp(f),3);
 function sq(x,A,gg,c,X,Y,w,h,boost,k){x.fillStyle=cellCol(A,gg*8+c,boost);if(k!=null&&k!==1){const s=Math.max(0,k);x.fillRect(X+w*(1-s)/2,Y+h*(1-s)/2,w*s,h*s)}else x.fillRect(X,Y,w,h)}
-function songDraw(x,t){const sg=SM.song;x.fillStyle=CR.col.INK;x.fillRect(0,0,1080,1920);if(!sg)return;const A=sg.a,cw=1080/8,rh=GH/16,look=S.look||'fill';
+function songDraw(x,t){const sg=SM.song;x.fillStyle=CR.col.INK;x.fillRect(0,0,1080,1920);if(!sg)return;const A=sg.a,cw=1080/8,rh=GH/16,look=S.look||'boom';
  const gf=(t-A.T0)/A.st,g=Math.floor(gf),fr=gf-g,bar=Math.floor(g/16),r=g-bar*16,pulse=SM.playing?clamp(lvl(t)):0,hot=1.1+.45*pulse,ok=gg=>gg>=0&&gg<A.nRows;
  x.fillStyle='#16100c';x.fillRect(0,GY,1080,GH);x.save();x.beginPath();x.rect(0,GY,1080,GH);x.clip();
- if(look==='flow'){// the rows flow up past the middle: what's been is above, what's coming below
+ if(look==='boom')boomDraw(x,A,t,g,pulse);
+ else if(look==='flow'){// the rows flow up past the middle: what's been is above, what's coming below
   const mid=GY+GH/2;for(let gg=Math.floor(gf-9);gg<=gf+9;gg++){if(!ok(gg))continue;const y=mid+(gg-gf)*rh,past=gg<=g;x.globalAlpha=past?clamp(1-(gf-gg-1)/10,.15,1):.25;
    for(let c=0;c<8;c++)sq(x,A,gg,c,c*cw+3,y+3,cw-6,rh-6,gg===g?hot:1)}
   x.globalAlpha=1;x.fillStyle='rgba(232,226,216,.85)';x.fillRect(0,mid-1.5,1080,3)}
@@ -306,6 +316,36 @@ function songDraw(x,t){const sg=SM.song;x.fillStyle=CR.col.INK;x.fillRect(0,0,10
  x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle=CR.col.DIM;x.font='400 36px '+FONT;x.fillText(fit(x,sg.name,700),72,302);
  const sp=speedWord();if(sp){x.textAlign='right';x.fillStyle=CR.col.SALMON;x.fillText(sp,1008,302);x.textAlign='left'}
  if(SM.words)drawWords(x,t)}
+/* boom: made to be watched as much as heard. every row bursts out of the middle as it plays, bigger the louder it is; the kick
+   sends a square shockwave out and shakes the picture, the snare throws squares, the hats sparkle, the floor glows in the colour
+   of what's playing, and four squares count the beats. nothing big flashes: the floor stays dark, so it's safe to watch */
+const CALM=matchMedia('(prefers-reduced-motion: reduce)'),rnd=n=>{const v=Math.sin(n*12.9898+78.233)*43758.5453;return v-Math.floor(v)};
+function rowHue(A,gg){let best=.04,h=NOTEH(A.key.k);for(let c=0;c<8;c++){const i=(gg*8+c)*3,w=A.cells[i+1]*A.cells[i+2];if(w>best){best=w;h=A.cells[i]}}return h}
+function boomDraw(x,A,t,g,pulse){const ok=gg=>gg>=0&&gg<A.nRows,calm=CALM.matches,cx=540,cy=GY+GH/2,cw=1080/8,ago=gg=>t-(A.T0+gg*A.st),life=A.st*10,
+  hit=(gg,k)=>k?A.ev[gg*3+k]:Math.max(A.ev[gg*3],gg%16===0?.6:gg%4===0?.38:0);// every beat thumps a little, so it's always in time
+ let kick=0,kh=NOTEH(A.key.k);const hits=[];
+ for(let gg=g-12;gg<=g;gg++){if(!ok(gg))continue;const a=ago(gg);if(a<0)continue;for(let k=0;k<3;k++){const v=hit(gg,k);if(v>.3)hits.push({gg,k,v,a})}
+  const kv=hit(gg,0)*Math.exp(-a*6);if(kv>kick){kick=kv;kh=rowHue(A,gg)}}
+ x.save();if(!calm&&kick>.25){const s=kick*16;x.translate((rnd(g)-.5)*s,(rnd(g+.5)-.5)*s)}
+ // the floor glows with the kick
+ x.globalAlpha=.5*kick;x.fillStyle='hsl('+kh+',70%,22%)';x.fillRect(-20,GY-20,1120,GH+40);
+ // the rows burst out of the middle, up and down, and drift apart as they go
+ for(let gg=g-12;gg<=g;gg++){if(!ok(gg))continue;const a=Math.max(0,ago(gg)),f=a/life;if(f>=1)continue;const pop=gg===g?ease3(a/.1)*(1.15+.35*kick):1,spread=1+f*1.1,d=ease3(f)*(GH/2-40),fade=Math.pow(1-f,2.6);
+  for(let c=0;c<8;c++){const i=gg*8+c,l=A.cells[i*3+2];if(l<.06)continue;const sz=cw*(.3+.95*l)*pop*(1-.45*f),X=cx+((c+.5)*cw-cx)*spread;
+   x.fillStyle=cellCol(A,i,gg===g?1.1+.45*pulse:1);x.globalAlpha=fade;x.fillRect(X-sz/2,cy-d-sz/2,sz,sz);if(d>1){x.globalAlpha=fade*.6;x.fillRect(X-sz/2,cy+d-sz/2,sz,sz)}}}
+ // the hits
+ for(const h of hits){const hue=rowHue(A,h.gg),col='hsl('+hue+',78%,60%)';
+  if(h.k===0&&h.a<.6){const f=h.a/.6,s=180+ease3(f)*1500;x.globalAlpha=(1-f)*h.v;x.strokeStyle=col;x.lineWidth=40*(1-f)+4;x.strokeRect(cx-s/2,cy-s/2,s,s)}
+  else if(h.k===1&&h.a<.5){const f=h.a/.5,n=calm?6:14;x.globalAlpha=(1-f)*h.v;x.fillStyle=col;
+   for(let j=0;j<n;j++){const an=(j/n+rnd(h.gg+j*.1)*.3)*Math.PI*2,d=90+ease3(f)*(420+380*rnd(h.gg*3+j)),s=(40+36*rnd(j+h.gg))*(1-.6*f);x.fillRect(cx+Math.cos(an)*d-s/2,cy+Math.sin(an)*d-s/2,s,s)}}
+  else if(h.k===2&&h.a<.2){const f=h.a/.2;x.globalAlpha=(1-f)*h.v;x.fillStyle='hsl('+hue+',70%,84%)';
+   for(let j=0;j<5;j++){const s=12+20*rnd(j*5+h.gg);x.fillRect(30+rnd(h.gg*7+j)*1020-s/2,GY+40+rnd(h.gg*11+j)*(GH-80)-s/2,s,s)}}}
+ x.restore();
+ // the count: four squares, the beat that's playing lit, the one in salmon
+ if(ok(g)){const b=Math.floor((g%16)/4),a=Math.max(0,ago(g-g%4)),k=Math.exp(-a*5),S2=30,gap=22,x0=cx-(4*S2+3*gap)/2,y0=GY+34;
+  for(let i=0;i<4;i++){const on=i===b,s=on?S2*(1+.5*k):S2;x.globalAlpha=on?1:.35;x.fillStyle=on?(b===0?CR.col.SALMON:CR.col.CREAM):CR.col.DIM;
+   const X=x0+i*(S2+gap)+S2/2;if(on)x.fillRect(X-s/2,y0+S2/2-s/2,s,s);else{x.strokeStyle=CR.col.DIM;x.lineWidth=3;x.strokeRect(X-S2/2+1.5,y0+1.5,S2-3,S2-3)}}}
+ x.globalAlpha=1}
 function speedWord(){if(!SM.playing)return '';const r=E.rate;if(Math.abs(r)<.04)return 'held';if(Math.abs(r-1)<.03)return '';
  return (r<0?'◀ ':'')+(Math.abs(Math.abs(r)-.5)<.03?'half speed':Math.abs(Math.abs(r)-1)<.03?'backwards':Math.abs(r).toFixed(1)+'×')}
 /* a finger: a ring where it is; with the filter, a line, and the colours past it go dark (that's what you can't hear) */
@@ -323,7 +363,10 @@ function drawWords(x,t){const L=timed();if(!L.length)return;let k=-1;for(let i=0
  x.fillStyle=CR.col.CREAM;a.forEach((s,i)=>x.fillText(s,540,top+92+i*90));
  if(showNext){x.font='400 40px '+FONT;x.fillStyle=CR.col.DIM;x.fillText(fit(x,nx.x,900),540,top+92+(a.length-1)*90+66)}
  x.globalAlpha=1;x.textAlign='left'}
-function songFrame(){sizePaint();const W=paint.width,H=paint.height;steer();pc.setTransform(W/1080,0,0,H/1920,0,0);songDraw(pc,songPos());CR.stamp(pc,1080,1920,'hues.');pc.setTransform(1,0,0,1,0,0);paintTime()}
+/* buzz: on phones that can, a short buzz on every kick, as hard as the kick. only while it plays forward at about its speed */
+let buzzed=-1;function buzz(){if(!S.buzz||!navigator.vibrate||!SM.playing||!SM.song||E.rate<.4||SM.vid)return;const A=SM.song.a,g=Math.floor((songPos()-A.T0)/A.st);
+ if(g!==buzzed&&g>=0&&g<A.nRows){buzzed=g;const v=A.ev[g*3];if(v>.3)try{navigator.vibrate(Math.round(18+40*v))}catch(e){}}}
+function songFrame(){sizePaint();const W=paint.width,H=paint.height;steer();buzz();pc.setTransform(W/1080,0,0,H/1920,0,0);songDraw(pc,songPos());CR.stamp(pc,1080,1920,'hues.');pc.setTransform(1,0,0,1,0,0);paintTime()}
 
 /* playing it: the song forwards and a reversed copy, so it can run either way at any speed. the position is kept here
    (where it was, when, and how fast it's going) and the sound follows it. a change of direction starts the other copy at
@@ -478,7 +521,7 @@ function paintSong(){const sg=SM.song;$('#songSet').hidden=!sg;$('#wordsSec').hi
  $('#sbpm').textContent=Math.round(sg.a.bpm);const fr=$('#sFrom');fr.max=nBars()-1;fr.value=SM.from;$('#o-from').textContent='bar '+(SM.from+1)+', '+mmss(fromT());
  const p=$('#sPlay');p.textContent=SM.playing?'❚❚ pause':'▶ play';p.setAttribute('aria-pressed',SM.playing);
  $('#sRev').setAttribute('aria-pressed',E.rev);$('#sSlow').setAttribute('aria-pressed',E.slow);
- $$('#look button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===(S.look||'fill')));
+ $$('#look button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===(S.look||'boom')));
  const v=$('#prVid');v.setAttribute('aria-pressed',!!SM.vid);if(!SM.vid)v.textContent='● video';$('#wOn').setAttribute('aria-pressed',SM.words);paintTap()}
 for(const n of FIFTHS){const li=document.createElement('li');li.innerHTML='<i></i>';li.firstChild.style.background='hsl('+NOTEH(n)+',70%,48%)';li.append(NOTE[n]);$('#noteKey').append(li)}
 /* a new tempo or bar line means reading it again */
@@ -491,6 +534,7 @@ $('#sPlay').onclick=()=>{if(SM.vid)return;if(SM.playing){tapEnd();songStop()}els
 $('#prBar').onclick=playBar;
 for(const [id,n] of LOOKS){const b=document.createElement('button');b.dataset.l=id;b.textContent=n;b.onclick=()=>{S.look=id;save();paintSong()};$('#look').append(b)}
 
+if('vibrate' in navigator){const b=$('#sBuzz');b.hidden=false;const pb=()=>b.setAttribute('aria-pressed',!!S.buzz);pb();b.onclick=()=>{S.buzz=!S.buzz;save();pb();if(S.buzz)try{navigator.vibrate(40)}catch(e){}}}
 $('#sRev').onclick=()=>{E.rev=!E.rev;E.ease=.1;if(!SM.playing)songPlay();paintSong()};$('#sSlow').onclick=()=>{E.slow=!E.slow;E.ease=.08;if(!SM.playing)songPlay();paintSong()};$('#prVid').onclick=songVideo;
 crumbs.keep($('#prVid').parentNode,{link:"a link can't carry your song. keep it as a video.",wav:"hues paints a song you already have, so there's no new wav. keep it as a video.",video:'#prVid',midi:"hues paints the sound, not the notes, so there's no midi.",hide:['#prVid'],toast});
 $('#prSong').onclick=pickSong;$('#prSong2').onclick=pickSong;$('#prDemo').onclick=demoSong;$('#prDemo2').onclick=demoSong;
