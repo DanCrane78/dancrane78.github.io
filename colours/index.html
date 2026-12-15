@@ -69,7 +69,7 @@ section.step{margin-bottom:26px;border-top:1px solid var(--edge);padding-top:14p
 .tl>*{pointer-events:auto}
 button.chip{background:#231a15e6;border:1px solid var(--edge);min-height:48px;padding:8px 14px;font-size:16px;color:var(--ink)}
 .under{margin:0 auto 12px;width:min(100%,max(260px,calc((100svh - 240px - env(safe-area-inset-top,0px))*9/16)));display:flex;flex-direction:column;gap:8px}
-.under .row{display:flex;gap:8px}.under .row button{flex:1;min-height:52px;font-size:17px;padding:8px 8px;white-space:nowrap}
+.under .row{display:flex;gap:8px}.under .fing button{min-height:46px;font-size:16px}.stage.song #paint{touch-action:none;cursor:grab}.under .row button{flex:1;min-height:52px;font-size:17px;padding:8px 8px;white-space:nowrap}
 .rec{font-variant-numeric:tabular-nums}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
 .hold[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .count{display:flex;align-items:center;gap:8px}
@@ -149,6 +149,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--face2);bo
  <div class="under" id="songUnder" hidden>
   <div class="count"><span class="stime" id="sTime">0:00</span><span class="tempo"><button type="button" id="sSlower" title="Slower" aria-label="Slower">−</button><b id="sbpm">90</b><button type="button" id="sFaster" title="Faster" aria-label="Faster">+</button></span></div>
   <button class="tap" id="sTap" hidden>tap</button>
+  <div class="row fing"><button id="mScr" aria-pressed="true" title="Drag the picture up and down to scratch through the song">scratch</button><button id="mFil" aria-pressed="false" title="Drag across the picture: only what's left of your finger plays">filter</button><button id="sRev" aria-pressed="false" title="Play it backwards">◀ back</button><button id="sSlow" aria-pressed="false" title="Half speed, an octave down">slow</button></div>
   <div class="row"><button id="sPlay" aria-pressed="false">▶ play</button><button id="sBack" title="Play this bar with colours' own instruments">play this bar</button><button class="rec" id="coSongVid" title="Record a 9:16 video of the song in colours">● video</button></div>
  </div>
  <input type="file" id="file" accept="image/*" hidden>
@@ -177,6 +178,9 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--face2);bo
   <p class="note" id="sAbout"></p>
   <ul class="notes" id="noteKey" aria-label="Which colour is which note"></ul>
   <div class="knobs"><label><span class="ends"><span>the video starts</span><b id="o-from">bar 1</b><span></span></span><input type="range" id="sFrom" min="0" max="0" value="0" step="1" aria-label="Which bar the video starts on"></label></div>
+  <p class="lab">how the colours come in.</p>
+  <div class="seg" id="look" role="group" aria-label="How the colours come in"></div>
+  <p class="note">put your finger on it. with <b>scratch</b>, drag down to go forward and up to go back, as fast as you like: the grid is one bar, so the whole height is a bar. hold still and it stops; let go and it spins back up. with <b>filter</b>, only what's left of your finger plays. <b>◀ back</b> plays it backwards and <b>slow</b> at half speed. it's all in the video too, if you're recording.</p>
   <div class="bar"><button id="sShift" title="If the bars don't start on the one, move them a beat">move the bar a beat</button></div>
  </div>
 </section>
@@ -238,7 +242,7 @@ const VOICES=[
  {id:'ooh',name:'choir',col:'#9a5cc8',from:255,to:335}];
 const voiceOf=h=>{if(h>=335)h-=360;return VOICES.find(v=>h>=v.from&&h<v.to)||VOICES[0]};
 const K='dc-colours';
-const S=Object.assign({bpm:100,key:0,scale:'five',dens:2,beat:true,sens:0,vol:85,vlen:30},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+const S=Object.assign({look:'fill',bpm:100,key:0,scale:'five',dens:2,beat:true,sens:0,vol:85,vlen:30},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 /* reading the picture: shrink it to a few pixels a square, then take each square's colour */
@@ -339,7 +343,7 @@ $('#file').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)re
   leaveSong();freeze(img,false);stopCam();photo=true;held=false;grid=null;wanted=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});sample();play()}
  catch(err){toast('that photo wouldn\'t open. try another?')}};
 function finish(){if(vidRec)vidRec.finish();leaveSong();stop();wanted=false;held=false;photo=false;stopCam();show()}
-function show(){const on=wanted||SM.on;$('#start').hidden=on;vid.hidden=!wanted||!stream||held||photo;still.hidden=!wanted||!(held||photo);$('#tl').hidden=!on;$('#under').hidden=!wanted;$('#songUnder').hidden=!SM.on;$('#flip').hidden=!stream||held||photo;
+function show(){const on=wanted||SM.on;$('#start').hidden=on;vid.hidden=!wanted||!stream||held||photo;still.hidden=!wanted||!(held||photo);$('#tl').hidden=!on;$('#under').hidden=!wanted;$('#songUnder').hidden=!SM.on;stage.classList.toggle('song',SM.on);$('#flip').hidden=!stream||held||photo;
  const h=$('#hold');h.setAttribute('aria-pressed',held);h.textContent=held?'let go':'hold';h.disabled=photo;$('#photo2').textContent=photo?'camera':'photo';
  const b=$('#go');b.textContent=on?'■ stop':'▶ start';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(!on)pc.clearRect(0,0,paint.width,paint.height);paintSong()}
 function toggleHold(){if(photo)return;if(!held){if(!stream||!vid.videoWidth)return;freeze(vid,facing==='user');sample();held=true;stopCam();toast('held. move away; it keeps playing this.',1800)}
@@ -468,15 +472,40 @@ const barLen=()=>SM.song.a.st*16;
 const fromT=()=>SM.song?Math.max(0,SM.song.a.T0+SM.from*barLen()):0;
 const nBars=()=>SM.song?Math.max(1,Math.ceil(SM.song.a.nRows/16)):1;
 
-/* the picture: the bar that's playing fills in row by row, the rest of it waiting faintly underneath; the words on top */
-function songDraw(x,t){const sg=SM.song;x.fillStyle=CR.col.INK;x.fillRect(0,0,1080,1920);if(!sg)return;const A=sg.a,cw=1080/8,rh=GH/16;
- const g=Math.floor((t-A.T0)/A.st),bar=Math.floor(g/16),r=g-bar*16,pulse=SM.playing?clamp(lvl(t)):0;
- x.fillStyle='#16100c';x.fillRect(0,GY,1080,GH);
- for(let rr=0;rr<16;rr++){const gg=bar*16+rr;if(gg<0||gg>=A.nRows)continue;const y=GY+rr*rh;x.globalAlpha=rr<=r?1:.22;
-  for(let c=0;c<8;c++){x.fillStyle=cellCol(A,gg*8+c,rr===r?1.1+.45*pulse:1);x.fillRect(c*cw+3,y+3,cw-6,rh-6)}}
- x.globalAlpha=1;if(g>=0&&g<A.nRows){x.fillStyle='rgba(232,226,216,.85)';x.fillRect(0,GY+r*rh,1080,3);x.fillRect(0,GY+(r+1)*rh-3,1080,3)}
- x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle=CR.col.DIM;x.font='400 36px '+FONT;x.fillText(fit(x,sg.name,936),72,302);
+/* the picture. how the colours come in is a choice (S.look): fill in row by row, rain down, bloom bigger the louder they
+   are, flow up past a line that stays still, or flash and fade. a finger on it shows too, and the words go on top */
+const LOOKS=[['fill','fill in'],['rain','rain'],['bloom','bloom'],['flow','flow'],['flash','flash']];
+const ease3=f=>1-Math.pow(1-clamp(f),3);
+function sq(x,A,gg,c,X,Y,w,h,boost,k){x.fillStyle=cellCol(A,gg*8+c,boost);if(k!=null&&k!==1){const s=Math.max(0,k);x.fillRect(X+w*(1-s)/2,Y+h*(1-s)/2,w*s,h*s)}else x.fillRect(X,Y,w,h)}
+function songDraw(x,t){const sg=SM.song;x.fillStyle=CR.col.INK;x.fillRect(0,0,1080,1920);if(!sg)return;const A=sg.a,cw=1080/8,rh=GH/16,look=S.look||'fill';
+ const gf=(t-A.T0)/A.st,g=Math.floor(gf),fr=gf-g,bar=Math.floor(g/16),r=g-bar*16,pulse=SM.playing?clamp(lvl(t)):0,hot=1.1+.45*pulse,ok=gg=>gg>=0&&gg<A.nRows;
+ x.fillStyle='#16100c';x.fillRect(0,GY,1080,GH);x.save();x.beginPath();x.rect(0,GY,1080,GH);x.clip();
+ if(look==='flow'){// the rows flow up past the middle: what's been is above, what's coming below
+  const mid=GY+GH/2;for(let gg=Math.floor(gf-9);gg<=gf+9;gg++){if(!ok(gg))continue;const y=mid+(gg-gf)*rh,past=gg<=g;x.globalAlpha=past?clamp(1-(gf-gg-1)/10,.15,1):.25;
+   for(let c=0;c<8;c++)sq(x,A,gg,c,c*cw+3,y+3,cw-6,rh-6,gg===g?hot:1)}
+  x.globalAlpha=1;x.fillStyle='rgba(232,226,216,.85)';x.fillRect(0,mid-1.5,1080,3)}
+ else{for(let rr=0;rr<16;rr++){const gg=bar*16+rr;if(!ok(gg))continue;const y=GY+rr*rh,X=c=>c*cw+3,w=cw-6,h=rh-6;
+   if(look==='fill'){x.globalAlpha=rr<=r?1:.22;for(let c=0;c<8;c++)sq(x,A,gg,c,X(c),y+3,w,h,rr===r?hot:1)}
+   else if(look==='rain'){if(rr<r){x.globalAlpha=1;for(let c=0;c<8;c++)sq(x,A,gg,c,X(c),y+3,w,h,1)}
+    else if(rr===r){for(let c=0;c<8;c++){const f=ease3(fr*1.6-c*.04);x.globalAlpha=clamp(f*1.5);sq(x,A,gg,c,X(c),y+3-(1-f)*rh*3,w,h,hot)}}
+    else{x.globalAlpha=.06;for(let c=0;c<8;c++)sq(x,A,gg,c,X(c),y+3,w,h,1)}}
+   else if(look==='bloom'){x.globalAlpha=.12;for(let c=0;c<8;c++)sq(x,A,gg,c,X(c),y+3,w,h,1);if(rr>r)continue;x.globalAlpha=1;
+    for(let c=0;c<8;c++){const l=A.cells[(gg*8+c)*3+2],k=(.3+.75*l)*(rr===r?ease3(fr*2.2)*(1+.18*pulse):1);sq(x,A,gg,c,X(c),y+3,w,h,rr===r?hot:1,Math.min(1.12,k))}}
+   else{// flash: each row lights as it plays and fades over about a beat and a half
+    x.globalAlpha=.07;for(let c=0;c<8;c++)sq(x,A,gg,c,X(c),y+3,w,h,1)}}
+  if(look==='flash')for(let gg=g-7;gg<=g;gg++){if(!ok(gg)||Math.floor(gg/16)!==bar)continue;const age=gf-gg,a=Math.exp(-age*.45);x.globalAlpha=a;
+   for(let c=0;c<8;c++)sq(x,A,gg,c,c*cw+3,GY+(gg-bar*16)*rh+3,cw-6,rh-6,gg===g?hot:1.05,gg===g?1:.8+.2*a)}
+  x.globalAlpha=1;if(ok(g)&&look!=='rain'&&look!=='flash'){x.fillStyle='rgba(232,226,216,.85)';x.fillRect(0,GY+r*rh,1080,3);x.fillRect(0,GY+(r+1)*rh-3,1080,3)}}
+ drawFinger(x);x.restore();x.globalAlpha=1;
+ x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle=CR.col.DIM;x.font='400 36px '+FONT;x.fillText(fit(x,sg.name,700),72,302);
+ const sp=speedWord();if(sp){x.textAlign='right';x.fillStyle=CR.col.SALMON;x.fillText(sp,1008,302);x.textAlign='left'}
  if(SM.words)drawWords(x,t)}
+function speedWord(){if(!SM.playing)return '';const r=E.rate;if(Math.abs(r)<.04)return 'held';if(Math.abs(r-1)<.03)return '';
+ return (r<0?'◀ ':'')+(Math.abs(Math.abs(r)-.5)<.03?'half speed':Math.abs(Math.abs(r)-1)<.03?'backwards':Math.abs(r).toFixed(1)+'×')}
+/* a finger: a ring where it is; with the filter, a line, and the colours past it go dark (that's what you can't hear) */
+function drawFinger(x){const f=E.finger;if(!f)return;const fx=f.x*1080,fy=f.y*1920;
+ if(E.mode==='filter'){x.globalAlpha=.72;x.fillStyle='#16100c';x.fillRect(fx,GY,1080-fx,GH);x.globalAlpha=1;x.fillStyle=CR.col.SALMON;x.fillRect(fx-2,GY,4,GH)}
+ x.globalAlpha=1;x.strokeStyle=CR.col.CREAM;x.lineWidth=5;x.beginPath();x.arc(fx,fy,58,0,Math.PI*2);x.stroke()}
 function fit(x,s,w){s=String(s).toLowerCase();if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
 function wrapLines(x,text,w){const out=[];let line='';for(const word of String(text).split(/\s+/)){const t=line?line+' '+word:word;if(x.measureText(t).width>w&&line){out.push(line);line=word}else line=t}if(line)out.push(line);return out}
 function timed(){return SM.lines.filter(l=>l.t!=null).sort((a,b)=>a.t-b.t)}
@@ -488,19 +517,55 @@ function drawWords(x,t){const L=timed();if(!L.length)return;let k=-1;for(let i=0
  x.fillStyle=CR.col.CREAM;a.forEach((s,i)=>x.fillText(s,540,top+92+i*90));
  if(showNext){x.font='400 40px '+FONT;x.fillStyle=CR.col.DIM;x.fillText(fit(x,nx.x,900),540,top+92+(a.length-1)*90+66)}
  x.globalAlpha=1;x.textAlign='left'}
-function songFrame(){sizePaint();const W=paint.width,H=paint.height;pc.setTransform(W/1080,0,0,H/1920,0,0);songDraw(pc,songPos());CR.stamp(pc,1080,1920,'colours.');pc.setTransform(1,0,0,1,0,0);paintTime()}
+function songFrame(){sizePaint();const W=paint.width,H=paint.height;steer();pc.setTransform(W/1080,0,0,H/1920,0,0);songDraw(pc,songPos());CR.stamp(pc,1080,1920,'colours.');pc.setTransform(1,0,0,1,0,0);paintTime()}
 
-/* playing it: through its own gain (faded in and out, so no clicks), then the volume */
-function songBus(){audio();if(!SM.pre){SM.pre=ctx.createGain();SM.vol=ctx.createGain();SM.vol.gain.value=S.vol/100;SM.pre.connect(SM.vol);SM.vol.connect(master)}}
-function songPos(){return SM.playing&&ctx?ctx.currentTime-SM.t0:SM.pos}
-function songPlay(at,len){songBus();songStop();const sg=SM.song;if(!sg)return;if(at==null)at=SM.pos;if(at>=sg.dur-.1)at=fromT();at=Math.max(0,at);
- const s=ctx.createBufferSource(),g=ctx.createGain(),st=ctx.currentTime+.05;s.buffer=sg.buf;s.connect(g);g.connect(SM.pre);
- g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(1,st+.012);if(len){const e=st+len;g.gain.setValueAtTime(1,Math.max(st+.02,e-.6));g.gain.linearRampToValueAtTime(0,e)}
- s.start(st,at);const me={s,g};SM.src=me;SM.t0=st-at;SM.playing=true;
- s.onended=()=>{if(SM.src===me){SM.src=null;SM.playing=false;SM.pos=fromT();tapEnd();paintSong()}};paintSong()}
-function songStop(){if(!SM.src)return;const {s,g}=SM.src;SM.pos=songPos();SM.src=null;SM.playing=false;const t=ctx.currentTime;
- try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.02);s.stop(t+.03)}catch(e){}paintSong()}
-function leaveSong(){if(SM.vid)SM.vid.stop();tapEnd();songStop();SM.on=false}
+/* playing it: the song forwards and a reversed copy, so it can run either way at any speed. the position is kept here
+   (where it was, when, and how fast it's going) and the sound follows it. a change of direction starts the other copy at
+   the same place and crosses over in about 10 ms; holding it still mutes it. all of it faded, so no clicks */
+const E={rate:1,ease:.12,aPos:0,aT:0,src:null,dir:1,finger:null,mode:'scratch',lp:null,rev:false,slow:false};
+const baseRate=()=>(E.rev?-1:1)*(E.slow?.5:1);
+function songBus(){audio();if(!SM.pre){SM.pre=ctx.createGain();SM.vol=ctx.createGain();SM.vol.gain.value=S.vol/100;
+ E.lp=ctx.createBiquadFilter();E.lp.type='lowpass';E.lp.frequency.value=20000;E.lp.Q.value=.7;E.lp.connect(SM.pre);SM.pre.connect(SM.vol);SM.vol.connect(master)}}
+function revBuf(){const sg=SM.song;if(sg.rev)return sg.rev;const b=sg.buf,r=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);
+ for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),d=r.getChannelData(c),n=s.length;for(let i=0;i<n;i++)d[i]=s[n-1-i]}return sg.rev=r}
+const HELD=.04,effRate=()=>Math.abs(E.rate)<HELD?0:E.rate;
+function songPos(){if(!SM.playing||!ctx||!SM.song)return SM.pos;return clamp(E.aPos+(ctx.currentTime-E.aT)*effRate(),0,SM.song.dur)}
+function fadeOut(o){if(!o)return;const t=ctx.currentTime;try{o.s.onended=null;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.012);o.s.stop(t+.02)}catch(e){}}
+function startSrc(pos,dir){const sg=SM.song,old=E.src,s=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime+.01;
+ s.buffer=dir>0?sg.buf:revBuf();s.playbackRate.value=Math.max(HELD,Math.abs(E.rate));s.connect(g);g.connect(E.lp);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.01);const off=dir>0?pos:sg.dur-pos;s.start(t,clamp(off,0,Math.max(0,sg.dur-.002)));
+ const me={s,g};E.src=me;E.dir=dir;E.aPos=pos;E.aT=t;s.onended=()=>{if(E.src===me)ended()};fadeOut(old)}
+function ended(){const back=E.dir<0;E.src=null;SM.playing=false;SM.pos=back?0:fromT();E.finger=null;tapEnd();paintSong()}
+/* every frame: ease the speed toward where it's going (a finger, or back to normal once it lets go) */
+function steer(){if(!SM.playing||!SM.song)return;const now=ctx.currentTime,f=E.finger,scr=f&&E.mode==='scratch';let tgt=baseRate();
+ if(scr){if(performance.now()-f.moved>45)f.v*=.55;tgt=f.v}
+ let nx=E.rate+(tgt-E.rate)*(scr?.55:E.ease);if(Math.abs(nx-tgt)<.004)nx=tgt;if(nx===E.rate)return;
+ const p=songPos(),was=effRate()===0;E.rate=nx;E.aPos=p;E.aT=now;const held=effRate()===0,dir=nx<0?-1:1;
+ if(held){if(!was&&E.src){fadeOut(E.src);E.src=null}}
+ else if(was||!E.src||dir!==E.dir){if(p<=0&&dir<0||p>=SM.song.dur&&dir>0){ended();return}startSrc(p,dir)}
+ else E.src.s.playbackRate.setTargetAtTime(Math.abs(nx),now,.012)}
+function preGain(len){const t=ctx.currentTime,g=SM.pre.gain;g.cancelScheduledValues(t);g.setValueAtTime(1,t);if(len){g.setValueAtTime(1,t+Math.max(.05,len-.6));g.linearRampToValueAtTime(0,t+len)}}
+function songPlay(at,len,still){songBus();songStop();const sg=SM.song;if(!sg)return;if(at==null)at=SM.pos;
+ if(!still&&(baseRate()>0?at>=sg.dur-.1:at<=.05))at=baseRate()>0?fromT():sg.dur;at=clamp(at,0,sg.dur);
+ E.rate=still?0:baseRate();E.ease=.12;SM.playing=true;preGain(len);E.aPos=at;E.aT=ctx.currentTime;E.src=null;E.dir=E.rate<0?-1:1;
+ if(!still)startSrc(at,E.dir);paintSong()}
+function songStop(){if(!SM.playing)return;SM.pos=songPos();SM.playing=false;fadeOut(E.src);E.src=null;paintSong()}
+function leaveSong(){if(SM.vid)SM.vid.stop();tapEnd();songStop();E.finger=null;SM.on=false}
+
+/* fingers on the picture. scratch: drag down and it goes forward, up and it goes back, as fast as you drag (the grid is a
+   bar, so dragging the whole height is a bar); hold still and it stops; let go and it spins back up. filter: only what's
+   left of your finger plays, from the low end on the left to everything on the right */
+function fingerAt(e){const r=paint.getBoundingClientRect();return{x:clamp((e.clientX-r.left)/r.width),y:clamp((e.clientY-r.top)/r.height),h:r.height}}
+function setCut(fx,on){if(!E.lp)return;const t=ctx.currentTime;if(on){E.lp.frequency.setTargetAtTime(110*Math.pow(2,fx*7.5),t,.015);E.lp.Q.setTargetAtTime(7,t,.03)}
+ else{E.lp.frequency.setTargetAtTime(20000,t,.12);E.lp.Q.setTargetAtTime(.7,t,.08)}}
+paint.addEventListener('pointerdown',e=>{if(!SM.on||!SM.song||SM.tap>=0)return;e.preventDefault();try{paint.setPointerCapture(e.pointerId)}catch(err){}
+ const p=fingerAt(e);E.finger={id:e.pointerId,x:p.x,y:p.y,h:p.h,lastY:e.clientY,moved:performance.now(),v:0};
+ if(E.mode==='scratch'){if(!SM.playing)songPlay(SM.pos,0,true);else E.finger.v=E.rate*.5}else{if(!SM.playing)songPlay();setCut(p.x,true)}});
+paint.addEventListener('pointermove',e=>{const f=E.finger;if(!f||f.id!==e.pointerId)return;const p=fingerAt(e),now=performance.now();f.x=p.x;f.y=p.y;
+ if(E.mode==='scratch'&&SM.song){const dt=Math.max(6,now-f.moved)/1000,grid=f.h*GH/1920,inst=(e.clientY-f.lastY)/grid*barLen()/dt;f.v=clamp(f.v*.35+inst*.65,-6,6)}
+ else setCut(p.x,true);f.lastY=e.clientY;f.moved=now});
+const fingerUp=e=>{const f=E.finger;if(!f||f.id!==e.pointerId)return;E.finger=null;E.ease=.06;if(E.mode==='filter')setCut(0,false)};
+paint.addEventListener('pointerup',fingerUp);paint.addEventListener('pointercancel',fingerUp);
 
 /* opening one */
 function decode(ab){audio();return new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}
@@ -572,7 +637,7 @@ function tapNext(){const L=SM.lines;return SM.tap>=0&&SM.tap<L.length?L[SM.tap]:
 function tapStart(){if(!SM.song)return;if(SM.vid){toast('wait for the video to finish.');return}SM.lines=parseWords($('#words').value);const L=SM.lines;if(!L.length){toast('put the words in first.');return}
  let k=L.findIndex(l=>l.t==null),at;
  if(k<0){k=Math.max(0,L.findIndex(l=>l.t>=fromT()));at=fromT()}else{const p=L.slice(0,k).reverse().find(l=>l.t!=null);at=p?Math.max(0,p.t-1.5):0}
- if(k<0)k=0;SM.tap=k;SM.on=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});songPlay(at);paintTap();toast('tap the button as each line starts.',2400)}
+ if(k<0)k=0;E.rev=false;E.slow=false;SM.tap=k;SM.on=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});songPlay(at);paintTap();toast('tap the button as each line starts.',2400)}
 function tap(){const l=tapNext();if(!l||!SM.playing)return;l.t=Math.max(0,Math.round((songPos()-.1)*100)/100);SM.tap++;$('#words').value=toLrc(SM.lines);keepWords();if(!tapNext()){tapEnd();toast('all timed. play it back to check.')}else paintTap()}
 function tapEnd(){if(SM.tap<0)return;SM.tap=-1;paintTap()}
 function paintTap(){const l=tapNext(),b=$('#sTap');b.hidden=!l;if(l)b.textContent='tap when you hear: '+l.x.toLowerCase();$('#wTap').setAttribute('aria-pressed',!!l)}
@@ -602,6 +667,8 @@ function paintSong(){const sg=SM.song;$('#songSet').hidden=!sg;$('#wordsSec').hi
  $('#sAbout').textContent=sg.name.toLowerCase()+'. '+mmss(sg.dur)+', about '+Math.round(sg.a.bpm)+' bpm, in '+NOTE[sg.a.key.k]+' '+sg.a.key.m+'.';
  $('#sbpm').textContent=Math.round(sg.a.bpm);const fr=$('#sFrom');fr.max=nBars()-1;fr.value=SM.from;$('#o-from').textContent='bar '+(SM.from+1)+', '+mmss(fromT());
  const p=$('#sPlay');p.textContent=SM.playing?'❚❚ pause':'▶ play';p.setAttribute('aria-pressed',SM.playing);
+ $('#mScr').setAttribute('aria-pressed',E.mode==='scratch');$('#mFil').setAttribute('aria-pressed',E.mode==='filter');$('#sRev').setAttribute('aria-pressed',E.rev);$('#sSlow').setAttribute('aria-pressed',E.slow);
+ $$('#look button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===(S.look||'fill')));
  const v=$('#coSongVid');v.setAttribute('aria-pressed',!!SM.vid);if(!SM.vid)v.textContent='● video';$('#wOn').setAttribute('aria-pressed',SM.words);paintTap()}
 for(const n of FIFTHS){const li=document.createElement('li');li.innerHTML='<i></i>';li.firstChild.style.background='hsl('+NOTEH(n)+',70%,48%)';li.append(NOTE[n]);$('#noteKey').append(li)}
 /* a new tempo or bar line means reading it again */
@@ -611,13 +678,16 @@ $('#sFaster').onclick=()=>SM.song&&reread(Math.min(220,Math.round(SM.song.a.bpm)
 $('#sShift').onclick=()=>SM.song&&reread(SM.song.a.bpm,SM.song.a.off+SM.song.a.st*4);
 $('#sFrom').oninput=e=>{SM.from=+e.target.value;paintSong();if(!SM.vid){if(SM.playing)songPlay(fromT());else SM.pos=fromT()}};
 $('#sPlay').onclick=()=>{if(SM.vid)return;if(SM.playing){tapEnd();songStop()}else songPlay()};
-$('#sBack').onclick=playBar;$('#coSongVid').onclick=songVideo;
+$('#sBack').onclick=playBar;
+for(const [id,n] of LOOKS){const b=document.createElement('button');b.dataset.l=id;b.textContent=n;b.onclick=()=>{S.look=id;save();paintSong()};$('#look').append(b)}
+$('#mScr').onclick=()=>{E.mode='scratch';paintSong()};$('#mFil').onclick=()=>{E.mode='filter';paintSong()};
+$('#sRev').onclick=()=>{E.rev=!E.rev;E.ease=.1;if(!SM.playing)songPlay();paintSong()};$('#sSlow').onclick=()=>{E.slow=!E.slow;E.ease=.08;if(!SM.playing)songPlay();paintSong()};$('#coSongVid').onclick=songVideo;
 $('#coSong').onclick=pickSong;$('#coSong2').onclick=pickSong;$('#sDemo').onclick=demoSong;
 $('#sAgain').onclick=()=>{if(!SM.song)return;if(vidRec)vidRec.finish();stop();stopCam();wanted=false;held=false;photo=false;SM.on=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});songPlay(fromT())};
 stage.addEventListener('pointerdown',e=>{if(SM.tap>=0&&SM.playing&&e.target===paint){e.preventDefault();tap()}});
 depList();
 paintKnobs();show();
-window.__co={S,get grid(){return grid},picks,sample,midiOf,fire,TR,get ctx(){return ctx},start,makeVideo,voiceOf,rowLum,SM,parseWords,openSong};
+window.__co={S,get grid(){return grid},picks,sample,midiOf,fire,TR,get ctx(){return ctx},start,makeVideo,voiceOf,rowLum,SM,parseWords,openSong,E,songPos};
 })();
 </script>
 </body></html>
