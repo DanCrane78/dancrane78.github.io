@@ -318,7 +318,7 @@ async function saveWav(){if(!buf)return;const b=$('#saveWav');b.disabled=true;b.
   w(0,'RIFF');dv.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*4,true);dv.setUint16(32,4,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*4,true);
   const L=r.getChannelData(0),R=r.getChannelData(1);for(let i=0;i<n;i++){dv.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);dv.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));a.download=(S.name||'flip').replace(/[\\/:*?"<>|]+/g,'').slice(0,60)+' flip '+Math.round(bpm())+'bpm.wav';document.body.append(a);a.click();a.remove();
-  toast('saved: two times round at '+Math.round(bpm())+' bpm. it\'s in your downloads.')}catch(e){toast("couldn't make the wav on this device.")}
+  toast('saved: two times round at '+Math.round(bpm())+' bpm. it\'s in your downloads.')}catch(e){crumbs.failed('wav',{retry:()=>setTimeout(saveWav,0)})}
  finally{b.disabled=false;b.textContent='save the flip'}}
 
 /* ---------- wiring ---------- */
@@ -343,7 +343,7 @@ $('#saveWav').onclick=saveWav;
 async function toSmp(){if(!buf)return;try{const sr=44100,sd=60/bpm()/4,n=Math.ceil(16*sd*sr),c=new OfflineAudioContext(2,n,sr),st={v:null};
   for(let i=0;i<16;i++){const v=S.pattern[i];if(v>=0)playSlice(v,i*sd,c,c.destination,st)}const r=await c.startRendering();
   if(playing)stop();toast('sending the flip to the sampler…');await crumbs.toSampler({from:'chop',name:(S.name||'my flip').replace(/^massive cranes · /,'').replace(/ \(.*\)$/,'')+', flipped',bpm:Math.round(bpm()*10)/10,wav:crumbs.wav([r.getChannelData(0),r.getChannelData(1)],sr)},toast)}
- catch(e){toast("couldn't make it on this device.")}}
+ catch(e){crumbs.failed('flip',{why:"it couldn't be made for the sampler."})}}
 {const b=document.createElement('button');b.id='cpSmp';b.textContent='send to the sampler';b.title='One time round of the flip, chopped onto the sampler\'s 16 pads';b.onclick=toSmp;$('#cpLink').parentNode.append(b)}
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;
  const k=e.key.toLowerCase(),i=KEYS.indexOf(k);

@@ -331,7 +331,7 @@ $('#even').onclick=()=>{S.even=!S.even;save();if(snd){slices=chop(snd.buf,snd.sr
 let micOn=null;
 $('#mic').onclick=async()=>{if(micOn)return micOn.stop();audio();
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
- catch(e){toast("the browser didn't let this page use the microphone. you can load a sound file, or try one of ours.");return}
+ catch(e){crumbs.problem(e,{device:'microphone',back:'you can load a sound file, or try one of ours.',retry:()=>$('#mic').click()});return}
  const src=ctx.createMediaStreamSource(stream),parts=[];let n=0,pk=0,done=false;const max=ctx.sampleRate*4,t0=performance.now();
  const t=await SND.tap(ctx,src,(L)=>{if(done)return;parts.push(L);n+=L.length;for(let i=0;i<L.length;i+=8)pk=Math.max(pk,Math.abs(L[i]));if(n>=max)micOn&&micOn.stop()});t.on(true);
  const btn=$('#mic');btn.classList.add('on');btn.setAttribute('aria-pressed','true');

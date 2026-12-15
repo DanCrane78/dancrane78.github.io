@@ -507,7 +507,7 @@ $('#saveLoop').onclick=async()=>{if(!hasNotes())return toast('put some notes in 
   for(let r=0;r<2;r++)for(let i=0;i<S.steps;i++)playStep(oc,ch.bus,i,(r*S.steps+i)*s,s);
   const b=await oc.startRendering();download(wav24([b.getChannelData(0).slice(L)],[b.getChannelData(1).slice(L)],L,sr),fileName((S.steps/16)+' bar loop')+'.wav');
   toast('saved a '+(S.steps/16)+'-bar loop at '+(+S.bpm.toFixed(1))+' bpm. set pro tools to the same tempo and drop it on a bar.')}
- catch(e){console.error(e);toast("couldn't save the loop: "+(e&&e.message||e))}finally{btn.disabled=false}};
+ catch(e){console.error(e);crumbs.failed('loop',{retry:()=>setTimeout(()=>$('#saveLoop').click(),0)})}finally{btn.disabled=false}};
 
 /* ---------- save midi: one track, 96 ticks a beat ---------- */
 $('#saveMidi').onclick=()=>{if(!hasNotes())return toast('put some notes in the grid first.');

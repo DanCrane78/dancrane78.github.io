@@ -2764,7 +2764,7 @@ $('#eGo').onclick=async()=>{const st=$('#eStat'),btn=$('#eGo'),E=S.exp;
  if(!keys.length){st.textContent='Nothing to export yet: add some steps first.';return}
  if(!E.mix&&!E.stems&&!E.midi){st.textContent='Tick at least one of mix, stems or MIDI.';return}
  btn.disabled=true;
- if(trkExp()){try{await exportTrk(keys)}catch(err){console.error(err&&err.stack);st.textContent='Export failed: '+(err&&err.message||err)}finally{btn.disabled=false}return}
+ if(trkExp()){try{await exportTrk(keys)}catch(err){console.error(err&&err.stack);st.textContent='that didn\'t save.';if(window.crumbs)crumbs.failed('export')}finally{btn.disabled=false}return}
  try{const [sr,bits]=E.fmt.split('/').map(Number),info=loopInfo(sr);st.textContent='Preparing sounds…';await prepare(sr);const base=`${slug(GENRES[S.genre].n)}_${S.bpm}bpm_${info.bars}bar${S.song?'_song':''}`,R=[];
   if(E.mix){const mst=S.master.on;st.textContent=mst?'Rendering mastered mix…':'Rendering mix…';R.push({name:`${base}_mix.wav`,ch:await render(sr,keys,mst),mst});if(mst&&E.stems){st.textContent='Rendering unmastered mix…';R.push({name:`${base}_mix-premaster.wav`,ch:await render(sr,keys,false)})}}
   if(E.stems)for(const [x,k] of keys.entries()){st.textContent=`Rendering stem ${x+1} of ${keys.length}: ${NAME[k]}…`;R.push({name:`stems/${base}_${String(STEM[k]||KEYS.indexOf(k)+1).padStart(2,'0')}-${slug(NAME[k])}.wav`,ch:await render(sr,[k])})}
@@ -2775,7 +2775,7 @@ $('#eGo').onclick=async()=>{const st=$('#eStat'),btn=$('#eGo'),E=S.exp;
   const readme=`Tempo: ${S.bpm} BPM\nSwing: ${S.swing}% (${S.swingRes}ths)\nKit: ${KITS[S.kit].n}\nCharacter: ${(c=>c.crush?`${c.bits<24?c.bits+'-bit':'full bit depth'}, ${c.rate?(c.rate/1000).toFixed(2)+' kHz sample-and-hold':'full rate'}`:'clean')(charOf())}\nLength: ${info.bars} bar(s) of 4/4 = ${info.sec.toFixed(6)} s = ${info.frames} samples at ${sr} Hz, ${bits}-bit\nArrangement: ${S.song?'song, '+S.chain.join(' '):'pattern '+S.slot+' looped'}\nFlam: ${S.flamMs} ms grace hit\nSeamless tails: ${E.wrap?'yes, decays from the end are wrapped onto the start':'no'}\nStems: ${E.stems?keys.map(k=>NAME[k]).join(', '):'none'}\nAll WAVs share one gain${gain<1?` (${(20*Math.log10(gain)).toFixed(2)} dB to avoid clipping)`:''}, so the stems sum to the mix.\nBass: ${keys.includes('bs')?`${BMODELS[S.bass.model]}, ${NN[S.bass.key]} ${SCALES[S.bass.scale].n.toLowerCase()}, chords ${PROGS[S.bass.prog].n}`:'none'}\nKeys: ${keys.includes('pd')?`${PADM[S.pad.model]}, ${PADR[S.pad.rhythm].toLowerCase()}`:'none'}\nMelody: ${keys.includes('ml')?`${melName()}, ${MELS[S.mel.style].toLowerCase()}`:'none'}\nTexture: ${keys.includes('tx')?`crackle ${S.tex.crackle}%, hiss ${S.tex.hiss}%, rain ${S.tex.rain}%${txOn()?', pad '+txName()+' '+(S.tex.padLv==null?50:S.tex.padLv)+'%':''}`:'none'}\nFX: reverb ${revSec().toFixed(1)} s, echo ${S.fx.echoT} steps with ${S.fx.fb}% feedback, ducking ${S.fx.duck}%, tape wobble ${S.fx.wobble}%. Effects are printed into each stem.\nMIDI: drums on channel 10, bass on channel 1, keys on channel 2, melody on channel 3, synth on channel 4, sampler pads on channel 5 (pad 1 = note 36), swing included.\n`;
   files.push({name:`${base}/README.txt`,data:new TextEncoder().encode(readme+extraNotes())});
   st.textContent=await saveFile(base+'.zip',zip(files))}
- catch(err){console.error(err&&err.stack);st.textContent='Export failed: '+(err&&err.message||err)}
+ catch(err){console.error(err&&err.stack);st.textContent='that didn\'t save.';if(window.crumbs)crumbs.failed('export')}
  finally{btn.disabled=false}};
 
 
@@ -4537,10 +4537,10 @@ function vxUI(){const md=vxMode();$('#vModeRow').hidden=!vxModes();seg('vMode',m
  $('#vKey').textContent=md==='hum'?`hum or sing one note at a time. the notes go onto the melody layer${S.key>=0?', in '+keyName(S.key):', in the key it hears'}, from the start marker.`:md==='beat'?'boom for kicks, ka or psh for snares, ts for hats. the beat goes onto the drums layer, from the start marker.':VXO.tune==='off'?'pitch correction is off. takes stay as you sang them.':S.key>=0?`snaps to the notes of ${keyName(S.key)}, the project key.`:'snaps to the key it hears. set a project key to choose one.'}
 function vxShow(o){$('#vox').hidden=!o;$('#micBtn').setAttribute('aria-expanded',String(o));if(o)vxUI()}
 async function vxStart(){if(VX.busy||VX.on)return;VX.busy=true;try{
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast("this browser can't record from a microphone.");
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(window.crumbs){crumbs.problem({name:'NoMedia'},{device:'microphone',back:'you can still load a sound instead.'});return}return toast("this browser can't record from a microphone.")}
  const c=ctx();if(c.state!=='running')try{await c.resume()}catch(e){}
  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
- catch(e){return toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'the microphone is blocked. allow it for this site in your browser settings, then try again.':'no microphone found.')}
+ catch(e){if(window.crumbs){crumbs.problem(e,{device:'microphone',back:'you can still load a sound instead.',retry:()=>vxStart()});return}return toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'the microphone is blocked. allow it for this site in your browser settings, then try again.':'no microphone found.')}
  if(playing)stop();
  const src=c.createMediaStreamSource(st),an=c.createAnalyser(),sink=c.createGain();an.fftSize=1024;src.connect(an);sink.gain.value=0;sink.connect(c.destination);
  Object.assign(VX,{st,src,an,sink,ch:[],sr:c.sampleRate,pk:0,ours:false});
@@ -4831,7 +4831,7 @@ async function renderPat(opts){const bars=S.xLen,len=bars*16*sd(),tail=opts.tail
  if(opts.dry){dry=c.createGain();dry.connect(c.destination)}else{let cn=null;if(c.audioWorklet&&S.master.crush>0){try{await c.audioWorklet.addModule(WURL);cn=new AudioWorkletNode(c,'dc-crush',{outputChannelCount:[2]})}catch(e){cn=null}}F=buildFX(c,cn,false);F.noiseG.gain.setValueAtTime(S.master.warm*S.master.warm*.06,0)}
  for(let b=0;b<bars*16;b++){const i=b%16,t=b*sd()+swOff(i);for(const [l,p] of opts.list){const v=S.layers[l].pat[p][i];if(!v)continue;trig(c,F||{L:[]},l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false,dry)}}
  const out=await c.startRendering();return[out.getChannelData(0),out.getChannelData(1)]}
-async function busy(btn,fn){const all=['#xMix','#xStems','#xSlices'].map(s=>$(s));all.forEach(b=>b.disabled=true);try{await fn()}catch(err){console.error(err);$('#xMsg').textContent='export failed: '+(err&&err.message||err)}finally{all.forEach(b=>b.disabled=false)}}
+async function busy(btn,fn){const all=['#xMix','#xStems','#xSlices'].map(s=>$(s));all.forEach(b=>b.disabled=true);try{await fn()}catch(err){console.error(err);$('#xMsg').textContent='that didn\'t save.';if(window.crumbs)crumbs.failed('export',{retry:()=>setTimeout(()=>btn&&btn.click(),0)})}finally{all.forEach(b=>b.disabled=false)}}
 $('#xLen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.xLen=+b.dataset.v;seg('xLen',S.xLen);dirty(true)};
 $('#xMix').onclick=()=>busy($('#xMix'),async()=>{const any=S.layers.some(L=>L.solo),list=used().filter(([l])=>{const L=S.layers[l];return!L.mute&&(!any||L.solo)});if(!list.length){$('#xMsg').textContent='nothing to export: add some steps first.';return}
  $('#xMsg').textContent='rendering the mix…';await readyAll(list);const ch=await renderPat({list,tail:3});const nm=`${slug(S.name)}_${S.bpm}bpm_${S.xLen}bar_mix.wav`;$('#xMsg').textContent=await saveFile(nm,new Blob([wav(ch,SR)],{type:'audio/wav'}))+(credits().length?'. some sounds need credit: see the list above.':'')});

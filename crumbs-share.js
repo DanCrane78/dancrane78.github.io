@@ -155,10 +155,29 @@ function wav(chs,sr){const n=chs[0].length,R=chs[1]||chs[0],B=new ArrayBuffer(44
  let o=44;for(let i=0;i<n;i++){v.setInt16(o,Math.max(-1,Math.min(1,chs[0][i]))*32767,true);v.setInt16(o+2,Math.max(-1,Math.min(1,R[i]))*32767,true);o+=4}return new Uint8Array(B)}
 /* send a sound to the sampler: it lands on the first empty layer there, chopped onto pads */
 async function toSampler(o,say){try{await handoff.put('sampler',{v:1,from:o.from,name:o.name,bpm:o.bpm,wav:o.wav})}catch(e){(say||(()=>{}))("couldn't hand it over: this browser's storage is full.");return}location.href='/sampler/?from='+encodeURIComponent(o.from)}
+/* ---------- when something goes wrong: one calm notice, in plain words, with a way back. it stays until you close it ---------- */
+function notice(text,o){o=o||{};const old=document.querySelector('.cr-notice');if(old)old.remove();
+ const box=document.createElement('div');box.className='cr-state cr-notice';box.setAttribute('role','alert');
+ const h=document.createElement('p');h.className='cr-state-h';h.textContent=o.title||"that didn't work.";const p=document.createElement('p');p.textContent=text;box.append(h,p);
+ const row=document.createElement('div');row.className='cr-state-row';
+ for(const a of o.actions||[]){const b=document.createElement(a.href?'a':'button');if(a.href)b.href=a.href;else b.type='button';b.textContent=a.label;b.onclick=e=>{if(!a.href){box.remove();a.fn&&a.fn()}};row.append(b)}
+ const ok=document.createElement('button');ok.type='button';ok.textContent=o.actions&&o.actions.length?'not now':'ok';ok.onclick=()=>box.remove();row.append(ok);box.append(row);
+ document.body.append(box);(row.querySelector('button,a')||ok).focus({preventScroll:true});return box}
+/* the camera or the microphone said no: why, and what to do instead */
+function problem(e,o){o=o||{};const d=o.device||'microphone',n=e&&e.name,back=o.back?' '+o.back:'';let t,m;
+ if(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError'){t='the '+d+' isn\'t allowed.';m='you can let it in from your browser\'s settings (on an iphone: settings, apps, safari, '+(d==='camera'?'camera':'microphone')+').'+back}
+ else if(n==='NotFoundError'||n==='OverconstrainedError'||n==='DevicesNotFoundError'){t='no '+d+' found.';m='this device doesn\'t seem to have one, or it\'s switched off.'+back}
+ else if(n==='NotReadableError'||n==='TrackStartError'||n==='AbortError'){t='the '+d+'\'s busy.';m='another app is using it. close that, then try again.'+back}
+ else{t='this browser can\'t use the '+d+' here.';m='an up-to-date safari, chrome or firefox can.'+back}
+ return notice(m,{title:t,actions:o.retry?[{label:'try again',fn:o.retry}]:[]})}
+/* a save or an export failed */
+function failed(what,o){o=o||{};return notice((o.why?o.why+' ':'')+'nothing is lost: what you made is still here. a shorter one, or closing other tabs, often helps.',{title:'the '+what+" didn't save.",actions:o.retry?[{label:'try again',fn:o.retry}]:[]})}
+/* a browser that can't make sound at all */
+function needAudio(){if(window.AudioContext||window.webkitAudioContext)return true;notice('crumbs. needs a browser that can make sound. an up-to-date safari, chrome or firefox will do.',{title:"this browser can't play these.",actions:[{label:'all the tools',href:'/crumbs/'}]});return false}
 /* ---------- phone or not: words in a .cr-dev span read their data-desk text on a computer ---------- */
 function deviceWords(){if(coarse())return;for(const s of document.querySelectorAll('.cr-dev[data-desk]'))s.textContent=s.dataset.desk}
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
-ready(()=>{watchVideos();deviceWords()});
+ready(()=>{watchVideos();deviceWords();if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx)\//.test(location.pathname))needAudio()});
 
-window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();

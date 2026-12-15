@@ -365,7 +365,7 @@ $('#saveLoop').onclick=async()=>{if(!hasNotes())return toast('draw a tune first.
  try{const sr=48000,s=s16(),steps=S.len*2,L=Math.round(steps*s*sr),oc=new OfflineAudioContext(2,L*2+sr,sr),ch=chain(oc,oc.destination);
   for(let n=0;n<steps*2;n++){const t=n*s;melStep(oc,ch.mel,n,t,s);drumStep(oc,ch.dr,n,t);bassStep(oc,ch.bs,n,t,s)}
   const b=await oc.startRendering();SND.download(SND.wav24([b.getChannelData(0).slice(L,2*L)],[b.getChannelData(1).slice(L,2*L)],L,sr),fileName((S.len/8)+' bar loop')+'.wav');
-  toast('saved a '+(S.len/8)+'-bar loop at '+S.bpm+' bpm.')}catch(e){console.error(e);toast("couldn't save the loop: "+(e&&e.message||e))}finally{btn.disabled=false}};
+  toast('saved a '+(S.len/8)+'-bar loop at '+S.bpm+' bpm.')}catch(e){console.error(e);crumbs.failed('loop',{retry:()=>setTimeout(()=>$('#saveLoop').click(),0)})}finally{btn.disabled=false}};
 $('#saveMidi').onclick=()=>{if(!hasNotes())return toast('draw a tune first.');SND.download(SND.midiFile(notes().map(n=>({t:n.i*2,len:n.len*2,m:rowMidi(n.d),v:.8})),S.bpm,'melody'),fileName('midi')+'.mid');toast('saved the tune as a midi file.')};
 $('#toSong').onclick=async()=>{if(!hasNotes())return toast('draw a tune first.');
  const melody=notes().map(n=>({s:n.i*2,e:(n.i+n.len)*2,ms:[rowMidi(n.d)],v:100}));

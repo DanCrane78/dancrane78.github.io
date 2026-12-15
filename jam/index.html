@@ -462,7 +462,7 @@ $('#saveLoop').onclick=async()=>{if(!anyOn())return toast('bring a part in first
  try{const sr=48000,s=s16(),L=Math.round(64*s*sr),oc=new OfflineAudioContext(2,L*2+sr,sr),g=chain(oc,oc.destination);
   for(let n=0;n<128;n++)playStep(oc,g,n,n*s,s,false,()=>{});
   const b=await oc.startRendering();SND.download(SND.wav24([b.getChannelData(0).slice(L,2*L)],[b.getChannelData(1).slice(L,2*L)],L,sr),fileName('4 bar loop')+'.wav');
-  toast('saved a four-bar loop at '+S.bpm+' bpm.')}catch(e){console.error(e);toast("couldn't save the loop: "+(e&&e.message||e))}finally{btn.disabled=false}};
+  toast('saved a four-bar loop at '+S.bpm+' bpm.')}catch(e){console.error(e);crumbs.failed('loop',{retry:()=>setTimeout(()=>$('#saveLoop').click(),0)})}finally{btn.disabled=false}};
 const DNAME={bd:'kick',sd:'snare',cp:'clap',rs:'rim',ch:'closed hat',oh:'open hat',lt:'low tom',mt:'mid tom',ht:'high tom',cb:'cowbell',cy:'crash',rd:'ride'};
 async function drumWav(k){const sr=48000,oc=new OfflineAudioContext(2,Math.round(sr*1.2),sr),g=oc.createGain();g.gain.value=.9;g.connect(oc.destination);SND.drum(oc,g,k,.002,1);
  const b=await oc.startRendering(),d0=b.getChannelData(0);let end=d0.length;while(end>sr*.05&&Math.abs(d0[end-1])<1e-4)end--;
