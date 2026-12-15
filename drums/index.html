@@ -469,10 +469,12 @@ html.easy .wrap>:not(header):not(#ez):not(dialog):not(#toast){display:none!impor
 </style>
 <script>try{var t=localStorage.getItem("dc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}try{if(localStorage.getItem("dm-view")!=="all")document.documentElement.classList.add("easy")}catch(e){document.documentElement.classList.add("easy")}</script>
 
-<div class="wrap">
+<link rel="stylesheet" href="/crumbs.css">
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">drum machine.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
+<div class="wrap" id="crmain">
   <header class="top">
-    <div class="brand"><svg class="wm" role="img" aria-label="dan crane." xmlns="http://www.w3.org/2000/svg" viewBox="38 -48 561 284"><defs><mask id="wmCuts" maskUnits="userSpaceOnUse" x="0" y="-60" width="700" height="320"><rect x="0" y="-60" width="700" height="320" fill="#fff"/><rect x="216" y="168" width="36" height="18" fill="#000"/><rect x="392" y="120" width="18" height="34" fill="#000"/><rect x="338" y="46" width="36" height="18" fill="#000"/><rect x="514" y="-2" width="18" height="34" fill="#000"/></mask></defs><g mask="url(#wmCuts)"><g fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter"><g transform="translate(222 0)"><circle cx="57" cy="57" r="46"/><path d="M103 -48 V114"/></g><g transform="translate(344 0)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(466 0)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(38 122)"><path d="M92.2 27.4 A46 46 0 1 0 92.2 86.6"/></g><g transform="translate(145 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 80 17.2"/></g><g transform="translate(222 122)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(344 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(466 122)"><path d="M103 57 A46 46 0 1 0 92.2 86.6"/><path d="M11 57 H103"/></g></g></g><rect x="577" y="214" width="22" height="22" fill="currentColor"/></svg><nav class="dcnav" aria-label="tools"><a href="/crumbs/">crumbs.</a><a href="../drums/" aria-current="page">drum machine.</a><a href="../sampler/">sampler.</a><a href="../songmaker/">tiny song.</a><button id="dcKeys" title="Keyboard shortcuts (?)">keys.</button><button id="dcTheme" title="Switch between paper and ink">night.</button></nav></div>
-    <div class="tl"><h1>drum machine.</h1></div>
+    <div class="tl"><span class="dcx"><button id="dcKeys" title="Keyboard shortcuts (?)">keys.</button><button id="dcTheme" title="Switch between paper and ink">night.</button></span></div>
   </header>
 
   <section id="ez" aria-label="Simple drum machine">
@@ -808,6 +810,7 @@ html.easy .wrap>:not(header):not(#ez):not(dialog):not(#toast){display:none!impor
   </section>
   <p class="foot">All kits are synthesized in your browser, so nothing is downloaded and there are no licensing limits. To use a sample library, choose “Load sample pack…” and pick its files. They're matched to rows by name (kick, snare, clap, rim, hat, open, tom, cowbell, crash, ride).</p>
 </div>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
 
 <script id="fmCore">/* Apache License 2.0. Copyright 2012-2013 Google Inc. (Music Synthesizer for Android, the engine Dexed is built on); JavaScript translation Copyright 2026 Dmitry Iv. and audiojs contributors (@audio/synth-dx7). Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0 */
 window.FMC=(()=>{
@@ -3296,7 +3299,7 @@ $('#ezVid').onclick=()=>{if(ezV){ezV.stop();return}ensureCtx();if(!playing)start
  ezV=crumbs.video({ctx:AC,from:LM.out,tool:'drum machine.',base:'drums',sec:20,draw:drawDrums,toast:t=>ezMsg(t),
   onTick:(s,sec)=>{$('#ezVid').textContent='■ '+s+' / '+sec+' s'},onDone:()=>{ezV=null;$('#ezVid').textContent='● video'}});
  if(ezV)ezMsg('filming twenty seconds of the squares lighting up. press it again to stop sooner.')};
-$('#ezSingle').append(crumbs.single());
+
 /* keep it: the same four ways out on every crumbs tool. midi is the groove as gm drum notes, one file */
 async function ezMidi(){const E=S.exp,keep=Object.assign({},E);Object.assign(E,{mix:false,stems:false,midi:true,one:true});ezMsg('making the midi…');
  try{await $('#eGo').onclick()}finally{delete E.one;Object.assign(E,keep);try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}}ezMsg($('#eStat').textContent.toLowerCase())}
@@ -3744,6 +3747,7 @@ h1.brand{margin:0;line-height:inherit}
 
  <footer><p>sampler · dan crane. works offline once loaded. your samples stay on this device.</p></footer>
 </div></main>
+
 <div class="dock" id="dock" aria-label="Transport"><button class="play" data-d="play">play</button><button data-d="rec" aria-label="Record">rec</button><select id="jump" aria-label="Go to section"></select></div>
 <dialog class="kd" id="keysDlg" aria-labelledby="kdT"><form method="dialog"><h2 id="kdT">keyboard&nbsp;shortcuts.</h2><dl><dt><kbd>space</kbd></dt><dd>play or stop</dd><dt><kbd>z</kbd></dt><dd>record on or off</dd><dt><kbd>c</kbd></dt><dd>click on or off</dd><dt><kbd>q w e r t y u i · a s d f g h j k</kbd></dt><dd>play pads 1–16 (hold shift for a loud hit)</dd><dt><kbd>1–4</kbd></dt><dd>choose a layer</dd><dt><kbd>ctrl or ⌘ + z</kbd></dt><dd>undo</dd><dt><kbd>ctrl or ⌘ + shift + z</kbd></dt><dd>redo</dd><dt><kbd>?</kbd></dt><dd>show or hide this list</dd><dt><kbd>esc</kbd></dt><dd>close it</dd></dl><p class="hint">the drum machine has its own list: press ? there.</p><button value="close">close</button></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div></template>

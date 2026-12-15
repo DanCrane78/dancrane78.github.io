@@ -100,13 +100,16 @@ section.step{margin-bottom:26px}
 </head>
 <body>
 
+<link rel="stylesheet" href="/crumbs.css">
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">next door’s party.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">next door’s party. <a href="/crumbs/">crumbs.</a></h1>
+ 
  <button id="openBtn" title="Open a song from this device (o)">open a song</button>
  <button id="recBtn" class="ink rec" disabled aria-pressed="false" title="Record what you play and save it as a wav file (r)">● record</button>
 </div></header>
 
-<main class="g"><div class="wrap">
+<main id="crmain" class="g"><div class="wrap">
 <p class="lede">girl and clown is already in. press play, then slide your finger round the square: next door's party, a scratched cd, the power cut. the song bends and stutters and it all stays on the beat. or open a song of your own.</p>
 
 <section class="step" aria-labelledby="h1">
@@ -161,6 +164,8 @@ section.step{margin-bottom:26px}
  <p><b>keys:</b> space plays and stops, 1 to 9 pick an effect, h is hold, r is record, o opens a song. a mouse works on the square too.</p>
 </div>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
 
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -380,7 +385,7 @@ $('#fxVid').onclick=async()=>{if(vid){vid.stop();return}if(!song){await demo();i
    x.fillStyle=crumbs.col.DIM;x.font='400 36px '+crumbs.FONT;x.fillText(P.n+'. '+(name||'').replace(/^massive cranes · /,'')+'.',72,top+S2+170)},
   onTick:(s2,sec)=>{$('#fxVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#fxVid').textContent='● video'}});
  if(vid){toast('filming fifteen seconds. play the square.');if(innerWidth<=820)$('#h2').scrollIntoView({behavior:'smooth',block:'start'})}};
-$('#single').append(crumbs.single());
+
 /* send to the sampler: your last recording if there is one, otherwise two bars of the song from where you are. it lands on a layer, chopped onto pads */
 function wav16(chs,sr){const n=chs[0].length,B=new ArrayBuffer(44+n*4),v=new DataView(B),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);

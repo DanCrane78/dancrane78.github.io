@@ -84,14 +84,17 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
 </head>
 <body>
 
+<link rel="stylesheet" href="/crumbs.css">
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">flip.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">flip. <a href="/crumbs/">crumbs.</a></h1>
+ 
  <button id="openBtn" title="Open a sample from this device (o)">open a sample</button>
  <button id="midiBtn" aria-pressed="false">midi</button>
  <button id="saveWav" class="ink" disabled title="Save the flip as a wav file">save the flip</button>
 </div></header>
 
-<main class="g"><div class="wrap">
+<main id="crmain" class="g"><div class="wrap">
 <p class="lede">flip it. two bars of massive cranes, girl and clown, are already cut into pads. press <b>play</b>, then <b>flip it</b> for a new beat from the chops, kicks on the beat and snares on 2 and 4. send the flip as a link or a video. or drop in a loop of your own.</p>
 
 <section class="step" aria-labelledby="h1">
@@ -155,6 +158,8 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
  <div id="single"></div>
 </section>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aif,.aiff,.flac,.ogg" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -387,7 +392,7 @@ $('#cpVid').onclick=()=>{if(vid){vid.stop();return}if(!buf)return;audio();if(!pl
    x.textAlign='left';x.fillStyle=C.CREAM;x.font='500 56px '+crumbs.FONT;x.fillText(S.demo==='gc'?'girl and clown, flipped.':'flipped.',L,1480)},
   onTick:(s2,sec)=>{$('#cpVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#cpVid').textContent='● video'}});
  if(vid)toast('filming fifteen seconds. play the pads, or flip it.')};
-$('#single').append(crumbs.single());
+
 /* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
 crumbs.keep($('#cpLink').parentNode,{before:true,link:'#cpLink',wav:'#saveWav',video:'#cpVid',midi:"a flip is slices of a sound, not notes, so there's no midi.",hide:['#cpLink','#cpVid'],toast});
 })();

@@ -111,13 +111,16 @@ body.on .pic .sp{animation:spin var(--spd,2s) linear infinite}
 </head>
 <body>
 
+<link rel="stylesheet" href="/crumbs.css">
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">1925.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">1925. <a href="/crumbs/">crumbs.</a></h1>
+ 
  <button id="openBtn" title="Open a song or sample from this device (o)">open a sound</button>
  <button id="saveBtn" class="ink" title="Save what you hear as a wav file (s)">save wav</button>
 </div></header>
 
-<main class="g"><div class="wrap">
+<main id="crmain" class="g"><div class="wrap">
  <p class="lede">put any song or sample through an old machine: a cassette, a record, a 78, a wax cylinder, am radio, a phone line, an old mp3. then save it.</p>
 
  <section class="step" aria-labelledby="h1">
@@ -167,6 +170,8 @@ body.on .pic .sp{animation:spin var(--spd,2s) linear infinite}
   <p><b>into your music.</b> save wav gives you the whole sound at the same length and loudness it came in at, so it lines up on a track in any music app, or drops straight onto the <a href="/sampler/" style="color:var(--acc)">sampler</a>.</p>
  </div>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.aif,.aiff,.webm" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -447,7 +452,7 @@ $('#tpCard').onclick=async()=>{const im=await iconImg(S.fmt),y=YEAR[S.fmt]||'',f
  crumbs.card({tool:'1925.',base:'tape-card',toast,draw:(x,W,H)=>{const C=crumbs.col;if(im)x.drawImage(im,140,520,800,500);
   x.fillStyle=C.CREAM;x.font='500 110px '+crumbs.FONT;x.textAlign='left';const last=crumbs.wrapText(x,(dry?songName():'my song')+', '+y+'.',72,1220,W-144,120);
   x.fillStyle=C.SALMON;x.font='400 44px '+crumbs.FONT;x.fillText('through '+(f.n==='78'?'a 78':/^[aeiou]/.test(f.n)?'an '+f.n:'a '+f.n)+'. '+f.y+'.',72,last+90)}})};
-$('#single').append(crumbs.single());
+
 /* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
 crumbs.keep($('#tour2').parentNode,{before:true,link:"a link can't carry a sound from your device. save the wav or a video.",wav:'#saveBtn',video:'#tpVid',midi:"1925 changes the sound, not the notes, so there's no midi.",hide:['#tpVid'],toast});
 paintShelf();paintWear();paintPic();

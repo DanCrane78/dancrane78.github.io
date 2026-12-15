@@ -134,8 +134,11 @@ main .wrap{display:flex;flex-direction:column}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style></head><body>
 
+<link rel="stylesheet" href="/crumbs.css">
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">soft chords.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">soft chords. <a href="/crumbs/">crumbs.</a></h1>
+ 
  <button id="hold" aria-pressed="false" title="Notes keep playing until you tap them again (space bar)">hold</button>
  <button id="chords" aria-pressed="false" title="Each key plays three notes that go together (z)">chords</button>
  <button id="stop" title="Stop every note (esc)">stop all</button>
@@ -143,7 +146,7 @@ main .wrap{display:flex;flex-direction:column}
  <button id="midiBtn" aria-pressed="false">midi</button>
 </div></header>
 
-<main class="g"><div class="wrap">
+<main id="crmain" class="g"><div class="wrap">
  <style>.lede a{color:inherit}</style><p class="lede" style="margin:0 0 14px;max-width:60ch">an instrument you play. pick a sound, then play it with your fingers: big, soft chords that always fit. (to turn a place into a pad, point the <a href="/postcard/">postcard</a> at it and send it here.)</p>
  <h2 class="first">start with a sound</h2>
  <div class="presets" id="presets" role="group" aria-label="Ready-made sounds"></div>
@@ -230,6 +233,8 @@ main .wrap{display:flex;flex-direction:column}
   <div id="padSingle"></div>
  </section>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -238,7 +243,7 @@ main .wrap{display:flex;flex-direction:column}
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const toastEl=$('#toast');let tt=0;
-if(window.crumbs)$('#padSingle').append(crumbs.single());
+
 function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 
 /* ---------- the sound settings ---------- */

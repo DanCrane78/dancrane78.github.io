@@ -119,14 +119,17 @@ main{padding-top:18px;padding-bottom:48px}
 .toast.on{opacity:1}
 </style></head><body>
 
+<link rel="stylesheet" href="/crumbs.css">
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">bass maker.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">bass maker. <a href="/crumbs/">crumbs.</a></h1>
+ 
  <button id="play" aria-pressed="false" title="Play the loop (space bar)">▶ play</button>
  <button id="rec" class="rec" aria-pressed="false" title="Record what you hear as a wav file (r)"><i aria-hidden="true"></i><span>record</span></button>
  <button id="midiBtn" aria-pressed="false">midi</button>
 </div></header>
 
-<main class="g"><div class="wrap">
+<main id="crmain" class="g"><div class="wrap">
  <p class="lede" style="margin:0 0 14px;color:var(--dim);max-width:62ch">warm, round bass lines for slow beats, with a quiet groove behind them. every note fits the key.</p>
  <h2>start with a sound</h2>
  <div class="presets" id="sounds" role="group" aria-label="Ready-made bass sounds"></div>
@@ -206,6 +209,8 @@ main{padding-top:18px;padding-bottom:48px}
   <p><b>in sync:</b> turn on the iac driver in audio midi setup, send midi clock to it from pro tools, and tap midi here. the tempo follows, and play and stop in pro tools start and stop the loop. notes from a pro tools midi track play the bass too.</p>
  </details>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -562,7 +567,7 @@ function drumStep(c,i,t){if(!window.dcSounds||!drG)return;const j=i%16;for(const
 /* ---------- the bass line in a link ---------- */
 const LINKK=['key','scale','oct','model','cut','res','rel','drive','glide','wob','wdep','bpm','swing','steps','sound','drums'];
 {const box=document.createElement('div');box.className='sends';box.style.marginTop='10px';box.innerHTML='<button id="bsLink" title="A link that opens this bass line on anyone\'s phone">share the line as a link</button>';
- $('#fromNote').before(box);$('#fromNote').after(crumbs.single())}
+ $('#fromNote').before(box)}
 /* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
 crumbs.keep('#xh',{link:'#bsLink',wav:'#saveLoop',video:"no video here. send the line to the drum machine and film it there.",midi:'#saveMidi',hide:['#bsLink','#saveLoop','#saveMidi'],toast});
 $('#bsLink').onclick=async()=>{const o={v:1,bl:S.bl.map(x=>x?[x.d,x.len,x.sl?1:0,x.ac?1:0]:0)};for(const k of LINKK)o[k]=S[k];

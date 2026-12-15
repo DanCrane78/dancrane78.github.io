@@ -337,9 +337,11 @@ h1.brand{margin:0;line-height:inherit}.brand a{text-decoration:none;color:var(--
 </style>
 <script>try{var t=localStorage.getItem("dc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 
-<div class="site g"><div class="wrap"><a href="/" aria-label="dan crane. home"><svg class="wm" role="img" aria-label="dan crane." xmlns="http://www.w3.org/2000/svg" viewBox="38 -48 561 284"><defs><mask id="wmCuts2" maskUnits="userSpaceOnUse" x="0" y="-60" width="700" height="320"><rect x="0" y="-60" width="700" height="320" fill="#fff"/><rect x="216" y="168" width="36" height="18" fill="#000"/><rect x="392" y="120" width="18" height="34" fill="#000"/><rect x="338" y="46" width="36" height="18" fill="#000"/><rect x="514" y="-2" width="18" height="34" fill="#000"/></mask></defs><g mask="url(#wmCuts2)"><g fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter"><g transform="translate(222 0)"><circle cx="57" cy="57" r="46"/><path d="M103 -48 V114"/></g><g transform="translate(344 0)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(466 0)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(38 122)"><path d="M92.2 27.4 A46 46 0 1 0 92.2 86.6"/></g><g transform="translate(145 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 80 17.2"/></g><g transform="translate(222 122)"><circle cx="57" cy="57" r="46"/><path d="M103 0 V114"/></g><g transform="translate(344 122)"><path d="M11 0 V114"/><path d="M11 57 A46 46 0 0 1 103 57 V114"/></g><g transform="translate(466 122)"><path d="M103 57 A46 46 0 1 0 92.2 86.6"/><path d="M11 57 H103"/></g></g></g><rect x="577" y="214" width="22" height="22" fill="currentColor"/></svg></a><span class="sp"></span><nav aria-label="tools"><a href="/crumbs/">crumbs.</a><a href="../drums/">drum machine.</a><a href="../sampler/">sampler.</a><a href="../songmaker/" aria-current="page">tiny song.</a><button id="keysBtn" class="nb" title="Keyboard shortcuts (?)">keys.</button><button id="theme" title="Switch between paper and ink">night.</button></nav></div></div>
+<link rel="stylesheet" href="/crumbs.css">
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">tiny song.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
- <h1 class="brand">tiny song. <a href="/crumbs/">crumbs.</a></h1>
+ 
  <div class="tp">
   <button id="play" title="Play or stop (space)" aria-keyshortcuts="Space">play</button>
   <button id="toStart" title="Play the whole song from bar 1">⏮</button>
@@ -350,9 +352,9 @@ h1.brand{margin:0;line-height:inherit}.brand a{text-decoration:none;color:var(--
  <label class="swl"><span class="lbl">swing</span><input id="swing" type="range" min="50" max="75" step="1"><output id="oSwing" class="lbl"></output></label>
  <button id="click" aria-pressed="false" title="Metronome click">click</button><button id="midiBtn" aria-pressed="false" title="Play with a midi keyboard or pad controller">midi</button><button id="shareTop" title="Render the song and send it through your device's share sheet, or download it">share mix</button>
  <label class="swl" title="The project key. Samples with a clear key are pitched to fit it, keeping their timing."><span class="lbl">key</span><select id="pKey" aria-label="Project key"></select></label>
-</div></header>
+ <button id="keysBtn" class="nb" title="Keyboard shortcuts (?)">keys.</button><button id="theme" title="Switch between paper and ink">night.</button></div></header>
 
-<main class="g"><div class="wrap">
+<main id="crmain" class="g"><div class="wrap">
  <p class="lbl" style="margin:0 0 12px;max-width:66ch">make a tiny massive cranes song in a minute. a sketchpad, not a studio: bring in a beat from the <a href="../drums/">drum machine</a>, a line from the <a href="../bass/">bass maker</a>, a tune from the <a href="../doodle/">melody doodle</a>, a jam from <a href="../jam/">the band</a> or a sound from <a href="../voice/">ooh</a> (each has a send to tiny song button), arrange it, and send it on.</p>
  <section class="card song" aria-label="Song">
   <h2>song. <div class="seg" id="mode" title="Pattern: loop the patterns you are editing. Song: play the arrangement below."><button data-v="pat">pattern</button><button data-v="song">song</button></div>
@@ -520,8 +522,9 @@ h1.brand{margin:0;line-height:inherit}.brand a{text-decoration:none;color:var(--
   </div>
  </section>
 
- <footer><p>tiny song · dan crane. everything runs in this browser; your samples stay on this device.</p></footer>
 </div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+
 <div class="dock" id="dock" aria-label="Transport"><button class="play" data-d="play">play</button><button data-d="toStart" aria-label="Play from bar 1">⏮</button><button data-d="rec" aria-label="Record">rec</button><select id="jump" aria-label="Go to section"></select></div>
 <dialog class="kd" id="keysDlg" aria-labelledby="kdT"><form method="dialog"><h2 id="kdT">keyboard&nbsp;shortcuts.</h2><dl><dt><kbd>space</kbd></dt><dd>play or stop</dd><dt><kbd>z</kbd></dt><dd>record on or off</dd><dt><kbd>c</kbd></dt><dd>click on or off</dd><dt><kbd>q w e r t y u i · a s d f g h j k</kbd></dt><dd>play pads 1–16 (hold shift for a loud hit)</dd><dt><kbd>1–5</kbd></dt><dd>choose a layer</dd><dt><kbd>ctrl or ⌘ + z</kbd></dt><dd>undo</dd><dt><kbd>ctrl or ⌘ + shift + z</kbd></dt><dd>redo</dd><dt><kbd>delete</kbd></dt><dd>remove the selected clip on the song grid</dd><dt><kbd>a w s e d f t g y h u j k</kbd></dt><dd>play the synth, when keys play synth is on</dd><dt><kbd>?</kbd></dt><dd>show or hide this list</dd><dt><kbd>esc</kbd></dt><dd>close it</dd></dl><p class="hint">the drum machine has its own list: press ? there.</p><button value="close">close</button></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1823,7 +1826,7 @@ if(!HOST)crumbs.onLink(async o=>{if(!o||!o.s||!Array.isArray(o.s.layers)){toast(
  push();const st=o.s;
  if(st.layers.some(L=>L.src&&DEMO_SRC.test(L.src.name||''))){try{const [a,b]=await demoFiles();for(const L of st.layers)if(L.src)L.src.id=/break/.test(L.src.name)?a:b}catch(e){}}
  S=st;afterLoad(true);toast('someone sent you this song. press play. what you had is saved in your kits.',5000)});
-if($('#single'))$('#single').append(crumbs.single());
+if($('#single'))
 /* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
 crumbs.keep($('#xLink').parentNode,{before:true,link:'#xLink',wav:'#xMix',video:"tiny song doesn't film yet. save the wav, or share the link.",midi:"no midi from tiny song yet. each part's own tool has it: the drum machine, bass maker, melody doodle.",toast});
 /* ---------- first visit: a way to hear something straight away ---------- */
