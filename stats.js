@@ -22,9 +22,9 @@
   document.head.appendChild(s);
 
   // Which tool this page is, from its address.
-  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage|postcard|facekit|theremin|colours|prism|wobble|beatbox)\//) || [])[1];
+  var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage|postcard|facekit|theremin|colours|hues|wobble|beatbox)\//) || [])[1];
   if (!tool) return;
-  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage', postcard: 'postcard', facekit: 'facekit', theremin: 'hand theremin', colours: 'colours', prism: 'prism', wobble: 'wobble', beatbox: 'beatbox' }[tool];
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage', postcard: 'postcard', facekit: 'facekit', theremin: 'hand theremin', colours: 'colours', hues: 'hues', wobble: 'wobble', beatbox: 'beatbox' }[tool];
 
   // Button id -> [event, label]. One event per kind of thing someone made.
   var ACTIONS = {
@@ -70,13 +70,13 @@
     coCam: ['colours-camera', 'opened the camera in colours'],
     coPhoto: ['colours-photo', 'played a photo in colours'],
     coVid: ['colours-video', 'made a colours video'],
-    coPrism: ['colours-from-prism', 'played a bar from prism in colours'],
-    prSong: ['prism-song', 'opened a song in prism'],
-    prSong2: ['prism-song', 'opened a song in prism'],
-    prDemo: ['prism-demo', 'tried girl and clown in prism'],
-    prDemo2: ['prism-demo', 'tried girl and clown in prism'],
-    prVid: ['prism-video', 'made a prism video'],
-    prBar: ['prism-to-colours', 'took a bar from prism to colours'],
+    coHues: ['colours-from-hues', 'played a bar from hues in colours'],
+    prSong: ['hues-song', 'opened a song in hues'],
+    prSong2: ['hues-song', 'opened a song in hues'],
+    prDemo: ['hues-demo', 'tried girl and clown in hues'],
+    prDemo2: ['hues-demo', 'tried girl and clown in hues'],
+    prVid: ['hues-video', 'made a hues video'],
+    prBar: ['hues-to-colours', 'took a bar from hues to colours'],
     wbStart: ['wobble-start', 'started the wobble bass'],
     wbDrop: ['wobble-drop', 'pressed drop on the wobble bass'],
     wbVid: ['wobble-video', 'made a wobble video'],

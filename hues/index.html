@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="prism">
+<meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="hues">
 <meta name="robots" content="noindex"><!-- unlisted until it is released: take this out, and add it to crumbs, the sitemap and the manifest -->
 <link rel="manifest" href="/studio.webmanifest">
 <script src="/stats.js" defer></script>
@@ -7,17 +7,17 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>prism · dan crane.</title>
-<meta name="description" content="dan crane's prism. put a song in and it comes out as colours: a grid of squares, a row every sixteenth, the colour the note and the brightness how loud. scratch it with a finger, add the words, make a 9:16 lyric video. free, in your browser, the song stays on your phone.">
+<title>hues · dan crane.</title>
+<meta name="description" content="dan crane's hues. put a song in and it comes out as colours: a grid of squares, a row every sixteenth, the colour the note and the brightness how loud. scratch it with a finger, add the words, make a 9:16 lyric video. free, in your browser, the song stays on your phone.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dan crane.">
-<meta property="og:title" content="prism. see a song in colours · dan crane.">
+<meta property="og:title" content="hues. see a song in colours · dan crane.">
 <meta property="og:description" content="put a song in and it comes out as colours. scratch it with a finger, add the words, make a lyric video. free, in your browser.">
-<meta property="og:url" content="https://dancrane78.github.io/prism/">
+<meta property="og:url" content="https://dancrane78.github.io/hues/">
 <meta property="og:image" content="https://dancrane78.github.io/img/og/og-colours.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="dan crane's prism: a song as a grid of colours.">
+<meta property="og:image:alt" content="dan crane's hues: a song as a grid of colours.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-colours.jpg">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -115,7 +115,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--face2);bo
 <body>
 
 <header class="top g"><div class="wrap">
- <h1 class="brand">prism. <a href="/crumbs/">crumbs.</a></h1>
+ <h1 class="brand">hues. <a href="/crumbs/">crumbs.</a></h1>
  <button id="go" class="play" aria-pressed="false" title="Open a song, or stop">▶ a song</button>
 </div></header>
 
@@ -183,7 +183,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--face2);bo
 </div></main>
 
 <footer class="foot g"><div class="wrap">
- <p>prism. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: your songs stay on your phone.</p>
+ <p>hues. is one of the <a href="/crumbs/">crumbs.</a> free music tools. no sign-up, nothing uploaded: your songs stay on your phone.</p>
  <p>made by dan crane of massive cranes. <a href="/discography/">hear the music →</a></p>
 </div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -197,7 +197,7 @@ const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');c
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
 const DS=window.dcSounds;
 const NOTE=['c','c♯','d','e♭','e','f','f♯','g','a♭','a','b♭','b'];
-const K='dc-prism';
+const K='dc-hues';
 const S=Object.assign({look:'fill',vol:85,vlen:30},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
@@ -213,7 +213,7 @@ function sizePaint(){const r=paint.getBoundingClientRect(),d=Math.min(2,devicePi
 function loop(){requestAnimationFrame(loop);if(document.hidden||!SM.on)return;songFrame()}
 requestAnimationFrame(loop);
 function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
- if(!n)n='prism';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
+ if(!n)n='hues';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
 function show(){$('#start').hidden=SM.on;$('#tl').hidden=!SM.on;$('#songUnder').hidden=!SM.on;stage.classList.toggle('song',SM.on);
  const b=$('#go');b.textContent=SM.on?'■ stop':'▶ a song';b.classList.toggle('on',SM.on);b.setAttribute('aria-pressed',SM.on);if(!SM.on)pc.clearRect(0,0,paint.width,paint.height);paintSong()}
 function finish(){leaveSong();show()}
@@ -325,7 +325,7 @@ function drawWords(x,t){const L=timed();if(!L.length)return;let k=-1;for(let i=0
  x.fillStyle=CR.col.CREAM;a.forEach((s,i)=>x.fillText(s,540,top+92+i*90));
  if(showNext){x.font='400 40px '+FONT;x.fillStyle=CR.col.DIM;x.fillText(fit(x,nx.x,900),540,top+92+(a.length-1)*90+66)}
  x.globalAlpha=1;x.textAlign='left'}
-function songFrame(){sizePaint();const W=paint.width,H=paint.height;steer();pc.setTransform(W/1080,0,0,H/1920,0,0);songDraw(pc,songPos());CR.stamp(pc,1080,1920,'prism.');pc.setTransform(1,0,0,1,0,0);paintTime()}
+function songFrame(){sizePaint();const W=paint.width,H=paint.height;steer();pc.setTransform(W/1080,0,0,H/1920,0,0);songDraw(pc,songPos());CR.stamp(pc,1080,1920,'hues.');pc.setTransform(1,0,0,1,0,0);paintTime()}
 
 /* playing it: the song forwards and a reversed copy, so it can run either way at any speed. the position is kept here
    (where it was, when, and how fast it's going) and the sound follows it. a change of direction starts the other copy at
@@ -425,8 +425,8 @@ function parseWords(text){const out=[];let all=true;
  if(all)out.sort((a,b)=>a.t-b.t);return out}
 const stamp2=t=>{const m=Math.floor(t/60),s=t-m*60;return '['+String(m).padStart(2,'0')+':'+s.toFixed(2).padStart(5,'0')+']'};
 function toLrc(lines){return lines.map(l=>(l.t!=null?stamp2(l.t)+' ':'')+l.x).join('\n')}
-// the words were kept by colours before prism had its own page: those still count
-const WK='dc-prism-words',wordsStore=()=>{try{return Object.assign(JSON.parse(localStorage.getItem('dc-colours-words')||'{}'),JSON.parse(localStorage.getItem(WK)||'{}'))}catch(e){return{}}};
+// the words were kept by colours before hues had its own page: those still count
+const WK='dc-hues-words',wordsStore=()=>{try{return Object.assign(JSON.parse(localStorage.getItem('dc-colours-words')||'{}'),JSON.parse(localStorage.getItem(WK)||'{}'))}catch(e){return{}}};
 function keepWords(){if(!SM.song)return;const st=wordsStore(),v=$('#words').value;if(v.trim())st[SM.song.key]=v;else delete st[SM.song.key];const ks=Object.keys(st);while(ks.length>20)delete st[ks.shift()];try{localStorage.setItem(WK,JSON.stringify(st))}catch(e){}}
 function setWords(v){$('#words').value=v;SM.lines=parseWords(v);keepWords()}
 let wT=0;$('#words').oninput=()=>{clearTimeout(wT);wT=setTimeout(()=>{SM.lines=parseWords($('#words').value);keepWords()},250)};
@@ -462,12 +462,12 @@ async function playBar(){const sg=SM.song;if(!sg)return;const A=sg.a,bar=Math.ma
  for(let r=0;r<16;r++)for(let c=0;c<8;c++){const gg=bar*16+r;if(gg>=A.nRows)continue;x.fillStyle=cellCol(A,gg*8+c,1.15);x.fillRect(c*540/8,r*60,540/8,60)}
  let b=A.bpm;while(b>160)b/=2;while(b<60)b*=2;
  await CR.handoff.put('colours',{img:cv.toDataURL('image/png'),key:A.key.k,scale:A.key.m,bpm:Math.round(b),name:sg.name,bar:bar+1});
- leaveSong();location.href='/colours/?from=prism'}
+ leaveSong();location.href='/colours/?from=hues'}
 
 /* the video: from the bar picked, as long as the length picked, with the words if they're on */
 function songVideo(){if(SM.vid){SM.vid.stop();return}if(!SM.song)return;if(!CR.canVideo()){toast('this browser can\'t record video.');return}tapEnd();songBus();
  const a=fromT(),sec=Math.max(1,S.vlen?Math.min(S.vlen,SM.song.dur-a):SM.song.dur-a);songStop();let go=false;
- SM.vid=CR.video({ctx,from:SM.pre,tool:'prism.',base:'prism',sec,gain:.89,toast,
+ SM.vid=CR.video({ctx,from:SM.pre,tool:'hues.',base:'hues',sec,gain:.89,toast,
   draw:(x,W,H,el)=>{if(!go){go=true;songPlay(a,sec)}songDraw(x,songPos())},
   onTick:(s,n)=>{$('#prVid').textContent='■ '+s+' / '+Math.round(n)+' s'},
   onDone:()=>{SM.vid=null;songStop();SM.pos=a;paintSong()}});

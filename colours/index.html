@@ -124,10 +124,10 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
   <div class="start" id="start">
    <button class="big" id="coCam">point the camera at something colourful.</button>
    <button id="coPhoto" title="Play a photo instead of the camera">or play a photo.</button>
-   <button id="coPrism" hidden>play the bar from prism.</button>
+   <button id="coHues" hidden>play the bar from hues.</button>
    <p>fruit, a bookshelf, a street, your clothes, a box of pens. the more colours, the more it plays.</p>
    <p>the camera stays on your phone. nothing is recorded or sent anywhere unless you make a video.</p>
-   <p>got a song instead? <a href="/prism/">prism</a> turns a song into colours.</p>
+   <p>got a song instead? <a href="/hues/">hues</a> turns a song into colours.</p>
    <p class="msg" id="msg" role="alert" hidden></p>
   </div>
   <form class="namebox" id="namebox" hidden>
@@ -371,13 +371,13 @@ $('#beat').onclick=()=>{S.beat=!S.beat;save();paintKnobs()};
 $('#key').onchange=e=>{S.key=+e.target.value;save()};$('#scale').onchange=e=>{S.scale=e.target.value;save()};
 $('#vol').oninput=e=>{S.vol=+e.target.value;save();paintKnobs();if(bus)bus.gain.value=S.vol/100};
 $$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paintKnobs()});
-/* a bar from prism: its squares as a picture, with the song's key and tempo. it waits for a tap, so the sound can start */
-(async()=>{if(!/[?&]from=prism/.test(location.search)||!window.crumbs)return;const h=await crumbs.handoff.take('colours');history.replaceState(null,'',location.pathname);
+/* a bar from hues: its squares as a picture, with the song's key and tempo. it waits for a tap, so the sound can start */
+(async()=>{if(!/[?&]from=hues/.test(location.search)||!window.crumbs)return;const h=await crumbs.handoff.take('colours');history.replaceState(null,'',location.pathname);
  if(!h||!h.img)return;const img=new Image();img.src=h.img;try{await img.decode()}catch(e){return}
  if(h.key!=null)S.key=h.key;if(h.scale)S.scale=h.scale;if(h.bpm)S.bpm=Math.max(60,Math.min(160,h.bpm));save();paintKnobs();
- const b=$('#coPrism');b.hidden=false;b.className='big';$('#coCam').className='';b.textContent='play bar '+(h.bar||1)+' of '+String(h.name||'your song').toLowerCase()+'.';
+ const b=$('#coHues');b.hidden=false;b.className='big';$('#coCam').className='';b.textContent='play bar '+(h.bar||1)+' of '+String(h.name||'your song').toLowerCase()+'.';
  b.onclick=()=>{audio();freeze(img,false);stopCam();photo=true;held=false;grid=null;wanted=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});sample();play();
-  toast('from prism. '+NOTE[S.key]+' '+S.scale+', '+S.bpm+' bpm.',2400)}})();
+  toast('from hues. '+NOTE[S.key]+' '+S.scale+', '+S.bpm+' bpm.',2400)}})();
 paintKnobs();show();
 window.__co={S,get grid(){return grid},picks,sample,midiOf,fire,TR,get ctx(){return ctx},start,makeVideo,voiceOf,rowLum};
 })();
