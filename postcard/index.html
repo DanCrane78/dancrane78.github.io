@@ -88,6 +88,7 @@ button.chip{min-height:48px;padding:8px 14px;font-size:16px}
 .place{padding:0;display:flex;flex-direction:column;text-align:left;min-height:0;background:transparent}
 .place i{position:relative;display:block;aspect-ratio:4/5;border-bottom:1px solid var(--edge);background:#2c211b;font-style:normal}
 .place i::before{content:'loading…';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px}
+.place i.ok::before{content:none}
 .place img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;display:block;opacity:0;transition:opacity .4s}.place img.in{opacity:1}
 .place span{padding:6px 7px 8px;font-size:14px;line-height:1.2}
 .place[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
@@ -175,10 +176,10 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  </div>
  <p class="lab">or try a place.</p>
  <div class="places" id="places" role="group" aria-label="example places">
-  <button class="place" data-id="snow" aria-pressed="false"><i><img src="/postcard/places/snow.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>snow at dusk.</span></button>
-  <button class="place" data-id="kitchen" aria-pressed="false"><i><img src="/postcard/places/kitchen.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>morning coffee.</span></button>
-  <button class="place" data-id="rain" aria-pressed="false"><i><img src="/postcard/places/rain.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>a rainy window.</span></button>
-  <button class="place" data-id="field" aria-pressed="false"><i><img src="/postcard/places/field.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>a meadow at sunset.</span></button>
+  <button class="place" data-id="snow" aria-pressed="false"><i><img src="/postcard/places/snow.jpg" alt="" width="200" height="250" onload="this.className='in';this.parentNode.classList.add('ok')"></i><span>snow at dusk.</span></button>
+  <button class="place" data-id="kitchen" aria-pressed="false"><i><img src="/postcard/places/kitchen.jpg" alt="" width="200" height="250" onload="this.className='in';this.parentNode.classList.add('ok')"></i><span>morning coffee.</span></button>
+  <button class="place" data-id="rain" aria-pressed="false"><i><img src="/postcard/places/rain.jpg" alt="" width="200" height="250" onload="this.className='in';this.parentNode.classList.add('ok')"></i><span>a rainy window.</span></button>
+  <button class="place" data-id="field" aria-pressed="false"><i><img src="/postcard/places/field.jpg" alt="" width="200" height="250" onload="this.className='in';this.parentNode.classList.add('ok')"></i><span>a meadow at sunset.</span></button>
  </div>
  <p class="soft">photos by wilfredo rodríguez, katerina pavlickova, rosalind chang and nikita burdin. free to use (cc0), via wikimedia commons.</p>
  <p class="soft">drop a photo or a video (up to a minute) anywhere on the page. it's read here, in your browser. nothing is uploaded.</p>
@@ -789,7 +790,7 @@ $('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return
    ===================================================================== */
 function paintPlaces(){$$('#places .place').forEach(b=>b.setAttribute('aria-pressed',src==='still'&&b.dataset.id===placeId))}
 /* the four cards are in the page from the start, each saying loading… until its photo arrives */
-(function wirePlaces(){for(const p of PLACES){const b=$('#places .place[data-id="'+p.id+'"]');if(!b)continue;const im=b.querySelector('img');if(im.complete&&im.naturalWidth)im.className='in';b.onclick=()=>openPlace(p)}})();
+(function wirePlaces(){for(const p of PLACES){const b=$('#places .place[data-id="'+p.id+'"]');if(!b)continue;const im=b.querySelector('img');if(im.complete&&im.naturalWidth){im.className='in';im.parentNode.classList.add('ok')}b.onclick=()=>openPlace(p)}})();
 const KEYSEL=$('#key');NOTE.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;KEYSEL.append(o)});
 $('#play').onclick=()=>{if(playing)stop();else{if(!F){openPlace(PLACES[0]);toast('no picture yet, so here\'s snow at dusk. point the camera at something to hear your own.');return}play()}};
 $('#pcCam').onclick=startLive;

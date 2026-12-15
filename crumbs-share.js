@@ -145,7 +145,7 @@ function keep(where,o){style();o=o||{};const say=o.toast||(()=>{});const row=doc
  const lab=document.createElement('span');lab.className='cr-keeplab';lab.textContent='keep it:';row.append(lab);
  for(const k of ['link','wav','video','midi']){let v=o[k];const b=document.createElement('button');b.type='button';b.dataset.k=k;const base=k==='video'?vidLabel(false):k;b.textContent=base;
   if(k==='video'&&v&&!canVideo())v='this browser can\'t record video.';
-  if(typeof v==='string'&&!/^[#.]/.test(v)||!v){const why=v||'not from this one.';b.setAttribute('aria-disabled','true');b.title=why;b.onclick=()=>say(why)}
+  if(typeof v==='string'&&!/^[#.]/.test(v)||!v){if(k==='video')b.textContent='9:16 video';const why=v||'not from this one.';b.setAttribute('aria-disabled','true');b.title=why;b.onclick=()=>say(why)}
   else if(typeof v==='function')b.onclick=v;
   else{const sel=v;const tgt=()=>document.querySelector(sel);b.onclick=()=>{const t=tgt();if(!t)return;if(t.disabled){say(t.title||'not yet.');return}t.click()};
    // follow the tool's own button: greyed while it is, and showing its count while it records
@@ -263,7 +263,10 @@ let release=()=>{};
  addEventListener('pageshow',e=>{if(e.persisted)for(const c of was)c.resume().catch(()=>{})});
 })();
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
-ready(()=>{watchVideos();deviceWords();try{songBar()}catch(e){}if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox|song)\//.test(location.pathname))needAudio()});
+/* the version, in every tool's footer as well as on the about page. change it here and on /crumbs/about/ together */
+const VERSION='2026.12.15e';
+function stampFooter(){const f=document.querySelector('footer.crf');if(!f||f.querySelector('.crf-ver'))return;const p=document.createElement('p');p.className='crf-ver';p.textContent='crumbs. version '+VERSION+'.';f.append(p)}
+ready(()=>{stampFooter();watchVideos();deviceWords();try{songBar()}catch(e){}if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox|song)\//.test(location.pathname))needAudio()});
 
-window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,songFit,songTake,songState,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+window.crumbs={version:VERSION,pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,songFit,songTake,songState,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();

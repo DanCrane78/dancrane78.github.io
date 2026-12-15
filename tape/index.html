@@ -328,7 +328,7 @@ async function demo(quiet){if(quiet===true)mk();else audio();$('#demo').disabled
  $('#demo').disabled=false;loaded()}
 function loaded(){const d=$('#drop');d.classList.remove('loading');d.removeAttribute('aria-busy')}
 function useDemo(c,nm,quiet){stop();dry=c;wet=null;off=0;name=nm;inR=songRms();$('#drop').hidden=true;$('#deck').hidden=false;$('#name').textContent=name;$('#saveBtn').disabled=false;
- sizeCv();peaksD=peaks(dry);render();if(quiet!==true)play()}
+ sizeCv();peaksD=peaks(dry);render();paintTime();if(quiet!==true)play()}
 async function synthDemo(){audio();const sr=44100,bpm=92,beat=60/bpm,len=Math.round(sr*beat*16),O=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,len,sr);
  const noise=O.createBuffer(1,sr,sr);{const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  const hit=(t,f)=>f(t);

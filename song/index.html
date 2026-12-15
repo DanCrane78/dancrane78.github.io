@@ -107,7 +107,7 @@ input#name{width:100%;font-size:20px;padding:12px;background:var(--face2);border
 .acts button{min-height:54px}
 .acts .go{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:500;font-size:20px}
 .acts .go:hover{background:#e0ab95}
-.tap{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:60;max-width:560px;margin:0 auto;background:var(--acc);color:var(--bg);border:0;min-height:56px;font-weight:500;font-size:18px}
+.tap[hidden]{display:none}.tap{width:100%;background:var(--acc);color:var(--bg);border:0;min-height:56px;font-weight:500;font-size:18px}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:10px 14px;max-width:min(92vw,480px);font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .rec{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
@@ -124,10 +124,10 @@ input#name{width:100%;font-size:20px;padding:12px;background:var(--face2);border
 <footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
 
 <nav class="bar" aria-label="your song"><div class="in">
+ <button type="button" class="tap" id="tap" hidden>tap to hear it.</button>
  <div class="dots" id="dots"></div>
  <div class="acts"><button type="button" id="skip">skip this bit</button><button type="button" class="go" id="go">that'll do →</button></div>
 </div></nav>
-<button type="button" class="tap" id="tap" hidden>tap to hear it.</button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac" hidden>
 
@@ -318,6 +318,8 @@ let lastNow=-1;function paintNow(k){if(k===lastNow)return;lastNow=k;
  if(cvs&&P.step===3)drawTune(Math.floor(k/2)%16)}
 
 /* iphone safari starts the sound asleep: until the first tap, say so */
+/* the page keeps room under it for the song bar, however tall it is just now */
+{const bar=document.querySelector('.bar'),fit=()=>{document.body.style.paddingBottom=(bar.offsetHeight+16)+'px';document.documentElement.style.scrollPaddingBottom=(bar.offsetHeight+16)+'px'};fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(bar);addEventListener('resize',fit)}
 const tapB=$('#tap');function tapCheck(){if(!ctx)return;tapB.hidden=ctx.state==='running';if(!tapB.hidden)setTimeout(tapCheck,400)}
 tapB.onclick=()=>{audio();setTimeout(tapCheck,100)};
 addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running'){ctx.resume().then(tapCheck).catch(()=>{})}},{capture:true});
@@ -325,14 +327,14 @@ addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running'){ctx.resume().
 /* ---------- the screens ---------- */
 const STEPS=[
  {l:'beat',h:'the beat.',intro:"here's one to start with. keep it, change it, or bring your own."},
- {l:'bass',h:'the bass.',intro:"a bass line, already in key with your beat. keep it, change it, or bring your own."},
+ {l:'bass',h:'the bass.',intro:"a bass line, already in key with your beat. keep it, change it, or bring your own.",noBeat:"a bass line, already in key and in time. keep it, change it, or bring your own."},
  {l:'chords',h:'the chords.',intro:"chords to sit under it all. keep them, change them, or bring your own."},
  {l:'tune',h:'the tune.',intro:"a tune on top. keep this one, draw your own, or sing one in."},
  {l:'song',h:'your song.',intro:"everything you made, put in order. play it, change a part, or finish."}];
 let mineOpen=false,cvs=null,selBar=0;
 function render(){const st=P.step;cvs=null;
  if(st===5)return renderFinish();
- const S=STEPS[st];let h=`<p class="kick">${st<4?'step '+(st+1)+' of 5':'step 5 of 5'}</p><h2 tabindex="-1" id="h">${S.h}</h2><p class="intro">${S.intro}</p>`;
+ const S=STEPS[st];let h=`<p class="kick">${st<4?'step '+(st+1)+' of 5':'step 5 of 5'}</p><h2 tabindex="-1" id="h">${S.h}</h2><p class="intro">${P.beat.done<0&&S.noBeat?S.noBeat:S.intro}</p>`;
  h+=`<p class="keyline"><span>${keyName()}. ${P.bpm}bpm. everything will fit.</span>${st===0?'<button type="button" id="feel" title="a different key and speed for the whole song">another feel.</button>':''}</p>`;
  if(st<4){h+=`<div class="routes" role="group" aria-label="how to make ${NAMES[S.l]==='tune'?'the tune':'the '+NAMES[S.l]}"><button type="button" id="rMine" aria-expanded="${mineOpen}">use mine.</button><button type="button" id="rThis">start from this.</button><button type="button" id="rSurp">surprise me.</button></div>`;
   h+=`<div class="mine" id="mine"${mineOpen?'':' hidden'}>${mineHTML(S.l)}</div>`;h+=ownHTML(S.l);h+=`<div class="ed" id="ed"></div>`}
@@ -486,7 +488,7 @@ async function takeBack(){const q=new URLSearchParams(location.search).get('take
 /* ---------- step 5: your song ---------- */
 function songHTML(){const pl=plan(),sec=pl.bars*16*stepDur();
  let h=`<div class="arr" aria-label="the song, in order">`+pl.secs.map((s,si)=>`<div class="sec" data-i="${si}"><b>${s.name}</b><small>${s.bars} bar${s.bars>1?'s':''}</small><i aria-hidden="true">${LAYERS.map(l=>`<span class="${s.on.includes(l)||(l==='beat'&&s.fl.thin)?'on':''}" title="${l}"></span>`).join('')}</i></div>`).join('')+'</div>';
- h+=`<p class="hint">${pl.bars} bars, about ${Math.round(sec)} seconds. the bars light up as it plays: beat, bass, chords, tune.</p>`;
+ h+=`<p class="hint">${pl.bars} bars, about ${Math.round(sec)} seconds. the bars light up as it plays: ${pl.have.map(l=>NAMES[l]).join(', ')}.</p>`;
  h+=`<div class="tools2"><button type="button" id="sPlay" aria-pressed="${playing&&mode==='song'}">${playing&&mode==='song'?'■ stop':'▶ play it'}</button><button type="button" id="sShort" ${P.size<=0?'disabled':''}>shorter</button><button type="button" id="sLong" ${P.size>=2?'disabled':''}>longer</button></div>`;
  h+=`<p class="hint">swap a part: it takes you back to that step and keeps everything else.</p><div class="tools2" role="group" aria-label="swap a part">${LAYERS.map((l,i)=>`<button type="button" data-swap="${i}">the ${NAMES[l]}</button>`).join('')}</div>`;
  h+=`<p class="hint">finishing touches, if you like:</p><div class="tools2"><button type="button" id="sTape" aria-pressed="${!!P.tape}">hear it through 1925.</button><button type="button" id="sBend">bend it.</button></div>`;
@@ -527,12 +529,13 @@ function renderFinish(){stop(true);const pl=plan(),own=LAYERS.filter(l=>P[l].don
  screen.innerHTML=`<p class="kick">finished.</p><label class="nm" for="name">name your song.</label><input id="name" type="text" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="done" value="${esc(P.name||defaultName())}">
  <div id="keepAt"></div><p class="quiet"><button type="button" id="stems">stems: one wav for each part.</button></p>
  <p class="note">${own.length?'your own recorded and loaded sounds stay on this device, so a link carries the patterns and settings. whoever opens it hears ours in their place.':'a link carries the whole song: whoever opens it hears exactly this.'}</p>
- <div class="tools2"><button type="button" id="fPlay">▶ play it</button><button type="button" id="back">← back to your song.</button><button type="button" id="again">make another.</button></div><div id="single"></div>`;
+ <div class="tools2"><button type="button" id="fPlay">▶ play it</button><button type="button" id="back">← back to your song.</button></div>`;
  $('#name').oninput=e=>{P.name=e.target.value;save()};
  crumbs.keep('#keepAt',{inside:true,toast,link:shareSong,wav:saveWav,video:saveVideo,midi:saveMidi});
  $('#stems').onclick=saveStems;$('#fPlay').onclick=()=>{if(playing){stop();$('#fPlay').textContent='▶ play it'}else{play('song');$('#fPlay').textContent='■ stop'}};
- $('#back').onclick=()=>go(4);$('#again').onclick=()=>{if(!confirm('start a new song? this one goes. your own sounds stay, ready to use again.'))return;const f=P.feel;P=fresh((f+1)%FEELS.length);saveNow();wire.focus=true;render();play()};
- $('#single').append(crumbs.single());paintBar();const h=$('#name');if(wire.focus){h.focus();wire.focus=false}}
+ $('#back').onclick=()=>go(4);
+ paintBar();const h=$('#name');if(wire.focus){h.focus();wire.focus=false}}
+function again(){if(!confirm('start a new song? this one goes. your own sounds stay, ready to use again.'))return;const f=P.feel;P=fresh((f+1)%FEELS.length);saveNow();wire.focus=true;render();play()}
 async function shareSong(){const o={v:1,root:P.root,minor:P.minor,bpm:P.bpm,feel:P.feel,size:P.size,tape:P.tape,name:P.name||defaultName(),
   beat:{src:P.beat.src==='grey'?'grey':'kit',kit:P.beat.kit,grey:P.beat.grey,done:P.beat.done},bass:{line:P.bass.line,done:P.bass.done},chords:{prog:P.chords.prog,done:P.chords.done},tune:{cols:P.tune.cols,voice:P.tune.voice,done:P.tune.done},
   own:LAYERS.filter(l=>['loop','note'].includes(P[l].src)&&P[l].done===1)};
@@ -569,7 +572,7 @@ function paintBar(){const st=P.step;dotsEl.innerHTML=['beat','bass','chords','tu
 function paintPlay(){const sp=$('#sPlay');if(sp){sp.textContent=playing&&mode==='song'?'■ stop':'▶ play it';sp.setAttribute('aria-pressed',playing&&mode==='song')}const fp=$('#fPlay');if(fp)fp.textContent=playing?'■ stop':'▶ play it';const b=$('#pAll');if(b){b.setAttribute('aria-pressed',playing);b.textContent=playing?'■':'▶';b.setAttribute('aria-label',playing?'stop':'play everything so far')}}
 function go(st){const was=playing;wire.focus=true;mineOpen=false;P.step=st;if(st<4&&P[LAYERS[st]].done<0)P[LAYERS[st]].done=0;saveNow();render();window.scrollTo({top:0,behavior:'instant'in window?'instant':'auto'});
  if(st===5)return;if(was||st<5)play(st===4?'song':'loop')}
-$('#go').onclick=()=>{const st=P.step;if(st===5){$('#again').click();return}if(st===4){go(5);return}
+$('#go').onclick=()=>{const st=P.step;if(st===5){again();return}if(st===4){go(5);return}
  P[LAYERS[st]].done=1;const next=P.ret===4?4:st+1;if(next===4)P.ret=-1;toast(['that\'s the beat.','bass, in.','chords, in.','and the tune.'][st]);go(next)};
 $('#skip').onclick=()=>{const st=P.step;if(st>=4)return;P[LAYERS[st]].done=-1;const next=P.ret===4?4:st+1;if(next===4)P.ret=-1;toast(st===0?'no beat, then. the rest still makes a song.':'left out. you can come back to it.');go(next)};
 

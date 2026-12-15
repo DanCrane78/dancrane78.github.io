@@ -342,6 +342,7 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .moves button small{font-size:13px;font-weight:400;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .moves button.on{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .moves button.on small{color:inherit}
+.moves button.on{box-shadow:inset 0 0 0 3px var(--onb)}
 .moves button.wait{border-color:var(--acc);border-style:dashed}
 .trans{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
 .trans button{min-height:96px;font-size:19px;font-weight:500;position:relative;overflow:hidden;touch-action:none}
@@ -351,6 +352,9 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .trans #stPlay small{color:inherit;opacity:.75}
 .hold::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--acc)}
 .hold.holding::after{width:100%;transition:width var(--hold,600ms) linear}
+.st-stall{grid-row:5;grid-column:1;align-self:start;z-index:2;position:relative;display:block;width:100%;margin:8px 0 0;padding:12px 14px;border:1px solid var(--acc);border-radius:10px;background:var(--bg);color:var(--acc);font:inherit;font-size:17px;text-align:left}
+.st-stall[hidden]{display:none}
+#stLyr{grid-row:5;grid-column:1}
 .st-next{font-size:16px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;min-height:1.5em}
 .st-next b{color:var(--ink);font-weight:500}
 .st-next .wait{color:var(--acc)}
@@ -394,7 +398,11 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 .pb{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);color:var(--ink);border-top:1px solid var(--edge);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
 .pb .wrap{max-width:1180px;margin:0 auto}
 .pb-r1{display:flex;align-items:center;gap:8px;min-height:24px;font-size:14px}
-.pb-ready{font-weight:500;color:var(--acc)}.pb-ready.go{color:var(--ink)}
+.pb-ready{font:inherit;font-weight:500;color:var(--acc);border:0;background:transparent;padding:0;min-height:32px;text-align:left}.pb-ready.go{color:var(--ink)}.pb-ready.has::after{content:' ▾';font-size:.8em}.pb-ready[aria-expanded=true]::after{content:' ▴'}
+.pb-list{list-style:none;margin:2px 0 6px;padding:0;max-height:40svh;overflow:auto}.pb-list[hidden]{display:none}
+.pb-list li{border-top:1px solid var(--edge)}.pb-list button{width:100%;text-align:left;border:0;background:transparent;padding:8px 0;min-height:40px;font-size:16px;color:var(--ink)}
+.pb-list button::before{content:'! ';color:var(--acc);font-weight:500}
+.pb.min .pb-r2{display:none}.pb.tight .pb-r1{min-height:0}.pb.tight .pb-r2{margin:0 0 2px}.pb.tight .pb-say{font-size:15px;min-height:40px}.pb.tight .pb-say small{display:none}.pb.tight .pb-go{min-height:44px;font-size:17px;padding:6px 14px}.pb.min .pb-steps button,.pb.tight .pb-steps button{min-height:36px;flex-direction:row;gap:5px}
 .pb-x{margin-left:auto;min-height:32px;min-width:40px;padding:0 10px;border:0;background:transparent;color:var(--dim);font-size:15px}
 .pb-r2{display:flex;align-items:stretch;gap:8px;margin:4px 0 6px}
 .pb-say{flex:1;text-align:left;border:0;background:transparent;padding:4px 0;font-size:17px;line-height:1.25;min-height:48px;color:var(--ink)}
@@ -407,8 +415,12 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 .pb-steps .done .dot{background:var(--ink)}
 .pb-steps [aria-current=step]{background:var(--ink);color:var(--bg)}.pb-steps [aria-current=step] .dot{border-color:var(--bg)}.pb-steps [aria-current=step].done .dot{background:var(--bg)}
 html.pathon body{padding-bottom:calc(var(--pbh,140px) + 12px)}
+html.pathon{scroll-padding-bottom:calc(var(--pbh,140px) + 16px)}
 html.pathon .toast{bottom:calc(var(--pbh,140px) + 12px)}
 html.pathon.onstage .stage{height:calc(100svh - var(--toph,64px) - var(--pbh,140px))}
+html.pathon.onstage .stage{grid-template-rows:auto auto auto auto minmax(92px,1fr) auto auto auto auto}
+/* a short phone: the stage is taller than the screen already, so the bar sits after it instead of over it */
+@media (max-height:740px){html.pathon.onstage .pb{position:static}html.pathon.onstage body{padding-bottom:0}html.pathon.onstage .stage{height:auto;grid-template-rows:auto auto auto auto minmax(140px,1fr) auto auto auto auto}}
 html.pathon.onstage .toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
 html.locked .pb{display:none}
 .pg{background:var(--bg);color:var(--ink);border:1px solid var(--edge);padding:14px 16px;margin:0 0 16px}
@@ -720,6 +732,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
   <div class="st-prog" id="stProg" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
   <div class="st-state"><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
+  <button class="st-stall" id="stStall" hidden>the sound hasn't started. tap here to start it.</button>
   <div class="lyr" id="stLyr"></div>
   <div class="parts" id="stParts" role="group" aria-label="Jump to a part"></div>
   <div class="moves" role="group" aria-label="Moves">
@@ -774,7 +787,8 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <button class="quiet" id="wSkip">i know my way round</button>
 </div></div>
 <nav class="pb night" id="pathBar" hidden aria-label="Getting ready"><div class="wrap">
- <div class="pb-r1"><span class="pb-ready" id="pbReady" role="status" aria-live="polite"></span><button class="pb-x" id="pbX" title="Hide the guide. Getting ready, in the set list, brings it back">hide the guide</button></div>
+ <div class="pb-r1"><button class="pb-ready" id="pbReady" aria-expanded="false" aria-controls="pbList"></button><button class="pb-x" id="pbX" title="Hide the guide. Getting ready, in the set list, brings it back">hide the guide</button></div>
+ <ul class="pb-list" id="pbList" hidden></ul>
  <div class="pb-r2"><button class="pb-say" id="pbSay"></button><button class="pb-go" id="pbGo">that'll do →</button></div>
  <ol class="pb-steps" id="pbSteps"></ol>
 </div></nav>
@@ -793,7 +807,9 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 (()=>{
 const cap=(el,e)=>{try{el.setPointerCapture(e.pointerId)}catch(x){}};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const toast=(()=>{let t=0;return m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(t);t=setTimeout(()=>e.classList.remove('on'),3000)}})();
+let toastAt=0;const toast=(()=>{let t=0;return m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');toastAt=Date.now();clearTimeout(t);t=setTimeout(()=>e.classList.remove('on'),3000)}})();
+/* a new screen takes away a note left over from the last one */
+const toastOff=()=>{if(Date.now()-toastAt>400)$('#toast').classList.remove('on')};
 const fmtT=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
 const fmtC=s=>{if(s==null)return'–';s=Math.max(0,s);return Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -894,8 +910,8 @@ const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S
 ['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{if(!ctx||ctx.state!=='running')audio().catch(()=>{})},{capture:true,passive:true}));
 /* installing: the browser's own install where it has one (chrome, edge, android), steps for an iphone or ipad, where there's none */
 const isHome=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
-let instEv=null,instCan=false,offOK=false;
-async function checkOff(){try{offOK=!!(navigator.serviceWorker&&navigator.serviceWorker.controller&&await caches.match('/stage/')&&await caches.match('/stage/engine.js'))}catch(e){offOK=false}if(typeof paintTonight==='function')paintTonight()}
+let instEv=null,instCan=false,offOK=false,offKnown=!('serviceWorker' in navigator);
+async function checkOff(){try{offOK=!!(navigator.serviceWorker&&navigator.serviceWorker.controller&&await caches.match('/stage/')&&await caches.match('/stage/engine.js'))}catch(e){offOK=false}offKnown=true;if(typeof paintTonight==='function')paintTonight();if(typeof paintPath==='function')paintPath()}
 function paintInstall(){const home=isHome(),o=$('#instOpt');if(!o)return;o.hidden=home;$('#instBtn').hidden=!instCan;
  $('#instNote').innerHTML=instCan?'it opens full screen from its own icon and works with no signal. your sets and songs stay as they are.'
   :isIOS?'<ol><li>open dep. in safari (other browsers on an iphone can\'t add it).</li><li>tap share: the square with the arrow.</li><li>tap add to home screen, then add.</li><li>open dep. from the new icon. it\'s full screen and works with no signal.</li></ol>'
@@ -1103,7 +1119,7 @@ if(PROMPTER){
 
 /* ---------- tabs ---------- */
 let tab=S.tab||'set';
-function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;tab=t;S.tab=t;save();if(t!=='stage'&&show.cd){show.cd=false;$('#cdView').hidden=true;$('#cdBtn').setAttribute('aria-pressed',false)}
+function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;if(t!==tab)toastOff();tab=t;S.tab=t;save();if(t!=='stage'&&show.cd){show.cd=false;$('#cdView').hidden=true;$('#cdBtn').setAttribute('aria-pressed',false)}
  for(const b of $$('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
  $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tLearn').hidden=t!=='learn';$('#tCheck').hidden=t!=='check';$('#tStage').hidden=t!=='stage';
  document.documentElement.classList.toggle('onstage',t==='stage');$('.top').classList.toggle('night',t==='stage');
@@ -1675,7 +1691,8 @@ function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of 
  $('#mvSweep').classList.toggle('on',!!at.sweep&&!at.swBack);$('#mvSweep').classList.toggle('wait',!!at.sweep&&!!at.swBack);
  $('#mvRew').classList.toggle('on',at.spin);$('#mvEcho').classList.toggle('on',at.echo);
  const tap=S.latch==='latch'?' · tap':'';
- $('#loopLen').textContent=(S.loopBars==='part'?'this part':S.loopBars+' bar'+(S.loopBars>1?'s':''))+tap;$('#rewTo').textContent=S.rewTo==='part'?"to this part":'to the top';
+ const lp=!!at.loop;$('#mvLoop').setAttribute('aria-pressed',String(lp));
+ $('#loopLen').textContent=lp?'looping · '+(S.latch==='latch'?'tap to end':'let go to end'):(S.loopBars==='part'?'this part':S.loopBars+' bar'+(S.loopBars>1?'s':''))+tap;$('#rewTo').textContent=S.rewTo==='part'?"to this part":'to the top';
  $('#swLen').textContent=(S.swMode==='high'?'thin':'muffle')+' · '+S.swBars+(S.latch==='latch'?' · tap':'');
  const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: back on the next bar':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opens on the next bar':'sweep');if(at.loop)tags.push('looping');if(at.jump)tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
  if(sg&&sg.manual)tags.push('words move when you tap');if(sg&&((sg.tempo||1)!==1||sg.key))tags.push((sg.tempo&&sg.tempo!==1?Math.round(sg.tempo*100)+'%':'')+(sg.key?' key '+(sg.key>0?'+':'−')+Math.abs(sg.key):''));
@@ -1683,7 +1700,7 @@ function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of 
 let paintSig='',lineSig='';
 function paintStage(force){const its=items(),sg=curSong();
  $('#stSet').textContent=set?set.name:'';$('#stCount').textContent=its.length?(show.idx+1)+' / '+its.length+' ▾':'–';
- if(!sg){$('#stName').textContent=its.length?'–':'no songs in this set';$('#stTime').textContent='';lv.set(null);$('#stNext').innerHTML='<span>add songs in the <a href="#" id="toSet">set list</a>.</span>';const a=$('#toSet');if(a)a.onclick=e=>{e.preventDefault();showTab('set')};paintMoves();return}
+ if(!sg){$('#stName').textContent=demoBusy?'making the demo song…':its.length?'–':'no songs in this set';$('#stTime').textContent='';lv.set(null);$('#stNext').innerHTML=demoBusy?'<span>a few seconds. it plays as soon as it\'s ready.</span>':'<span>add songs in the <a href="#" id="toSet">set list</a>.</span>';const a=$('#toSet');if(a)a.onclick=e=>{e.preventDefault();showTab('set')};paintMoves();return}
  const sig=sg.id+'|'+show.idx;if(sig!==lineSig){lineSig=sig;show.line=-1}if(force||sig!==paintSig){paintSig=sig;mediaMeta();$('#stName').textContent=sg.name;$('#stLyr').style.setProperty('--ls',S.size);$('#stLyr').classList.toggle('mirror',S.mirror);lv.set(sg,{show:S.show});setTimeout(()=>lv.refit(),0)}
  const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';
  $('#prevHint').textContent=at.play?'hold: again':pos()>3?'start again':'last song';$('#nextHint').textContent=at.play?'hold: skip':'next song';
@@ -2248,11 +2265,22 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
  if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t,60/(sg.bpm*(at.tempo||1)));drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
   {const m=$('#stMidi');m.hidden=!(window.dcMidi&&dcMidi.on);m.classList.toggle('on',now-midiLit<200)}
   if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock();if(show.cd)cdPaint(cdModel())}
-  if(now-lastResume>1000){lastResume=now;saveResume()}}
+  if(now-lastResume>1000){lastResume=now;saveResume()}
+  stallWatch(now)}
  else if(tab==='song'&&ed()){if(edPlaying||at.play)drawWave();paintLineNow();if(at.id===edId)beats($('#sBeats'),ed(),heard());if(edPlaying&&!at.play&&now-lastPaint>300){lastPaint=now;paintEdPlay()}}
  else if(tab==='learn')trTick();
  else if(tab==='check'){const m=$('#meter');const v=at.play?Math.min(1,at.pk/.89):0;m.style.width=Math.round(v*100)+'%';m.classList.toggle('hot',at.gr<.9)}
  if(at.play||tab==='stage')bcastNow(false)})();
+/* if play is on but the audio clock isn't moving (a phone that wouldn't start sound), say so and offer a tap to start it */
+var stallT=-1,stallAt=0;
+function stallWatch(now){const b=$('#stStall');let bad=false;
+ if(at.play&&curSong()){if(!ctx||ctx.state!=='running')bad=now-(stallAt||(stallAt=now))>1500;
+  else{if(ctx.currentTime!==stallT){stallT=ctx.currentTime;stallAt=now}bad=now-stallAt>1500}}
+ else{stallAt=0;stallT=-1}
+ if(b.hidden===bad)b.hidden=!bad}
+$('#stStall').onclick=async()=>{const b=$('#stStall');b.textContent='starting the sound…';stallAt=0;stallT=-1;
+ try{await audio();if(ctx&&ctx.state!=='running')await ctx.resume()}catch(e){}
+ setTimeout(()=>{b.textContent=ctx&&ctx.state==='running'?'the sound hasn\'t started. tap here to start it.':'still no sound. check the phone isn\'t on silent, then tap again.'},1600)};
 addEventListener('resize',()=>{document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');sizeCv();drawWave();lv.refit()});
 
 /* ---------- getting ready: a guided path from first arrival to a show-ready set ----------
@@ -2271,12 +2299,21 @@ const untimed=its=>its.map(it=>song(it.id)).filter(sg=>sg&&!sg.manual&&sg.lines.
 const mins=sec=>Math.round(sec/60);
 
 /* readiness, worked out on the spot: the same things the tonight check fails on, plus the ticks */
-function readyState(){const its=items(),q=[its.length>0,!its.some(it=>song(it.id).demo),!untimed(its).length,offOK,isHome(),'wakeLock' in navigator];
- const sig=setSig();if(its.length&&lastOpen.sig===sig&&!lastOpen.ok)q.push(false);
- const n=q.filter(x=>!x).length+HAND.filter(h=>!S.ticks[h[0]]).length;
- if(n)return{ok:false,n,txt:n+' thing'+(n>1?'s':'')+' to sort.'};
- if(lastOpen.sig!==sig)return{ok:false,n:0,txt:'nearly. run the tonight check.'};
- return{ok:true,n:0,txt:'ready.'}}
+function readyList(){const its=items(),sig=setSig(),L=[];
+ if(!its.length)L.push('no songs in this set yet');
+ else{if(lastOpen.sig===sig&&!lastOpen.ok)L.push("a song in the set won't open");
+  if(its.some(it=>song(it.id).demo))L.push('the demo song is in your set');
+  const un=untimed(its).length;if(un)L.push(un+' song'+(un>1?'s have':' has')+' words not timed yet')}
+ if(offKnown&&!offOK)L.push('not saved for offline yet');
+ if(!isHome())L.push('not on the home screen');
+ if(!('wakeLock' in navigator))L.push("this browser can't keep the screen on");
+ for(const h of HAND)if(!S.ticks[h[0]])L.push('tick: '+h[1]);
+ return L}
+function readyState(){const L=readyList(),n=L.length,sig=setSig();
+ if(n)return{ok:false,n,L,txt:n+' thing'+(n>1?'s':'')+' to sort.'};
+ if(!offKnown)return{ok:false,n:0,L,txt:'checking…'};
+ if(lastOpen.sig!==sig)return{ok:false,n:0,L,txt:'nearly. run the tonight check.'};
+ return{ok:true,n:0,L,txt:'ready.'}}
 
 /* the set in plain words: slot, songs, room to talk */
 function fitWords(){const its=items();if(!its.length)return'no songs in the set yet.';
@@ -2302,22 +2339,34 @@ setInterval(()=>{if(!(PG.on&&PG.step==='try'&&tab==='stage'))return;const t=TIPS
 
 /* ---------- the bar ---------- */
 function paintPath(){const bar=$('#pathBar');if(!bar)return;const h=document.documentElement,wel=!$('#welcome').hidden,locked=h.classList.contains('locked');
- const vis=!!PG.on&&!wel&&!locked&&!show.cd&&!(tab==='stage'&&PG.step!=='try');bar.hidden=!vis;h.classList.toggle('pathon',vis);
+ const vis=!!PG.on&&!wel&&!locked&&!show.cd;bar.hidden=!vis;h.classList.toggle('pathon',vis);
+ /* on stage, past the demo, the bar slims down to the count and the steps, and the stage shrinks to sit above it */
+ bar.classList.toggle('min',tab==='stage'&&PG.step!=='try');bar.classList.toggle('tight',tab==='stage'&&PG.step==='try');
  const g=!!PG.on&&PG.step==='songs'&&tab==='song'&&!pgFull;h.classList.toggle('pg-song',g);h.dataset.pgsub=PG.sub;$('#pgSong').hidden=!g;if(g)paintPg();
  $('#pgSet').hidden=!(PG.on&&PG.step==='set'&&tab==='set');$('#pgIn').hidden=!!PG.on;if(!$('#pgSet').hidden){const f=$('#pgFit');f.textContent=fitWords();f.classList.toggle('over',/over:/.test(f.textContent))}
  if(!vis)return;
  const r=readyState();if(r.ok)PG.done.check=true;
- const rd=$('#pbReady');rd.textContent=r.txt;rd.classList.toggle('go',r.ok);
+ const rd=$('#pbReady');if(rd.textContent!==r.txt)rd.textContent=r.txt;rd.classList.toggle('go',r.ok);rd.classList.toggle('has',!!r.n);
+ const lh=r.L.map(t=>'<li><button>'+esc(t)+'</button></li>').join(''),pl=$('#pbList');if(pl.dataset.h!==lh){pl.dataset.h=lh;pl.innerHTML=lh;pl.querySelectorAll('button').forEach(b=>b.onclick=()=>{pbList(false);pathGo('check')})}
+ if(!r.n&&!pl.hidden)pbList(false);
  const sh=STEPS.map(([k,l])=>'<li><button data-k="'+k+'" class="'+(PG.done[k]?'done':'')+'"'+(PG.step===k?' aria-current="step"':'')+'><i class="dot" aria-hidden="true"></i>'+l+(PG.done[k]?'<span class="sr"> (done)</span>':'')+'</button></li>').join('');
  const ps=$('#pbSteps');if(ps.dataset.h!==sh){ps.dataset.h=sh;ps.innerHTML=sh;$$('#pbSteps button').forEach(b=>b.onclick=()=>pathGo(b.dataset.k))}
  let say='',go='that\'ll do →';
- if(PG.step==='try'){const t=TIPS[PG.tip]||TIPS[0];say=t[0]()+(PG.tip<TIPS.length-1?'<small>tip '+(PG.tip+1)+' of '+(TIPS.length-1)+'. tap here for the next one.</small>':'');go='now yours →'}
+ if(PG.step==='try'&&demoBusy&&!demoSong()){say='making the demo song… a few seconds.';go='now yours →'}
+ else if(PG.step==='try'){const t=TIPS[PG.tip]||TIPS[0];say=t[0]()+(PG.tip<TIPS.length-1?'<small>tip '+(PG.tip+1)+' of '+(TIPS.length-1)+'. tap here for the next one.</small>':'');go='now yours →'}
  else if(PG.step==='songs')say=tab==='song'&&!pgFull?(PG.song&&song(PG.song)?esc(song(PG.song).name)+': '+(PG.sub==='fin'?'done.':(SUBS.find(x=>x[0]===PG.sub)||SUBS[0])[1]+'.'):'your first track.'.replace('first ',own().length?'next ':'first ')):'your songs. one at a time.';
  else if(PG.step==='set')say=esc(fitWords());
  else if(PG.step==='check')say=r.ok?'all sorted. go on stage.':'sort what\'s marked !, then tick the five.';
  if($('#pbSay').innerHTML!==say)$('#pbSay').innerHTML=say;$('#pbGo').textContent=go;
  h.style.setProperty('--pbh',bar.offsetHeight+'px')}
 $('#pbSay').onclick=()=>{if(PG.step==='try')tipNext()};
+/* on stage the list opens over the stage for a moment rather than squeezing it, and any tap elsewhere closes it */
+function pbList(o){const pl=$('#pbList');pl.hidden=!o;$('#pbReady').setAttribute('aria-expanded',String(o));if(tab!=='stage'||!o)document.documentElement.style.setProperty('--pbh',$('#pathBar').offsetHeight+'px')}
+document.addEventListener('pointerdown',e=>{const pl=$('#pbList');if(pl&&!pl.hidden&&!e.target.closest('#pathBar'))pbList(false)},true);
+$('#pbReady').onclick=()=>{if($('#pbReady').classList.contains('has')||!$('#pbList').hidden)pbList($('#pbList').hidden)};
+/* the count keeps up on its own: a fix anywhere shows in the bar within a second */
+setInterval(()=>{if(PG.on&&!$('#pathBar').hidden)paintPath()},1000);
+addEventListener('resize',()=>{const b=$('#pathBar');if(b&&!b.hidden)document.documentElement.style.setProperty('--pbh',b.offsetHeight+'px')});
 $('#pbGo').onclick=()=>{audio().catch(()=>{});const k=PG.step;
  if(k==='try'){PG.done.try=true;pathGo('songs')}
  else if(k==='songs'){if(items().some(it=>!song(it.id).demo))PG.done.songs=true;pathGo('set')}
@@ -2355,7 +2404,7 @@ function pgTo(sub){if(sub===PG.sub)return;if(PG.sub==='words')applyWords();stopE
  if(sub==='details')guessOnce();if(PG.song){edId=PG.song;paintSong()}paintPath();scrollTo(0,0)}
 function applyWords(){const sg=song(PG.song);if(!sg)return;const t=$('#lyrText').value;if(t.trim()&&t.trim()!==wordsText(sg.lines).trim())$('#lyrUse').click()}
 const subI=()=>SUBS.findIndex(x=>x[0]===PG.sub);
-function paintPg(){const sg=PG.song&&song(PG.song),i=subI(),n=sg?own().sort((a,b)=>(a.added||0)-(b.added||0)).findIndex(s=>s.id===sg.id)+1:own().length+1;
+function paintPg(){const sg=PG.song&&song(PG.song),i=subI();$('#pgAll').hidden=!(PG.song&&songs.has(PG.song));const n=sg?own().sort((a,b)=>(a.added||0)-(b.added||0)).findIndex(s=>s.id===sg.id)+1:own().length+1;
  $('#pgSongK').textContent='step 2 of 5 · song '+n;
  $('#pgSongH').textContent=PG.sub==='fin'?'done.':(SUBS[i]||SUBS[0])[1]+'.';
  $('#pgSubs').hidden=PG.sub==='fin';
@@ -2385,7 +2434,7 @@ function paintPg(){const sg=PG.song&&song(PG.song),i=subI(),n=sg?own().sort((a,b
  const pi=$('#pgInst');if(pi)pi.onclick=doInstall}}
 $('#pgBack').onclick=()=>{const i=subI();if(i>0)pgTo(SUBS[i-1][0])};
 $('#pgNext').onclick=()=>{const i=subI();if(i<SUBS.length-1)pgTo(SUBS[i+1][0]);else{pgTo('fin');PG.done.songs=true;save();paintPath()}};
-$('#pgAll').onclick=()=>{pgFull=true;if(PG.song)edId=PG.song;paintSong();paintPath();toast('everything for this song. the guide carries on from the bar at the bottom.')};
+$('#pgAll').onclick=()=>{if(!(PG.song&&songs.has(PG.song)))return;pgFull=true;edId=PG.song;paintSong();paintPath();toast('everything for this song. the guide carries on from the bar at the bottom.')};
 $('#learnGo').onclick=()=>showTab('learn');
 $('#pgFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)loadTrack(fs)};
 addEventListener('drop',e=>{if(!(tab==='song'&&document.documentElement.classList.contains('pg-song')&&PG.sub==='track'))return;e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length)loadTrack([...e.dataTransfer.files])});
@@ -2421,7 +2470,7 @@ function guessOnce(){const sg=song(PG.song);if(!sg||sg.sections.length||sg.parts
 
 /* ---------- step 4: more settings, folded away under the tonight check ---------- */
 function openMore(sel){const m=$('#moreSet');if(m.hidden){m.hidden=false;$('#moreBtn').setAttribute('aria-expanded','true')}if(sel)setTimeout(()=>{const el=$(sel);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},40)}
-$('#moreBtn').onclick=()=>{const m=$('#moreSet'),o=m.hidden;m.hidden=!o;$('#moreBtn').setAttribute('aria-expanded',String(o));if(o)paintTonight()};
+$('#moreBtn').onclick=()=>{const m=$('#moreSet'),o=m.hidden;m.hidden=!o;$('#moreBtn').setAttribute('aria-expanded',String(o));if(o){paintTonight();setTimeout(()=>$('#moreBtn').scrollIntoView({block:'start',behavior:'smooth'}),40)}};
 {const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){const m=$('#moreSet');if(m&&m.hidden&&m.contains(this)){m.hidden=false;$('#moreBtn').setAttribute('aria-expanded','true')}return siv.apply(this,a)}}
 
 /* ---------- the way in ---------- */
