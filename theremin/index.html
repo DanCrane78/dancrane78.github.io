@@ -185,6 +185,8 @@ const SCALES=[['glide','glide',null],['five','five notes',[0,3,5,7,10]],['major'
 const VOICES=[['theremin','theremin'],['glass','glass'],['choir','choir'],['synth','synth']];
 const K='dc-theremin';
 const S=Object.assign({voice:'theremin',scale:'five',key:9,oct:2,echo:35,vol:85,drone:false,swap:false,vlen:30},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+/* opened from make a song.: play in the song's key and tempo */
+{const F=window.crumbs&&crumbs.songFit&&crumbs.songFit();if(F){S.key=F.root;S.scale=F.minor?'five':'major';}}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const scaleOf=()=>(SCALES.find(s=>s[0]===S.scale)||SCALES[1]);
 /* the range: from the key's note below middle c, up one to three octaves. glass sits an octave higher */

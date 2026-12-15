@@ -465,7 +465,10 @@ $('#tpCard').onclick=async()=>{const im=await iconImg(S.fmt),y=YEAR[S.fmt]||'',f
 crumbs.keep($('#tour2').parentNode,{before:true,link:"a link can't carry a sound from your device. save the wav or a video.",wav:'#saveBtn',video:'#tpVid',midi:"1925 changes the sound, not the notes, so there's no midi.",hide:['#tpVid'],toast});
 paintShelf();paintWear();paintPic();
 /* girl and clown is loaded when the page opens, ready on the first press */
-demo(true);
+/* make a song. sent its finished song here: open it instead of the demo */
+async function fromSong(){if(new URLSearchParams(location.search).get('from')!=='song'||!window.crumbs)return false;try{history.replaceState(null,'',location.pathname)}catch(e){}
+ const H=await crumbs.handoff.take('song-audio');if(!H||!H.wav)return false;return H}
+fromSong().then(async H=>{if(!H)return demo(true);await loadBuf(H.wav.buffer.slice(H.wav.byteOffset,H.wav.byteOffset+H.wav.byteLength),H.name);loaded();toast('your song is in. pick a machine and hear it in another year.')}).catch(()=>demo(true));
 })();
 </script>
 </body></html>

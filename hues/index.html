@@ -501,6 +501,10 @@ $$('#vlen button').forEach(b=>b.onclick=()=>{S.vlen=+b.dataset.vlen;save();paint
 $('#vol').oninput=e=>{S.vol=+e.target.value;save();paintSong();if(SM.vol)SM.vol.gain.value=S.vol/100};
 show();
 window.__pr={S,SM,E,parseWords,openSong,songPos,get ctx(){return ctx}};
+/* make a song. sent its finished song here: open it instead of the demo */
+async function fromSong(){if(new URLSearchParams(location.search).get('from')!=='song'||!window.crumbs)return false;try{history.replaceState(null,'',location.pathname)}catch(e){}
+ const H=await crumbs.handoff.take('song-audio');if(!H||!H.wav)return false;return H}
+fromSong().then(async H=>{if(!H)return;try{await openSong(await decode(H.wav.buffer.slice(H.wav.byteOffset,H.wav.byteOffset+H.wav.byteLength)),H.name)}catch(e){toast('your song wouldn\'t open here.')}});
 })();
 </script>
 </body></html>

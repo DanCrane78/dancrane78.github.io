@@ -4,6 +4,13 @@ Run this after any change to a crumbs tool, `crumbs-share.js` or `crumbs.css`, b
 The 19 tools: grey sunday, facekit, ooh, melody doodle, postcard, 1925, hand theremin, colours, wobble,
 beatbox, drum machine, bass maker, soft chords, sampler, tiny song, the band, flip, next door's party, hues.
 
+## Make a song. (/song/)
+- [ ] Fresh profile, phone width: tap make a song. on /crumbs/, press that'll do five times, name it, save the wav. Under three minutes, sound at every step.
+- [ ] Again with your own sounds: record a loop on the beat, a sound on the bass, chords and tune; one route out (wobble) and back with a take.
+- [ ] Again skipping everything but the beat: the song still plays and saves.
+- [ ] Deny the microphone: the notice offers a file instead. Leave mid-way and come back: it resumes on the same step.
+- [ ] The link opens on another device, on step five, playing.
+
 ## Before you ship
 - [ ] Bump the cache name in `studio-sw.js` (`dc-studio-vNN`) so phones pick up the new files.
 - [ ] Update the version line on `/crumbs/about/` (`crumbs. version YYYY.MM.DD. last changed …`).

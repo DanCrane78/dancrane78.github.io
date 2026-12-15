@@ -262,6 +262,8 @@ const mtof=m=>440*Math.pow(2,(m-69)/12);
 const NOTE=['c','c#','d','e♭','e','f','f#','g','a♭','a','b♭','b'];
 const K='dc-postcard';
 const S=Object.assign({nudge:{cold:0,bright:0,move:0,full:0},vol:80,pulse:false,tex:true,key:'auto',scale:'auto',seed:7,len:30,vlen:30,from:'moment',faces:false},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+/* opened from make a song.: play in the song's key and tempo */
+{const F=window.crumbs&&crumbs.songFit&&crumbs.songFit();if(F){S.key=String(F.root);S.scale=F.minor?'minor':'major';}}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 /* =====================================================================

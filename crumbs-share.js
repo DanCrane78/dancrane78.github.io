@@ -17,6 +17,8 @@
      handoff.put(key,val) / take(key)    pass something to another tool through this browser's storage
      keep(where, {link,wav,video,midi})   the keep it: row. each a selector of the tool's own button, a function, or why not
      vidLabel() / vidFormat()            '● 9:16 video (mp4)' or '(webm)', as this browser records; plain '● video' buttons are relabelled
+     songFit()                           on a tool opened from make a song. (?song=beat|bass|chords|tune): {bpm, root, minor} to play in; else null
+     songTake(layer)                     record a few bars of whatever this tool is playing and take it back into make a song.
    } */
 (function(){
 'use strict';
@@ -111,7 +113,7 @@ function video(o){const say=o.toast||(()=>{}),type=vidType(),cv=document.createE
  const end=()=>{if(ending)return;ending=true;setTimeout(()=>{try{rec.stop()}catch(e){}},250)};
  rec.onstop=()=>{cancelAnimationFrame(raf);try{o.from.disconnect(tap)}catch(e){}ms.getTracks().forEach(t=>t.stop());if(o.onDone)o.onDone();
   const mt=(rec.mimeType||type).split(';')[0],ext=/mp4/.test(mt)?'mp4':'webm',blob=new Blob(chunks,{type:mt});
-  if(blob.size<2000){say('the video didn\'t record. try again?');return}sheet({blob,mt,ext,base:o.base,toast:say})};
+  if(blob.size<2000){say('the video didn\'t record. try again?');return}sheet({blob,mt,ext,base:o.base,name:o.name,toast:say})};
  loadFont().then(()=>{t0=performance.now();rec.start(1000);frame()});
  return {stop:end,type:/mp4/.test(type)?'mp4':'webm'}}
 /* a story card: o.draw paints it, then the sheet. png */
@@ -160,6 +162,61 @@ function wav(chs,sr){const n=chs[0].length,R=chs[1]||chs[0],B=new ArrayBuffer(44
  let o=44;for(let i=0;i<n;i++){v.setInt16(o,Math.max(-1,Math.min(1,chs[0][i]))*32767,true);v.setInt16(o+2,Math.max(-1,Math.min(1,R[i]))*32767,true);o+=4}return new Uint8Array(B)}
 /* send a sound to the sampler: it lands on the first empty layer there, chopped onto pads */
 async function toSampler(o,say){try{await handoff.put('sampler',{v:1,from:o.from,name:o.name,bpm:o.bpm,wav:o.wav})}catch(e){(say||(()=>{}))("couldn't hand it over: this browser's storage is full.");return}location.href='/sampler/?from='+encodeURIComponent(o.from)}
+
+/* ---------- make a song.: the tools it sends people to play in its key and tempo, and record a few bars back into it ----------
+   everything a tool sends to its speakers is also fed, silently, to one quiet node per sound engine, so a take hears
+   exactly what you hear. nothing is recorded until you press the button, and the take goes straight back to /song/ on this device. */
+const SONG_TOOLS=/^\/(facekit|beatbox|wobble|theremin|colours|postcard|voice)\//;
+// note a visit from the song now, before the tool tidies its address
+try{if(/^\/(tape|fx|hues|songmaker)\//.test(location.pathname)&&new URLSearchParams(location.search).get('from')==='song')sessionStorage.setItem('dc-song-fin',location.pathname)}catch(e){}
+const LAYERS={beat:'the beat',bass:'the bass',chords:'the chords',tune:'the tune'};
+const songParam=()=>{try{const v=new URLSearchParams(location.search).get('song');if(v&&LAYERS[v]){sessionStorage.setItem('dc-song-route',location.pathname+'|'+v);return v}
+ const r=(sessionStorage.getItem('dc-song-route')||'').split('|');return r[0]===location.pathname&&LAYERS[r[1]]?r[1]:null}catch(e){return null}};
+function songState(){try{const o=JSON.parse(localStorage.getItem('dc-song')||'null');if(o&&o.bpm)return o}catch(e){}return null}
+function songFit(){if(!songParam())return null;const o=songState()||{bpm:84,root:9,minor:true};return {bpm:o.bpm,root:o.root,minor:!!o.minor}}
+const TAPS=new Map(),RAW=window.AudioNode?AudioNode.prototype.connect:null;
+if(SONG_TOOLS.test(location.pathname)&&window.AudioNode){const oc=AudioNode.prototype.connect,od=AudioNode.prototype.disconnect;
+ const tapOf=c=>{let g=TAPS.get(c);if(!g){g=c.createGain();TAPS.set(c,g)}return g};
+ AudioNode.prototype.connect=function(d,...r){if(d&&window.AudioDestinationNode&&d instanceof AudioDestinationNode){try{oc.call(this,tapOf(d.context))}catch(e){}}return oc.call(this,d,...r)};
+ AudioNode.prototype.disconnect=function(...a){if(a[0]&&window.AudioDestinationNode&&a[0] instanceof AudioDestinationNode){try{od.call(this,tapOf(a[0].context))}catch(e){}}return od.apply(this,a)}}
+const SONG_BARS={beat:2,bass:2,chords:4,tune:2};
+let taking=false;
+async function songTake(layer,btn,say){say=say||(t=>notice(t,{title:'not yet.'}));if(taking)return;
+ const live=[...TAPS.entries()].filter(([c])=>c.state==='running');
+ if(!live.length){say('play something first, then record it into your song.');return}
+ const st=songState()||{bpm:84},bpm=st.bpm||84,bars=SONG_BARS[layer]||2,sec=bars*4*60/bpm,[c,tap]=live[live.length-1],sr=c.sampleRate;
+ taking=true;const L=[],R=[];let n=0;const sp=c.createScriptProcessor(4096,2,2),sink=c.createGain();sink.gain.value=0;
+ sp.onaudioprocess=e=>{if(n>=sec*sr)return;L.push(e.inputBuffer.getChannelData(0).slice());R.push(e.inputBuffer.getChannelData(1).slice());n+=4096};
+ RAW.call(tap,sp);RAW.call(sp,sink);RAW.call(sink,c.destination);
+ const label=btn&&btn.textContent,t0=performance.now();
+ await new Promise(res=>{const tick=()=>{const left=Math.max(0,sec-(performance.now()-t0)/1000);if(btn)btn.textContent='● recording '+bars+' bars… '+left.toFixed(1)+' s';if(n>=sec*sr||left<=0&&performance.now()-t0>sec*1000+1500)return res();setTimeout(tick,100)};tick()});
+ try{tap.disconnect(sp)}catch(e){}try{sp.disconnect()}catch(e){}try{sink.disconnect()}catch(e){}taking=false;if(btn)btn.textContent=label;
+ const len=Math.round(sec*sr),cat=a=>{const o=new Float32Array(len);let k=0;for(const x of a){o.set(x.subarray(0,Math.min(x.length,len-k)),k);k+=x.length;if(k>=len)break}return o};
+ const l=cat(L),r=cat(R);let pk=0;for(let i=0;i<len;i++)pk=Math.max(pk,Math.abs(l[i]),Math.abs(r[i]));
+ if(pk<.01){say('that was silent. play something while it records.');return}
+ const from=location.pathname.split('/')[1];
+ try{await handoff.put('song-take',{v:1,layer,from,bpm,bars,sr,wav:wav([l,r],sr)})}catch(e){failed('take',{why:"this browser's storage is full."});return}
+ try{sessionStorage.removeItem('dc-song-route')}catch(e){}location.href='/song/?take='+layer}
+/* the bar a tool shows when make a song. sent you: back, and record into your song */
+function songBar(){const fin=/^\/(tape|fx|hues|songmaker)\//.test(location.pathname)&&(()=>{try{if(new URLSearchParams(location.search).get('from')==='song')sessionStorage.setItem('dc-song-fin',location.pathname);return sessionStorage.getItem('dc-song-fin')===location.pathname}catch(e){return false}})();
+ if(fin){style();const a=document.createElement('a');a.href='/song/';a.textContent='← back to your song.';a.className='cr-songback';a.onclick=()=>{try{sessionStorage.removeItem('dc-song-fin')}catch(e){}};
+  const css=document.createElement('style');css.textContent='.cr-songback{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:80;display:inline-flex;align-items:center;min-height:48px;padding:0 16px;background:'+SALMON+';color:'+INK+'!important;font:500 16px Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;text-decoration:none;border:0}';
+  document.head.append(css);document.body.append(a);return}
+ const layer=songParam(),dead={'/theremin/':'tune','/colours/':'tune','/wobble/':'bass'}[location.pathname];
+ if(!layer&&!dead)return;style();const css=document.createElement('style');css.textContent=
+`.cr-songbar{position:fixed;left:0;right:0;bottom:0;z-index:80;display:flex;gap:8px;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:${INK};border-top:1px solid ${CREAM}33;font:16px/1.3 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase}
+.cr-songbar a,.cr-songbar button{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border:1px solid ${CREAM}33;border-radius:0;background:${INK};color:${CREAM};font:inherit;text-decoration:none;cursor:pointer}
+.cr-songbar button{flex:1;background:${SALMON};border-color:${SALMON};color:${INK};font-weight:500}
+body.cr-hasbar{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+.cr-songin{display:block;margin:10px 0}.cr-songin button{min-height:44px}`;document.head.append(css);
+ if(layer){const bar=document.createElement('div');bar.className='cr-songbar';bar.setAttribute('role','region');bar.setAttribute('aria-label','your song');
+  const back=document.createElement('a');back.href='/song/';back.textContent='← your song.';back.onclick=()=>{try{sessionStorage.removeItem('dc-song-route')}catch(e){}};
+  const rec=document.createElement('button');rec.type='button';rec.textContent='● record '+SONG_BARS[layer]+' bars into '+LAYERS[layer]+'.';rec.onclick=()=>songTake(layer,rec);
+  bar.append(back,rec);document.body.append(bar);document.body.classList.add('cr-hasbar');return}
+ // theremin, colours and wobble: no longer a dead end, even when you came straight here
+ const row=document.querySelector('.cr-keeprow');if(!row)return;const p=document.createElement('p');p.className='cr-songin';
+ const b=document.createElement('button');b.type='button';b.textContent='record a loop into your song.';b.title='a few bars of what you play here go into make a song., as '+LAYERS[dead]+'.';
+ b.onclick=()=>songTake(dead,b);p.append(b);row.after(p)}
 /* ---------- when something goes wrong: one calm notice, in plain words, with a way back. it stays until you close it ---------- */
 function notice(text,o){o=o||{};const old=document.querySelector('.cr-notice');if(old)old.remove();
  const box=document.createElement('div');box.className='cr-state cr-notice';box.setAttribute('role','alert');
@@ -206,7 +263,7 @@ let release=()=>{};
  addEventListener('pageshow',e=>{if(e.persisted)for(const c of was)c.resume().catch(()=>{})});
 })();
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
-ready(()=>{watchVideos();deviceWords();if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox)\//.test(location.pathname))needAudio()});
+ready(()=>{watchVideos();deviceWords();try{songBar()}catch(e){}if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox|song)\//.test(location.pathname))needAudio()});
 
-window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,songFit,songTake,songState,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();
