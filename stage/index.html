@@ -237,9 +237,9 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .cd-part{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:14px;align-items:baseline;border-top:1px solid var(--edge);padding-top:10px}.cd-part[hidden]{display:none}
 .cd-part .pn{font-weight:500;font-size:clamp(24px,6vw,48px);line-height:1.1}.cd-part b{font-weight:500;font-size:clamp(40px,11vw,96px);line-height:1;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2}.cd-part .pt{font-size:17px;color:var(--dim)}.cd-part.soon b{color:var(--acc)}.cd.ready .cd-left{color:var(--dim)}
 .cd-next{border-top:1px solid var(--edge);padding-top:12px;display:flex;flex-direction:column;gap:2px}.cd-next b{font-weight:500;font-size:clamp(26px,6.5vw,52px);line-height:1.15;color:var(--acc)}
-.cd-line{margin:8px 0 4px;font-size:clamp(24px,6.4vw,46px);line-height:1.2;font-weight:500;min-height:1.2em;overflow-wrap:anywhere}.cd-line .who{font-size:.5em;vertical-align:.3em;margin-right:.35em}.cd-line.soon{color:var(--dim);font-weight:400}.cd-line small{display:block;font-size:15px;color:var(--dim);font-weight:400;margin-bottom:2px}.cd-next b span{color:var(--dim);font-weight:400;font-size:.6em}
+.cd-line{margin:10px 0 4px;font-size:clamp(31px,8.4vw,68px);line-height:1.2;font-weight:500;min-height:1.2em;overflow-wrap:anywhere}.cd-line .who{font-size:.5em;vertical-align:.3em;margin-right:.35em}.cd-line.soon{color:var(--dim);font-weight:400}.cd-line small{display:block;font-size:15px;color:var(--dim);font-weight:400;margin-bottom:2px}.cd-next b span{color:var(--dim);font-weight:400;font-size:.6em}
 .cd-rest{list-style:none;margin:0;padding:0;overflow:auto;font-size:19px;color:var(--dim)}.cd-rest li{padding:6px 0;border-top:1px solid var(--edge)}.cd-rest li span{font-size:16px}
-.cd-foot{display:flex;gap:12px;align-items:center;font-size:18px}.cd-foot span{margin-right:auto}#cdPlay{min-height:64px;min-width:9em;font-size:22px;background:var(--ink);color:var(--bg);border-color:var(--ink)}#cdPlay.playing{background:var(--face);color:var(--ink)}
+.cd-foot{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;align-content:end;font-size:18px}.cd-foot span{flex:1 0 100%}.cd-foot button{flex:1 1 0;min-height:64px;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.cd-foot button small{font-size:13px;color:var(--dim);font-weight:400}#cdPlay{flex-grow:1.5;min-height:64px;font-size:22px;background:var(--ink);color:var(--bg);border-color:var(--ink)}#cdPlay.playing{background:var(--face);color:var(--ink)}
 .counter .cd-foot button,.counter #cdWin,.counter #cdBack{display:none}
 .instbar{border:1px solid var(--ink);padding:12px 14px;margin:0 0 18px;font-size:17px}.instbar p{margin:0 0 10px}.instbar .bar{margin:0}
 #instOpt ol{margin:6px 0 0;padding-left:1.3em;font-size:16px;line-height:1.5}
@@ -294,7 +294,7 @@ html.locked .top{display:none}
 .lyr{position:relative;overflow:hidden;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent)}
 .lyr .ln.far{visibility:hidden}
 .lyr .roll{position:absolute;left:0;right:0;top:0;transition:transform .32s ease-out;will-change:transform}
-.lyr .ln{padding:.18em 0;font-size:calc(var(--ls,1) * clamp(20px,3.6vw,34px));line-height:1.25;color:var(--dim);opacity:.55;text-transform:none;transition:opacity .2s,color .2s}
+.lyr .ln{padding:.24em 0;font-size:calc(var(--ls,1) * clamp(20px,3.6vw,34px));line-height:1.25;color:var(--dim);opacity:.55;text-transform:none;transition:opacity .2s,color .2s}
 .lyr .ln.past{opacity:.28}
 .lyr .ln.cur{opacity:1;color:var(--ink);font-size:calc(var(--ls,1) * clamp(28px,5.6vw,58px));font-weight:500;line-height:1.15}
 .lyr .ln.wa{color:var(--va)}.lyr .ln.wb{color:var(--vb)}.lyr .ln.wab{color:var(--vab)}
@@ -753,7 +753,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <div class="cd-part" id="cdPart" hidden aria-label="This part"></div>
  <div class="cd-next"><span id="cdNextL">next</span><b id="cdNext"></b></div>
  <ol class="cd-rest" id="cdRest"></ol>
- <div class="cd-foot"><span id="cdSetLeft"></span><button id="cdPlay" class="hold">play</button></div>
+ <div class="cd-foot"><span id="cdSetLeft"></span><button id="cdPrev" class="hold" title="Start this song again, or go back a song">back<small id="cdPrevH">start again</small></button><button id="cdPlay" class="hold">play</button><button id="cdNextB" class="hold" title="Next song">skip<small id="cdNextH">next song</small></button></div>
 </div>
 <div id="tPrompt" class="night g" hidden>
  <div class="bar"><b id="pmName">waiting for the stage…</b><span class="cnt" id="pmCnt" hidden></span>
@@ -1054,7 +1054,11 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
    roll.append(d);els.push(d)}cur=-2;lastW=-1;paintMine()}
  function paintMine(){lines.forEach((l,i)=>els[i].classList.toggle('notmine',show!=='all'&&l.x!==''&&l.w!==''&&!l.w.includes(show)))}
  function place(){const e=els[Math.max(0,cur)];if(!e){roll.style.transform='';return}const room=box.clientHeight-e.offsetHeight,y=e.offsetTop-Math.max(box.clientHeight*.06,Math.min(box.clientHeight*.32,room*.4));roll.style.transform='translateY('+(-Math.max(0,cur<0?0:y))+'px)'}
- function go(i){if(i===cur)return;if(els[cur])els[cur].classList.remove('cur');els.forEach((e,k)=>{e.classList.toggle('past',k<i);e.classList.toggle('far',k<i-1)});cur=i;if(els[i])els[i].classList.add('cur');lastW=-1;place()}
+ // a new line: the sizes change at once, so hold the new line where it was on screen, then glide it into place (no jump)
+ function go(i){if(i===cur)return;const ne=els[i],y0=ne?ne.getBoundingClientRect().top:0;
+  if(els[cur])els[cur].classList.remove('cur');els.forEach((e,k)=>{e.classList.toggle('past',k<i);e.classList.toggle('far',k<i-1)});cur=i;if(ne)ne.classList.add('cur');lastW=-1;
+  if(ne&&box.offsetParent){const d=ne.getBoundingClientRect().top-y0,m=new DOMMatrix(getComputedStyle(roll).transform);if(Math.abs(d)>.5){roll.style.transition='none';roll.style.transform='translateY('+(m.m42-d)+'px)';void roll.offsetHeight;roll.style.transition=''}}
+  place()}
  return{set(s,opts){const nsig=s?s.id+':'+!!s.manual+':'+JSON.stringify(s.lines):'';show=opts&&opts.show||'all';if(nsig!==sig||s!==sg){sg=s;sig=nsig;build()}else paintMine()},
   refit(){place()},
   // words that move when you tap: the line is chosen, not the time
@@ -1169,11 +1173,14 @@ function cdPaint(m){const left=m.state==='play'?Math.max(0,m.left-(Date.now()-m.
  $('#cdNextL').textContent=m.next?'next':'';$('#cdNext').innerHTML=m.next?esc(m.next.name)+' <span>'+fmtT(m.next.dur)+'</span>':'the last song';
  $('#cdRest').innerHTML=m.rest.map(r=>'<li>'+esc(r.name)+' <span>'+fmtT(r.dur)+'</span></li>').join('');
  const sl=m.state==='play'?m.setLeft-(m.left-left):m.setLeft;$('#cdSetLeft').textContent='set left '+fmtT(m.state==='play'?Math.ceil(sl-.001):sl)+(m.slot&&m.started?' · slot ends in '+fmtT(m.slot-(Date.now()-m.started)/1000):'');
- const pb=$('#cdPlay');if(pb){pb.textContent=m.state==='play'||m.state==='pre'?'hold to stop':'play';pb.classList.toggle('playing',m.state==='play'||m.state==='pre')}}
-function cdShow(on){show.cd=on;S.cd=on;save();$('#cdView').hidden=!on;$('#cdBtn').setAttribute('aria-pressed',on);if(on)cdPaint(cdModel())}
+ {const ph=$('#cdPrevH'),nh=$('#cdNextH');if(ph&&!COUNTER){ph.textContent=at.play?'hold: again':pos()>3?'start again':'last song';nh.textContent=at.play?'hold: skip':'next song'}}
+ const pb=$('#cdPlay');if(pb){{const h=m.state==='play'||m.state==='pre'?'stop<small>hold</small>':'play';if(pb.dataset.h!==h){pb.dataset.h=h;pb.innerHTML=h}}pb.classList.toggle('playing',m.state==='play'||m.state==='pre')}}
+function cdShow(on){show.cd=on;S.cd=on;save();$('#cdView').hidden=!on;$('#cdBtn').setAttribute('aria-pressed',on);if(on)cdPaint(cdModel());try{paintPath()}catch(e){}}
 $('#cdBtn').onclick=()=>cdShow(!show.cd);$('#cdBack').onclick=()=>cdShow(false);$('#cdWin2').onclick=()=>$('#cdWin').click();
 $('#cdWin').onclick=()=>{const w=open('/stage/?count','dccount','popup,width=900,height=640');if(!w)toast("the browser didn't open a window. allow pop-ups for this site.");bcastNow(true)};
 holdBtn($('#cdPlay'),500,()=>at.play,()=>at.play?stopFade(fo()):goPlay(),'hold to stop. it fades out.');
+holdBtn($('#cdNextB'),700,()=>at.play,()=>at.play?toSong(show.idx+1,false):nextSong(),'hold to skip to the next song.');
+holdBtn($('#cdPrev'),700,()=>at.play,()=>prevSong(),'hold to start this song again.');
 function paintClock(){const el=$('#stClock'),el0=show.started?(Date.now()-show.started)/1000:0,slot=set&&set.slot?set.slot*60:0;
  if(!slot){el.textContent=fmtT(el0);el.classList.remove('over');el.title='Time since the first song started';return}
  const its=items(),sg=its[show.idx]&&song(its[show.idx].id);let rem=0;if(sg)rem=at.id===sg.id&&(at.play||at.s>0)?Math.max(0,(sg.dur-pos())/(sg.tempo||1)):rdur(sg);
@@ -2295,7 +2302,7 @@ setInterval(()=>{if(!(PG.on&&PG.step==='try'&&tab==='stage'))return;const t=TIPS
 
 /* ---------- the bar ---------- */
 function paintPath(){const bar=$('#pathBar');if(!bar)return;const h=document.documentElement,wel=!$('#welcome').hidden,locked=h.classList.contains('locked');
- const vis=!!PG.on&&!wel&&!locked&&!(tab==='stage'&&PG.step!=='try');bar.hidden=!vis;h.classList.toggle('pathon',vis);
+ const vis=!!PG.on&&!wel&&!locked&&!show.cd&&!(tab==='stage'&&PG.step!=='try');bar.hidden=!vis;h.classList.toggle('pathon',vis);
  const g=!!PG.on&&PG.step==='songs'&&tab==='song'&&!pgFull;h.classList.toggle('pg-song',g);h.dataset.pgsub=PG.sub;$('#pgSong').hidden=!g;if(g)paintPg();
  $('#pgSet').hidden=!(PG.on&&PG.step==='set'&&tab==='set');$('#pgIn').hidden=!!PG.on;if(!$('#pgSet').hidden){const f=$('#pgFit');f.textContent=fitWords();f.classList.toggle('over',/over:/.test(f.textContent))}
  if(!vis)return;
