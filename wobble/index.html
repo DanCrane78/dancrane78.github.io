@@ -187,6 +187,8 @@ const SCALES=[['dark','dark five',[0,3,5,7,10,12]],['minor','minor',[0,2,3,5,7,8
 const SPEEDS=[[2,'halves'],[1,'quarters'],[.5,'eighths'],[1/3,'triplets'],[.25,'sixteenths'],[1/6,'fast triplets']];
 const K='dc-wobble';
 const S=Object.assign({key:4,scale:'dark',grit:50,bpm:140,vol:85,beat:true,vlen:30,speed:2},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+/* opened from make a song.: play in the song's key and tempo */
+{const F=window.crumbs&&crumbs.songFit&&crumbs.songFit();if(F){S.bpm=F.bpm;S.key=F.root;S.scale=F.minor?'minor':'bright';}}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const PADS=6,scaleOf=()=>(SCALES.find(s=>s[0]===S.scale)||SCALES[0])[2];
 const noteOf=i=>40+((S.key-4+12)%12)-(S.key>7?12:0)+scaleOf()[i];// e2 and around it

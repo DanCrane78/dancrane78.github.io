@@ -201,6 +201,8 @@ const VOICES=[
 const voiceOf=h=>{if(h>=335)h-=360;return VOICES.find(v=>h>=v.from&&h<v.to)||VOICES[0]};
 const K='dc-colours';
 const S=Object.assign({bpm:100,key:0,scale:'five',dens:2,beat:true,sens:0,vol:85,vlen:30},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+/* opened from make a song.: play in the song's key and tempo */
+{const F=window.crumbs&&crumbs.songFit&&crumbs.songFit();if(F){S.bpm=F.bpm;S.key=F.root;S.scale=F.minor?'five':'happy';}}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 /* reading the picture: shrink it to a few pixels a square, then take each square's colour */

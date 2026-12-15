@@ -379,7 +379,10 @@ let lastB=-1;
  if(song){const b=Math.floor((heard()-off)/(60/bpm)),k=((b%4)+4)%4;if(b!==lastB){lastB=b;$('#beats').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',playing&&i===k))}}})();
 setHold(S.hold);paintProgs();sizeCv();
 /* girl and clown is loaded when the page opens, ready to play on the first press */
-demo(true);
+/* make a song. sent its finished song here: open it instead of the demo */
+async function fromSong(){if(new URLSearchParams(location.search).get('from')!=='song'||!window.crumbs)return false;try{history.replaceState(null,'',location.pathname)}catch(e){}
+ const H=await crumbs.handoff.take('song-audio');if(!H||!H.wav)return false;return H}
+fromSong().then(async H=>{if(!H)return demo(true);await loadBuf(H.wav.buffer.slice(H.wav.byteOffset,H.wav.byteOffset+H.wav.byteLength),H.name,{bpm:H.bpm,off:.05});loaded();toast('your song is playing. slide a finger round the square to bend it.')}).catch(()=>demo(true));
 /* a 9:16 video of the square, the finger and the effect, with the sound */
 let vid=null;
 $('#fxVid').onclick=async()=>{if(vid){vid.stop();return}if(!song){await demo();if(!song)return}await audio();if(!playing)play();

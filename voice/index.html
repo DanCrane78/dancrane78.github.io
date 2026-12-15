@@ -230,6 +230,8 @@ const OCTS=['lowest','low','middle','high','highest'];
 const DEFAULT={root:0,mood:'happy',follow:true,fx:'normal',oct:2,space:.3,echo:.12,vol:.8,even:false};
 const KEY='dc-voice';let S={...DEFAULT};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S={...DEFAULT,...o}}catch(e){}
+/* opened from make a song.: play in the song's key */
+{const F=window.crumbs&&crumbs.songFit&&crumbs.songFit();if(F){S.root=F.root;S.mood=F.minor?'sad':'happy';S.follow=false}}
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
 const NN_S=['c','c#','d','d#','e','f','f#','g','g#','a','a#','b'],NN_F=['c','d♭','d','e♭','e','f','g♭','g','a♭','a','b♭','b'];
 const isMinor=()=>MINOR.includes(S.mood);

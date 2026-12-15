@@ -230,6 +230,8 @@ const DRUMS={bd:'kick',sd:'snare',cp:'clap',rs:'rim',ch:'hi-hat',oh:'open hat',l
 const SOUNDS=[{id:'boots',say:'boots',name:'boots: a b, a low thump',def:'bd'},{id:'k',say:'k',name:'k or pf: a click or a puff',def:'sd'},{id:'ts',say:'ts',name:'ts: a t or an s',def:'ch'}];
 const K='dc-beatbox',defMap=()=>Object.fromEntries(SOUNDS.map(m=>[m.id,m.def]));
 const S=Object.assign({map:defMap(),sens:0,phones:false,voice:false,click:false,snap:false,bpm:96,vol:85,vlen:30,bars:2,cal:null,hum:'bass',hkey:0,hscale:'all'},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+/* opened from make a song.: play in the song's key and tempo */
+{const F=window.crumbs&&crumbs.songFit&&crumbs.songFit();if(F){S.bpm=F.bpm;}}
 S.map=Object.assign(defMap(),S.map||{});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 

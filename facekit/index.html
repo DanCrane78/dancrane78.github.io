@@ -228,6 +228,8 @@ const MOVES=[
  {id:'sneer',name:'wrinkle your nose',def:'rs',on:.45,off:.25}];
 const K='dc-facekit',defMap=()=>Object.fromEntries(MOVES.map(m=>[m.id,m.def]));
 const S=Object.assign({map:defMap(),sens:0,swap:false,click:false,snap:false,bpm:96,vol:85,vlen:30,bars:2},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+/* opened from make a song.: play in the song's key and tempo */
+{const F=window.crumbs&&crumbs.songFit&&crumbs.songFit();if(F){S.bpm=F.bpm;}}
 S.map=Object.assign(defMap(),S.map||{});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
