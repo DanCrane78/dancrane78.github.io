@@ -1,17 +1,17 @@
 # crumbs. QA checklist (internal, not linked from the site)
 
 Run this after any change to a crumbs tool, `crumbs-share.js` or `crumbs.css`, before merging to main.
-The 14 tools: grey sunday, facekit, ooh, melody doodle, postcard, 1925, drum machine, bass maker,
-soft chords, sampler, tiny song, the band, flip, next door's party.
+The 19 tools: grey sunday, facekit, ooh, melody doodle, postcard, 1925, hand theremin, colours, wobble,
+beatbox, drum machine, bass maker, soft chords, sampler, tiny song, the band, flip, next door's party, hues.
 
 ## Before you ship
 - [ ] Bump the cache name in `studio-sw.js` (`dc-studio-vNN`) so phones pick up the new files.
 - [ ] Update the version line on `/crumbs/about/` (`crumbs. version YYYY.MM.DD. last changed …`).
 - [ ] Update `lastmod` for `/crumbs/` in `sitemap.xml`.
-- [ ] Unreleased tools (theremin, colours, hues, wobble, beatbox) stay unlisted: noindex, no card, no sitemap or manifest entry.
+- [ ] A new tool gets a card on `/crumbs/`, a sitemap entry, and its name in the manifest description and the index's count.
 
 ## Every tool, every time
-For each of the 14 tools, in a fresh private window at phone width (390 px):
+For each of the 19 tools, in a fresh private window at phone width (390 px):
 
 1. **First load**: opens with no errors in the console; header reads "c. crumbs. / name. / everything →";
    footer has the stay home line, "crumbs." and "about crumbs.".
