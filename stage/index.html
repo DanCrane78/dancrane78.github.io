@@ -380,6 +380,57 @@ html.prompter .top,html.prompter .tabpane{display:none!important}
 #tPrompt .lyr{border:0}
 html.prompter.clean #tPrompt .bar>*:not(b):not(.cnt){opacity:0;transition:opacity .4s}
 html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
+
+/* getting ready: the guided path. the welcome, the bar at the bottom and the guide panels are always the night colours */
+.welcome{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow:auto;display:flex;align-items:center;padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+.welcome .wrap{width:100%;max-width:560px}
+.welcome .wl-b{font-size:64px;font-weight:500;line-height:1;margin:0 0 18px;color:var(--acc)}
+.welcome h1{font-size:30px;font-weight:500;line-height:1.2;margin:0 0 12px}
+.welcome .huge{display:block;width:100%;min-height:72px;font-size:24px;font-weight:500;margin:12px 0 0;text-align:left;padding:14px 18px}
+.welcome .huge small{display:block;font-size:15px;font-weight:400;opacity:.8}
+.welcome .quiet{border:0;background:transparent;color:var(--dim);text-decoration:underline;text-underline-offset:3px;padding:12px 0;margin-top:14px;min-height:44px}
+.pb{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);color:var(--ink);border-top:1px solid var(--edge);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
+.pb .wrap{max-width:1180px;margin:0 auto}
+.pb-r1{display:flex;align-items:center;gap:8px;min-height:24px;font-size:14px}
+.pb-ready{font-weight:500;color:var(--acc)}.pb-ready.go{color:var(--ink)}
+.pb-x{margin-left:auto;min-height:32px;min-width:40px;padding:0 10px;border:0;background:transparent;color:var(--dim);font-size:15px}
+.pb-r2{display:flex;align-items:stretch;gap:8px;margin:4px 0 6px}
+.pb-say{flex:1;text-align:left;border:0;background:transparent;padding:4px 0;font-size:17px;line-height:1.25;min-height:48px;color:var(--ink)}
+.pb-say small{display:block;color:var(--dim);font-size:13px}
+.pb-go{flex:0 0 auto;min-height:56px;font-size:20px;font-weight:500;padding:8px 18px;background:var(--acc);color:var(--onb);border-color:var(--acc)}
+.pb-go:hover,.pb-go:active,.pb-go:focus{background:var(--acc);color:var(--onb);border-color:var(--acc)}.pb-go:active{filter:brightness(.92)}
+.pb-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;margin:0;padding:0}
+.pb-steps button{width:100%;min-height:44px;padding:4px 2px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.1}
+.pb-steps .dot{display:block;width:9px;height:9px;border:1.5px solid var(--ink);border-radius:50%}
+.pb-steps .done .dot{background:var(--ink)}
+.pb-steps [aria-current=step]{background:var(--ink);color:var(--bg)}.pb-steps [aria-current=step] .dot{border-color:var(--bg)}.pb-steps [aria-current=step].done .dot{background:var(--bg)}
+html.pathon body{padding-bottom:calc(var(--pbh,140px) + 12px)}
+html.pathon .toast{bottom:calc(var(--pbh,140px) + 12px)}
+html.pathon.onstage .stage{height:calc(100svh - var(--toph,64px) - var(--pbh,140px))}
+html.pathon.onstage .toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
+html.locked .pb{display:none}
+.pg{background:var(--bg);color:var(--ink);border:1px solid var(--edge);padding:14px 16px;margin:0 0 16px}
+.pg h2{margin:0 0 6px;font-size:24px;letter-spacing:0;color:var(--ink);text-transform:none}
+.pg .k{color:var(--acc);font-size:14px;letter-spacing:.1em;font-weight:500;margin:0 0 4px}
+.pg .note{color:var(--dim)}.pg .note b{color:var(--ink)}
+.pg .subs{display:flex;flex-wrap:wrap;gap:0;margin:8px 0 4px}.pg .subs button+button{border-left:0}
+.pg .subs button{min-height:40px;font-size:14px;padding:4px 10px}
+.pg .subs [aria-current=step]{background:var(--ink);color:var(--bg)}
+.pg .subs .done:not([aria-current])::after{content:' ✓'}
+.pg .load{display:block;width:100%;min-height:72px;font-size:22px;font-weight:500;background:var(--acc);color:var(--onb);border-color:var(--acc);margin:10px 0 6px}
+.pg .err{color:var(--acc);font-weight:500}
+.pg .keep{border-left:3px solid var(--acc);padding:6px 10px;margin:10px 0}
+.pg .fitline{font-size:21px;font-weight:500;margin:6px 0}.pg .fitline.over{color:var(--acc)}
+.pg .side{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pg .side button{font-size:15px}
+html.pg-song #tSong .wrap>.bar:first-of-type,html.pg-song #songNone{display:none}
+html.pg-song[data-pgsub=track] #songEd,html.pg-song[data-pgsub=fin] #songEd{display:none!important}
+html.pg-song[data-pgsub=words] #songEd [data-pg]:not([data-pg~=words]){display:none}
+html.pg-song[data-pgsub=time] #songEd [data-pg]:not([data-pg~=time]){display:none}
+html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.checks li .fix{margin-left:auto;flex:0 0 auto;align-self:center}
+.more{display:block;width:100%;text-align:left;margin:26px 0 0;min-height:56px;font-size:19px;font-weight:500}
+.more::after{content:' ↓'}.more[aria-expanded=true]::after{content:' ↑'}
 </style>
 </head>
 <body>
@@ -394,6 +445,8 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 <!-- ============ set list ============ -->
 <main class="tabpane g" id="tSet" role="tabpanel" aria-labelledby="tb-set"><div class="wrap">
  <p class="lede">play your backing tracks live from this phone, tablet or laptop, straight into the pa. the words come up in time, for one voice or two. everything stays on this device and works with no signal.</p>
+ <section class="pg night" id="pgSet" hidden aria-labelledby="pgSetH"><p class="k">step 3 of 5</p><h2 id="pgSetH">the set.</h2><p class="fitline" id="pgFit"></p><p class="note">drag a song by its number to put them in order. press <b>skip</b> on any you're leaving out tonight. your slot and how long you talk between songs are just under the list.</p></section>
+ <div class="bar" id="pgIn"><button id="pgOpen">getting ready →</button><span class="dim" style="font-size:15px">step by step, from your first song to a show-ready set.</span></div>
  <div class="instbar" id="instBar" hidden role="region" aria-label="Install dep."><p>install dep. and it opens full screen from its own icon, with no signal.</p><div class="bar"><button class="ink" id="instGo">install dep.</button><button id="instNo">not now</button></div></div>
  <div class="drop" id="drop">
   <p>drop songs here, or</p>
@@ -423,7 +476,14 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 
 <!-- ============ song ============ -->
 <main class="tabpane g" id="tSong" role="tabpanel" aria-labelledby="tb-song" hidden><div class="wrap">
- <div class="bar"><label>song <select id="songSel" aria-label="Which song"></select></label></div>
+ <div class="bar"><label>song <select id="songSel" aria-label="Which song"></select></label><button id="learnGo">learn the words →</button></div>
+ <section class="pg night" id="pgSong" hidden aria-labelledby="pgSongH">
+  <p class="k" id="pgSongK">step 2 of 5 · your songs</p><h2 id="pgSongH">your track.</h2>
+  <div class="subs" id="pgSubs" role="group" aria-label="This song, step by step"></div>
+  <div id="pgBody"></div>
+  <p class="note keep" id="pgKeep" hidden></p>
+  <div class="bar" id="pgNav"><button id="pgBack">← back</button><button id="pgNext" class="ink">next →</button><button id="pgAll" style="margin-left:auto">all the song settings</button></div>
+ </section>
  <p class="note" id="songNone">add a song in the set list first.</p>
  <div id="songEd" hidden>
   <div class="deck">
@@ -545,15 +605,18 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 
 <!-- ============ check ============ -->
 <main class="tabpane g" id="tCheck" role="tabpanel" aria-labelledby="tb-check" hidden><div class="wrap">
- <h2>tonight</h2>
- <div class="tonight" id="tonight"><div class="now" id="tnNow" role="status">checking…</div><ul id="tnList"></ul></div>
- <div class="opt" id="instOpt" hidden><span>on your home screen</span><button id="instBtn" class="ink" hidden>install dep.</button><small id="instNote"></small></div>
- <h2 id="readyH">ready check</h2>
+ <h2 id="readyH">tonight check</h2>
  <div class="ready" id="readyBox" role="status">checking…</div>
  <ul class="checks" id="autoChecks"></ul>
  <ul class="checks" id="handChecks" style="margin-top:14px"></ul>
- <div class="bar"><button id="riderBtn">technical rider for the venue</button><span class="dim" style="font-size:15px">your setup as a pdf to download or email: what you need on stage, the input list and a stage plot.</span></div>
+ <div class="bar"><button id="riderBtn">send the venue your rider.</button><span class="dim" style="font-size:15px">your setup as a pdf to download or email: what you need on stage, the input list and a stage plot.</span></div>
  <div class="bar"><button id="chkRun">check again</button></div>
+ <button class="more" id="moreBtn" aria-expanded="false" aria-controls="moreSet">more settings.</button>
+ <div id="moreSet" hidden>
+ <p class="note">sound, timing, the words on stage, moves and pedals, drop pads, midi, the phone remote and plugging in. none of it needs changing for a show: the defaults work.</p>
+ <h2>tonight at a glance</h2>
+ <div class="tonight" id="tonight"><div class="now" id="tnNow" role="status">checking…</div><ul id="tnList"></ul></div>
+ <div class="opt" id="instOpt" hidden><span>on your home screen</span><button id="instBtn" class="ink" hidden>install dep.</button><small id="instNote"></small></div>
 
  <h2 id="soundH">sound</h2>
  <div class="opts">
@@ -645,6 +708,7 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
   <p><b>on an iphone or ipad,</b> keep this screen open: the sound stops if you switch apps or lock it. this page keeps the screen awake while you're on stage. turn on do not disturb or airplane mode, since a call cuts the sound. add it to your home screen for the full screen.</p>
   <p><b>keys:</b> space plays and stops (with a fade), escape stops (twice cuts it dead), c cut, l loop, w sweep, r rewind, e echo out, n next song, 1 to 9 jump to a part, a s d f g h j k the drop pads, enter the next line (for words that move when you tap).</p>
  </div>
+ </div>
 </div></main>
 
 <!-- ============ on stage ============ -->
@@ -698,6 +762,21 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
  <div class="lyr" id="pmLyr"></div>
 </div>
 
+<div class="welcome night g" id="welcome" hidden role="dialog" aria-labelledby="wH"><div class="wrap">
+ <p class="wl-b">dep.</p>
+ <h1 id="wH">your backing tracks, your words, on stage.</h1>
+ <p class="note">here's a demo to play with. when you're ready, swap in your own.</p>
+ <button class="huge ink" id="wDemo">try the demo.<small>it plays straight away. turn it up.</small></button>
+ <button class="huge" id="wOwn">add my first song.<small>your backing track, from this device.</small></button>
+ <p class="note">no account, no sign-up. everything stays on this device and works with no signal.</p>
+ <button class="quiet" id="wSkip">i know my way round</button>
+</div></div>
+<nav class="pb night" id="pathBar" hidden aria-label="Getting ready"><div class="wrap">
+ <div class="pb-r1"><span class="pb-ready" id="pbReady" role="status" aria-live="polite"></span><button class="pb-x" id="pbX" title="Hide the guide. Getting ready, in the set list, brings it back">hide the guide</button></div>
+ <div class="pb-r2"><button class="pb-say" id="pbSay"></button><button class="pb-go" id="pbGo">that'll do →</button></div>
+ <ol class="pb-steps" id="pbSteps"></ol>
+</div></nav>
+<input type="file" id="pgFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
 <input type="file" id="aiFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" hidden>
 <input type="file" id="lrcFile" accept=".lrc,.srt,.vtt,.txt,text/plain" hidden>
@@ -955,7 +1034,7 @@ async function makeDemo(put){if(demoBusy)return demoBusy;demoBusy=(async()=>{
    sections:[{t:0,n:'intro'},{t:Math.round(2*DEMO_BAR*1000)/1000,n:'verse'},{t:Math.round(10*DEMO_BAR*1000)/1000,n:'chorus'},{t:Math.round(14*DEMO_BAR*1000)/1000,n:'outro'}],
    lines:demoWords(),layers:[{id:gid,name:'guide vocal',beat:false,on:false,guide:true}],added:Date.now()};
   await db.put('audio',wavFrom(mix),id);await db.put('audio',wavFrom(voice),gid);await saveSong(sg);
-  S.demoDone=true;save();if(put&&set&&!set.items.some(i=>song(i.id)&&song(i.id).demo))addToSet(id);return sg})();
+  S.demoDone=true;save();if(put&&set&&!own().length&&!set.items.some(i=>song(i.id)&&song(i.id).demo))addToSet(id);return sg})();
  try{return await demoBusy}finally{demoBusy=null}}
 const demoSong=()=>[...songs.values()].find(s=>s.demo);
 
@@ -1225,12 +1304,13 @@ function paintLayers(){const sg=ed(),ul=$('#layList');ul.innerHTML='';const ls=s
   rm.onclick=async()=>{if(!confirm('remove the layer "'+ly.name+'"?'))return;sg.layers.splice(j,1);await db.del('audio',ly.id).catch(()=>{});saveSong(sg);stopEd();reload(sg.id);paintLayers()};
   ul.append(li)})}
 $('#layAdd').onclick=()=>{audio().catch(()=>{});$('#layFile').click()};
-$('#layFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const sg=ed();if(!sg||!fs.length)return;await audio().catch(()=>{});
+$('#layFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';const sg=ed();if(!sg||!fs.length)return;addLayerFiles(sg,fs)};
+async function addLayerFiles(sg,fs){await audio().catch(()=>{});
  for(const f of fs){const ab=await f.arrayBuffer(),copy=ab.slice(0);let b;try{b=await decode(ab)}catch(x){toast("couldn't open "+f.name+'.');continue}
   const id=uid(),name=f.name.replace(/\.[a-z0-9]+$/i,'').toLowerCase().slice(0,24),d=b.length/b.sampleRate-sg.dur;
   await db.put('audio',copy,id);(sg.layers=sg.layers||[]).push({id,name,beat:/drum|beat|kick|snare|bass|perc/i.test(name),on:true});
   if(Math.abs(d)>1)toast(name+' is '+Math.round(Math.abs(d))+' s '+(d>0?'longer':'shorter')+' than the backing track. layers should start at the same moment.');else toast('added '+name+'.')}
- saveSong(sg);stopEd();reload(sg.id);paintLayers()};
+ saveSong(sg);stopEd();reload(sg.id);if(edId===sg.id)paintLayers()}
 /* spoken word: a bed that loops, fades, words that move when you tap */
 function paintSpoken(){const sg=ed();$('#bedBtn').setAttribute('aria-pressed',!!sg.bed);
  segPick('#fiSeg',sg.fadeIn||0,v=>{sg.fadeIn=+v;saveSong(sg);paintSpoken()});segPick('#foSeg',sg.fadeOut||2,v=>{sg.fadeOut=+v;saveSong(sg);paintSpoken()});
@@ -1828,24 +1908,27 @@ function paintMidi(){const ul=$('#midiMap');ul.innerHTML='';for(const a of ['go'
 const HAND=[['dnd','do not disturb or airplane mode is on','a call or an alarm cuts the sound.'],['power','charger in, or plenty of battery','and low power mode off.'],['vol','device volume all the way up','then set the level on the desk.'],['cable','cable pushed all the way in','or bluetooth paired and tried.'],['sound','played a few seconds through the pa','so you know it all comes out.']];
 const today=new Date().toDateString();if(!S.ticks||S.ticks.day!==today){S.ticks={day:today};save()}
 let checking=0;
-async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const its=items();
- const put=()=>{ul.innerHTML=res.map(r=>'<li class="'+r[0]+'"><span class="mk">'+(r[0]==='ok'?'✓':r[0]==='bad'?'!':'i')+'</span><div>'+r[1]+(r[2]?'<small>'+r[2]+'</small>':'')+'</div></li>').join('');paintReady(res)};
- if(!its.length){res.push(['bad','no songs in this set','add songs in the set list.']);put()}
+async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const its=items(),sig=setSig();
+ const put=()=>{ul.innerHTML='';for(const r of res){const li=document.createElement('li');li.className=r[0];li.innerHTML='<span class="mk">'+(r[0]==='ok'?'✓':r[0]==='bad'?'!':'·')+'</span><div>'+r[1]+(r[2]?'<small>'+r[2]+'</small>':'')+'</div>';
+   if(r[3]){const b=document.createElement('button');b.className='fix'+(r[0]==='bad'?' ink':'');b.textContent=r[3];b.onclick=r[4];li.append(b)}ul.append(li)}paintReady(res)};
+ if(!its.length){res.push(['bad','no songs in this set yet','add your songs, then come back here.','add a song',()=>pathSong(null,'track')])}
  else{res.push(['info','opening every song…','']);put();let bad=[];await audio().catch(()=>{});
   for(const it of its){if(n!==checking)return;const ab=await db.get('audio',it.id).catch(()=>null);if(!ab){bad.push(song(it.id).name);continue}if(!inWorklet.has(it.id)){try{await decode(ab.slice(0))}catch(e){bad.push(song(it.id).name)}}}
-  res.pop();res.push(bad.length?['bad',bad.length+" song"+(bad.length>1?'s':'')+" won't open",esc(bad.join(', '))+'. add '+(bad.length>1?'them':'it')+' again.']:['ok','all '+its.length+' songs open','set: '+esc(set.name)+', '+fmtT(its.reduce((a,i)=>a+song(i.id).dur,0))+' of music.'])}
- if(its.some(it=>song(it.id).demo))res.push(['info','the demo song is in this set','take it out before the show, or skip it for tonight in the set list.']);
- const timed=its.filter(it=>song(it.id).lines.some(l=>l.t!=null)).length;if(its.length)res.push(['info',timed+' of '+its.length+' songs have timed words',timed<its.length?'the others show no words on stage.':'']);
+  if(n!==checking)return;res.pop();lastOpen={sig,ok:!bad.length};
+  res.push(bad.length?['bad',bad.length+" song"+(bad.length>1?'s':'')+" won't open",esc(bad.join(', '))+'. take '+(bad.length>1?'them':'it')+' out of the set and add the file again.','to the set list',()=>showTab('set')]:['ok','every song opens','all '+its.length+' in '+esc(set.name)+', '+fmtT(its.reduce((a,i)=>a+rdur(song(i.id)),0))+' of music.'])}
+ const demo=its.filter(it=>song(it.id).demo);
+ if(its.length)res.push(demo.length?['bad','the demo song is in your set','take it out so it can\'t play at the show. it stays in your songs.','take the demo out',()=>{set.items=set.items.filter(i=>!(song(i.id)&&song(i.id).demo));saveSet();toast('the demo\'s out of '+set.name+'.');runChecks()}]:['ok','no demo in the set','']);
+ if(its.length){const un=untimed(its),none=its.filter(it=>!song(it.id).lines.some(l=>said(l.x))).length;
+  res.push(un.length?['bad',un.length+' song'+(un.length>1?'s have':' has')+' words not timed yet',esc(un.map(s=>s.name).join(', '))+'. lines with no time don\'t come up on stage.','time them',()=>pathSong(un[0].id,'time')]:['ok','the words are timed',none?none+' song'+(none>1?'s have':' has')+' no words, so nothing shows for '+(none>1?'them':'it')+'.':''])}
  {await keepSongs();let used='';try{const e=await navigator.storage.estimate();used=' they take up '+(e.usage>1e9?(e.usage/1e9).toFixed(1)+' gb':Math.round(e.usage/1e6)+' mb')+' here.'}catch(e){}
-  const home=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  res.push(kept||home?['ok','your songs are kept on this device','nothing is uploaded.'+used]:['bad','this browser may clear your songs','safari deletes what a site keeps if you don\'t open it for 7 days. add it to your home screen (share, add to home screen) and they\'re kept.'+used])}
- res.push('wakeLock' in navigator?['ok','the screen stays on while you\'re on stage','']:['bad',"this browser can't keep the screen on",'turn off auto-lock: settings, display, auto-lock, never.']);
- res.push(offOK?['ok','works with no signal','everything dep needs is kept on this device, the demo song too.']:['info','not saved for offline yet','open this page once more with signal and it\'s kept.']);
- res.push(isHome()?['ok','running full screen from the home screen','']:['info','not on the home screen',instCan?'press install dep. above. it opens full screen.':isIOS?'on an iphone or ipad: share, add to home screen. it opens full screen.':'your browser\'s menu has install or add to home screen. it opens full screen.']);
- res.push(S.lat!=null?['ok','sound delay set to '+S.lat+' ms','']:['info','sound delay on auto ('+Math.round(delay()*1000)+' ms)','fine for a cable. on bluetooth or airplay, measure it below.']);
+  res.push(offOK?['ok','saved for offline','everything dep. needs is on this device. no signal needed.']:['bad','not saved for offline yet','open dep. once more with signal, wait a few seconds, then check again.','check again',()=>{checkOff();runChecks()}]);
+  const home=isHome(),fix=instCan?'install dep. and it opens full screen from its own icon.':isIOS?'tap the share button, then add to home screen. from then on, open dep. from that icon.':'your browser\'s menu has install, or add to home screen.';
+  res.push(home?['ok','on the home screen','it opens full screen, and your songs are kept.'+used]:['bad','not on the home screen',(kept?'':'until it is, this browser can delete your songs if you don\'t open dep. for 7 days. ')+fix,instCan?'install dep.':null,instCan?doInstall:null])}
+ res.push('wakeLock' in navigator?['ok','the screen stays on','while you\'re on stage.']:['bad',"this browser can't keep the screen on",'turn off auto-lock: settings, display, auto-lock, never.']);
+ res.push(S.lat!=null?['ok','sound delay measured: '+S.lat+' ms','']:['ok','sound delay on auto ('+Math.round(delay()*1000)+' ms)','right for a cable. on bluetooth or airplay, measure it.','measure it',()=>openMore('#timingH')]);
  put()}
-function paintReady(res){const hand=HAND.every(h=>S.ticks[h[0]]),auto=!res.some(r=>r[0]==='bad'),box=$('#readyBox');
- box.classList.toggle('go',hand&&auto);box.textContent=hand&&auto?'ready. go on stage.':!auto?'not ready yet. see below.':'nearly. tick off the list below.';lastRes=res;paintTonight()}
+function paintReady(res){const hand=HAND.filter(h=>!S.ticks[h[0]]).length,bad=res.filter(r=>r[0]==='bad').length,busy=res.some(r=>r[0]==='info'),n=bad+hand,box=$('#readyBox');
+ box.classList.toggle('go',!n&&!busy);box.textContent=busy?'checking…':!n?'ready.':n+' thing'+(n>1?'s':'')+' to sort'+(bad&&hand?': '+bad+' above, '+hand+' to tick':bad?' above':': tick them off below')+'.';lastRes=res;paintTonight();paintPath()}
 /* tonight: the few things that matter, at a glance, each one taking you to its detail below */
 let lastRes=null;
 function paintTonight(){const box=$('#tnList');if(!box)return;const res=lastRes,hand=HAND.filter(h=>!S.ticks[h[0]]).length,bad=res?res.filter(r=>r[0]==='bad').length:0,now=$('#tnNow');
@@ -2158,6 +2241,186 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
  if(at.play||tab==='stage')bcastNow(false)})();
 addEventListener('resize',()=>{document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');sizeCv();drawWave();lv.refit()});
 
+/* ---------- getting ready: a guided path from first arrival to a show-ready set ----------
+   five steps along a bar at the bottom: try the demo, your songs, the set, the tonight check, on stage.
+   it only orders and points at what's already here. every screen and setting stays where it was */
+const STEPS=[['try','try it'],['songs','songs'],['set','set'],['check','check'],['stage','stage']];
+const SUBS=[['track','your track'],['words','your words'],['time','time them'],['details','the details']];
+if(!S.path||typeof S.path!=='object')S.path={};
+const PG=S.path;PG.done=PG.done||{};PG.step=PG.step||'try';PG.sub=PG.sub||'track';PG.tip=PG.tip|0;
+let pgErr='',pgFull=false,lastOpen={sig:'',ok:false},tipAt=0;
+const own=()=>[...songs.values()].filter(s=>!s.demo);
+const setSig=()=>set?set.id+':'+items().map(i=>i.id).join(','):'';
+/* a line with something to say, not just a stage note in brackets */
+const said=x=>!!String(x||'').replace(/\[[^\]]*\]/g,'').trim();
+const untimed=its=>its.map(it=>song(it.id)).filter(sg=>sg&&!sg.manual&&sg.lines.some(l=>said(l.x)&&l.t==null));
+const mins=sec=>Math.round(sec/60);
+
+/* readiness, worked out on the spot: the same things the tonight check fails on, plus the ticks */
+function readyState(){const its=items(),q=[its.length>0,!its.some(it=>song(it.id).demo),!untimed(its).length,offOK,isHome(),'wakeLock' in navigator];
+ const sig=setSig();if(its.length&&lastOpen.sig===sig&&!lastOpen.ok)q.push(false);
+ const n=q.filter(x=>!x).length+HAND.filter(h=>!S.ticks[h[0]]).length;
+ if(n)return{ok:false,n,txt:n+' thing'+(n>1?'s':'')+' to sort.'};
+ if(lastOpen.sig!==sig)return{ok:false,n:0,txt:'nearly. run the tonight check.'};
+ return{ok:true,n:0,txt:'ready.'}}
+
+/* the set in plain words: slot, songs, room to talk */
+function fitWords(){const its=items();if(!its.length)return'no songs in the set yet.';
+ const sec=its.reduce((a,i)=>a+rdur(song(i.id)),0),m=mins(sec),slot=set.slot|0,ms=sec<60?'under a minute':m+' minute'+(m===1?'':'s');
+ if(!slot)return'your songs: '+ms+'. put in your slot to see how long you can talk.';
+ const room=slot-m;return room>=0?slot+' minute slot. your songs: '+ms+'. room to talk: '+room+'.':slot+' minute slot. your songs: '+ms+'. that\'s '+(-room)+' over: skip one for tonight.'}
+
+/* the try-it tips, one at a time, on the stage. each moves on when you do it */
+const TIPS=[[()=>demoSong()&&demoSong().countin?'press play. it counts you in.':'press play.','play'],
+ [()=>'the words come up as they\'re said. blue lines are the second voice.','wait'],
+ [()=>'tap a part to jump to it. it lands on the next bar.','#stParts button'],
+ [()=>'hold cut. let go on the bar.','#mvCut'],
+ [()=>'hold loop. it goes round until you let go.','#mvLoop'],
+ [()=>'hold sweep. it opens back up when you let go.','#mvSweep'],
+ [()=>'press pads at the top, then fire a sound.','#stPads button'],
+ [()=>'echo out ends the song, in style.','#mvEcho'],
+ [()=>'that\'s the lot. now do it with your own song.',null]];
+function tipNext(){if(PG.tip<TIPS.length-1){PG.tip++;tipAt=Date.now();save();paintPath()}}
+document.addEventListener('pointerup',e=>{if(!(PG.on&&PG.step==='try'&&tab==='stage'))return;const t=TIPS[PG.tip];if(t&&t[1]&&t[1][0]==='#'&&e.target.closest&&e.target.closest(t[1]))setTimeout(tipNext,400)},true);
+document.addEventListener('keyup',e=>{if(!(PG.on&&PG.step==='try'&&tab==='stage'))return;const t=TIPS[PG.tip],k={c:'#mvCut',l:'#mvLoop',w:'#mvSweep',e:'#mvEcho'}[e.key];if(t&&k&&t[1]===k)setTimeout(tipNext,400)},true);
+setInterval(()=>{if(!(PG.on&&PG.step==='try'&&tab==='stage'))return;const t=TIPS[PG.tip];if(!t)return;
+ if(t[1]==='play'&&at.play)tipNext();else if(t[1]==='wait'&&Date.now()-tipAt>7000)tipNext()},300);
+
+/* ---------- the bar ---------- */
+function paintPath(){const bar=$('#pathBar');if(!bar)return;const h=document.documentElement,wel=!$('#welcome').hidden,locked=h.classList.contains('locked');
+ const vis=!!PG.on&&!wel&&!locked&&!(tab==='stage'&&PG.step!=='try');bar.hidden=!vis;h.classList.toggle('pathon',vis);
+ const g=!!PG.on&&PG.step==='songs'&&tab==='song'&&!pgFull;h.classList.toggle('pg-song',g);h.dataset.pgsub=PG.sub;$('#pgSong').hidden=!g;if(g)paintPg();
+ $('#pgSet').hidden=!(PG.on&&PG.step==='set'&&tab==='set');$('#pgIn').hidden=!!PG.on;if(!$('#pgSet').hidden){const f=$('#pgFit');f.textContent=fitWords();f.classList.toggle('over',/over:/.test(f.textContent))}
+ if(!vis)return;
+ const r=readyState();if(r.ok)PG.done.check=true;
+ const rd=$('#pbReady');rd.textContent=r.txt;rd.classList.toggle('go',r.ok);
+ const sh=STEPS.map(([k,l])=>'<li><button data-k="'+k+'" class="'+(PG.done[k]?'done':'')+'"'+(PG.step===k?' aria-current="step"':'')+'><i class="dot" aria-hidden="true"></i>'+l+(PG.done[k]?'<span class="sr"> (done)</span>':'')+'</button></li>').join('');
+ const ps=$('#pbSteps');if(ps.dataset.h!==sh){ps.dataset.h=sh;ps.innerHTML=sh;$$('#pbSteps button').forEach(b=>b.onclick=()=>pathGo(b.dataset.k))}
+ let say='',go='that\'ll do →';
+ if(PG.step==='try'){const t=TIPS[PG.tip]||TIPS[0];say=t[0]()+(PG.tip<TIPS.length-1?'<small>tip '+(PG.tip+1)+' of '+(TIPS.length-1)+'. tap here for the next one.</small>':'');go='now yours →'}
+ else if(PG.step==='songs')say=tab==='song'&&!pgFull?(PG.song&&song(PG.song)?esc(song(PG.song).name)+': '+(PG.sub==='fin'?'done.':(SUBS.find(x=>x[0]===PG.sub)||SUBS[0])[1]+'.'):'your first track.'.replace('first ',own().length?'next ':'first ')):'your songs. one at a time.';
+ else if(PG.step==='set')say=esc(fitWords());
+ else if(PG.step==='check')say=r.ok?'all sorted. go on stage.':'sort what\'s marked !, then tick the five.';
+ if($('#pbSay').innerHTML!==say)$('#pbSay').innerHTML=say;$('#pbGo').textContent=go;
+ h.style.setProperty('--pbh',bar.offsetHeight+'px')}
+$('#pbSay').onclick=()=>{if(PG.step==='try')tipNext()};
+$('#pbGo').onclick=()=>{audio().catch(()=>{});const k=PG.step;
+ if(k==='try'){PG.done.try=true;pathGo('songs')}
+ else if(k==='songs'){if(items().some(it=>!song(it.id).demo))PG.done.songs=true;pathGo('set')}
+ else if(k==='set'){PG.done.set=true;pathGo('check')}
+ else if(k==='check'){pathGo('stage')}};
+$('#pbX').onclick=()=>{if(PG.step==='try')leaveTry();PG.on=false;save();pgFull=false;paintPath();toast('the guide\'s hidden. getting ready, in the set list, brings it back.')};
+$('#pgOpen').onclick=()=>{audio().catch(()=>{});PG.on=true;save();const k=STEPS.map(x=>x[0]).find(k=>!PG.done[k])||'check';pathGo(k==='try'&&own().length?'songs':k)};
+
+async function pathGo(k){if(PG.step==='try'&&k!=='try')leaveTry();PG.on=true;PG.step=k;pgFull=false;save();
+ if(k==='try')return tryDemo(true);
+ if(k==='songs')return songsEnter();
+ if(k==='stage'){PG.done.stage=true;save()}
+ showTab(k)}
+/* the top tabs still work: the bar follows them */
+const _showTab=showTab;
+showTab=function(t){_showTab(t);if(PG.on){const m={set:'set',song:'songs',check:'check',stage:PG.step==='try'?'try':'stage'}[t];if(m&&m!==PG.step){if(PG.step==='try')leaveTry();PG.step=m;pgFull=false;save()}}paintPath()};
+const _fitText=paintFitText;paintFitText=function(){_fitText();paintPath()};
+
+/* ---------- step 1: the demo, on the stage, playing ---------- */
+async function tryDemo(play){audio().catch(()=>{});PG.on=true;PG.step='try';save();let d=demoSong();
+ if(!d){toast('making the demo song…');try{d=await makeDemo(false)}catch(e){toast("couldn't make the demo here. add your own song instead.");return pathGo('songs')}
+  if(PG.step!=='try')return}
+ if(!set)newSet('my set');
+ // someone with their own set tries it in a set of its own, so theirs isn't touched
+ if(listed().some(it=>!song(it.id).demo)&&!set.items.some(i=>i.id===d.id)){PG.prevSet=set.id;const st=sets.find(x=>x.id===PG.demoSet);if(st){set=st;S.set=st.id}else{newSet('the demo');PG.demoSet=set.id}}
+ let it=set.items.find(i=>i.id===d.id);if(!it){set.items.unshift({id:d.id,go:'wait'});it=set.items[0]}if(it.skip)it.skip=false;saveSet();save();
+ if(play||PG.tip>=TIPS.length-1){PG.tip=0;tipAt=Date.now()}
+ _showTab('stage');paintPath();const i=items().findIndex(x=>x.id===d.id);await toSong(Math.max(0,i),play);paintPath()}
+function leaveTry(){if(tab==='stage'&&at.play)stopFade(.4);if(PG.prevSet){const st=sets.find(x=>x.id===PG.prevSet);if(st){set=st;S.set=st.id}PG.prevSet=null;show.idx=0}save()}
+
+/* ---------- step 2: your songs, one at a time: track, words, timing, details ---------- */
+function pathSong(id,sub){PG.on=true;if(PG.step==='try')leaveTry();PG.step='songs';PG.song=id;PG.sub=id?sub:'track';pgFull=false;save();songsEnter()}
+function songsEnter(){if(PG.song&&!songs.has(PG.song))PG.song=null;if(!PG.song&&PG.sub!=='track')PG.sub='track';if(PG.song){edId=PG.song;stopEd()}PG.step='songs';save();_showTab('song');paintPath();scrollTo(0,0)}
+function pgTo(sub){if(sub===PG.sub)return;if(PG.sub==='words')applyWords();stopEd();if(sync.on){sync.on=false;paintSync()}PG.sub=sub;save();
+ if(sub==='details')guessOnce();if(PG.song){edId=PG.song;paintSong()}paintPath();scrollTo(0,0)}
+function applyWords(){const sg=song(PG.song);if(!sg)return;const t=$('#lyrText').value;if(t.trim()&&t.trim()!==wordsText(sg.lines).trim())$('#lyrUse').click()}
+const subI=()=>SUBS.findIndex(x=>x[0]===PG.sub);
+function paintPg(){const sg=PG.song&&song(PG.song),i=subI(),n=sg?own().sort((a,b)=>(a.added||0)-(b.added||0)).findIndex(s=>s.id===sg.id)+1:own().length+1;
+ $('#pgSongK').textContent='step 2 of 5 · song '+n;
+ $('#pgSongH').textContent=PG.sub==='fin'?'done.':(SUBS[i]||SUBS[0])[1]+'.';
+ $('#pgSubs').hidden=PG.sub==='fin';
+ const sb=SUBS.map(([k,l],j)=>'<button data-s="'+k+'"'+(k===PG.sub?' aria-current="step"':'')+(j<i||PG.sub==='fin'?' class="done"':'')+(!sg&&k!=='track'?' disabled':'')+'>'+(j+1)+'. '+l+'</button>').join('');
+ if($('#pgSubs').dataset.h!==sb){$('#pgSubs').dataset.h=sb;$('#pgSubs').innerHTML=sb;$$('#pgSubs button').forEach(b=>b.onclick=()=>pgTo(b.dataset.s))}
+ const body=$('#pgBody');let h='';
+ if(PG.sub==='track'){
+  if(!sg)h='<p class="note">the backing track you perform to, as one stereo file. dep. evens out the loudness for you, so every song sits at the same volume.</p><button class="load" id="pgLoad">load my backing track</button><p class="note" style="font-size:15px">mp3, wav, m4a, aiff or flac. it stays on this device. in parts (stems)? pick them all at once: the longest becomes the track and the rest play with it as layers you can switch on and off.</p>';
+  else h='<p class="note">got it: <b>'+esc(sg.name)+'</b>. '+fmtT(sg.dur)+' long, about '+Math.round(sg.bpm)+' bpm. '+(S.target!=null&&sg.lufs!=null?'its loudness is evened out to '+String(S.target).replace('-','−')+' lufs automatically.':'')+(sg.layers&&sg.layers.length?' with '+sg.layers.length+' layer'+(sg.layers.length>1?'s':'')+'.':'')+'</p><div class="bar"><button id="pgLoad">use a different file</button><button id="pgStems">add parts (stems) as layers</button></div>';
+  if(PG.demoMsg){h+='<p class="note"><b>the demo song\'s out of your set now.</b> it\'s still in your songs if you want to play with it.</p>'}
+  h+='<p class="err" id="pgErr" role="alert">'+esc(pgErr)+'</p>'}
+ else if(PG.sub==='words')h='<p class="note">paste or type the words below, one line per line, then press <b>next</b>. or open a lyric file (.lrc, .srt or .txt). no words in this one? press <b>next</b> anyway.</p>';
+ else if(PG.sub==='time'){const t=sg?sg.lines.filter(l=>said(l.x)):[],d=t.filter(l=>l.t!=null).length;
+  h=t.length?'<p class="note">press <b>start from the top</b>, then tap the big button on the first word of each line as you hear it. <b>back one</b> if you miss.'+(sg.layers&&sg.layers.some(l=>/guide/i.test(l.name))?' switch on <b>guide vocal</b> to hear how it goes.':'')+'</p><p class="fitline">'+d+' of '+t.length+' lines timed.</p>':'<p class="note">no words to time in this one. press <b>next</b>.</p>'}
+ else if(PG.sub==='details'){const ps=sg?sg.sections.map(x=>x.n):[];h='<p class="note">dep. worked these out. change anything that\'s off, or leave it.</p><p class="note">tempo <b>'+(sg?Math.round(sg.bpm):'–')+' bpm</b> · count-in <b>'+(sg&&sg.countin?sg.countin+' bar'+(sg.countin>1?'s':''):'none')+'</b> · key <b>'+(sg&&sg.key?(sg.key>0?'+':'')+sg.key:'own key')+'</b> · parts <b>'+(ps.length?esc(ps.join(', ')):'none yet')+'</b></p>'+(sg&&sg.partsGuessed&&ps.length?'<p class="note" style="font-size:15px">the parts are a guess from where the music changes. play it and press a part\'s name as it starts to move one, or × to take one out.</p>':'')}
+ else if(PG.sub==='fin'){h='<p class="note"><b>'+esc(sg?sg.name:'your song')+'</b> is in your set.'+(own().length===1?' that\'s your first one.':'')+'</p><div class="bar"><button id="pgAnother" class="ink big">add another song</button></div><p class="note">or press <b>that\'ll do</b> to put the set in order.</p><div class="side"><button id="pgLearn">learn the words</button><button id="pgVid">make a lyric video in ident</button><button id="pgPass">its passport</button></div>'}
+ if(body.dataset.h!==h){body.dataset.h=h;body.innerHTML=h;
+ const L=$('#pgLoad');if(L)L.onclick=()=>{audio().catch(()=>{});$('#pgFile').click()};
+ const st=$('#pgStems');if(st)st.onclick=()=>{edId=PG.song;$('#layAdd').click()};
+ const an=$('#pgAnother');if(an)an.onclick=()=>{PG.song=null;PG.sub='track';PG.demoMsg=false;save();paintPath();scrollTo(0,0);$('#pgFile').click()};
+ const le=$('#pgLearn');if(le)le.onclick=()=>{edId=PG.song;_showTab('learn');paintPath()};
+ const vi=$('#pgVid');if(vi)vi.onclick=()=>{edId=PG.song;$('#idBtn').click()};
+ const pa=$('#pgPass');if(pa)pa.onclick=()=>{edId=PG.song;$('#ppBtn').click()}}
+ $('#pgNav').hidden=PG.sub==='fin';$('#pgBack').disabled=i<=0;$('#pgNext').disabled=!sg;$('#pgNext').textContent=PG.sub==='details'?'done →':'next →';
+ const kp=$('#pgKeep'),risk=!isHome()&&kept!==true;kp.hidden=!risk;
+ if(risk&&!kp.dataset.h){kp.dataset.h=1;kp.innerHTML='<b>keep your songs safe.</b> '+(isIOS?'safari can delete what dep. keeps if you don\'t open it for 7 days. put dep. on your home screen and they\'re kept: tap share, then add to home screen.':'this browser may clear what dep. keeps when it needs space. install dep. or add it to your home screen and they\'re kept.')+(instCan?' <button id="pgInst">install dep.</button>':'');
+ const pi=$('#pgInst');if(pi)pi.onclick=doInstall}}
+$('#pgBack').onclick=()=>{const i=subI();if(i>0)pgTo(SUBS[i-1][0])};
+$('#pgNext').onclick=()=>{const i=subI();if(i<SUBS.length-1)pgTo(SUBS[i+1][0]);else{pgTo('fin');PG.done.songs=true;save();paintPath()}};
+$('#pgAll').onclick=()=>{pgFull=true;if(PG.song)edId=PG.song;paintSong();paintPath();toast('everything for this song. the guide carries on from the bar at the bottom.')};
+$('#learnGo').onclick=()=>showTab('learn');
+$('#pgFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)loadTrack(fs)};
+addEventListener('drop',e=>{if(!(tab==='song'&&document.documentElement.classList.contains('pg-song')&&PG.sub==='track'))return;e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length)loadTrack([...e.dataTransfer.files])});
+addEventListener('dragover',e=>{if(tab==='song'&&document.documentElement.classList.contains('pg-song')&&PG.sub==='track')e.preventDefault()});
+async function loadTrack(fs){await audio().catch(()=>{});const L=$('#pgLoad');fs=fs.slice().sort((a,b)=>b.size-a.size);const main=fs[0];
+ if(L){L.disabled=true;L.textContent='reading '+main.name+'…'}
+ let sg=null;try{sg=await addFile(main.name.replace(/\.[a-z0-9]+$/i,'').toLowerCase(),await main.arrayBuffer())}catch(x){sg=null}
+ if(!sg){pgErr="couldn't open "+main.name+". dep. plays mp3, wav, m4a, aiff and flac. try another file?";paintPg();return}
+ pgErr='';
+ if(PG.song&&PG.song!==sg.id&&songs.has(PG.song)&&set){set.items=set.items.filter(i=>i.id!==PG.song)}
+ if(set&&!set.items.some(i=>i.id===sg.id))addToSet(sg.id);else saveSet();
+ PG.song=sg.id;edId=sg.id;
+ if(fs.length>1)await addLayerFiles(sg,fs.slice(1));
+ // the first song of their own: the demo leaves the set, said plainly
+ if(own().length===1){let gone=false;for(const st of sets.slice()){const n0=st.items.length;st.items=st.items.filter(i=>!(song(i.id)&&song(i.id).demo));if(st.items.length!==n0){gone=true;
+   if(st.id===PG.demoSet&&!st.items.length&&sets.length>1){sets.splice(sets.indexOf(st),1);db.del('sets',st.id).catch(()=>{});if(set===st){set=sets[0];S.set=set.id}}else db.put('sets',st).catch(()=>{})}}
+  if(gone){PG.demoMsg=true;toast('the demo song\'s out of your set now. it\'s still in your songs.')}}
+ save();toast('got it. press next for the words.');paintPath()}
+/* the parts, guessed once from where the music changes, on bar lines. a guess to fix, not the answer */
+function guessParts(sg){const bar=4*60/sg.bpm,pk=sg.peaks;if(!pk||!pk.length||!(bar>0))return[];const per=sg.dur/pk.length,blk=4*bar,E=[];
+ for(let t=sg.off%blk;t<sg.dur-bar;t+=blk){let s=0,c=0;for(let i=Math.floor(t/per);i<Math.min(pk.length,Math.floor((t+blk)/per));i++){s+=pk[i];c++}E.push({t,e:c?s/c:0})}
+ if(E.length<4)return[];const mx=Math.max(...E.map(x=>x.e))||1,med=E.map(x=>x.e).sort((a,b)=>a-b)[E.length>>1],cut=[0];
+ for(let i=1;i<E.length;i++)if(Math.abs(E[i].e-E[i-1].e)/mx>.14&&i-cut[cut.length-1]>=2)cut.push(i);
+ return cut.map((ci,k)=>{const end=k+1<cut.length?cut[k+1]:E.length;let s=0;for(let i=ci;i<end;i++)s+=E[i].e;const e=s/(end-ci);
+  let n=e>=med?'hook':'verse';if(k===0&&e<med*.85)n='intro';else if(k===cut.length-1&&k>0&&e<med*.85)n='outro';return{t:k===0?0:Math.round(E[ci].t*1000)/1000,n}}).filter((x,i,a)=>!i||x.n!==a[i-1].n)}
+function guessOnce(){const sg=song(PG.song);if(!sg||sg.sections.length||sg.partsGuessed)return;const g=guessParts(sg);sg.partsGuessed=true;if(g.length>1){sg.sections=g;pushMeta(sg)}saveSong(sg)}
+
+/* the song screen, marked up so the guide can show one piece at a time */
+(()=>{const e=$('#songEd'),deck=e.querySelector('.deck');deck.dataset.pg='time details';
+ for(const c of deck.children)c.dataset.pg='details';deck.querySelector('.head').dataset.pg='time details';deck.querySelector('.wave').dataset.pg='time details';$('#syncBox').dataset.pg='time';
+ const ctl=[...deck.children].filter(c=>c.classList.contains('ctl'));if(ctl[0])ctl[0].dataset.pg='time details';
+ let cur='details';for(const c of e.children){if(c===deck)continue;if(c.tagName==='H2'){const t=c.textContent.trim();cur=t==='parts'?'details':t==='words'?'words':t==='time the words'?'time':'none'}c.dataset.pg=cur}})();
+
+/* ---------- step 4: more settings, folded away under the tonight check ---------- */
+function openMore(sel){const m=$('#moreSet');if(m.hidden){m.hidden=false;$('#moreBtn').setAttribute('aria-expanded','true')}if(sel)setTimeout(()=>{const el=$(sel);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},40)}
+$('#moreBtn').onclick=()=>{const m=$('#moreSet'),o=m.hidden;m.hidden=!o;$('#moreBtn').setAttribute('aria-expanded',String(o));if(o)paintTonight()};
+{const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){const m=$('#moreSet');if(m&&m.hidden&&m.contains(this)){m.hidden=false;$('#moreBtn').setAttribute('aria-expanded','true')}return siv.apply(this,a)}}
+
+/* ---------- the way in ---------- */
+function welcome(on){$('#welcome').hidden=!on;paintPath();if(on)setTimeout(()=>$('#wDemo').focus(),50)}
+$('#wDemo').onclick=()=>{audio().catch(()=>{});S.welcomed=true;PG.on=true;PG.done={};PG.tip=0;save();welcome(false);tryDemo(true)};
+$('#wOwn').onclick=()=>{audio().catch(()=>{});S.welcomed=true;PG.on=true;PG.done={};save();welcome(false);pathSong(null,'track');$('#pgFile').click()};
+$('#wSkip').onclick=()=>{S.welcomed=true;save();welcome(false);_showTab('set');paintPath()};
+setInterval(()=>{if(PG.on)paintPath()},2000);
+function pathBoot(){keepSongs().then(()=>{if(PG.on)paintPath()});
+ if(!own().length&&!S.welcomed&&tab!=='stage'){welcome(true);return}
+ if(PG.on){if(PG.step==='songs')songsEnter();else if(PG.step==='try'&&tab!=='stage')tryDemo(false);else if(PG.step==='set'||PG.step==='check')_showTab(PG.step)}
+ paintPath()}
+
 /* ---------- start ---------- */
 let kept=null;
 async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){kept=await navigator.storage.persisted();if(!kept)kept=await navigator.storage.persist()}}catch(e){}return kept}
@@ -2170,8 +2433,8 @@ async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');
  $('#instGo').onclick=doInstall;$('#instBtn').onclick=doInstall;$('#instNo').onclick=()=>{S.instHide=true;save();paintInstall();toast('ok. it\'s on the check screen if you want it later.')};paintInstall();checkOff();
  if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('controllerchange',checkOff);navigator.serviceWorker.ready.then(()=>setTimeout(checkOff,1500)).catch(()=>{})}
- media();paintHand();paintOpts();paintPadSet();showTab(['set','song','check','stage'].includes(tab)?tab:'set');if(S.cd&&tab==='stage')cdShow(true);sizeCv();
- if(!S.demoDone&&!songs.size){try{await makeDemo(true);if(tab==='set')paintSet();else if(tab==='stage'){paintStage(true);prepare().catch(()=>{})}toast('here\'s a demo song to try. press go on stage, then play.')}catch(e){S.demoDone=true;save()}}})();
+ media();paintHand();paintOpts();paintPadSet();showTab(['set','song','check','stage'].includes(tab)?tab:'set');pathBoot();if(S.cd&&tab==='stage')cdShow(true);sizeCv();
+ if(!S.demoDone&&!songs.size){try{await makeDemo(true);if(tab==='set')paintSet();else if(tab==='stage'){paintStage(true);prepare().catch(()=>{})}if($('#welcome').hidden&&!PG.on)toast('here\'s a demo song to try. press go on stage, then play.');paintPath()}catch(e){S.demoDone=true;save()}}})();
 
 })();
 </script>
