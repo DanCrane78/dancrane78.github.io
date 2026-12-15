@@ -69,7 +69,7 @@ section.step{margin-bottom:26px;border-top:1px solid var(--edge);padding-top:14p
 .tl>*{pointer-events:auto}
 button.chip{background:#231a15e6;border:1px solid var(--edge);min-height:48px;padding:8px 14px;font-size:16px;color:var(--ink)}
 .under{margin:0 auto 12px;width:min(100%,max(260px,calc((100svh - 240px - env(safe-area-inset-top,0px))*9/16)));display:flex;flex-direction:column;gap:8px}
-.under .row{display:flex;gap:8px}.under .fing button{min-height:46px;font-size:16px}.stage.song #paint{touch-action:none;cursor:grab}.under .row button{flex:1;min-height:52px;font-size:17px;padding:8px 8px;white-space:nowrap}
+.under .row{display:flex;gap:8px}.under .fing button{min-height:46px;font-size:16px}.look{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.look button{min-height:44px;padding:6px 2px;font-size:15px}.stage.song #paint{touch-action:none;cursor:grab}.under .row button{flex:1;min-height:52px;font-size:17px;padding:8px 8px;white-space:nowrap}
 .rec{font-variant-numeric:tabular-nums}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
 .hold[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .count{display:flex;align-items:center;gap:8px}
@@ -147,9 +147,10 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--face2);bo
   <div class="row"><button class="hold" id="hold" aria-pressed="false" title="Freeze the picture so the pattern stays the same">hold</button><button id="photo2" title="Play a photo">photo</button><button class="rec" id="coVid" title="Record a 9:16 video with the sound">● video</button></div>
  </div>
  <div class="under" id="songUnder" hidden>
+  <div class="look" id="look" role="group" aria-label="How the colours come in"></div>
   <div class="count"><span class="stime" id="sTime">0:00</span><span class="tempo"><button type="button" id="sSlower" title="Slower" aria-label="Slower">−</button><b id="sbpm">90</b><button type="button" id="sFaster" title="Faster" aria-label="Faster">+</button></span></div>
   <button class="tap" id="sTap" hidden>tap</button>
-  <div class="row fing"><button id="mScr" aria-pressed="true" title="Drag the picture up and down to scratch through the song">scratch</button><button id="mFil" aria-pressed="false" title="Drag across the picture: only what's left of your finger plays">filter</button><button id="sRev" aria-pressed="false" title="Play it backwards">◀ back</button><button id="sSlow" aria-pressed="false" title="Half speed, an octave down">slow</button></div>
+  <div class="row fing"><button id="sRev" aria-pressed="false" title="Play it backwards">◀ back</button><button id="sSlow" aria-pressed="false" title="Half speed, an octave down">slow</button></div>
   <div class="row"><button id="sPlay" aria-pressed="false">▶ play</button><button id="sBack" title="Play this bar with colours' own instruments">play this bar</button><button class="rec" id="coSongVid" title="Record a 9:16 video of the song in colours">● video</button></div>
  </div>
  <input type="file" id="file" accept="image/*" hidden>
@@ -178,9 +179,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--face2);bo
   <p class="note" id="sAbout"></p>
   <ul class="notes" id="noteKey" aria-label="Which colour is which note"></ul>
   <div class="knobs"><label><span class="ends"><span>the video starts</span><b id="o-from">bar 1</b><span></span></span><input type="range" id="sFrom" min="0" max="0" value="0" step="1" aria-label="Which bar the video starts on"></label></div>
-  <p class="lab">how the colours come in.</p>
-  <div class="seg" id="look" role="group" aria-label="How the colours come in"></div>
-  <p class="note">put your finger on it. with <b>scratch</b>, drag down to go forward and up to go back, as fast as you like: the grid is one bar, so the whole height is a bar. hold still and it stops; let go and it spins back up. with <b>filter</b>, only what's left of your finger plays. <b>◀ back</b> plays it backwards and <b>slow</b> at half speed. it's all in the video too, if you're recording.</p>
+  <p class="note">put your finger on the picture. drag down to go forward and up to go back, as fast as you like: the grid is one bar, so the whole height is a bar. hold still and it stops. slide left at the same time to filter it: the further left, the more muffled, and only what's left of the line plays; slide back right to open it up. let go and it all springs back. <b>◀ back</b> plays it backwards and <b>slow</b> at half speed. it's all in the video too, if you're recording.</p>
   <div class="bar"><button id="sShift" title="If the bars don't start on the one, move them a beat">move the bar a beat</button></div>
  </div>
 </section>
@@ -504,7 +503,7 @@ function speedWord(){if(!SM.playing)return '';const r=E.rate;if(Math.abs(r)<.04)
  return (r<0?'◀ ':'')+(Math.abs(Math.abs(r)-.5)<.03?'half speed':Math.abs(Math.abs(r)-1)<.03?'backwards':Math.abs(r).toFixed(1)+'×')}
 /* a finger: a ring where it is; with the filter, a line, and the colours past it go dark (that's what you can't hear) */
 function drawFinger(x){const f=E.finger;if(!f)return;const fx=f.x*1080,fy=f.y*1920;
- if(E.mode==='filter'){x.globalAlpha=.72;x.fillStyle='#16100c';x.fillRect(fx,GY,1080-fx,GH);x.globalAlpha=1;x.fillStyle=CR.col.SALMON;x.fillRect(fx-2,GY,4,GH)}
+ if(f.cut<.999){const lx=Math.max(4,f.cut*1080);x.globalAlpha=.72;x.fillStyle='#16100c';x.fillRect(lx,GY,1080-lx,GH);x.globalAlpha=1;x.fillStyle=CR.col.SALMON;x.fillRect(lx-2,GY,4,GH)}
  x.globalAlpha=1;x.strokeStyle=CR.col.CREAM;x.lineWidth=5;x.beginPath();x.arc(fx,fy,58,0,Math.PI*2);x.stroke()}
 function fit(x,s,w){s=String(s).toLowerCase();if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
 function wrapLines(x,text,w){const out=[];let line='';for(const word of String(text).split(/\s+/)){const t=line?line+' '+word:word;if(x.measureText(t).width>w&&line){out.push(line);line=word}else line=t}if(line)out.push(line);return out}
@@ -522,7 +521,7 @@ function songFrame(){sizePaint();const W=paint.width,H=paint.height;steer();pc.s
 /* playing it: the song forwards and a reversed copy, so it can run either way at any speed. the position is kept here
    (where it was, when, and how fast it's going) and the sound follows it. a change of direction starts the other copy at
    the same place and crosses over in about 10 ms; holding it still mutes it. all of it faded, so no clicks */
-const E={rate:1,ease:.12,aPos:0,aT:0,src:null,dir:1,finger:null,mode:'scratch',lp:null,rev:false,slow:false};
+const E={rate:1,ease:.12,aPos:0,aT:0,src:null,dir:1,finger:null,lp:null,rev:false,slow:false};
 const baseRate=()=>(E.rev?-1:1)*(E.slow?.5:1);
 function songBus(){audio();if(!SM.pre){SM.pre=ctx.createGain();SM.vol=ctx.createGain();SM.vol.gain.value=S.vol/100;
  E.lp=ctx.createBiquadFilter();E.lp.type='lowpass';E.lp.frequency.value=20000;E.lp.Q.value=.7;E.lp.connect(SM.pre);SM.pre.connect(SM.vol);SM.vol.connect(master)}}
@@ -537,7 +536,7 @@ function startSrc(pos,dir){const sg=SM.song,old=E.src,s=ctx.createBufferSource()
  const me={s,g};E.src=me;E.dir=dir;E.aPos=pos;E.aT=t;s.onended=()=>{if(E.src===me)ended()};fadeOut(old)}
 function ended(){const back=E.dir<0;E.src=null;SM.playing=false;SM.pos=back?0:fromT();E.finger=null;tapEnd();paintSong()}
 /* every frame: ease the speed toward where it's going (a finger, or back to normal once it lets go) */
-function steer(){if(!SM.playing||!SM.song)return;const now=ctx.currentTime,f=E.finger,scr=f&&E.mode==='scratch';let tgt=baseRate();
+function steer(){if(!SM.playing||!SM.song)return;const now=ctx.currentTime,f=E.finger,scr=!!f;let tgt=baseRate();
  if(scr){if(performance.now()-f.moved>45)f.v*=.55;tgt=f.v}
  let nx=E.rate+(tgt-E.rate)*(scr?.55:E.ease);if(Math.abs(nx-tgt)<.004)nx=tgt;if(nx===E.rate)return;
  const p=songPos(),was=effRate()===0;E.rate=nx;E.aPos=p;E.aT=now;const held=effRate()===0,dir=nx<0?-1:1;
@@ -560,11 +559,13 @@ function setCut(fx,on){if(!E.lp)return;const t=ctx.currentTime;if(on){E.lp.frequ
  else{E.lp.frequency.setTargetAtTime(20000,t,.12);E.lp.Q.setTargetAtTime(.7,t,.08)}}
 paint.addEventListener('pointerdown',e=>{if(!SM.on||!SM.song||SM.tap>=0)return;e.preventDefault();try{paint.setPointerCapture(e.pointerId)}catch(err){}
  const p=fingerAt(e);E.finger={id:e.pointerId,x:p.x,y:p.y,h:p.h,lastY:e.clientY,moved:performance.now(),v:0};
- if(E.mode==='scratch'){if(!SM.playing)songPlay(SM.pos,0,true);else E.finger.v=E.rate*.5}else{if(!SM.playing)songPlay();setCut(p.x,true)}});
+ E.finger.x0=p.x;E.finger.cut=1;if(!SM.playing)songPlay(SM.pos,0,true);else E.finger.v=E.rate*.5});
 paint.addEventListener('pointermove',e=>{const f=E.finger;if(!f||f.id!==e.pointerId)return;const p=fingerAt(e),now=performance.now();f.x=p.x;f.y=p.y;
- if(E.mode==='scratch'&&SM.song){const dt=Math.max(6,now-f.moved)/1000,grid=f.h*GH/1920,inst=(e.clientY-f.lastY)/grid*barLen()/dt;f.v=clamp(f.v*.35+inst*.65,-6,6)}
- else setCut(p.x,true);f.lastY=e.clientY;f.moved=now});
-const fingerUp=e=>{const f=E.finger;if(!f||f.id!==e.pointerId)return;E.finger=null;E.ease=.06;if(E.mode==='filter')setCut(0,false)};
+ if(SM.song){const dt=Math.max(6,now-f.moved)/1000,grid=f.h*GH/1920,inst=(e.clientY-f.lastY)/grid*barLen()/dt;f.v=clamp(f.v*.35+inst*.65,-6,6)}
+ // sliding left from where it went down closes the filter; to the left edge is all the way
+ const d=f.x0-p.x-.03,c=d>0?1-clamp(d/Math.max(.25,f.x0-.03)):1;if(c!==f.cut){f.cut=c;if(c<.999)setCut(c,true);else setCut(0,false)}
+ f.lastY=e.clientY;f.moved=now});
+const fingerUp=e=>{const f=E.finger;if(!f||f.id!==e.pointerId)return;E.finger=null;E.ease=.06;setCut(0,false)};
 paint.addEventListener('pointerup',fingerUp);paint.addEventListener('pointercancel',fingerUp);
 
 /* opening one */
@@ -667,7 +668,7 @@ function paintSong(){const sg=SM.song;$('#songSet').hidden=!sg;$('#wordsSec').hi
  $('#sAbout').textContent=sg.name.toLowerCase()+'. '+mmss(sg.dur)+', about '+Math.round(sg.a.bpm)+' bpm, in '+NOTE[sg.a.key.k]+' '+sg.a.key.m+'.';
  $('#sbpm').textContent=Math.round(sg.a.bpm);const fr=$('#sFrom');fr.max=nBars()-1;fr.value=SM.from;$('#o-from').textContent='bar '+(SM.from+1)+', '+mmss(fromT());
  const p=$('#sPlay');p.textContent=SM.playing?'❚❚ pause':'▶ play';p.setAttribute('aria-pressed',SM.playing);
- $('#mScr').setAttribute('aria-pressed',E.mode==='scratch');$('#mFil').setAttribute('aria-pressed',E.mode==='filter');$('#sRev').setAttribute('aria-pressed',E.rev);$('#sSlow').setAttribute('aria-pressed',E.slow);
+ $('#sRev').setAttribute('aria-pressed',E.rev);$('#sSlow').setAttribute('aria-pressed',E.slow);
  $$('#look button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===(S.look||'fill')));
  const v=$('#coSongVid');v.setAttribute('aria-pressed',!!SM.vid);if(!SM.vid)v.textContent='● video';$('#wOn').setAttribute('aria-pressed',SM.words);paintTap()}
 for(const n of FIFTHS){const li=document.createElement('li');li.innerHTML='<i></i>';li.firstChild.style.background='hsl('+NOTEH(n)+',70%,48%)';li.append(NOTE[n]);$('#noteKey').append(li)}
@@ -680,7 +681,7 @@ $('#sFrom').oninput=e=>{SM.from=+e.target.value;paintSong();if(!SM.vid){if(SM.pl
 $('#sPlay').onclick=()=>{if(SM.vid)return;if(SM.playing){tapEnd();songStop()}else songPlay()};
 $('#sBack').onclick=playBar;
 for(const [id,n] of LOOKS){const b=document.createElement('button');b.dataset.l=id;b.textContent=n;b.onclick=()=>{S.look=id;save();paintSong()};$('#look').append(b)}
-$('#mScr').onclick=()=>{E.mode='scratch';paintSong()};$('#mFil').onclick=()=>{E.mode='filter';paintSong()};
+
 $('#sRev').onclick=()=>{E.rev=!E.rev;E.ease=.1;if(!SM.playing)songPlay();paintSong()};$('#sSlow').onclick=()=>{E.slow=!E.slow;E.ease=.08;if(!SM.playing)songPlay();paintSong()};$('#coSongVid').onclick=songVideo;
 $('#coSong').onclick=pickSong;$('#coSong2').onclick=pickSong;$('#sDemo').onclick=demoSong;
 $('#sAgain').onclick=()=>{if(!SM.song)return;if(vidRec)vidRec.finish();stop();stopCam();wanted=false;held=false;photo=false;SM.on=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});songPlay(fromT())};
