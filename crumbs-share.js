@@ -206,7 +206,7 @@ let release=()=>{};
  addEventListener('pageshow',e=>{if(e.persisted)for(const c of was)c.resume().catch(()=>{})});
 })();
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
-ready(()=>{watchVideos();deviceWords();if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx)\//.test(location.pathname))needAudio()});
+ready(()=>{watchVideos();deviceWords();if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox)\//.test(location.pathname))needAudio()});
 
 window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();
