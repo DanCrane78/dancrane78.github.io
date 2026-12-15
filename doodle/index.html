@@ -389,6 +389,8 @@ $('#ddVid').onclick=()=>{if(vid){vid.stop();return}audio();if(!playing)start();
   onTick:(s2,sec)=>{$('#ddVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#ddVid').textContent='● video'}});
  if(vid)toast('filming twenty seconds of your line playing.',2200)};
 $('#single').append(crumbs.single());
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep('#xh',{link:'#ddLink',wav:'#saveLoop',video:'#ddVid',midi:'#saveMidi',hide:['#saveLoop','#saveMidi'],toast});
 paintAll();paintPlay();requestAnimationFrame(frame);
 })();
 </script>

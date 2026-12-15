@@ -810,6 +810,8 @@ $$('#len button').forEach(b=>b.onclick=()=>{S.len=+b.dataset.len;save();paintNud
 $$('#from button').forEach(b=>b.onclick=()=>{S.from=b.dataset.from;save();paintNudges()});
 $('#pcVid').onclick=makeVideo;
 document.querySelectorAll('.pcSingle').forEach(e=>e.append(crumbs.single()));
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep('#h-keep',{link:"a postcard is your own picture, so it stays on your device. save the wav or a video.",wav:'#pcWav',video:'#pcVid',midi:"the sound comes from the picture, not notes, so there's no midi.",toast});
 $('#pcPads').onclick=async()=>{if(!F){toast('open the camera, a photo or a place first.');return}const m=mood(),c=x=>Math.max(0,Math.min(1,x)),r2=x=>Math.round(c(x)*100)/100;
  const p={w1:m.warm>.55?'triangle':'sine',w2:m.rich>.5?'sawtooth':'triangle',lv1:.7,lv2:r2(.3+m.rich*.4),o1:0,o2:m.bright>.55?1:0,det:r2(.2+m.move*.5),a:r2(.3+(1-m.move)*.5),d:.5,s:.8,r:r2(.5+m.open*.4),
   bright:r2(.15+m.bright*.6),wig:r2(m.move*.6),space:r2(.4+m.open*.5),echo:r2(.1+(1-m.full)*.3),sub:r2((1-m.bright)*.4),air:r2(m.bright*.3),wide:r2(.4+m.open*.5),glide:0,bloom:r2((m.dream||0)*.6),

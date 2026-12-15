@@ -269,6 +269,8 @@ $('#gsVid').onclick=()=>{if(vid){vid.stop();return}audio();if(!playing)play();
 /* the band plays this beat with this kit: it reads it from here */
 $('#toJam').onclick=()=>{save();if(playing)stop();location.href='/jam/?from=greysunday'};
 $('#single').append(crumbs.single());
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep($('#gsLink').parentNode,{before:true,link:'#gsLink',wav:'#rec',video:'#gsVid',midi:"grey sunday plays its own drums, so there's no midi. the drum machine has it.",hide:['#gsLink','#gsVid'],toast});
 crumbs.onLink(o=>{if(apply(o))toast('someone sent you this beat. press play.',4200);else toast('that link didn\'t open. it may have been cut short.')});
 paintPads();paintAll();
 window.__gs={snap,apply,setKit,get ctx(){return ctx},get playing(){return playing},get step(){return lastStep},S,SND,room};

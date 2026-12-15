@@ -563,6 +563,8 @@ function drumStep(c,i,t){if(!window.dcSounds||!drG)return;const j=i%16;for(const
 const LINKK=['key','scale','oct','model','cut','res','rel','drive','glide','wob','wdep','bpm','swing','steps','sound','drums'];
 {const box=document.createElement('div');box.className='sends';box.style.marginTop='10px';box.innerHTML='<button id="bsLink" title="A link that opens this bass line on anyone\'s phone">share the line as a link</button>';
  $('#fromNote').before(box);$('#fromNote').after(crumbs.single())}
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep('#xh',{link:'#bsLink',wav:'#saveLoop',video:"no video here. send the line to the drum machine and film it there.",midi:'#saveMidi',hide:['#bsLink','#saveLoop','#saveMidi'],toast});
 $('#bsLink').onclick=async()=>{const o={v:1,bl:S.bl.map(x=>x?[x.d,x.len,x.sl?1:0,x.ac?1:0]:0)};for(const k of LINKK)o[k]=S[k];
  crumbs.shareLink(await crumbs.link(o),{title:'bass maker.',text:'a bass line i made in the bass maker',toast})};
 crumbs.onLink(o=>{if(!o||!Array.isArray(o.bl)||o.bl.length!==32){toast("that link didn't open. it may have been cut short.");return}if(playing)stop();

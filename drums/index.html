@@ -2768,7 +2768,7 @@ $('#eGo').onclick=async()=>{const st=$('#eStat'),btn=$('#eGo'),E=S.exp;
   st.textContent='Packing files…';let peak=0;for(const r of R)if(!r.mst)for(const c of r.ch)for(let i=0;i<c.length;i++){const a=c[i]<0?-c[i]:c[i];if(a>peak)peak=a}
   const gain=peak>.977?.977/peak:1,files=R.map(r=>({name:`${base}/${r.name}`,data:wav(r.ch,sr,bits,r.mst?1:gain)}));
   if(E.midi)files.push({name:`${base}/${base}.mid`,data:midiFile(keys)});
-  if(E.one&&files.length===1){st.textContent=await saveFile(`${base}.wav`,new Blob([files[0].data],{type:'audio/wav'}));return}
+  if(E.one&&files.length===1){const mid=/\.mid$/.test(files[0].name);st.textContent=await saveFile(base+(mid?'.mid':'.wav'),new Blob([files[0].data],{type:mid?'audio/midi':'audio/wav'}));return}
   const readme=`Tempo: ${S.bpm} BPM\nSwing: ${S.swing}% (${S.swingRes}ths)\nKit: ${KITS[S.kit].n}\nCharacter: ${(c=>c.crush?`${c.bits<24?c.bits+'-bit':'full bit depth'}, ${c.rate?(c.rate/1000).toFixed(2)+' kHz sample-and-hold':'full rate'}`:'clean')(charOf())}\nLength: ${info.bars} bar(s) of 4/4 = ${info.sec.toFixed(6)} s = ${info.frames} samples at ${sr} Hz, ${bits}-bit\nArrangement: ${S.song?'song, '+S.chain.join(' '):'pattern '+S.slot+' looped'}\nFlam: ${S.flamMs} ms grace hit\nSeamless tails: ${E.wrap?'yes, decays from the end are wrapped onto the start':'no'}\nStems: ${E.stems?keys.map(k=>NAME[k]).join(', '):'none'}\nAll WAVs share one gain${gain<1?` (${(20*Math.log10(gain)).toFixed(2)} dB to avoid clipping)`:''}, so the stems sum to the mix.\nBass: ${keys.includes('bs')?`${BMODELS[S.bass.model]}, ${NN[S.bass.key]} ${SCALES[S.bass.scale].n.toLowerCase()}, chords ${PROGS[S.bass.prog].n}`:'none'}\nKeys: ${keys.includes('pd')?`${PADM[S.pad.model]}, ${PADR[S.pad.rhythm].toLowerCase()}`:'none'}\nMelody: ${keys.includes('ml')?`${melName()}, ${MELS[S.mel.style].toLowerCase()}`:'none'}\nTexture: ${keys.includes('tx')?`crackle ${S.tex.crackle}%, hiss ${S.tex.hiss}%, rain ${S.tex.rain}%${txOn()?', pad '+txName()+' '+(S.tex.padLv==null?50:S.tex.padLv)+'%':''}`:'none'}\nFX: reverb ${revSec().toFixed(1)} s, echo ${S.fx.echoT} steps with ${S.fx.fb}% feedback, ducking ${S.fx.duck}%, tape wobble ${S.fx.wobble}%. Effects are printed into each stem.\nMIDI: drums on channel 10, bass on channel 1, keys on channel 2, melody on channel 3, synth on channel 4, sampler pads on channel 5 (pad 1 = note 36), swing included.\n`;
   files.push({name:`${base}/README.txt`,data:new TextEncoder().encode(readme+extraNotes())});
   st.textContent=await saveFile(base+'.zip',zip(files))}
@@ -3290,6 +3290,10 @@ $('#ezVid').onclick=()=>{if(ezV){ezV.stop();return}ensureCtx();if(!playing)start
   onTick:(s,sec)=>{$('#ezVid').textContent='■ '+s+' / '+sec+' s'},onDone:()=>{ezV=null;$('#ezVid').textContent='● video'}});
  if(ezV)ezMsg('filming twenty seconds of the squares lighting up. press it again to stop sooner.')};
 $('#ezSingle').append(crumbs.single());
+/* keep it: the same four ways out on every crumbs tool. midi is the groove as gm drum notes, one file */
+async function ezMidi(){const E=S.exp,keep=Object.assign({},E);Object.assign(E,{mix:false,stems:false,midi:true,one:true});ezMsg('making the midi…');
+ try{await $('#eGo').onclick()}finally{delete E.one;Object.assign(E,keep);try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}}ezMsg($('#eStat').textContent.toLowerCase())}
+crumbs.keep('.ez-out',{link:'#ezShare',wav:'#ezWav',video:'#ezVid',midi:ezMidi,hide:['#ezShare','#ezWav','#ezVid'],toast:t=>ezMsg(t)});
 $('#ezAll').onclick=()=>setEasy(false);$('#pEasy').onclick=()=>setEasy(true);
 /* ---------- boot ---------- */
 function boot(d){buildRack();buildTabs();load(d||{});fix();restoreAudio();loadUPK();

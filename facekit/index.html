@@ -444,6 +444,20 @@ addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.m
 paintMap();paintPads();paintKnobs();paintLoop();show();
 window.__fk={CAL,calStart,calFinish,feed,EYE,S,L,TR,loopBtn,setTempo,log,MOVES,hit,get FL(){return FL},get ctx(){return ctx},val,readMoves,loadFaces,start,makeVideo,vidType};
 document.querySelectorAll('.fkSingle').forEach(e=>window.crumbs&&e.append(crumbs.single()));
+/* a link carries the loop: the tempo, the bars and every hit (which drum, where in the loop, how hard). no face, no video */
+async function fkLink(){const hs=L.layers.flat();if(!hs.length){toast('make a loop first: press ● loop on the camera, then pull faces.');return}
+ const o={v:1,t:S.bpm,r:S.bars,h:hs.map(h=>[h.id,h.k,Math.round(h.p*1000),Math.round(h.v*100)])};
+ const u=await crumbs.link(o,'/facekit/');crumbs.shareLink(u,{title:'my face beat, by dan crane',text:'i played this beat with my face. press play.',toast})}
+let heard=null;
+function playSent(){const b=heard;if(!b)return;if(TR.on&&!wanted){TR.on=false;clearInterval(schedTimer);b.textContent='▶ play the beat you were sent';b.setAttribute('aria-pressed','false');return}
+ ensureTransport();b.textContent='■ stop';b.setAttribute('aria-pressed','true')}
+crumbs.onLink(o=>{if(o===false){toast("that link didn't open. it may have been cut short.");return}if(!o||o.v!==1||!Array.isArray(o.h))return;
+ const bars=[1,2,4].includes(o.r)?o.r:2,beats=bars*4;S.bpm=Math.max(60,Math.min(160,+o.t||96));S.bars=bars;
+ L.layers=[o.h.filter(x=>Array.isArray(x)&&typeof x[1]==='string'&&x[1]&&x[1] in DRUMS).slice(0,512).map(x=>({id:String(x[0]),k:x[1],p:Math.max(0,Math.min(beats-.001,(+x[2]||0)/1000)),v:Math.max(.35,Math.min(1,(+x[3]||80)/100)),c:-1}))];
+ L.cur=null;L.state='idle';paintLoop();paintKnobs();
+ if(!heard){heard=document.createElement('button');heard.type='button';heard.className='big';heard.onclick=playSent;$('#fkCam').after(heard)}
+ heard.textContent='▶ play the beat you were sent';toast('someone sent you a face beat. press play, then open the camera and add yours.',4200)});
+crumbs.keep('#h-keep',{link:fkLink,wav:"the drums play from your face, so keep it as a video, or send the beat on.",video:'#fkVid',midi:"no midi from facekit yet. send the beat to the drum machine for midi.",toast});
 })();
 </script>
 </body></html>

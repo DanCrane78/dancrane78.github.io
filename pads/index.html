@@ -699,6 +699,14 @@ buildKeys();paintAll();requestAnimationFrame(frame);
 /* from the postcard: a place's mood, ready to play */
 (async()=>{if(!/[?&]from=postcard/.test(location.search)||!window.crumbs)return;const h=await crumbs.handoff.take('pads');history.replaceState(null,'',location.pathname);
  if(!h||!h.p)return;load(h.p,'');paintAll();save();toast('your postcard is on the pads: '+h.name+'. play it.')})();
+/* a link carries the whole sound: every knob, the key and the moves. opening one plays it as it was */
+const LINKSKIP=['vol','hold','follow'];
+async function padLink(){const o={v:1};for(const k of Object.keys(DEFAULT))if(!LINKSKIP.includes(k))o[k]=S[k];
+ const u=await crumbs.link(o,'/pads/');crumbs.shareLink(u,{title:'my soft chords, by dan crane',text:'a sound i made. press a key.',toast})}
+if(window.crumbs){crumbs.onLink(o=>{if(o===false){toast("that link didn't open. it may have been cut short.");return}if(!o||o.v!==1)return;
+  for(const k of Object.keys(DEFAULT)){if(LINKSKIP.includes(k)||!(k in o))continue;if(typeof o[k]===typeof DEFAULT[k]||DEFAULT[k]===null)S[k]=o[k]}
+  paintAll();applyFx();liveVoices();save();toast('someone sent you a sound'+(S.preset?': '+S.preset:'')+'. press a key.')});
+ crumbs.keep('#padSingle',{before:true,link:padLink,wav:'#rec',video:"no video from soft chords yet. record a wav and it's yours.",midi:"no midi from soft chords yet. with midi on, your music app records what you play.",toast})}
 })();
 </script>
 </body></html>

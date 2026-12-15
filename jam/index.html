@@ -494,6 +494,8 @@ crumbs.onLink(o=>{if(!o||!o.s||typeof o.s!=='object'){toast("that link didn't op
   if(from==='voice')loadVoice().then(v=>{if(!v)return toast('nothing was waiting from ooh.');S.lead='voice';paintAll();save();toast('your voice is the play-along sound, and it sings your doodle. press play.',3800)})}}
 if(S.lead==='voice')loadVoice().then(v=>{if(!v){S.lead='musicbox';paintAll()}});
 $('#single').append(crumbs.single());
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep('#xh',{link:'#jamLink',wav:'#saveLoop',video:"the band doesn't film yet. save the wav, or share the link.",midi:"no midi from the band yet. each part's own tool has it.",hide:['#jamLink','#saveLoop'],toast});
 })();
 </script>
 </body></html>

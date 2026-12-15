@@ -56,7 +56,7 @@ function style(){if(css)return;css=true;const s=document.createElement('style');
 .cr-sheet .cr-note{margin:0;color:${DIM};font-size:15px}
 .cr-single{margin:10px 0 0;font-size:15px;color:${DIM}}.cr-single a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.cr-single a:hover{color:${SALMON}}
 .cr-sheet .cr-single{border-top:1px solid ${CREAM}22;padding-top:12px;margin-top:4px}
-.cr-keeprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}.cr-keeprow .cr-keeplab{opacity:.75;margin-right:2px}.cr-keeprow button[aria-disabled=true]{opacity:.38;cursor:default}.cr-keeprow button.cr-wait{opacity:.6}`;document.head.append(s)}
+.cr-keeprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}.cr-keeprow .cr-keeplab{opacity:.75;margin-right:2px}.cr-keeprow button[aria-disabled=true]{opacity:.38;cursor:default}.cr-keeprow button.cr-wait{opacity:.6}.cr-kept{display:none!important}`;document.head.append(s)}
 function single(cls){style();const p=document.createElement('p');p.className='cr-single'+(cls?' '+cls:'');
  const a=document.createElement('a');a.href='/#free-song';a.textContent='stay home. the single. 2 february. hear it first.';p.append(a);return p}
 function fileName(v,ext,dflt){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
@@ -145,6 +145,8 @@ function keep(where,o){style();o=o||{};const say=o.toast||(()=>{});const row=doc
    const sync=()=>{const t=tgt();if(!t)return;const on=t.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',on);b.textContent=on?t.textContent.trim():base;b.classList.toggle('cr-wait',!!t.disabled)};
    const t=tgt();if(t&&window.MutationObserver)new MutationObserver(sync).observe(t,{attributes:true,childList:true,characterData:true,subtree:true});sync()}
   row.append(b)}
+ // the tool's own buttons the row stands in for: still there (and pressed by the row), just not shown twice
+ for(const h of o.hide||[]){const e=document.querySelector(h);if(e)e.classList.add('cr-kept')}
  if(typeof where==='string')where=document.querySelector(where);if(where){if(o.before)where.before(row);else if(o.inside)where.append(row);else where.after(row)}return row}
 
 /* ---------- phone or not: words in a .cr-dev span read their data-desk text on a computer ---------- */

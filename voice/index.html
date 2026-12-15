@@ -449,6 +449,8 @@ $('#vcVid').onclick=()=>{if(!snd)return toast('catch a sound first.');if(vid){vi
   onTick:(s2,sec)=>{$('#vcVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#vcVid').textContent='● video'}});
  if(vid)toast('filming twenty seconds. play your sound on the keys.',2400)};
 $('#single').append(crumbs.single());
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep('#xh',{link:"your voice stays on your device, so a link can't carry it. save the wav or a video.",wav:'#saveSnd',video:'#vcVid',midi:"it's your voice, not notes, so there's no midi.",hide:['#saveSnd','#vcVid'],toast});
 db(o=>o.get('snd')).then(v=>{if(v&&v.buf&&v.buf.length){snd={buf:v.buf instanceof Float32Array?v.buf:new Float32Array(v.buf),sr:v.sr,pitch:v.pitch,name:v.name||'my sound'};audio();prep();paintAll()}}).catch(()=>{});
 })();
 </script>

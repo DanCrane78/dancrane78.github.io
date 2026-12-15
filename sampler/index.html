@@ -1,7 +1,7 @@
 <!doctype html><html lang="en" data-sw="0" data-packs="../drums/packs/"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="sampler">
 <link rel="manifest" href="/studio.webmanifest">
-<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/greysunday/kit.js"></script>
+<script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/greysunday/kit.js"></script><script src="/crumbs-share.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -1823,6 +1823,18 @@ if(HOST){let tT=0;window.SMPL={
 function midiIn(n,v,on){const k='midi'+n,p=n-36;if(!on)return release(k);if(p<0||p>15)return;hit(p,Math.max(.05,v),k);const el=padEl(p);if(el)el.classList.add('down')}
 if(HOST){if(window.SMPL)window.SMPL.midi=midiIn}else if(window.dcMidi)dcMidi.attach(midiIn,{buttons:[$('#midiBtn')],toast});
 window.__s={fileToLayer,dataToPad,padRatio,refit,wav,analyse,nameInfo,detectKey,detectTempo,mono11,keyShift,get S(){return S},ssOK,credits,BPK,VOX:()=>VOX,padBuf,RC,PEND,BUFS,used,renderPat,readyAll,hit,start,stop,wsola,chopTr,chopDiv,FX:()=>FX,AC:()=>AC,HIST,setBpm,zip,unzip,undo};
+/* midi: every pad that plays, as notes. a layer is a midi channel (layer 1 on channel 1), a pad a note from c1 (36) up, at the export length, with the swing */
+function midiOut(){const list=used();if(!list.length){toast('nothing to save yet: add some steps first.');return}
+ const T=24,ev=[],bars=S.xLen||1,vlq=x=>{const o=[x&127];while(x>>=7)o.unshift((x&127)|128);return o};
+ for(let b=0;b<bars;b++)for(let i=0;i<16;i++){const tk=Math.max(0,Math.round((b*16+i+swOff(i)/sd())*T));
+  for(const [l,p] of list){const v=S.layers[l].pat[p][i];if(!v)continue;const ch=Math.min(l,15);ev.push([tk,1,0x90|ch,36+p,Math.max(1,Math.min(127,v))],[tk+T-2,0,0x80|ch,36+p,0])}}
+ ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const us=Math.round(60e6/S.bpm),nm=[...new TextEncoder().encode(S.name||'sampler')];
+ const tr=[0,0xFF,0x51,3,us>>16&255,us>>8&255,us&255,0,0xFF,0x58,4,4,2,24,8,0,0xFF,0x03,nm.length,...nm];let last=0;
+ for(const [t,,st,m,v] of ev){tr.push(...vlq(t-last),st,m,v);last=t}tr.push(...vlq(Math.max(0,bars*16*T-last)),0xFF,0x2F,0);
+ const len=tr.length,blob=new Blob([new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0,96,0x4D,0x54,0x72,0x6B,len>>>24&255,len>>16&255,len>>8&255,len&255,...tr])],{type:'audio/midi'});
+ saveFile(`${slug(S.name)}_${S.bpm}bpm_${bars}bar.mid`,blob).then(m=>{$('#xMsg').textContent=m+' a layer is a midi channel, a pad a note from c1 up.'})}
+/* keep it: the same four ways out on every crumbs tool */
+if(window.crumbs)crumbs.keep($('#xMix').parentNode,{before:true,link:"a sampler kit is your own sounds, so it can't travel in a link. save a kit file, or the wav.",wav:'#xMix',video:"no video from the sampler. send it to tiny song, or film the drum machine.",midi:midiOut,toast});
 })();
 </script>
 </html>

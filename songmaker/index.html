@@ -1824,6 +1824,8 @@ if(!HOST)crumbs.onLink(async o=>{if(!o||!o.s||!Array.isArray(o.s.layers)){toast(
  if(st.layers.some(L=>L.src&&DEMO_SRC.test(L.src.name||''))){try{const [a,b]=await demoFiles();for(const L of st.layers)if(L.src)L.src.id=/break/.test(L.src.name)?a:b}catch(e){}}
  S=st;afterLoad(true);toast('someone sent you this song. press play. what you had is saved in your kits.',5000)});
 if($('#single'))$('#single').append(crumbs.single());
+/* keep it: the same four ways out on every crumbs tool, greyed where this one can't */
+crumbs.keep($('#xLink').parentNode,{before:true,link:'#xLink',wav:'#xMix',video:"tiny song doesn't film yet. save the wav, or share the link.",midi:"no midi from tiny song yet. each part's own tool has it: the drum machine, bass maker, melody doodle.",toast});
 /* ---------- first visit: a way to hear something straight away ---------- */
 function hello(){const song=!!$('#arr'),key='dc-hello-'+(song?'song':'smp');try{if(localStorage.getItem(key))return}catch(e){return}
  const h=$('#hello'),seen=()=>{try{localStorage.setItem(key,'1')}catch(e){}};
