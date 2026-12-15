@@ -499,7 +499,7 @@ function wav24(Ls,Rs,len,sr){const b=new ArrayBuffer(44+len*6),v=new DataView(b)
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function fileName(what){const d=new Date(),p=v=>String(v).padStart(2,'0');
  return ('bass maker - '+(S.sound||'my bass')+' - '+nn(S.key)+' '+(MINORISH.test(S.scale)?'minor':'major')+' - '+(+S.bpm.toFixed(1))+' bpm - '+what+' '+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())).replace(/[\/\\:*?"<>|]/g,'')}
-function download(blob,name){const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function download(blob,name){const a=document.createElement('a');a.download=window.crumbs?crumbs.plainName(name):name;a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 function paintRec(){const on=!!rec,lab=recBtn.querySelector('span');
  recBtn.classList.toggle('on',on&&!!rec.n);recBtn.classList.toggle('wait',on&&!rec.n);recBtn.setAttribute('aria-pressed',String(on));
  lab.textContent=!on?'record':!rec.n?'play now':rec.tail?'finishing…':'stop '+fmt(rec.n/ctx.sampleRate)}

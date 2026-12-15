@@ -1664,7 +1664,7 @@ async function unzip(ab){const v=new DataView(ab),out=[];let e=ab.byteLength-22;
   if(m===0)data=raw.slice().buffer;else if(m===8&&typeof DecompressionStream!=='undefined')data=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();else continue;out.push({name,data})}return out}
 const DL=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
 async function saveFile(name,blob){const dl=await DL;if(dl){try{await dl.save({filename:name,data:blob});return`saved ${name}`}catch(e){if(e&&e.code==='declined')return'export cancelled';return`couldn't save: ${(e&&(e.message||e.code))||'unknown error'}`}}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);return`downloaded ${name}`}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=window.crumbs?crumbs.plainName(name):name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);return`downloaded ${name}`}
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'kit';
 const SR=44100;
 function used(){const out=[];S.layers.forEach((L,l)=>L.pat.forEach((r,p)=>{if(r.some(Boolean)&&padRange(l,p))out.push([l,p])}));return out}

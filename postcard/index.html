@@ -534,7 +534,10 @@ function camError(e){const n=e&&e.name;let m;
  else if(n==='NotReadableError'||n==='TrackStartError')m='the camera\'s busy in another app. close that and try again, or use a photo instead.';
  else if(n==='NoMedia')m='this browser can\'t open the camera here. use a photo or video instead, or try a place below.';
  else m='the camera didn\'t open. use a photo or video instead, or try a place below.';
- leaveSource();src='none';showMode();const el=$('#msg');el.textContent=m;el.hidden=false;if(playing&&!F)stop()}
+ leaveSource();src='none';showMode();if(playing&&!F)stop();
+ // the same calm notice as every crumbs tool, with a way back
+ if(window.crumbs){crumbs.problem(n==='NoMedia'?{name:'NoMedia'}:(e||{}),{device:'camera',back:'use a photo or video instead, or try a place below.',retry:()=>$('#pcCam').click()});return}
+ const el=$('#msg');el.textContent=m;el.hidden=false}
 async function startLive(){$('#msg').hidden=true;audio();play();leaveSource();placeId='';camWanted=true;src='live';F=null;showMode();
  if(!(await openCam()))return;camWanted=true;startAnalysis()}
 function startAnalysis(){clearInterval(anaTimer);lastAna=performance.now();anaTimer=setInterval(analyseTick,250)}
@@ -679,7 +682,7 @@ setInterval(()=>{if(playing)paintPlays()},2000);
 function wav16(chans,sr){const len=chans[0].length,b=new ArrayBuffer(44+len*4),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+len*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*4,true);
  let o=44;const L=chans[0],R=chans[1]||chans[0];for(let i=0;i<len;i++){for(const x of [L[i],R[i]]){v.setInt16(o,Math.round(clamp(x,-1,1)*32767),true);o+=2}}return new Blob([b],{type:'audio/wav'})}
-function download(blob,name){const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function download(blob,name){const a=document.createElement('a');a.download=window.crumbs?crumbs.plainName(name):name;a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 /* this moment: the whole engine again on an offline context, faster than real time */
 async function renderOffline(sec){const sr=44100,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(2,sr*sec,sr);
  const e=new Engine(oc,S.seed+1);e.out(oc.destination);e.vol.gain.value=Math.max(.5,S.vol/100);e.setMood(mood(),0);
@@ -769,9 +772,8 @@ function paintVid(){const b=$('#pcVid');b.setAttribute('aria-pressed',!!vidRec);
 let pending=null;
 /* videos are numbered postcard01, postcard02… on this device; the number moves on only when one is saved */
 const vidNum=()=>{try{return(+localStorage.getItem('dc-postcard-vid')||0)+1}catch(e){return 1}};
-function askName(blob,mt,ext){pending={blob,mt,ext};const box=$('#namebox'),inp=$('#vidName');inp.value='postcard'+String(vidNum()).padStart(2,'0');
- $('#vidKind').textContent=(blob.size/1048576).toFixed(1)+' mb, '+ext+'.'+(ext==='webm'?' this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
- box.hidden=false;setTimeout(()=>{inp.focus();inp.select()},50)}
+/* the same 'call your video.' sheet as every crumbs tool, numbered postcard01, postcard02… as before */
+function askName(blob,mt,ext){crumbs.sheet({blob,mt,ext,base:'postcard',toast})}
 function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
  if(!n)n='postcard';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
 $('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;try{localStorage.setItem('dc-postcard-vid',String(vidNum()))}catch(err){}

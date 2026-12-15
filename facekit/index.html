@@ -360,7 +360,10 @@ function camError(e){const n=e&&e.name;let m;
  else if(n==='NotFoundError'||n==='OverconstrainedError'||n==='DevicesNotFoundError')m='no camera found here. you can still tap the drums.';
  else if(n==='NotReadableError'||n==='TrackStartError')m='the camera\'s busy in another app. close that and try again.';
  else m='this browser can\'t open the camera here. you can still tap the drums.';
- wanted=false;stopCam();show();const el=$('#msg');el.textContent=m;el.hidden=false;$('#start').hidden=false}
+ wanted=false;stopCam();show();$('#start').hidden=false;
+ // the same calm notice as every crumbs tool, with a way back
+ if(window.crumbs){crumbs.problem(e||{},{device:'camera',back:'you can still tap the drums.',retry:()=>start()});return}
+ const el=$('#msg');el.textContent=m;el.hidden=false}
 async function start(){$('#msg').hidden=true;audio();wanted=true;show();stage.scrollIntoView({block:'start',behavior:'smooth'});
  const ready=!!FL;if(!ready){paintBadge('getting ready…');toast('getting the face reader ready. about 18 mb, just this once.',4000)}
  const cam=openCam();try{await loadFaces()}catch(e){toast('the face reader couldn\'t start in this browser. you can still tap the drums.');paintBadge();}
@@ -397,9 +400,8 @@ function makeVideo(){if(vidRec){vidRec.finish();return}if(!stream){toast('open t
 function paintVid(){const b=$('#fkVid');b.setAttribute('aria-pressed',!!vidRec);if(!vidRec)b.textContent='● video'}
 /* videos are numbered facekit01, facekit02… on this device; the number moves on only when one is saved */
 const vidNum=()=>{try{return(+localStorage.getItem('dc-facekit-vid')||0)+1}catch(e){return 1}};
-function askName(blob,mt,ext){pending={blob,mt,ext};const inp=$('#vidName');inp.value='facekit'+String(vidNum()).padStart(2,'0');
- $('#vidKind').textContent=(blob.size/1048576).toFixed(1)+' mb, '+ext+'.'+(ext==='webm'?' this browser only makes webm; safari and chrome make mp4, which instagram and tiktok prefer.':'');
- $('#namebox').hidden=false;setTimeout(()=>{inp.focus();inp.select()},50)}
+/* the same 'call your video.' sheet as every crumbs tool, numbered facekit01, facekit02… as before */
+function askName(blob,mt,ext){crumbs.sheet({blob,mt,ext,base:'facekit',toast})}
 function fileName(v,ext){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
  if(!n)n='facekit';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
 $('#namebox').onsubmit=async e=>{e.preventDefault();if(!pending)return;const {blob,mt,ext}=pending,name=fileName($('#vidName').value,ext);pending=null;$('#namebox').hidden=true;try{localStorage.setItem('dc-facekit-vid',String(vidNum()))}catch(err){}

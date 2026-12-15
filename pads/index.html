@@ -591,7 +591,7 @@ function finishRec(){const r=rec;rec=null;tap.on(false);clearInterval(recTick);p
  const blob=wav24(r.L,r.R,len,sr),a=document.createElement('a');
  const kn=NOTE[S.root]+' '+(MINOR_MOODS.includes(S.mood)?'minor':'major');
  const d=new Date(),pad=v=>String(v).padStart(2,'0');
- a.download=('soft chords - '+(S.preset||'my sound')+' - '+kn+' - '+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.wav').replace(/[\/\\:*?"<>|]/g,'');
+ a.download=crumbs.plainName('soft chords - '+(S.preset||'my sound')+' - '+kn+' - '+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.wav');
  a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  toast('saved '+fmt(len/sr)+' as a wav. drag it onto a track.')}
 function wav24(Ls,Rs,len,sr){const b=new ArrayBuffer(44+len*6),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};

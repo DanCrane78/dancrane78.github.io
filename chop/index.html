@@ -325,8 +325,11 @@ async function saveWav(){if(!buf)return;const b=$('#saveWav');b.disabled=true;b.
   for(let l=0;l<loops;l++)for(let i=0;i<16;i++){const v=S.pattern[i];if(v>=0)playSlice(v,(l*16+i)*sd,c,c.destination,st)}
   const r=await c.startRendering(),n=Math.ceil(16*sd*loops*sr),ab=new ArrayBuffer(44+n*4),dv=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');dv.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*4,true);dv.setUint16(32,4,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*4,true);
-  const L=r.getChannelData(0),R=r.getChannelData(1);for(let i=0;i<n;i++){dv.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);dv.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));a.download=(S.name||'flip').replace(/[\\/:*?"<>|]+/g,'').slice(0,60)+' flip '+Math.round(bpm())+'bpm.wav';document.body.append(a);a.click();a.remove();
+  const L=r.getChannelData(0),R=r.getChannelData(1);
+  // slices that overlap can add up past full scale: bring the whole loop down just enough that nothing clips
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));const k=pk>.97?.97/pk:1;
+  for(let i=0;i<n;i++){dv.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]*k))*32767,true);dv.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]*k))*32767,true)}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));a.download=crumbs.plainName((S.name||'flip').replace(/\s*\(.*?\)/g,'').slice(0,60)+' flip '+Math.round(bpm())+'bpm.wav');document.body.append(a);a.click();a.remove();
   toast('saved: two times round at '+Math.round(bpm())+' bpm. it\'s in your downloads.')}catch(e){crumbs.failed('wav',{retry:()=>setTimeout(saveWav,0)})}
  finally{b.disabled=false;b.textContent='save the flip'}}
 

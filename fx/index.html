@@ -287,10 +287,10 @@ async function rec(){if(!song)return;await audio();
  else{recOn=false;send({t:'rec',on:false})}
  $('#recBtn').setAttribute('aria-pressed',recOn);paintRec()}
 function paintRec(){const b=$('#recBtn');if(!recOn){b.textContent='● record';return}const s=Math.floor((performance.now()-recT)/1000);b.textContent='■ stop · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function gotRec(L,R){if(L.length<ctx.sampleRate*.2)return;const sr=ctx.sampleRate,n=L.length,B=new ArrayBuffer(44+n*6),v=new DataView(B),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+function gotRec(L,R){if(L.length<ctx.sampleRate*.2)return;{const n=L.length,F=Math.min(n>>1,Math.round(ctx.sampleRate*.005));for(let i=0;i<F;i++){const g=i/F;L[i]*=g;R[i]*=g;L[n-1-i]*=g;R[n-1-i]*=g}}const sr=ctx.sampleRate,n=L.length,B=new ArrayBuffer(44+n*6),v=new DataView(B),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*6,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*6,true);
  let o=44;for(let i=0;i<n;i++)for(const ch of [L,R]){let s=Math.round(clamp(ch[i],-1,1)*8388607);if(s<0)s+=16777216;v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([B],{type:'audio/wav'}));a.download=((name||'song')+' - next door’s party.wav').replace(/\s*·\s*/g,' - ').replace(/[\/\\:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([B],{type:'audio/wav'}));a.download=crumbs.plainName((name||'song')+' - next door’s party.wav');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  lastRec={B,secs:n/sr};
  toast('saved '+Math.round(n/sr)+' seconds as a wav')}
 let lastRec=null;

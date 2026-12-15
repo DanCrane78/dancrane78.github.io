@@ -61,7 +61,9 @@ function single(cls){style();const p=document.createElement('p');p.className='cr
  const a=document.createElement('a');a.href='/#free-song';a.textContent='stay home. the single. 2 february. hear it first.';p.append(a);return p}
 function fileName(v,ext,dflt){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
  if(!n)n=dflt||'crumbs';n=n.replace(new RegExp('\\.'+ext+'$','i'),'');return n.slice(0,80)+'.'+ext}
-function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+/* a file name every browser keeps: no curly quotes, middle dots, accents or characters a file system refuses */
+function plainName(n){return String(n).replace(/\s*·\s*/g,' - ').replace(/[‘’]/g,"'").replace(/[“”]/g,'').replace(/[\\/:*?"<>|]+/g,'').replace(/[–—]/g,'-').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').replace(/\s+/g,' ').trim()||'crumbs'}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=plainName(name);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 /* videos and cards are numbered greysunday01, greysunday02… on this device; the number moves on only when one is saved */
 const numKey=b=>'dc-'+b+'-vid';
 const nextNum=b=>{try{return(+localStorage.getItem(numKey(b))||0)+1}catch(e){return 1}};
@@ -128,13 +130,16 @@ const handoff={put:(k,v)=>db(o=>o.put(v,k)),take:async k=>{const v=await db(o=>o
 function vidFormat(){const t=vidType();return t&&document.createElement('canvas').captureStream?(/mp4/.test(t)?'mp4':'webm'):''}
 function vidLabel(dot){const f=vidFormat();return (dot===false?'':'● ')+'9:16 video'+(f?' ('+f+')':'')}
 /* every button that reads plain "● video" (the tools set that again after each recording) reads what it makes */
-function labelVideos(root){for(const b of (root||document).querySelectorAll('button'))if(b.childElementCount===0&&b.textContent.trim()==='● video')b.textContent=vidLabel()}
+function labelVideos(root){for(const b of (root||document).querySelectorAll('button')){if(b.childElementCount)continue;const t=b.textContent.trim();
+ if(t==='● video')b.textContent=vidLabel();
+ // while one films, its button reads "■ 3 / 20 s": say so to a screen reader too
+ const rec=/^■ \d+ \/ \d+ s$/.test(t);if(rec)b.dataset.crVid='1';if(b.dataset.crVid&&b.getAttribute('aria-pressed')!==String(rec))b.setAttribute('aria-pressed',String(rec))}}
 function watchVideos(){labelVideos();if(!window.MutationObserver)return;let q=false;
  new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;labelVideos()})}).observe(document.body,{subtree:true,childList:true,characterData:true})}
 
 /* ---------- keep it: the same row on every tool. link · wav · video · midi. each one presses the tool's own button,
    so what it makes stays the tool's; one a tool can't make is greyed, and a tap says why ---------- */
-function keep(where,o){style();o=o||{};const say=o.toast||(()=>{});const row=document.createElement('div');row.className='cr-keeprow';row.setAttribute('role','group');row.setAttribute('aria-label','Keep it');
+function keep(where,o){style();o=o||{};const say=o.toast||(()=>{});const row=document.createElement('div');row.className='cr-keeprow';row.setAttribute('role','group');row.setAttribute('aria-label','keep it');
  const lab=document.createElement('span');lab.className='cr-keeplab';lab.textContent='keep it:';row.append(lab);
  for(const k of ['link','wav','video','midi']){let v=o[k];const b=document.createElement('button');b.type='button';b.dataset.k=k;const base=k==='video'?vidLabel(false):k;b.textContent=base;
   if(k==='video'&&v&&!canVideo())v='this browser can\'t record video.';
@@ -203,5 +208,5 @@ let release=()=>{};
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
 ready(()=>{watchVideos();deviceWords();if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx)\//.test(location.pathname))needAudio()});
 
-window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();
