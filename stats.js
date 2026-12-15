@@ -24,7 +24,7 @@
   // Which tool this page is, from its address.
   var tool = (location.pathname.match(/^\/(drums|sampler|songmaker|pads|bass|voice|doodle|jam|stage|postcard|facekit|theremin|colours|hues|wobble|beatbox)\//) || [])[1];
   if (!tool) return;
-  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'song maker', pads: 'pad maker', bass: 'bass maker', voice: 'voice maker', doodle: 'melody doodle', jam: 'jam room', stage: 'stage', postcard: 'postcard', facekit: 'facekit', theremin: 'hand theremin', colours: 'colours', hues: 'hues', wobble: 'wobble', beatbox: 'beatbox' }[tool];
+  var NAME = { drums: 'drum machine', sampler: 'sampler', songmaker: 'tiny song.', pads: 'soft chords.', bass: 'bass maker', voice: 'ooh.', doodle: 'melody doodle', jam: 'the band.', stage: 'stage', postcard: 'postcard', facekit: 'facekit', theremin: 'hand theremin', colours: 'colours', hues: 'hues', wobble: 'wobble', beatbox: 'beatbox' }[tool];
 
   // Button id -> [event, label]. One event per kind of thing someone made.
   var ACTIONS = {
@@ -36,9 +36,9 @@
     xTracks: ['export-wav', 'exported a wav'],
     xStems:  ['export-wav', 'exported a wav'],
     xSlices: ['export-wav', 'exported a wav'],
-    tbSong:  ['to-song-maker', 'sent a beat to the song maker'],
-    eSong:   ['to-song-maker', 'sent a beat to the song maker'],
-    toSong:  ['to-song-maker', 'sent a beat to the song maker'],
+    tbSong:  ['to-song-maker', 'sent a beat to tiny song.'],
+    eSong:   ['to-song-maker', 'sent a beat to tiny song.'],
+    toSong:  ['to-song-maker', 'sent a beat to tiny song.'],
     pExport: ['save-file', 'saved a project file'],
     kExp:    ['save-file', 'saved a project file'],
     saveLoop: ['export-wav', 'exported a wav'],

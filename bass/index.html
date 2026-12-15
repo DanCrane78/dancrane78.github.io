@@ -190,7 +190,7 @@ main{padding-top:18px;padding-bottom:48px}
    <h2 id="xh">take it further</h2>
    <div class="sends">
     <button id="toDrums" title="Put this line in the drum machine's bass, in this key">send to drum machine</button>
-    <button id="toSong" title="Add this line to the song maker as a bass part">send to song maker</button>
+    <button id="toSong" title="Add this line to tiny song as a bass part">send to tiny song.</button>
     <button id="saveLoop" title="An exact loop at this tempo, ready to drop on the grid in pro tools">save loop (wav)</button>
     <button id="saveMidi" title="The notes as a midi file, for any music app">save midi</button>
    </div>
@@ -399,7 +399,7 @@ $('#bpm').addEventListener('change',()=>{const v=parseFloat($('#bpm').value);if(
 let taps=[];$('#tap').onclick=()=>{const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);if(taps.length>5)taps.shift();
  if(taps.length>=2)setBpm(Math.round(60000/((taps[taps.length-1]-taps[0])/(taps.length-1))))};
 
-/* the studio key: this tool sets it like the sampler and song maker do, and can follow it too */
+/* the studio key: this tool sets it like the sampler and tiny song do, and can follow it too */
 function pubKey(){if(window.dcKey)dcKey.set(studioK(),'bass maker')}
 const studioMatches=v=>v&&S.key===v.k%12&&MINORISH.test(S.scale)===(v.k>=12);
 function byHand(){const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='bass maker'&&!studioMatches(v))S.follow=false}
@@ -517,7 +517,7 @@ $('#saveMidi').onclick=()=>{if(!hasNotes())return toast('put some notes in the g
  const hd=[0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0,96],len=tr.length,tk=[0x4D,0x54,0x72,0x6B,len>>>24&255,len>>16&255,len>>8&255,len&255];
  download(new Blob([new Uint8Array([...hd,...tk,...tr])],{type:'audio/midi'}),fileName('midi')+'.mid');toast('saved the notes as a midi file.')};
 
-/* ---------- send to the drum machine and the song maker ---------- */
+/* ---------- send to the drum machine and tiny song ---------- */
 $('#toDrums').onclick=()=>{if(!hasNotes())return toast('put some notes in the grid first.');
  try{localStorage.setItem('dc-bass-to-drums',JSON.stringify({v:1,at:Date.now(),bl:S.bl,steps:S.steps,key:S.key,scale:S.scale,oct:S.oct,model:S.model,cut:S.cut,res:S.res,rel:S.rel,drive:S.drive,glide:S.glide}))}catch(e){return toast("couldn't send it: the browser's storage is full.")}
  save();location.href='../drums/?bass'};

@@ -86,7 +86,9 @@ button.chip{min-height:48px;padding:8px 14px;font-size:16px}
 /* example places */
 .places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 6px}
 .place{padding:0;display:flex;flex-direction:column;text-align:left;min-height:0;background:transparent}
-.place img{object-fit:cover;width:100%;aspect-ratio:4/5;display:block;border-bottom:1px solid var(--edge)}
+.place i{position:relative;display:block;aspect-ratio:4/5;border-bottom:1px solid var(--edge);background:#2c211b;font-style:normal}
+.place i::before{content:'loading…';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px}
+.place img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;display:block;opacity:0;transition:opacity .4s}.place img.in{opacity:1}
 .place span{padding:6px 7px 8px;font-size:14px;line-height:1.2}
 .place[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .soft{color:var(--dim);font-size:15px;margin:6px 0 0}
@@ -169,7 +171,12 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
   <input type="file" id="file" accept="image/*,video/*" class="vh" tabindex="-1" aria-hidden="true">
  </div>
  <p class="lab">or try a place.</p>
- <div class="places" id="places" role="group" aria-label="Example places"></div>
+ <div class="places" id="places" role="group" aria-label="Example places">
+  <button class="place" data-id="snow" aria-pressed="false"><i><img src="/postcard/places/snow.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>snow at dusk.</span></button>
+  <button class="place" data-id="kitchen" aria-pressed="false"><i><img src="/postcard/places/kitchen.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>morning coffee.</span></button>
+  <button class="place" data-id="rain" aria-pressed="false"><i><img src="/postcard/places/rain.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>a rainy window.</span></button>
+  <button class="place" data-id="field" aria-pressed="false"><i><img src="/postcard/places/field.jpg" alt="" width="200" height="250" onload="this.className='in'"></i><span>a meadow at sunset.</span></button>
+ </div>
  <p class="soft">photos by wilfredo rodríguez, katerina pavlickova, rosalind chang and nikita burdin. free to use (cc0), via wikimedia commons.</p>
  <p class="soft">drop a photo or a video (up to a minute) anywhere on the page. it's read here, in your browser. nothing is uploaded.</p>
 </div>
@@ -230,8 +237,8 @@ input.plain[type=range]::-webkit-slider-runnable-track{background:var(--edge)}
  <div class="seg" id="vlen" role="group" aria-label="Video length"><button data-vlen="15">15 s</button><button data-vlen="30">30 s</button><button data-vlen="60">60 s</button></div>
  <p class="note" id="vidNote">press <b>● video</b> on the picture. 1080 × 1920 with the sound and no words on it, for reels, tiktok, shorts and stories. it records as it plays, so the camera, your face and your nudges all go into it. keep the page open while it records, then call it whatever you like.</p>
  <p class="lab">play it with your fingers.</p>
- <div class="bar"><button id="pcPads">send this place to the pad maker</button></div>
- <p class="note">postcard turns a place into a pad. the <a href="/pads/">pad maker</a> is the instrument you play. this takes the place's mood (warm or cold, bright or dark, wide or close) over to it, so you can play it.</p>
+ <div class="bar"><button id="pcPads">send this place to soft chords.</button></div>
+ <p class="note">postcard turns a place into a pad. <a href="/pads/">soft chords</a> is the instrument you play. this takes the place's mood (warm or cold, bright or dark, wide or close) over to it, so you can play it.</p>
  <div class="pcSingle"></div>
  <div id="libWrap" hidden><p class="lab">your postcards.</p><ul class="lib" id="lib"></ul></div>
 </section>
@@ -776,8 +783,8 @@ $('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return
    wiring
    ===================================================================== */
 function paintPlaces(){$$('#places .place').forEach(b=>b.setAttribute('aria-pressed',src==='still'&&b.dataset.id===placeId))}
-(function buildPlaces(){const box=$('#places');for(const p of PLACES){const b=document.createElement('button');b.className='place';b.dataset.id=p.id;b.setAttribute('aria-pressed','false');
- const im=document.createElement('img');im.src=p.src;im.alt='';im.width=200;im.height=250;b.append(im);const s=document.createElement('span');s.textContent=p.name+'.';b.append(s);b.onclick=()=>openPlace(p);box.append(b)}})();
+/* the four cards are in the page from the start, each saying loading… until its photo arrives */
+(function wirePlaces(){for(const p of PLACES){const b=$('#places .place[data-id="'+p.id+'"]');if(!b)continue;const im=b.querySelector('img');if(im.complete&&im.naturalWidth)im.className='in';b.onclick=()=>openPlace(p)}})();
 const KEYSEL=$('#key');NOTE.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;KEYSEL.append(o)});
 $('#play').onclick=()=>{if(playing)stop();else{if(!F){openPlace(PLACES[0]);toast('no picture yet, so here\'s snow at dusk. point the camera at something to hear your own.');return}play()}};
 $('#pcCam').onclick=startLive;

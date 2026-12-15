@@ -1,17 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="pad maker">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="soft chords.">
 <link rel="manifest" href="/studio.webmanifest">
 <script src="/stats.js" defer></script><script src="/crumbs-share.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>pad maker · dan crane.</title>
-<meta name="description" content="dan crane's pad maker. pick two waves, draw a shape, play big soft synth pads. easy enough for kids. free, in your browser.">
+<title>soft chords · dan crane.</title>
+<meta name="description" content="dan crane's soft chords. pick two waves, draw a shape, play big soft synth pads. easy enough for kids. free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dan crane.">
 <meta property="og:title" content="make a cloud of sound. · dan crane.">
-<meta property="og:description" content="dan crane's pad maker. pick two waves, draw a shape, play big soft synth pads. easy enough for kids. free, in your browser.">
+<meta property="og:description" content="dan crane's soft chords. pick two waves, draw a shape, play big soft synth pads. easy enough for kids. free, in your browser.">
 <meta property="og:url" content="https://dancrane78.github.io/pads/">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -135,7 +135,7 @@ main .wrap{display:flex;flex-direction:column}
 </style></head><body>
 
 <header class="top g"><div class="wrap">
- <h1 class="brand">pad maker. <a href="/crumbs/">crumbs.</a></h1>
+ <h1 class="brand">soft chords. <a href="/crumbs/">crumbs.</a></h1>
  <button id="hold" aria-pressed="false" title="Notes keep playing until you tap them again (space bar)">hold</button>
  <button id="chords" aria-pressed="false" title="Each key plays three notes that go together (z)">chords</button>
  <button id="stop" title="Stop every note (esc)">stop all</button>
@@ -227,6 +227,7 @@ main .wrap{display:flex;flex-direction:column}
    <p><b>play it live:</b> on a mac, install blackhole (free), then in audio midi setup make an aggregate device of your interface and blackhole and pick it as pro tools' playback engine. send the pads to blackhole below, and record an audio track with blackhole as its input. to play the pads from a pro tools midi track, turn on the iac driver in audio midi setup, set the track's output to it, and tap midi here.</p>
    <label id="outWrap" hidden><span>sound out to</span><select id="outDev"></select></label>
   </details>
+  <div id="padSingle"></div>
  </section>
 </div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -237,6 +238,7 @@ main .wrap{display:flex;flex-direction:column}
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const toastEl=$('#toast');let tt=0;
+if(window.crumbs)$('#padSingle').append(crumbs.single());
 function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 
 /* ---------- the sound settings ---------- */
@@ -418,7 +420,7 @@ octBtns(1);octBtns(2);
 const moodEl=$('#mood');for(const m of Object.keys(MOODS)){const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;byHand();paintAll();buildKeys();save();demo()};moodEl.append(b)}
 $('#kDn').onclick=()=>{S.root=(S.root+11)%12;byHand();paintAll();buildKeys();save();demo()};
 $('#kUp').onclick=()=>{S.root=(S.root+1)%12;byHand();paintAll();buildKeys();save();demo()};
-/* the studio key: follow the key of the song in the sampler, drum machine or song maker */
+/* the studio key: follow the key of the song in the sampler, drum machine or tiny song */
 function studioMatches(v){return v&&S.root===v.k%12&&isMinor()===(v.k>=12)}
 function byHand(){const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v)){S.follow=false;toast('your own key now. tap match to follow your song again.')}}
 function matchStudio(v,quiet){if(!v)return;const minor=v.k>=12;S.root=v.k%12;if(minor!==isMinor())S.mood=minor?'sad':'happy';paintAll();buildKeys();save();if(!quiet)toast('matched your song: '+keyLabel(v.k)+'.')}
@@ -578,7 +580,7 @@ function finishRec(){const r=rec;rec=null;tap.on(false);clearInterval(recTick);p
  const blob=wav24(r.L,r.R,len,sr),a=document.createElement('a');
  const kn=NOTE[S.root]+' '+(MINOR_MOODS.includes(S.mood)?'minor':'major');
  const d=new Date(),pad=v=>String(v).padStart(2,'0');
- a.download=('pad maker - '+(S.preset||'my sound')+' - '+kn+' - '+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.wav').replace(/[\/\\:*?"<>|]/g,'');
+ a.download=('soft chords - '+(S.preset||'my sound')+' - '+kn+' - '+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.wav').replace(/[\/\\:*?"<>|]/g,'');
  a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  toast('saved '+fmt(len/sr)+' as a wav. drag it onto a track.')}
 function wav24(Ls,Rs,len,sr){const b=new ArrayBuffer(44+len*6),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};

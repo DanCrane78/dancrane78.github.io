@@ -1,4 +1,4 @@
-// one offline cache for the music tools (drum machine, sampler, song maker, pad maker, bass maker, voice maker, melody doodle, jam room, tape machine, effects pad, chop, grey sunday, postcard, facekit, hand theremin, colours, hues, wobble, beatbox, stage, ident) and crumbs., the page that lists them.
+// one offline cache for the music tools (drum machine, sampler, tiny song, soft chords, bass maker, ooh, melody doodle, the band, 1925, next door’s party, flip, grey sunday, postcard, facekit, hand theremin, colours, hues, wobble, beatbox, stage, ident) and crumbs., the page that lists them.
 // the tool pages, icons and the Jost font are kept up front; drum kit sounds are kept the first time they play.
 // anything else on the site (the fan pages, the press kit) goes straight to the network, untouched.
 const C='dc-studio-v58';

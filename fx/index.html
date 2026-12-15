@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="effects pad">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="next door’s party.">
 <link rel="manifest" href="/studio.webmanifest">
 <script src="/stats.js" defer></script>
 <script src="/crumbs-share.js"></script>
@@ -7,8 +7,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>effects pad · dan crane.</title>
-<meta name="description" content="dan crane's effects pad. play a song and slide your finger round a pad: filter, echo, repeat, chop, backwards, tape stop, space, crush and jet, all in time with the song. free, in your browser.">
+<title>next door’s party · dan crane.</title>
+<meta name="description" content="dan crane's next door’s party. play a song and slide your finger round a pad: filter, echo, repeat, chop, backwards, tape stop, space, crush and jet, all in time with the song. free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dan crane.">
 <meta property="og:title" content="slide your finger, mess up a song, stay in time. · dan crane.">
@@ -50,6 +50,7 @@ section.step{margin-bottom:26px}
 /* the song */
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--ink);padding:24px 16px;text-align:center;min-height:150px}
 .drop.over{background:var(--face2)}
+.drop .loadmsg{display:none}.drop.loading>:not(.loadmsg){display:none!important}.drop.loading>.loadmsg{display:block}
 .drop p{margin:0;color:var(--dim)}
 .drop .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .drop .ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -100,7 +101,7 @@ section.step{margin-bottom:26px}
 <body>
 
 <header class="top g"><div class="wrap">
- <h1 class="brand">effects pad. <a href="/crumbs/">crumbs.</a></h1>
+ <h1 class="brand">next door’s party. <a href="/crumbs/">crumbs.</a></h1>
  <button id="openBtn" title="Open a song from this device (o)">open a song</button>
  <button id="recBtn" class="ink rec" disabled aria-pressed="false" title="Record what you play and save it as a wav file (r)">● record</button>
 </div></header>
@@ -110,7 +111,8 @@ section.step{margin-bottom:26px}
 
 <section class="step" aria-labelledby="h1">
  <h2 id="h1">your song</h2>
- <div class="drop" id="drop">
+ <div class="drop loading" id="drop" aria-busy="true">
+  <p class="loadmsg" role="status">loading girl and clown…</p>
   <p>drop a song here, or</p>
   <div class="row"><button id="pick">open a song</button><button id="demo" class="ink">try a massive cranes song</button></div>
   <p style="font-size:14px">mp3, wav, m4a. it stays on your device.</p>
@@ -134,7 +136,7 @@ section.step{margin-bottom:26px}
 <section class="step" aria-labelledby="h2">
  <h2 id="h2">play it</h2>
  <div class="play-area">
-  <div class="padbox" id="pad" role="application" aria-label="Effects pad. Drag to play the effect, across and up and down."><canvas id="pcv"></canvas></div>
+  <div class="padbox" id="pad" role="application" aria-label="Next door’s party. Drag to play the effect, across and up and down."><canvas id="pcv"></canvas></div>
   <div class="side">
    <div class="progs" id="progs" role="group" aria-label="Effect"></div>
    <div class="opts">
@@ -208,7 +210,7 @@ function audio(){unmuteIOS();
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/fx/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    node=new AudioWorkletNode(ctx,'fxpad',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(master);
    node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){headAt={h:m.h,t:m.at};eng=m.eng}else if(m.t==='rec')gotRec(m.L,m.R)};
-   send({t:'prog',p:S.prog});return node}).catch(e=>{toast('this browser is too old for the effects pad. try a newer chrome, safari or firefox.');throw e})}
+   send({t:'prog',p:S.prog});return node}).catch(e=>{toast('this browser is too old for next door’s party. try a newer chrome, safari or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 const send=m=>{if(node)node.port.postMessage(m)};
 const dur=()=>song?song.length/song.sampleRate:0;
@@ -264,7 +266,9 @@ async function loadBuf(ab,nm,known){const quiet=known&&known.quiet;await audio()
  if(innerWidth<=820){const r=$('#pad').getBoundingClientRect();if(r.bottom>innerHeight)$('#h2').scrollIntoView({behavior:'smooth',block:'start'})}
  if(!known)toast('about '+Math.round(bpm)+' bpm. if the lights are off the beat, tap along.')}
 function openFile(f){if(!f)return;const nm=f.name.replace(/\.[a-z0-9]+$/i,'');f.arrayBuffer().then(ab=>loadBuf(ab,nm))}
-async function demo(quiet){$('#demo').disabled=true;try{const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw 0;await loadBuf(await r.arrayBuffer(),'massive cranes · girl and clown',{bpm:90,off:0,len:32,quiet:quiet===true})}catch(e){if(quiet!==true)toast('could not load the song. try opening one of yours.')}$('#demo').disabled=false}
+async function demo(quiet){$('#demo').disabled=true;try{const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw 0;await loadBuf(await r.arrayBuffer(),'massive cranes · girl and clown',{bpm:90,off:0,len:32,quiet:quiet===true})}catch(e){if(quiet!==true)toast('could not load the song. try opening one of yours.')}$('#demo').disabled=false;loaded()}
+function loaded(){const d=$('#drop');d.classList.remove('loading');d.removeAttribute('aria-busy')}
+const isLoading=()=>$('#drop').classList.contains('loading');
 
 /* ---------- recording ---------- */
 async function rec(){if(!song)return;await audio();
@@ -275,7 +279,7 @@ function paintRec(){const b=$('#recBtn');if(!recOn){b.textContent='● record';r
 function gotRec(L,R){if(L.length<ctx.sampleRate*.2)return;const sr=ctx.sampleRate,n=L.length,B=new ArrayBuffer(44+n*6),v=new DataView(B),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*6,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*6,true);
  let o=44;for(let i=0;i<n;i++)for(const ch of [L,R]){let s=Math.round(clamp(ch[i],-1,1)*8388607);if(s<0)s+=16777216;v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([B],{type:'audio/wav'}));a.download=((name||'song')+' - effects pad.wav').replace(/\s*·\s*/g,' - ').replace(/[\/\\:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([B],{type:'audio/wav'}));a.download=((name||'song')+' - next door’s party.wav').replace(/\s*·\s*/g,' - ').replace(/[\/\\:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  toast('saved '+Math.round(n/sr)+' seconds as a wav')}
 
 /* ---------- the waveform ---------- */
@@ -309,7 +313,7 @@ function padDraw(){const g=pcv.getContext('2d'),W=pcv.width,H=pcv.height,d=devic
  if(P.freeze){g.fillStyle=acc;g.globalAlpha=.25;g.fillRect(W*.92,0,W*.08,H);g.globalAlpha=1}
  g.fillStyle=dim;g.font=(13*d)+'px Jost,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillText('↑ '+P.y,8*d,12*d);
  g.textAlign='right';g.textBaseline='bottom';g.fillText(P.x+(P.xs?' →':''),W-8*d,H-(P.xs?22:6)*d);
- if(!touched){g.fillStyle=dim;g.textAlign='center';g.textBaseline='middle';g.font=(18*d)+'px Jost,sans-serif';g.fillText(song?'touch and slide':'open a song first',W/2,H/2)}
+ if(!touched){g.fillStyle=dim;g.textAlign='center';g.textBaseline='middle';g.font=(18*d)+'px Jost,sans-serif';g.fillText(song?'touch and slide':isLoading()?'loading girl and clown…':'open a song first',W/2,H/2)}
  // the finger and its trail
  const now=performance.now();trail=trail.filter(t=>now-t.t<500);
  for(const t of trail){const a=1-(now-t.t)/500;g.globalAlpha=a*.5;g.fillStyle=acc;g.beginPath();g.arc(t.x*W,(1-t.y)*H,(6+10*a)*d,0,7);g.fill()}g.globalAlpha=1;
@@ -318,7 +322,7 @@ function padDraw(){const g=pcv.getContext('2d'),W=pcv.width,H=pcv.height,d=devic
  $('#pad').classList.toggle('live',eng)}
 function at(e){const r=pcv.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp(1-(e.clientY-r.top)/r.height,0,1)]}
 let pid=null;
-pcv.parentNode.addEventListener('pointerdown',async e=>{if(pid!==null)return;e.preventDefault();if(!song){toast('open a song first, or try the massive cranes one');return}
+pcv.parentNode.addEventListener('pointerdown',async e=>{if(pid!==null)return;e.preventDefault();if(!song){toast(isLoading()?'nearly there. girl and clown is loading.':'open a song first, or try the massive cranes one');return}
  pid=e.pointerId;pcv.parentNode.setPointerCapture(pid);[fx,fy]=at(e);down=true;touched=true;held=S.hold;
  if(!playing)await play();send({t:'xy',x:fx,y:fy,on:true});trail.push({x:fx,y:fy,t:performance.now()})});
 pcv.parentNode.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;[fx,fy]=at(e);send({t:'xy',x:fx,y:fy,on:true});trail.push({x:fx,y:fy,t:performance.now()})});
@@ -367,7 +371,7 @@ demo(true);
 let vid=null;
 $('#fxVid').onclick=async()=>{if(vid){vid.stop();return}if(!song){await demo();if(!song)return}await audio();if(!playing)play();
  const bg=()=>{const c=getComputedStyle($('#pad')).backgroundColor;return !c||/rgba\(.*,\s*0\)|transparent/.test(c)?getComputedStyle(document.body).backgroundColor:c};
- vid=crumbs.video({ctx,from:master,tool:'effects pad.',base:'effects-pad',sec:15,toast,
+ vid=crumbs.video({ctx,from:master,tool:'next door’s party.',base:'effects-pad',sec:15,toast,
   draw:(x,W,H)=>{const S2=W-144,top=420;x.fillStyle=bg();x.fillRect(72,top,S2,S2);if(pcv.width>1)x.drawImage(pcv,72,top,S2,S2);
    x.strokeStyle=crumbs.col.DIM;x.lineWidth=2;x.strokeRect(72,top,S2,S2);const P=PG();
    x.fillStyle=crumbs.col.CREAM;x.font='500 64px '+crumbs.FONT;x.textAlign='left';x.fillText(P.s+'.',72,top+S2+110);

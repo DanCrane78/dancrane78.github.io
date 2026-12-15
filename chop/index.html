@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="chop">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="flip.">
 <link rel="manifest" href="/studio.webmanifest">
 <script src="/stats.js" defer></script><script src="/studio-midi.js"></script>
 <script src="/crumbs-share.js"></script>
@@ -7,12 +7,12 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>chop · dan crane.</title>
-<meta name="description" content="dan crane's chop. drop in a loop, it's cut on the beat into slices on pads, and you play them back in a new order. flip it makes a new pattern for you. free, in your browser.">
+<title>flip · dan crane.</title>
+<meta name="description" content="dan crane's flip. drop in a loop, it's cut on the beat into slices on pads, and you play them back in a new order. flip it makes a new pattern for you. free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dan crane.">
-<meta property="og:title" content="chop a loop, flip it · dan crane.">
-<meta property="og:description" content="dan crane's chop. drop in a loop, it's cut on the beat into slices on pads, and you play them back in a new order. flip it makes a new pattern for you. free, in your browser.">
+<meta property="og:title" content="flip. chop a loop, flip it · dan crane.">
+<meta property="og:description" content="dan crane's flip. drop in a loop, it's cut on the beat into slices on pads, and you play them back in a new order. flip it makes a new pattern for you. free, in your browser.">
 <meta property="og:url" content="https://dancrane78.github.io/chop/">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -48,7 +48,7 @@ main{padding-top:18px;padding-bottom:56px}
 section.step{margin-bottom:26px}
 /* chop */
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--ink);padding:24px 16px;text-align:center;min-height:150px}
-.drop.over{background:var(--face2)}.drop p{margin:0;color:var(--dim)}.drop .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.drop.over{background:var(--face2)}.drop .loadmsg{display:none}.drop.loading>:not(.loadmsg){display:none!important}.drop.loading>.loadmsg{display:block}.drop p{margin:0;color:var(--dim)}.drop .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .ink{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
 .deck{border:1px solid var(--edge)}
 .deck .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-bottom:1px solid var(--edge)}
@@ -85,7 +85,7 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
 <body>
 
 <header class="top g"><div class="wrap">
- <h1 class="brand">chop. <a href="/crumbs/">crumbs.</a></h1>
+ <h1 class="brand">flip. <a href="/crumbs/">crumbs.</a></h1>
  <button id="openBtn" title="Open a sample from this device (o)">open a sample</button>
  <button id="midiBtn" aria-pressed="false">midi</button>
  <button id="saveWav" class="ink" disabled title="Save the flip as a wav file">save the flip</button>
@@ -96,7 +96,8 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
 
 <section class="step" aria-labelledby="h1">
  <h2 id="h1">the sample</h2>
- <div class="drop" id="drop">
+ <div class="drop loading" id="drop" aria-busy="true">
+  <p class="loadmsg" id="loadMsg" role="status">loading girl and clown…</p>
   <p>drop a sample here, or</p>
   <div class="row"><button id="pick">open a sample</button><button id="demo" class="ink">flip girl and clown</button></div>
   <p style="font-size:15px">mp3, wav, m4a. a loop of 1, 2, 4 or 8 bars chops best. it stays on your device.</p>
@@ -198,7 +199,7 @@ async function makeDemo(){const sr=44100,bpm=90,beat=60/bpm,len=8*beat,c=new Off
  [[1.5,74],[3.5,76],[5.5,79],[7.25,77],[7.5,76]].forEach(([b,m])=>bell(b*beat,m));
  const r=await c.startRendering();return{buf:r,bars:2,name:'two bars we made (90 bpm)'}}
 
-/* ---------- the loop to flip: two bars of massive cranes, girl and clown (90 bpm), cut from the song the tape machine uses ---------- */
+/* ---------- the loop to flip: two bars of massive cranes, girl and clown (90 bpm), cut from the song 1925 uses ---------- */
 async function loadGC(){const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw new Error('no song');const ab=await r.arrayBuffer();
  const b=await (new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100,44100)).decodeAudioData(ab);
  const n=Math.min(b.length,Math.round(8*60/90*b.sampleRate)),c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,n,b.sampleRate).createBuffer(2,n,b.sampleRate);
@@ -209,7 +210,8 @@ async function seed(){try{return {d:await loadGC(),kind:'gc'}}catch(e){return {d
 /* ---------- loading ---------- */
 async function decode(bytes){audio();return await ctx.decodeAudioData(bytes.slice(0))}
 function guessBars(d){let best=2,bd=1e9;for(const b of [1,2,4,8]){const bpm=b*4*60/d,dist=bpm<70?(70-bpm)*2:bpm>160?(bpm-160)*2:Math.abs(bpm-92);if(dist<bd){bd=dist;best=b}}return best}
-async function useBuffer(b,name,keep){buf=b;S.name=name;if(!keep){S.bars=guessBars(b.duration);S.bpm=null;S.pattern=Array(16).fill(-1)}save();
+function loaded(){const d=$('#drop');d.classList.remove('loading');d.removeAttribute('aria-busy')}
+async function useBuffer(b,name,keep){loaded();buf=b;S.name=name;if(!keep){S.bars=guessBars(b.duration);S.bpm=null;S.pattern=Array(16).fill(-1)}save();
  $('#drop').hidden=true;$('#deck').hidden=false;$('#playSec').hidden=false;$('#sendSec').hidden=false;$('#name').textContent=name;$('#saveWav').disabled=false;rechop();if(!keep||S.pattern.every(v=>v<0))flip(true);paintAll()}
 async function openFile(f){if(!f)return;try{const bytes=await f.arrayBuffer();const b=await decode(bytes);if(b.duration<.2)return toast('that sample is too short to chop.');if(b.duration>60)toast('that\'s long for a sample. a loop of a few bars chops best.',3500);
   S.demo=false;await putFile({name:f.name,bytes});await useBuffer(b,f.name.replace(/\.[^.]+$/,''),false)}catch(e){toast("couldn't open that one. try an mp3, wav or m4a.")}}
@@ -310,7 +312,7 @@ async function saveWav(){if(!buf)return;const b=$('#saveWav');b.disabled=true;b.
   const r=await c.startRendering(),n=Math.ceil(16*sd*loops*sr),ab=new ArrayBuffer(44+n*4),dv=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');dv.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*4,true);dv.setUint16(32,4,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*4,true);
   const L=r.getChannelData(0),R=r.getChannelData(1);for(let i=0;i<n;i++){dv.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);dv.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));a.download=(S.name||'chop').replace(/[\\/:*?"<>|]+/g,'').slice(0,60)+' flip '+Math.round(bpm())+'bpm.wav';document.body.append(a);a.click();a.remove();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));a.download=(S.name||'flip').replace(/[\\/:*?"<>|]+/g,'').slice(0,60)+' flip '+Math.round(bpm())+'bpm.wav';document.body.append(a);a.click();a.remove();
   toast('saved: two times round at '+Math.round(bpm())+' bpm. it\'s in your downloads.')}catch(e){toast("couldn't make the wav on this device.")}
  finally{b.disabled=false;b.textContent='save the flip'}}
 
@@ -346,7 +348,7 @@ let curStep=-1;
  while(q.length&&q[0].t<=ctx.currentTime){const s=q.shift();curStep=s.step;$$('.stp').forEach((b,i)=>b.classList.toggle('now',playing&&i===s.step));const v=S.pattern[s.step];if(v>=0)lightPad(v)}
  if(litI!=null&&performance.now()-litT>160){litI=null;drawWave()}})();
 /* open what was here last time */
-(async()=>{paintSteps();const f=await getFile();
+(async()=>{paintSteps();const f=await getFile();if(f&&f.bytes)$('#loadMsg').textContent='loading your sample…';
  if(f&&f.bytes){try{const b=await (new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100,44100)).decodeAudioData(f.bytes.slice(0));await useBuffer(b,S.name||f.name,true);return}catch(e){}}
  if(linked)return;
  if(S.demo==='gc'){try{const d=await loadGC();await useBuffer(d.buf,d.name,true);return}catch(e){}}
@@ -357,17 +359,17 @@ let linked=/[#&]b=/.test(location.hash);
 const HEX='0123456789abcdef';
 function snap(){return{v:1,d:'gc',b:S.bars,n:S.n,h:S.hits?1:0,p:S.pattern.map(v=>v<0?'.':HEX[v]).join(''),t:S.bpm||0,m:S.mono?1:0,q:S.pitch?1:0}}
 $('#cpLink').onclick=async()=>{if(S.demo!=='gc'){toast("a link can only carry a flip of girl and clown. your own sample stays on your phone, so send a video.",4200);return}
- const u=await crumbs.link(snap(),'/chop/');crumbs.shareLink(u,{title:'my flip. chop, by dan crane',text:'i flipped a massive cranes loop. press play.',toast})};
+ const u=await crumbs.link(snap(),'/chop/');crumbs.shareLink(u,{title:'my flip, by dan crane',text:'i flipped a massive cranes loop. press play.',toast})};
 crumbs.onLink(async o=>{if(o===false){toast("that link didn't open. it may have been cut short.",4000);return}
  if(!o||o.d!=='gc'||!/^[0-9a-f.]{16}$/.test(o.p||''))return;linked=true;stop();
- try{const d=await loadGC();S.demo='gc';await putFile(null);await useBuffer(d.buf,d.name,true)}catch(e){toast("couldn't load girl and clown. try again when you're online.");return}
+ try{const d=await loadGC();S.demo='gc';await putFile(null);await useBuffer(d.buf,d.name,true)}catch(e){loaded();toast("couldn't load girl and clown. try again when you're online.");return}
  S.bars=[1,2,4,8].includes(o.b)?o.b:2;S.n=[4,8,16].includes(o.n)?o.n:8;S.hits=!!o.h;S.bpm=o.t>=40&&o.t<=240?o.t:null;S.mono=o.m!==0;S.pitch=!!o.q;
  rechop();S.pattern=[...o.p].map(c=>c==='.'?-1:Math.min(HEX.indexOf(c),slices.length-1));save();paintAll();
  toast('someone sent you a flip of girl and clown. press play.',4200)});
 let vid=null;
 $('#cpVid').onclick=()=>{if(vid){vid.stop();return}if(!buf)return;audio();if(!playing)play();
  const bg=getComputedStyle(document.body).backgroundColor,C=crumbs.col;
- vid=crumbs.video({ctx,from:out,tool:'chop.',base:'flip',sec:15,toast,
+ vid=crumbs.video({ctx,from:out,tool:'flip.',base:'flip',sec:15,toast,
   draw:(x,W,H)=>{const L=72,w=W-144;x.fillStyle=bg;x.fillRect(L,330,w,280);if(wcv.width>1)x.drawImage(wcv,L,330,w,280);
    const lit=litI!=null&&performance.now()-litT<160?litI:-1,cols=4,gap=16,pw=(w-gap*3)/4,ph=140,n=slices.length;
    for(let i=0;i<16;i++){const cx=L+(i%cols)*(pw+gap),cy=650+Math.floor(i/cols)*(ph+gap);

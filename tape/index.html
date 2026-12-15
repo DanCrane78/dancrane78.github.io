@@ -1,13 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="tape machine">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="1925.">
 <link rel="manifest" href="/studio.webmanifest">
 <script src="/stats.js" defer></script><script src="/crumbs-share.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>tape machine · dan crane.</title>
-<meta name="description" content="dan crane's tape machine. put any song or sample through a cassette, vinyl, a 78, a wax cylinder, am radio, a phone line, vhs, an old mp3 and more. free, in your browser.">
+<title>1925 · dan crane.</title>
+<meta name="description" content="dan crane's 1925. put any song or sample through a cassette, vinyl, a 78, a wax cylinder, am radio, a phone line, vhs, an old mp3 and more. free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dan crane.">
 <meta property="og:title" content="make it sound like it's from somewhere. · dan crane.">
@@ -53,6 +53,7 @@ section.step{margin-bottom:26px}
 /* the sound */
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--ink);padding:28px 16px;text-align:center;min-height:170px}
 .drop.over{background:var(--face2)}
+.drop .loadmsg{display:none}.drop.loading>:not(.loadmsg){display:none!important}.drop.loading>.loadmsg{display:block}
 .drop p{margin:0;color:var(--dim)}
 .drop .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .deck{border:1px solid var(--edge)}
@@ -111,9 +112,9 @@ body.on .pic .sp{animation:spin var(--spd,2s) linear infinite}
 <body>
 
 <header class="top g"><div class="wrap">
- <h1 class="brand">tape machine. <a href="/crumbs/">crumbs.</a></h1>
+ <h1 class="brand">1925. <a href="/crumbs/">crumbs.</a></h1>
  <button id="openBtn" title="Open a song or sample from this device (o)">open a sound</button>
- <button id="saveBtn" class="ink" disabled title="Save what you hear as a wav file (s)">save wav</button>
+ <button id="saveBtn" class="ink" title="Save what you hear as a wav file (s)">save wav</button>
 </div></header>
 
 <main class="g"><div class="wrap">
@@ -121,7 +122,8 @@ body.on .pic .sp{animation:spin var(--spd,2s) linear infinite}
 
  <section class="step" aria-labelledby="h1">
   <h2 id="h1">your sound</h2>
-  <div class="drop" id="drop">
+  <div class="drop loading" id="drop" aria-busy="true">
+   <p class="loadmsg" role="status">loading girl and clown…</p>
    <p>drop a song or a sample here</p>
    <div class="row"><button id="tour" class="ink" title="A massive cranes song through six machines, a few seconds each, starting with the original">▶ the era tour</button><button id="pick">choose a file</button><button id="demo">try a massive cranes song</button></div>
    <p style="font-size:14px">mp3, wav, m4a, ogg or flac. it stays on your device.</p>
@@ -201,7 +203,7 @@ const FMTS=[
  {id:'cassette',n:'cassette',y:'1970s to now',d:{age:.35,drive:.4,noise:.4,wobble:.3,copies:1},copies:1,
   about:'<b>a type i tape on a home deck, no dolby.</b> loud highs squash, there is a soft hiss, the pitch wavers a little, and now and then the sound dulls where the tape is worn. copies records it again from the last tape.'},
  {id:'reel',n:'reel to reel',y:'studio, 15 inches a second',d:{age:.1,drive:.55,noise:.25,wobble:.2,copies:1},copies:1,
-  about:'<b>a studio tape machine running fast.</b> wide and clean with a warm low end and soft, rounded peaks as you drive it. the sound of 70s records before they were cut.'},
+  about:'<b>a studio 1925 running fast.</b> wide and clean with a warm low end and soft, rounded peaks as you drive it. the sound of 70s records before they were cut.'},
  {id:'eight',n:'8-track',y:'1965 to 1982',d:{age:.45,drive:.4,noise:.45,wobble:.45,copies:1},copies:1,
   about:'<b>an 8-track cartridge in a car.</b> dull, hissy and wobbly, and the song on the next track bleeds faintly through, the way it did when the head sat between tracks.'},
  {id:'vhs',n:'vhs',y:'1980s home video',d:{age:.4,drive:.35,noise:.4,wobble:.35,copies:1},copies:1,
@@ -243,9 +245,10 @@ function unmuteIOS(){try{if(navigator.audioSession)navigator.audioSession.type='
  const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
  silentEl=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.play().catch(()=>{silentEl=null})}
-function audio(){unmuteIOS();
- if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();master=ctx.createGain();master.connect(ctx.destination);gD=ctx.createGain();gW=ctx.createGain();gD.connect(master);gW.connect(master);setHear(hear,true)}
+/* mk: the context alone, for loading girl and clown before anyone has pressed anything. audio() also wakes the sound on a press */
+function audio(){unmuteIOS();mk();
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
+function mk(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();master=ctx.createGain();master.connect(ctx.destination);gD=ctx.createGain();gW=ctx.createGain();gD.connect(master);gW.connect(master);setHear(hear,true)}return ctx}
 const dur=()=>dry?dry.length/dry.sampleRate:0;
 function pos(){if(!playing)return off;const p=off+(ctx.currentTime-t0);return S.loop?p%dur():Math.min(p,dur())}
 function mkSrc(buf,g,at,o){const s=ctx.createBufferSource();s.buffer=buf;s.loop=S.loop;s.connect(g);s.start(at,o);return s}
@@ -303,16 +306,17 @@ async function loadBuf(ab,nm){audio();let b;
 function openFile(f){if(!f)return;const nm=f.name.replace(/\.[a-z0-9]+$/i,'');f.arrayBuffer().then(ab=>loadBuf(ab,nm))}
 /* the demo: a short loop with kick, snare, hats, bass and a chord, so every machine has something to bite on */
 /* the demo: 32 seconds of massive cranes, girl and clown, cut on the bar so it loops. if it can't load (offline on a first visit), a loop made here instead */
-async function demo(){audio();$('#demo').disabled=true;
+async function demo(quiet){if(quiet===true)mk();else audio();$('#demo').disabled=true;
  try{const r=await fetch('girl-and-clown.mp3');if(!r.ok)throw 0;const ab=await r.arrayBuffer();
   const b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
   const n=Math.min(b.length,Math.round(32*b.sampleRate)),c=ctx.createBuffer(2,n,b.sampleRate);
   for(let k=0;k<2;k++)c.copyToChannel(b.getChannelData(Math.min(k,b.numberOfChannels-1)).subarray(0,n),k);
-  useDemo(c,'massive cranes · girl and clown')}
- catch(e){await synthDemo()}
- $('#demo').disabled=false}
-function useDemo(c,nm){stop();dry=c;wet=null;off=0;name=nm;inR=songRms();$('#drop').hidden=true;$('#deck').hidden=false;$('#name').textContent=name;$('#saveBtn').disabled=false;
- sizeCv();peaksD=peaks(dry);render();play()}
+  useDemo(c,'massive cranes · girl and clown',quiet)}
+ catch(e){if(quiet!==true)await synthDemo()}
+ $('#demo').disabled=false;loaded()}
+function loaded(){const d=$('#drop');d.classList.remove('loading');d.removeAttribute('aria-busy')}
+function useDemo(c,nm,quiet){stop();dry=c;wet=null;off=0;name=nm;inR=songRms();$('#drop').hidden=true;$('#deck').hidden=false;$('#name').textContent=name;$('#saveBtn').disabled=false;
+ sizeCv();peaksD=peaks(dry);render();if(quiet!==true)play()}
 async function synthDemo(){audio();const sr=44100,bpm=92,beat=60/bpm,len=Math.round(sr*beat*16),O=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,len,sr);
  const noise=O.createBuffer(1,sr,sr);{const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  const hit=(t,f)=>f(t);
@@ -339,7 +343,7 @@ function doSave(){if(!wet)return;const n=wet.length,sr=wet.sampleRate,L=wet.getC
  for(let i=0;i<n;i++){put(L[i]);put(R[i])}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.download=(name+' - '+F().n+'.wav').replace(/\s*·\s*/g,' - ').replace(/[\/\\:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
  toast('saved '+fmtT(n/sr)+' through the '+F().n+'.')}
-function saveWav(){if(!dry)return;if(full===job&&wet)doSave();else{pendingSave=true;toast('one moment, finishing the whole sound…')}}
+function saveWav(){if(!dry){toast($('#drop').classList.contains('loading')?'nearly there. girl and clown is loading.':'open a sound first.');return}if(full===job&&wet)doSave();else{pendingSave=true;toast('one moment, finishing the whole sound…')}}
 
 /* ---------- drawing ---------- */
 const cv=$('#cv'),g2=cv.getContext('2d');let peaksD=null,peaksW=null,peaksFor=null,W=0,H=0;
@@ -427,7 +431,7 @@ function iconImg(id){return new Promise(res=>{const C=crumbs.col,svg=`<svg xmlns
 let vid=null,vIcon=null;
 $('#tpVid').onclick=async()=>{if(vid){vid.stop();return}if(!dry){await demo();if(!dry)return}audio();vIcon=await iconImg(S.fmt);let iconFor=S.fmt;if(!playing)play();
  const wave=$('#cv'),bg=getComputedStyle(document.body).backgroundColor||'#e8e2d8';
- vid=crumbs.video({ctx,from:master,tool:'tape machine.',base:'tape',sec:20,toast,
+ vid=crumbs.video({ctx,from:master,tool:'1925.',base:'tape',sec:20,toast,
   draw:(x,W,H,el)=>{if(iconFor!==S.fmt){iconFor=S.fmt;iconImg(S.fmt).then(i=>{vIcon=i})}
    if(vIcon){x.save();x.translate(W/2,700);x.drawImage(vIcon,-400,-250,800,500);x.restore()}
    const w=W-144,h=Math.min(260,w*wave.height/Math.max(1,wave.width));x.fillStyle=bg;x.fillRect(72,1040,w,h);x.drawImage(wave,72,1040,w,h);
@@ -436,11 +440,13 @@ $('#tpVid').onclick=async()=>{if(vid){vid.stop();return}if(!dry){await demo();if
   onTick:(s2,sec)=>{$('#tpVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#tpVid').textContent='● video'}});
  if(vid)toast('filming twenty seconds. try the era tour while it films.',2600)};
 $('#tpCard').onclick=async()=>{const im=await iconImg(S.fmt),y=YEAR[S.fmt]||'',f=F();
- crumbs.card({tool:'tape machine.',base:'tape-card',toast,draw:(x,W,H)=>{const C=crumbs.col;if(im)x.drawImage(im,140,520,800,500);
+ crumbs.card({tool:'1925.',base:'tape-card',toast,draw:(x,W,H)=>{const C=crumbs.col;if(im)x.drawImage(im,140,520,800,500);
   x.fillStyle=C.CREAM;x.font='500 110px '+crumbs.FONT;x.textAlign='left';const last=crumbs.wrapText(x,(dry?songName():'my song')+', '+y+'.',72,1220,W-144,120);
   x.fillStyle=C.SALMON;x.font='400 44px '+crumbs.FONT;x.fillText('through '+(f.n==='78'?'a 78':/^[aeiou]/.test(f.n)?'an '+f.n:'a '+f.n)+'. '+f.y+'.',72,last+90)}})};
 $('#single').append(crumbs.single());
 paintShelf();paintWear();paintPic();
+/* girl and clown is loaded when the page opens, ready on the first press */
+demo(true);
 })();
 </script>
 </body></html>

@@ -15,6 +15,8 @@
      sheet({blob, ext, mt, base, ...})   name it, then save or share it
      single(cls)                         the line: stay home. the single. 2 february. hear it first.
      handoff.put(key,val) / take(key)    pass something to another tool through this browser's storage
+     keep(where, {link,wav,video,midi})   the keep it: row. each a selector of the tool's own button, a function, or why not
+     vidLabel() / vidFormat()            '● 9:16 video (mp4)' or '(webm)', as this browser records; plain '● video' buttons are relabelled
    } */
 (function(){
 'use strict';
@@ -53,7 +55,8 @@ function style(){if(css)return;css=true;const s=document.createElement('style');
 .cr-sheet img,.cr-sheet video{display:block;max-height:38vh;max-width:100%;margin:0 auto;border:1px solid ${CREAM}33}
 .cr-sheet .cr-note{margin:0;color:${DIM};font-size:15px}
 .cr-single{margin:10px 0 0;font-size:15px;color:${DIM}}.cr-single a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.cr-single a:hover{color:${SALMON}}
-.cr-sheet .cr-single{border-top:1px solid ${CREAM}22;padding-top:12px;margin-top:4px}`;document.head.append(s)}
+.cr-sheet .cr-single{border-top:1px solid ${CREAM}22;padding-top:12px;margin-top:4px}
+.cr-keeprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}.cr-keeprow .cr-keeplab{opacity:.75;margin-right:2px}.cr-keeprow button[aria-disabled=true]{opacity:.38;cursor:default}.cr-keeprow button.cr-wait{opacity:.6}`;document.head.append(s)}
 function single(cls){style();const p=document.createElement('p');p.className='cr-single'+(cls?' '+cls:'');
  const a=document.createElement('a');a.href='/#free-song';a.textContent='stay home. the single. 2 february. hear it first.';p.append(a);return p}
 function fileName(v,ext,dflt){let n=(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'');
@@ -115,10 +118,39 @@ async function card(o){await loadFont();const W=1080,H=1920,cv=document.createEl
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){(o.toast||(()=>{}))('couldn\'t make the card on this device.');return}
  return sheet({blob,mt:'image/png',ext:'png',base:o.base,toast:o.toast,ask:'call your card.'})}
 
-/* ---------- handing things between tools: the same store the drum machine and song maker already use ---------- */
+/* ---------- handing things between tools: the same store the drum machine and tiny song already use ---------- */
 function db(fn){return new Promise(res=>{let r;try{r=indexedDB.open('dc-handoff',1)}catch(e){return res(null)}r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>res(null);
  r.onsuccess=()=>{try{const t=r.result.transaction('x','readwrite'),q=fn(t.objectStore('x'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}}})}
 const handoff={put:(k,v)=>db(o=>o.put(v,k)),take:async k=>{const v=await db(o=>o.get(k));if(v!=null)await db(o=>o.delete(k));return v},peek:k=>db(o=>o.get(k))};
 
-window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+/* ---------- what a video button makes, said on the button: mp4 where this browser records mp4, webm where it falls
+   back. it's the same check the recorders use, so it never promises one and hands over the other ---------- */
+function vidFormat(){const t=vidType();return t&&document.createElement('canvas').captureStream?(/mp4/.test(t)?'mp4':'webm'):''}
+function vidLabel(dot){const f=vidFormat();return (dot===false?'':'● ')+'9:16 video'+(f?' ('+f+')':'')}
+/* every button that reads plain "● video" (the tools set that again after each recording) reads what it makes */
+function labelVideos(root){for(const b of (root||document).querySelectorAll('button'))if(b.childElementCount===0&&b.textContent.trim()==='● video')b.textContent=vidLabel()}
+function watchVideos(){labelVideos();if(!window.MutationObserver)return;let q=false;
+ new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;labelVideos()})}).observe(document.body,{subtree:true,childList:true,characterData:true})}
+
+/* ---------- keep it: the same row on every tool. link · wav · video · midi. each one presses the tool's own button,
+   so what it makes stays the tool's; one a tool can't make is greyed, and a tap says why ---------- */
+function keep(where,o){style();o=o||{};const say=o.toast||(()=>{});const row=document.createElement('div');row.className='cr-keeprow';row.setAttribute('role','group');row.setAttribute('aria-label','Keep it');
+ const lab=document.createElement('span');lab.className='cr-keeplab';lab.textContent='keep it:';row.append(lab);
+ for(const k of ['link','wav','video','midi']){let v=o[k];const b=document.createElement('button');b.type='button';b.dataset.k=k;const base=k==='video'?vidLabel(false):k;b.textContent=base;
+  if(k==='video'&&v&&!canVideo())v='this browser can\'t record video.';
+  if(typeof v==='string'&&!/^[#.]/.test(v)||!v){const why=v||'not from this one.';b.setAttribute('aria-disabled','true');b.title=why;b.onclick=()=>say(why)}
+  else if(typeof v==='function')b.onclick=v;
+  else{const sel=v;const tgt=()=>document.querySelector(sel);b.onclick=()=>{const t=tgt();if(!t)return;if(t.disabled){say(t.title||'not yet.');return}t.click()};
+   // follow the tool's own button: greyed while it is, and showing its count while it records
+   const sync=()=>{const t=tgt();if(!t)return;const on=t.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',on);b.textContent=on?t.textContent.trim():base;b.classList.toggle('cr-wait',!!t.disabled)};
+   const t=tgt();if(t&&window.MutationObserver)new MutationObserver(sync).observe(t,{attributes:true,childList:true,characterData:true,subtree:true});sync()}
+  row.append(b)}
+ if(typeof where==='string')where=document.querySelector(where);if(where){if(o.before)where.before(row);else if(o.inside)where.append(row);else where.after(row)}return row}
+
+/* ---------- phone or not: words in a .cr-dev span read their data-desk text on a computer ---------- */
+function deviceWords(){if(coarse())return;for(const s of document.querySelectorAll('.cr-dev[data-desk]'))s.textContent=s.dataset.desk}
+const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
+ready(()=>{watchVideos();deviceWords()});
+
+window.crumbs={pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();

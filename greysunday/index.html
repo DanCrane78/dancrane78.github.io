@@ -125,8 +125,8 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
 
 <section class="step" aria-labelledby="h4">
  <h2 id="h4">send it</h2>
- <div class="bar"><button id="gsLink" class="ink">share the beat as a link</button><button id="gsVid">● video</button><button id="toJam">send to jam room</button></div>
- <p class="note">the link opens this exact beat, kit and tempo on anyone's phone. <b>video</b> films twenty seconds of the rows lighting up, with the sound, ready for a story or a reel. <b>record</b> saves what plays as a sound file, to drop into the <a href="/songmaker/">song maker</a> or the <a href="/sampler/">sampler</a>. your beat also saves itself in this browser.</p>
+ <div class="bar"><button id="gsLink" class="ink">share the beat as a link</button><button id="gsVid">● video</button><button id="toJam">send to the band.</button></div>
+ <p class="note">the link opens this exact beat, kit and tempo on anyone's phone. <b>video</b> films twenty seconds of the rows lighting up, with the sound, ready for a story or a reel. <b>record</b> saves what plays as a sound file, to drop into <a href="/songmaker/">tiny song</a> or the <a href="/sampler/">sampler</a>. your beat also saves itself in this browser.</p>
  <div id="single"></div>
 </section>
 </div></main>
@@ -246,7 +246,7 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)retur
 addEventListener('keyup',e=>{if(e.key===' ')e.preventDefault()});
 (function loop(){requestAnimationFrame(loop);if(!ctx)return;let s=null;while(q.length&&q[0].t<=ctx.currentTime)s=q.shift();if(s&&playing){lastStep=s.step;paintNow(s.step);for(let r=0;r<8;r++)if(S.pat[r][s.step]){lightPad(r);hot[r]=performance.now()}}if(recOn)paintRec()})();
 
-/* ---------- send it: the beat in a link, a 9:16 video of the rows lighting up, the jam room ---------- */
+/* ---------- send it: the beat in a link, a 9:16 video of the rows lighting up, the band ---------- */
 const hexRow=r=>{let v=0;r.forEach((x,i)=>{if(x)v|=1<<i});return v.toString(16).padStart(4,'0')};
 const rowHex=h=>Array.from({length:16},(_,i)=>!!(parseInt(h,16)>>i&1));
 const snap=()=>({v:1,k:S.kit,b:S.bpm,s:S.swing,e:S.echo?1:0,n:S.name||'',p:S.pat.map(hexRow).join('')});
@@ -266,7 +266,7 @@ $('#gsVid').onclick=()=>{if(vid){vid.stop();return}audio();if(!playing)play();
  vid=crumbs.video({ctx,from:R.comp,tool:S.kit==='xmas'?'grey sunday. christmas.':'grey sunday.',base:'greysunday',sec:20,draw:drawGrid,toast,
   onTick:(s,sec)=>{$('#gsVid').textContent='■ '+s+' / '+sec+' s'},onDone:()=>{vid=null;$('#gsVid').textContent='● video'}});
  if(vid)toast('filming twenty seconds. press it again to stop sooner.',2200)};
-/* the jam room plays this beat with this kit: it reads it from here */
+/* the band plays this beat with this kit: it reads it from here */
 $('#toJam').onclick=()=>{save();if(playing)stop();location.href='/jam/?from=greysunday'};
 $('#single').append(crumbs.single());
 crumbs.onLink(o=>{if(apply(o))toast('someone sent you this beat. press play.',4200);else toast('that link didn\'t open. it may have been cut short.')});

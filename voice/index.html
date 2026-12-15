@@ -1,17 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="bass maker">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ooh.">
 <link rel="manifest" href="/studio.webmanifest">
 <script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/crumbs-share.js"></script><script src="/studio-sounds.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>voice maker · dan crane.</title>
-<meta name="description" content="dan crane's voice maker. record anything, play it in key: sing, hum, clap or say a word, then play it as an instrument on keys that always fit, or chop it into pads. free, in your browser.">
+<title>ooh · dan crane.</title>
+<meta name="description" content="dan crane's ooh. record anything, play it in key: sing, hum, clap or say a word, then play it as an instrument on keys that always fit, or chop it into pads. free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dan crane.">
 <meta property="og:title" content="make an instrument out of your voice. · dan crane.">
-<meta property="og:description" content="dan crane's voice maker. record anything, play it in key: sing, hum, clap or say a word, then play it as an instrument on keys that always fit, or chop it into pads. free, in your browser.">
+<meta property="og:description" content="dan crane's ooh. record anything, play it in key: sing, hum, clap or say a word, then play it as an instrument on keys that always fit, or chop it into pads. free, in your browser.">
 <meta property="og:url" content="https://dancrane78.github.io/voice/">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -136,7 +136,7 @@ main{padding-top:18px;padding-bottom:48px}
 .hide{display:none}
 </style></head><body>
 <header class="top g"><div class="wrap">
- <h1 class="brand">voice maker. <a href="/crumbs/">crumbs.</a></h1>
+ <h1 class="brand">ooh. <a href="/crumbs/">crumbs.</a></h1>
  <button id="rec" class="rec" aria-pressed="false" title="Record what you play as a wav file (r)"><i aria-hidden="true"></i><span>record</span></button>
  <button id="midiBtn" aria-pressed="false">midi</button>
 </div></header>
@@ -193,8 +193,8 @@ main{padding-top:18px;padding-bottom:48px}
    <h2 id="xh">take it further</h2>
    <div class="sends">
     <button id="saveSnd" title="Your sound, trimmed, as a wav">save sound (wav)</button>
-    <button id="toSong" title="Put the chops on the song maker's pads">chops to song maker</button>
-    <button id="toJam" title="Your sound plays along in the jam room, and sings your doodle">send to jam room</button>
+    <button id="toSong" title="Put the chops on tiny song's pads">chops to tiny song.</button>
+    <button id="toJam" title="Your sound plays along in the band, and sings your doodle">send to the band.</button>
     <button id="vcVid" title="Twenty seconds of you playing it, 1080 × 1920, with the sound">● video</button>
    </div>
    <p class="note">record (or r) saves a wav of what you play, for pro tools. <b>video</b> films twenty seconds of you playing it, for a story or a reel.</p>
@@ -372,20 +372,20 @@ $('#kUp').onclick=()=>{S.root=(S.root+1)%12;byHand();pubKey();buildKeys();paintA
 $('#oDn').onclick=()=>{S.oct=clamp(S.oct-1,0,4);buildKeys();paintAll();save();demo()};
 $('#oUp').onclick=()=>{S.oct=clamp(S.oct+1,0,4);buildKeys();paintAll();save();demo()};
 for(const k of ['space','echo','vol'])$('#'+k).addEventListener('input',e=>{S[k]=+e.target.value;applyFx();save()});
-/* the studio key: follow the song by default, like the pad maker */
+/* the studio key: follow the song by default, like soft chords */
 const studioK=()=>S.root+(isMinor()?12:0);
-function pubKey(){if(window.dcKey)dcKey.set(studioK(),'voice maker')}
+function pubKey(){if(window.dcKey)dcKey.set(studioK(),'ooh.')}
 const studioMatches=v=>v&&S.root===v.k%12&&isMinor()===(v.k>=12);
-function byHand(){const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='voice maker'&&!studioMatches(v))S.follow=false}
+function byHand(){const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='ooh.'&&!studioMatches(v))S.follow=false}
 function matchStudio(v,quiet){if(!v)return;S.root=v.k%12;const minor=v.k>=12;if(minor!==isMinor())S.mood=minor?'sad':'happy';buildKeys();paintAll();save();if(!quiet)toast('matched your song: '+keyLabel(v.k)+'.')}
 $('#follow').onclick=()=>{const v=window.dcKey&&dcKey.get();S.follow=!S.follow;if(S.follow)matchStudio(v);paintAll();save()};
-if(window.dcKey)dcKey.on(v=>{if(S.follow&&v&&v.from!=='voice maker'&&!studioMatches(v))matchStudio(v);else paintAll()});
+if(window.dcKey)dcKey.on(v=>{if(S.follow&&v&&v.from!=='ooh.'&&!studioMatches(v))matchStudio(v);else paintAll()});
 function paintAll(){
  for(const b of $('#fx').children)b.setAttribute('aria-pressed',String(b.dataset.v===S.fx));
  for(const b of $('#moods').children)b.setAttribute('aria-pressed',String(b.dataset.v===S.mood));
  $('#kOut').textContent=nn(S.root);$('#oOut').textContent=OCTS[S.oct];
  for(const k of ['space','echo','vol'])$('#'+k).value=S[k];
- {const v=window.dcKey&&dcKey.get(),f=$('#follow');f.hidden=!v||v.from==='voice maker'&&!S.follow;if(v&&!f.hidden){const on=S.follow&&studioMatches(v);f.setAttribute('aria-pressed',String(on));f.textContent=(on?'✓ matching your song: ':'match your song: ')+keyLabel(v.k)+(v.from?' (from the '+v.from+')':'')}}
+ {const v=window.dcKey&&dcKey.get(),f=$('#follow');f.hidden=!v||v.from==='ooh.'&&!S.follow;if(v&&!f.hidden){const on=S.follow&&studioMatches(v);f.setAttribute('aria-pressed',String(on));f.textContent=(on?'✓ matching your song: ':'match your song: ')+keyLabel(v.k)+(v.from?' (from the '+v.from+')':'')}}
  const ab=$('#about');ab.innerHTML=snd?'<span><b>'+esc(snd.name)+'</b></span><span>'+(snd.buf.length/snd.sr).toFixed(2)+' s</span><span>'+(snd.pitch!=null?'sounds like <b>'+nn(Math.round(snd.pitch))+(Math.floor(Math.round(snd.pitch)/12)-1)+'</b>, tuned to the keys':'no clear note, so it plays like a drum: the keys still change its pitch')+'</span><span>tap the picture to hear it</span>':'';
  drawWave()}
 const esc=s=>String(s).replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;');
@@ -401,7 +401,7 @@ if(window.dcMidi)dcMidi.attach((n,vel,on)=>{if(on)noteOn('m'+n,n,.3+vel*.7);else
 /* ---------- record what you play ---------- */
 const recBtn=$('#rec'),QUIET=1e-4;let tapR=null,rec=null,recTick=0;
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-function fileName(what){const d=new Date(),p=v=>String(v).padStart(2,'0');return ('voice maker - '+(snd?snd.name:'sound')+' - '+what+' '+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())).replace(/[\/\\:*?"<>|]/g,'')}
+function fileName(what){const d=new Date(),p=v=>String(v).padStart(2,'0');return ('ooh - '+(snd?snd.name:'sound')+' - '+what+' '+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())).replace(/[\/\\:*?"<>|]/g,'')}
 function gotChunk(L,R){if(!rec)return;
  if(!rec.n){let i=0;for(;i<L.length;i++)if(Math.abs(L[i])>QUIET||Math.abs(R[i])>QUIET)break;if(i===L.length)return;i=Math.max(0,i-Math.round(ctx.sampleRate*.005));L=L.slice(i);R=R.slice(i)}
  rec.L.push(L);rec.R.push(R);rec.n+=L.length;let pk=0;for(let i=0;i<L.length;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));
@@ -420,7 +420,7 @@ const wavOf=(x,sr,a,b)=>{const y=x.subarray(a,b);return SND.wav24([y],[y],y.leng
 $('#saveSnd').onclick=()=>{if(!snd)return toast('catch a sound first.');SND.download(wavOf(snd.buf,snd.sr,0,snd.buf.length),fileName('sound')+'.wav');toast('saved your sound as a wav.')};
 $('#toSong').onclick=async()=>{if(!snd)return toast('catch a sound first.');
  try{const drums=[];for(let i=0;i<slices.length;i++){const [a,b]=slices[i];drums.push({k:'v'+(i+1),name:(snd.name+' '+(i+1)).slice(0,40),wav:new Uint8Array(await wavOf(snd.buf,snd.sr,a,b).arrayBuffer())})}
-  await SND.handoff({v:1,from:'voice maker',name:snd.name,steps:16,drums,hits:drums.map((d,i)=>({k:d.k,s:Math.round(i*16/drums.length),v:100})),bass:[],chords:[],melody:[],synth:[],models:{}});location.href='../songmaker/?from=voice'}
+  await SND.handoff({v:1,from:'ooh.',name:snd.name,steps:16,drums,hits:drums.map((d,i)=>({k:d.k,s:Math.round(i*16/drums.length),v:100})),bass:[],chords:[],melody:[],synth:[],models:{}});location.href='../songmaker/?from=voice'}
  catch(e){toast("couldn't send them: "+(e&&e.message||e))}};
 
 /* ---------- the moving line ---------- */
@@ -432,16 +432,16 @@ function frame(){requestAnimationFrame(frame);const dpr=Math.min(2,devicePixelRa
   const n=Math.min(1024,sbuf.length-s);for(let i=0;i<n;i++){const x=i/(n-1)*w,y=h/2-sbuf[s+i]*h*.9;i?cx.lineTo(x,y):cx.moveTo(x,y)}}else{cx.moveTo(0,h/2);cx.lineTo(w,h/2)}cx.stroke();
  if(hilite&&performance.now()-hilite[2]>400&&performance.now()-hilite[2]<480)drawWave()}
 
-{const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='voice maker'&&!studioMatches(v))matchStudio(v,true)}
+{const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='ooh.'&&!studioMatches(v))matchStudio(v,true)}
 buildKeys();paintAll();requestAnimationFrame(frame);
 /* bring back the last sound (it needs audio to be set up, which waits for the first tap on some phones, so decode lazily) */
 
-/* ---------- send it: the jam room, and a 9:16 video of the sound being played ---------- */
+/* ---------- send it: the band, and a 9:16 video of the sound being played ---------- */
 $('#toJam').onclick=async()=>{if(!snd)return toast('catch a sound first.');await keep();location.href='../jam/?from=voice'};
 let vid=null;
 $('#vcVid').onclick=()=>{if(!snd)return toast('catch a sound first.');if(vid){vid.stop();return}audio();
  const bg=getComputedStyle(document.body).backgroundColor||'#e8e2d8',wv=$('#wave'),sc=$('#scope');
- vid=crumbs.video({ctx,from:ana,tool:'voice maker.',base:'voice',sec:20,toast,
+ vid=crumbs.video({ctx,from:ana,tool:'ooh.',base:'voice',sec:20,toast,
   draw:(x,W,H)=>{const w=W-144;let y=400;for(const c of [wv,sc]){if(!c.width)continue;const h=Math.min(520,w*c.height/c.width);x.fillStyle=bg;x.fillRect(72,y,w,h);x.drawImage(c,72,y,w,h);y+=h+40}
    const down=[...document.querySelectorAll('#keys button.lit,#keys button.on,#keys button.down,#pads button.lit,#pads button.on')].map(b=>b.textContent.trim().split(/\s+/)[0]).filter(Boolean);
    x.fillStyle=crumbs.col.SALMON;x.font='500 96px '+crumbs.FONT;x.textAlign='left';x.fillText(down.join(' '),72,y+110);

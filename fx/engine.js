@@ -1,4 +1,4 @@
-// effects pad engine. an audio worklet that plays the song and puts it through one effect at a time,
+// next door’s party engine. an audio worklet that plays the song and puts it through one effect at a time,
 // with every effect locked to the song's beat. the page sends the song, the tempo, the program and where the finger is.
 // x and y are 0..1 (y = 1 at the top of the pad). on = the finger is down (or hold is on).
 const STEPS = {
