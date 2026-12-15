@@ -28,6 +28,7 @@
 .crf a{color:var(--cr-ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
 .crf a:hover{color:var(--cr-acc)}
 .crf .crf-links{display:flex;flex-wrap:wrap;gap:0 18px}
+body .crf .cr-single{margin:0;color:var(--cr-dim);font-size:15px;flex-basis:100%;border:0;padding:0}body .crf .cr-single a{color:var(--cr-ink)}
 
 /* the keep it row: the same size, order and words everywhere */
 body .cr-keeprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
@@ -55,8 +56,10 @@ body .cr-keeprow button.cr-wait{opacity:.6}
 /* focus you can see, on every control, in both colours */
 :where(a,button,input,select,textarea,summary,[tabindex],[role=button],[role=slider]):focus-visible{outline:2px solid var(--cr-acc);outline-offset:2px}
 
-/* touch: everything you press is at least 44px, except the step grids, which keep their squares */
-.crh a,.crf a,.cr-keeprow button{min-height:44px}
+/* touch: everything you press is at least 44px tall. the step grids keep their squares: sixteen of them have to fit across a phone */
+.crh a,.crf a,.cr-keeprow button,.cr-skip{min-height:44px}
+body :is(button,select,summary,input[type=text],input[type=number],input[type=search],input[type=password],input[type=url],input[type=email],input:not([type])):not(.c,.ez-c,.cell,.st,.gc,.mini__cell,.stp,.pad,.key,.k,.clip,.aname,.chip,[role=gridcell]){min-height:44px!important}
+body :is(button,select):not(.c,.ez-c,.cell,.st,.gc,.mini__cell,.stp,.pad,.key,.k,.clip,.aname,.chip,[role=gridcell]){min-width:44px}
 
 /* less motion when asked: decorative animation and smooth scrolling stop */
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}
