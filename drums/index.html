@@ -3112,11 +3112,13 @@ function takeBass(){if(!/[?&]bass\b/.test(location.search))return;try{history.re
  push();const n=S.steps,src=o.steps===32?32:16;
  for(let i=0;i<32;i++){const x=i<n?o.bl[i%src]:null;S.bl[i]=x&&isFinite(x.d)?{d:Math.round(x.d),len:Math.max(1,x.len|0),sl:x.sl?1:0,ac:x.ac?1:0}:null}
  const B=S.bass;for(const k of ['key','scale','oct','model','cut','res','rel','drive','glide'])if(o[k]!=null)B[k]=o[k];
+ /* the drum machine has no recorded basses: the electric bass comes in as the smooth sub, the hollowbody guitar as the pluck */
+ const rec={ebass:'sub',hollow:'pluck'}[B.model];if(rec)B.model=rec;
  if(!SCALES[B.scale])B.scale='minor';
  // a new beat starts with the bass channel muted: unmute it (and step out of any solo) so the line is heard, and stop new grooves from writing over it
  B.follow=false;const bv=S.vox.bs;bv.mute=false;if(!(bv.lvl>0))bv.lvl=80;if(ALLK.some(x=>x!=='bs'&&S.vox[x]&&S.vox[x].solo))bv.solo=true;
  pubKey();renderAll();setTab('inst');save();
- const notes=[];if(src>n)notes.push('only its first bar fits this 16-step beat');if(o.bpm&&Math.abs(o.bpm-S.bpm)>.5)notes.push(`it was at ${+(+o.bpm).toFixed(1)} bpm there; the beat stays at ${S.bpm}`);
+ const notes=[];if(src>n)notes.push('only its first bar fits this 16-step beat');if(rec)notes.push('it plays on a synth bass here');if(o.bpm&&Math.abs(o.bpm-S.bpm)>.5)notes.push(`it was at ${+(+o.bpm).toFixed(1)} bpm there; the beat stays at ${S.bpm}`);
  toast(`Bass line from the bass maker, in ${NN[B.key]} ${SCALES[B.scale].n.toLowerCase()}${notes.length?' ('+notes.join('; ')+')':''}. Undo takes it out.`)}
 $('#pImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text()),st=o&&(o.state||o.S||o);if(!st||!st.pat)throw 0;projCreate(o.name||st.name||f.name.replace(/\.json$/i,''),st);$('#dProj').close();toast(`Imported “${S.name}”`)}catch(err){toast(`${f.name} isn't a project file from this app.`)}};
 for(const d of $$('dialog'))d.addEventListener('click',e=>{if(e.target===d)d.close()});

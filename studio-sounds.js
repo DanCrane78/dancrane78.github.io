@@ -6,6 +6,7 @@
      pad(c,out,t,end,midis,vel,bright)       a soft chord
      bass(c,out,B,t,end,m,vel,from,leg)      the bass maker's bass voice (B holds model, cut, res, rel, drive, glide)
      padNote(c,out,P,t,end,m,vel,opt)        one note in soft chords' sound (P from readPads); padFx(c,dest) is its tone, room and echo
+     recReady(...sounds)            a promise: the recordings those bass / soft chords settings (or tune voice names) use are loaded
      readDrums() readBass() readDoodle() readPads()  what the drum machine, bass maker, doodle and soft chords saved, or null
      tap(c,node,onChunk)                     listens to a node for recording; returns {on(bool)}
      wav24(Ls,Rs,len,sr) download(blob,name) save a take
@@ -45,7 +46,13 @@ function drum(c,out,k,t,vel){vel=vel==null?.85:vel;
 
 /* ---------- melody voices ---------- */
 const LEADS=[['musicbox','music box'],['flute','flute'],['whistle','whistle'],['marimba','marimba'],['ooh','ooh choir'],['synth','synth'],['robot','robot']];
-function lead(c,out,model,t,end,m,vel){vel=vel==null?.8:vel;const f=hz(m),len=Math.max(.06,end-t);const g=c.createGain();g.connect(out);const stop=[];
+/* recorded tune voices (/song/'s tune step): voice -> instrument in /sounds/, its level, how long it rings on, and the synth that stands in while it loads.
+   kept out of LEADS so other tools' menus don't change */
+const RLEADS=[['rpiano','upright piano'],['rvibes','vibraphone'],['rmarimba','real marimba'],['rharp','folk harp']];
+const LSMP={rpiano:{id:'upright',g:1.4,r:.35,alt:'musicbox'},rvibes:{id:'vibes',g:1.4,r:.5,alt:'marimba'},rmarimba:{id:'marimba',g:1.5,r:.3,alt:'marimba'},rharp:{id:'harp',g:1.3,r:.6,alt:'musicbox'}};
+function lead(c,out,model,t,end,m,vel){vel=vel==null?.8:vel;
+ const ls=LSMP[model];if(ls){const X=window.crSamples,h=X&&X.has(ls.id)?X.voice(c,out,ls.id,t,m,vel,{gain:ls.g,release:ls.r,end:Math.max(end,t+.08)}):null;if(h){reg(h.src);return}model=ls.alt}
+ const f=hz(m),len=Math.max(.06,end-t);const g=c.createGain();g.connect(out);const stop=[];
  const o=(type,mul,gain,dest)=>{const x=osc(c,type,f*mul,t,len+1.6);const gg=c.createGain();gg.gain.value=gain;x.connect(gg).connect(dest||g);stop.push(x);return x};
  const vib=(x,rate,depth,delay)=>{const l=osc(c,'sine',rate,t,len+1.6),lg=c.createGain();lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(depth,t+delay);l.connect(lg).connect(x.detune)};
  const a=g.gain;a.setValueAtTime(0,t);
@@ -72,25 +79,39 @@ function bass(c,out,B,t,end,m,vel,from,leg){const f=hz(m),f0=from!=null?hz(from)
  const rel=leg?.012:.02+((B.rel||40)/100)**2*1.6,oscs=[];
  const vg=c.createGain();vg.gain.value=.85;vg.connect(out);
  let tail=vg;if(B.drive>0){const w=shaper(c,B.drive/100*.8),g=c.createGain();g.gain.value=1/(1+B.drive/150);w.connect(g).connect(vg);tail=w}
- const amp=c.createGain(),atk=f0?.003:({sub:.012,reese:.03}[B.model]||.004);amp.connect(tail);
+ const cut=B.cut==null?40:B.cut,res=B.res||0,fc=50+(cut/100)**2*6000,q=.5+res/100*14;
+ /* the two recorded models (electric bass, hollowbody guitar an octave up) play the recordings, darkened by the tone knob.
+    until their files have loaded they play the nearest synth, so a note is never silent */
+ let model=B.model,sv=null;const sp=BSMP[model];
+ if(sp){const X=window.crSamples;if(X&&X.has(sp.id)){const tone=F(c,'lowpass',Math.min(300+(cut/100)**1.5*11000,c.sampleRate*.45),.5+res/100*5);tone.connect(tail);sv=X.voice(c,tone,sp.id,t,m+sp.up,vel,{gain:sp.g,release:Math.max(.04,rel)});if(sv)reg(sv.src)}
+  if(!sv)model=sp.alt}
+ const amp=c.createGain(),atk=sv?.003:f0?.003:({sub:.012,reese:.03}[model]||.004);amp.connect(tail);
  amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(vel,t+atk);
- const dec={b808:.25+((B.rel||40)/100)*1.4,pluck:.1+((B.rel||40)/100)*.5}[B.model];if(dec)amp.gain.setTargetAtTime(0,t+atk,dec);
+ const dec={b808:.25+((B.rel||40)/100)*1.4,pluck:.1+((B.rel||40)/100)*.5}[model];if(dec)amp.gain.setTargetAtTime(0,t+atk,dec);
  const setF=(p,mul)=>{if(f0){p.setValueAtTime(f0*mul,t);p.exponentialRampToValueAtTime(f*mul,t+gl)}else p.setValueAtTime(f*mul,t)};
  const mk=(type,mul,det,g,dest)=>{const o=reg(c.createOscillator());o.type=type;o.detune.value=det||0;setF(o.frequency,mul);const gg=c.createGain();gg.gain.value=g;o.connect(gg).connect(dest);o.start(t);oscs.push(o);return o};
- const cut=B.cut==null?40:B.cut,res=B.res||0,fc=50+(cut/100)**2*6000,q=.5+res/100*14;
  const lp=k=>{const a=[];for(let i=0;i<k;i++){const b=F(c,'lowpass',fc,i?q*.6:q);if(a.length)a[a.length-1].connect(b);a.push(b)}a[a.length-1].connect(amp);return a};
  const envF=(a,d)=>{for(const b of a){b.frequency.setValueAtTime(Math.min(fc*(vel>.9?6:3.5),16000),t);b.frequency.setTargetAtTime(fc,t+.002,d)}};
- if(B.model==='b808'){const o=mk('sine',1,0,1,amp);if(!f0){o.frequency.cancelScheduledValues(t);o.frequency.setValueAtTime(f*1.8,t);o.frequency.exponentialRampToValueAtTime(f,t+.045)}}
- else if(B.model==='analog'){const a=lp(2);mk('sawtooth',1,-6,.33,a[0]);mk('sawtooth',1,6,.33,a[0]);mk('square',.5,0,.3,a[0]);envF(a,.18)}
- else if(B.model==='reese'){const a=lp(2);mk('sawtooth',1,-16,.38,a[0]);mk('sawtooth',1,16,.38,a[0]);mk('sine',.5,0,.45,amp)}
- else if(B.model==='pluck'){const a=lp(1);mk('triangle',1,0,.75,a[0]);mk('sawtooth',1,0,.22,a[0]);envF(a,.07)}
- else if(B.model==='fm'){const car=reg(c.createOscillator()),mod=reg(c.createOscillator()),ig=c.createGain();car.type=mod.type='sine';setF(car.frequency,1);setF(mod.frequency,1);
+ if(sv){}
+ else if(model==='b808'){const o=mk('sine',1,0,1,amp);if(!f0){o.frequency.cancelScheduledValues(t);o.frequency.setValueAtTime(f*1.8,t);o.frequency.exponentialRampToValueAtTime(f,t+.045)}}
+ else if(model==='analog'){const a=lp(2);mk('sawtooth',1,-6,.33,a[0]);mk('sawtooth',1,6,.33,a[0]);mk('square',.5,0,.3,a[0]);envF(a,.18)}
+ else if(model==='reese'){const a=lp(2);mk('sawtooth',1,-16,.38,a[0]);mk('sawtooth',1,16,.38,a[0]);mk('sine',.5,0,.45,amp)}
+ else if(model==='pluck'){const a=lp(1);mk('triangle',1,0,.75,a[0]);mk('sawtooth',1,0,.22,a[0]);envF(a,.07)}
+ else if(model==='fm'){const car=reg(c.createOscillator()),mod=reg(c.createOscillator()),ig=c.createGain();car.type=mod.type='sine';setF(car.frequency,1);setF(mod.frequency,1);
   ig.gain.setValueAtTime(f*(.5+cut/100*4),t);ig.gain.setTargetAtTime(f*.25,t,.06+res/100*.35);mod.connect(ig).connect(car.frequency);car.connect(amp);car.start(t);mod.start(t);oscs.push(car,mod)}
  else{mk('sine',1,0,1,amp);mk('sine',2,0,.15*cut/100,amp)}
- const off=e=>{e=Math.max(e,t+atk+.001);amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);for(const o of oscs)try{o.stop(e+rel*5+.05)}catch(x){}};
+ const off=e=>{e=Math.max(e,t+atk+.001);if(sv){sv.stop(e);return}amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);for(const o of oscs)try{o.stop(e+rel*5+.05)}catch(x){}};
  if(end!=null)off(end);return {off}}
+/* model -> recorded instrument (in /sounds/), how far up it plays, its level beside the synths, and the synth it stands in for while loading */
+const BSMP={ebass:{id:'ebass',up:0,g:2.2,alt:'sub'},hollow:{id:'hollow',up:12,g:1.35,alt:'pluck'}};
+/* recReady(sound, sound, ...): fetch the recordings these bass or soft chords sounds use (the synths need nothing). renders wait on it */
+function recReady(...xs){const X=window.crSamples;if(!X)return Promise.resolve();const ids=new Set();
+ for(const x of xs){if(!x)continue;if(typeof x==='string'){if(LSMP[x])ids.add(LSMP[x].id);continue}if(x.smp)ids.add(x.smp);if(BSMP[x.model])ids.add(BSMP[x.model].id)}
+ return Promise.all([...ids].filter(i=>X.has(i)).map(i=>X.load(i).catch(()=>{})))}
 
 /* ---------- soft chords' sound, from its saved settings (dc-pads) ---------- */
+/* each recording's level beside soft chords' synth (the same table is in /pads/) */
+const PADG={upright:1.5,vibes:1.2,marimba:.9,harp:1.5,strings:1.5,horns:1.2};
 const PDEF={w1:'sine',w2:'triangle',lv1:.7,lv2:.5,o1:0,o2:1,det:.35,a:.55,d:.4,s:.8,r:.6,bright:.45,wig:.15,space:.7,echo:.15,sub:0,air:0,wide:.35,glide:0,bloom:0,lock:false};
 function readPads(){const p=js('dc-pads');if(!p||typeof p!=='object'||!p.w1)return null;return {...PDEF,...p}}
 /* one note of it. opt.atkMax and opt.relMax keep short chords short */
@@ -99,7 +120,10 @@ function padNote(c,out,P,t,end,m,vel,opt){opt=opt||{};const f=hz(m),g=c.createGa
  const mk=(type,fr,det,level,pan)=>{if(level<=.001)return;const o=reg(c.createOscillator()),og=c.createGain();o.type=type;o.detune.value=det;o.frequency.setValueAtTime(fr,t);
   og.gain.value=level*lv*(type==='sawtooth'||type==='square'?.55:1);o.connect(og);
   if(pan!=null&&c.createStereoPanner){const pn=c.createStereoPanner();pn.pan.value=pan*(P.wide||0);og.connect(pn).connect(g)}else og.connect(g);o.start(t);srcs.push(o)};
- mk(P.w1,f*2**P.o1,0,P.lv1,null);const sp=P.det*22;mk(P.w2,f*2**P.o2,-sp,P.lv2*.7,-1);mk(P.w2,f*2**P.o2,sp,P.lv2*.7,1);
+ /* a real instrument from soft chords (P.smp): its recording, under the same shape; the synth until the recording has loaded */
+ const X=window.crSamples,sv=P.smp&&X&&X.has(P.smp)?X.voice(c,g,P.smp,t,m,vel==null?.85:vel,{gain:PADG[P.smp]||1.3,release:10}):null;
+ if(sv){reg(sv.src);srcs.push(sv.src)}
+ else{mk(P.w1,f*2**P.o1,0,P.lv1,null);const sp=P.det*22;mk(P.w2,f*2**P.o2,-sp,P.lv2*.7,-1);mk(P.w2,f*2**P.o2,sp,P.lv2*.7,1)}
  mk('sine',f*2**(Math.min(P.o1,0)-1),0,(P.sub||0)*.9,null);
  if(P.air>.01){const ns=reg(c.createBufferSource());ns.buffer=noise(c);ns.loop=true;const bp=F(c,'bandpass',Math.min(12000,f*4),1.2),ng=c.createGain();ng.gain.value=P.air*lv*1.6;ns.connect(bp).connect(ng).connect(g);ns.start(t,Math.random());srcs.push(ns)}
  let a=.005+5*P.a*P.a;if(opt.atkMax)a=Math.min(a,opt.atkMax);a=Math.min(a,Math.max(.005,(end-t)*.9));
@@ -168,5 +192,5 @@ function midiFile(notes,bpm,name){const T=24,ev=[];for(const n of notes){const o
  const len=tr.length;return new Blob([new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0,96,0x4D,0x54,0x72,0x6B,len>>>24&255,len>>16&255,len>>8&255,len&255,...tr])],{type:'audio/midi'})}
 
 const wrap=f=>(c,out,...a)=>scoped(c,out,h=>f(c,h,...a));
-window.dcSounds={drum:wrap(drum),lead:wrap(lead),pad:wrap(pad),bass:wrap(bass),padNote:wrap(padNote),padFx,readPads,LEADS,DK,readDrums,readBass,readDoodle,tap,wav24,download,handoff,unmuteIOS,room,finish,midiFile,hz,noise};
+window.dcSounds={recReady,RLEADS,drum:wrap(drum),lead:wrap(lead),pad:wrap(pad),bass:wrap(bass),padNote:wrap(padNote),padFx,readPads,LEADS,DK,readDrums,readBass,readDoodle,tap,wav24,download,handoff,unmuteIOS,room,finish,midiFile,hz,noise};
 })();

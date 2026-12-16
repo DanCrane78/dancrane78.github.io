@@ -14,7 +14,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/make/melody-doodle.jpg">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="melody doodle.">
 <link rel="manifest" href="/crumbs/crumbs.webmanifest">
-<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/crumbs-share.js"></script><script src="/studio-sounds.js"></script>
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/crumbs-share.js"></script><script src="/sounds/lib.js"></script><script src="/crumbs-samples.js"></script><script src="/studio-sounds.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
@@ -237,7 +237,7 @@ function audio(){SND.unmuteIOS();if(ctx){if(ctx.state!=='running')ctx.resume();r
 /* the backing: a simple beat, or the drum machine's; a simple bass, or the bass maker's */
 const BEAT={bd:[1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0],sd:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],ch:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]};
 let yourDrums=null,yourBass=null;
-function readOthers(){yourDrums=SND.readDrums();yourBass=SND.readBass()}
+function readOthers(){yourDrums=SND.readDrums();yourBass=SND.readBass();SND.recReady&&SND.recReady(yourBass)}
 function drumStep(c,out,n,t){if(S.drums==='off')return;
  if(S.drums==='yours'&&yourDrums){const D=yourDrums,i=n%D.steps;for(const k in D.pat){const v=D.pat[k][i];if(v)SND.drum(c,out,k,t,v===2?1:.72)}return}
  const i=n%16;for(const k in BEAT)if(BEAT[k][i])SND.drum(c,out,k,t,k==='ch'&&i%4?.55:.85)}
@@ -368,7 +368,7 @@ recBtn.onclick=()=>rec?stopRec():startRec();
 /* ---------- save a loop (played twice, keep the second time round), midi, send ---------- */
 const hasNotes=()=>notes().length>0;
 $('#saveLoop').onclick=async()=>{if(!hasNotes())return toast('draw a tune first.');const btn=$('#saveLoop');btn.disabled=true;readOthers();
- try{const sr=48000,s=s16(),steps=S.len*2,L=Math.round(steps*s*sr),oc=new OfflineAudioContext(2,L*2+sr,sr),ch=chain(oc,oc.destination);
+ try{if(SND.recReady)await SND.recReady(yourBass);const sr=48000,s=s16(),steps=S.len*2,L=Math.round(steps*s*sr),oc=new OfflineAudioContext(2,L*2+sr,sr),ch=chain(oc,oc.destination);
   for(let n=0;n<steps*2;n++){const t=n*s;melStep(oc,ch.mel,n,t,s);drumStep(oc,ch.dr,n,t);bassStep(oc,ch.bs,n,t,s)}
   const b=await oc.startRendering();SND.download(SND.wav24([b.getChannelData(0).slice(L,2*L)],[b.getChannelData(1).slice(L,2*L)],L,sr),fileName((S.len/8)+' bar loop')+'.wav');
   toast('saved a '+(S.len/8)+'-bar loop at '+S.bpm+' bpm.')}catch(e){console.error(e);crumbs.failed('loop',{retry:()=>setTimeout(()=>$('#saveLoop').click(),0)})}finally{btn.disabled=false}};

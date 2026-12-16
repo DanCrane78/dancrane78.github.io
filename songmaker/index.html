@@ -14,7 +14,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/make/song-maker.jpg">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="tiny song.">
 <link rel="manifest" href="/crumbs/crumbs.webmanifest">
-<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/crumbs-share.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/crumbs-share.js"></script><script src="/sounds/lib.js"></script><script src="/crumbs-samples.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
 <script>/* one offline app for all three tools; the sampler's old worker is retired */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{});navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/sampler\/$/.test(r.scope))r.unregister()})).catch(()=>{})})}</script>
 <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
@@ -1006,7 +1006,18 @@ const SYNP={sub:{n:'sub bass',o:[['sine',0,1,1],['triangle',0,.25,1]],a:.006,d:.
  ep:{n:'electric piano',o:[['sine',0,.75,1],['sine',0,.18,4],['triangle',2,.12,1]],a:.003,d:1.1,s:.3,r:.4,fc:2600,fe:1200,q:.6,oct:60,vib:4.5},
  organ:{n:'organ',o:[['sine',0,.5,1],['sine',0,.3,2],['sine',0,.18,3],['sine',0,.1,4]],a:.01,d:.2,s:.95,r:.08,fc:5000,fe:0,q:.4,oct:60},
  strings:{n:'strings',o:[['sawtooth',-9,.3,1],['sawtooth',9,.3,1],['sawtooth',0,.18,2]],a:.35,d:.8,s:.85,r:.6,fc:2400,fe:400,q:.6,oct:60,vib:5.5},
- choir:{n:'choir',o:[['triangle',-6,.4,1],['triangle',6,.4,1],['sine',0,.2,2]],a:.3,d:.7,s:.8,r:.7,fc:1500,fe:300,q:2.5,oct:60,vib:5}};
+ choir:{n:'choir',o:[['triangle',-6,.4,1],['triangle',6,.4,1],['sine',0,.2,2]],a:.3,d:.7,s:.8,r:.7,fc:1500,fe:300,q:2.5,oct:60,vib:5},
+ /* recorded instruments (files in /sounds/, all public domain): smp = the instrument, k = its level beside the synths,
+    r = how long it rings after the note ends, alt = the synth that stands in until its files have loaded */
+ ebass:{n:'electric bass (recorded)',smp:'ebass',k:2.3,r:.08,alt:'sub',oct:36},
+ hollow:{n:'hollowbody guitar (recorded)',smp:'hollow',k:1,r:.15,alt:'pluck',oct:48},
+ upright:{n:'upright piano (recorded)',smp:'upright',k:2.3,r:.3,alt:'keys',oct:60},
+ strsec:{n:'string section (recorded)',smp:'strings',k:1.3,r:.45,alt:'strings',oct:48},
+ horns:{n:'french horns (recorded)',smp:'horns',k:1.9,r:.35,alt:'strings',oct:48}};
+/* fetch the recordings any layer uses (once; the offline cache keeps them). renders wait for this, so an export never has the stand-in synth */
+function smpLoad(only){const X=window.crSamples;if(!X)return Promise.resolve();const ids=new Set();
+ for(const L of (only?[only]:S.layers)){const P=L&&L.syn&&SYNP[L.syn.pre];if(P&&P.smp)ids.add(P.smp)}
+ return Promise.all([...ids].map(id=>X.load(id).catch(()=>{})))}
 const DEFSYN=['keys','sub','keys','pad','lead'];
 const newPat=n=>({n,pat:Array.from({length:16},()=>Array(16).fill(0)),notes:[]});
 const newMix=()=>({g:0,pan:0,hp:20,mud:0,harsh:0,air:0,thr:0,ratio:1,why:''});
@@ -1644,7 +1655,7 @@ function frame(){requestAnimationFrame(frame);if(!AC)return;const now=AC.current
  drawPH();const red=FX&&FX.lim.reduction;const rv=typeof red==='number'?red:(red&&red.value)||0;$('#limM').style.width=Math.min(100,-rv*8)+'%';$('#limLbl').textContent=rv<-.5?`limiting ${rv.toFixed(1)} db`:'limiter'}
 
 /* ---------- credits ---------- */
-function credits(){const out=new Set();S.layers.forEach((L,l)=>{if(L.src&&L.src.credit&&L.pads.some(P=>!P.own&&P.sl>=0))out.add(L.src.credit);L.pads.forEach(P=>{if(P.own&&P.credit)out.add(P.credit)})});return[...out]}
+function credits(){const out=new Set();S.layers.forEach((L,l)=>{if(L.src&&L.src.credit&&L.pads.some(P=>!P.own&&P.sl>=0))out.add(L.src.credit);L.pads.forEach(P=>{if(P.own&&P.credit)out.add(P.credit)});const sp=L.syn&&SYNP[L.syn.pre];if(sp&&sp.smp&&window.crSamples&&L.pats.some(x=>x.notes.length))for(const c of crSamples.credits([sp.smp]))out.add(c)});return[...out]}
 function renderCredits(){const c=credits();$('#credDet').hidden=!c.length;$('#cred').textContent=c.join('\n')}
 $('#credCopy').onclick=async()=>{try{await navigator.clipboard.writeText(credits().join('\n'));toast('credits copied')}catch(e){toast('select the text and copy it')}};
 const credFile=()=>{const c=credits();return c.length?[{name:'credits.txt',data:new TextEncoder().encode('sounds used in this kit\n\n'+c.join('\n')+'\n')}]:[]};
@@ -1668,7 +1679,7 @@ async function saveFile(name,blob){const dl=await DL;if(dl){try{await dl.save({f
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'kit';
 const SR=44100;
 function used(){const out=[];S.layers.forEach((L,l)=>L.pat.forEach((r,p)=>{if(r.some(Boolean)&&padRange(l,p))out.push([l,p])}));return out}
-async function renderPat(opts){const bars=S.xLen,len=bars*16*sd(),tail=opts.tail,c=new OfflineAudioContext(2,Math.ceil((len+tail)*SR),SR);let F=null,dry=null;
+async function renderPat(opts){await smpLoad();const bars=S.xLen,len=bars*16*sd(),tail=opts.tail,c=new OfflineAudioContext(2,Math.ceil((len+tail)*SR),SR);let F=null,dry=null;
  if(opts.dry){dry=c.createGain();dry.connect(c.destination)}else{let cn=null;if(c.audioWorklet&&S.master.crush>0){try{await c.audioWorklet.addModule(WURL);cn=new AudioWorkletNode(c,'dc-crush',{outputChannelCount:[2]})}catch(e){cn=null}}F=buildFX(c,cn,false);F.noiseG.gain.setValueAtTime(S.master.warm*S.master.warm*.06,0)}
  for(let b=0;b<bars*16;b++){const i=b%16,t=b*sd()+swOff(i);for(const [l,p] of opts.list){const v=S.layers[l].pat[p][i];if(!v)continue;trig(c,F||{L:[]},l,p,t,v/127,S.layers[l].pads[p].mode==='hold'?sd()*.92:0,false,dry)}}
  const out=await c.startRendering();return[out.getChannelData(0),out.getChannelData(1)]}
@@ -1979,13 +1990,21 @@ $('#patbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L
  if(a==='place'){push();const end=S.song.clips.filter(c=>c.l===S.cur).reduce((m,c)=>Math.max(m,c.bar+c.len),0);if(end>=S.song.bars)S.song.bars=Math.min(256,end+8);S.song.clips.push({l:S.cur,p:L.pi,bar:end,len:1});selClip=S.song.clips.length-1;renderSong();renderXRange();dirty(true);toast(`${L.name} ${L.pats[L.pi].n} at bar ${end+1}`)}};
 
 /* ---------- synth ---------- */
-function synthNote(c,F,l,t,m,vel,dur,dry){const L=S.layers[l],Y=L.syn,P=SYNP[Y.pre]||SYNP.keys,f0=440*Math.pow(2,(m-69)/12),g=c.createGain(),fl=c.createBiquadFilter(),amp=(Y.vol??.8)*.3*Math.pow(clamp(vel,.05,1),1.2);
+function synthNote(c,F,l,t,m,vel,dur,dry){const L=S.layers[l],Y=L.syn;let P=SYNP[Y.pre]||SYNP.keys;
+ if(P.smp){const v=smpNote(c,F,l,t,m,vel,dur,dry,P);if(v)return v;P=SYNP[P.alt]}
+ const f0=440*Math.pow(2,(m-69)/12),g=c.createGain(),fl=c.createBiquadFilter(),amp=(Y.vol??.8)*.3*Math.pow(clamp(vel,.05,1),1.2);
  fl.type='lowpass';fl.Q.value=P.q;fl.frequency.setValueAtTime(Math.min(18000,P.fc+P.fe),t);fl.frequency.setTargetAtTime(P.fc,t+P.a,P.d/3+.01);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+P.a);g.gain.setTargetAtTime(amp*P.s,t+P.a,P.d/3+.001);
  const os=P.o.map(([type,det,gg,ratio])=>{const o=c.createOscillator(),og=c.createGain();o.type=type;o.frequency.value=f0*ratio;o.detune.value=det;og.gain.value=gg;o.connect(og).connect(fl);o.start(t);return o});
  if(P.vib){const lf=c.createOscillator(),lg=c.createGain();lf.frequency.value=P.vib;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(12,t+.4);lf.connect(lg);os.forEach(o=>lg.connect(o.detune));lf.start(t);os.push(lf)}
  fl.connect(g);if(dry)g.connect(dry);else{const o=F.L[l];g.connect(o.dry);if(Y.rs>0){const x=c.createGain();x.gain.value=Y.rs*Y.rs;g.connect(x).connect(o.r)}}
  const v={l,t,syn:true,done:false,stop(at){if(v.done)return;v.done=true;at=Math.max(at,t+.005);const p=g.gain;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(at);else{p.cancelScheduledValues(at);p.setValueAtTime(amp*P.s,at)}p.setTargetAtTime(0,at,P.r/4+.003);for(const o of os)try{o.stop(at+P.r*1.6+.05)}catch(e){}}};
+ if(dur)v.stop(t+dur);return v}
+/* one note of a recorded instrument, through the same layer, mix and reverb send as the synths */
+function smpNote(c,F,l,t,m,vel,dur,dry,P){const X=window.crSamples;if(!X)return null;const Y=S.layers[l].syn,g=c.createGain();g.gain.value=(Y.vol??.8)*.3*P.k;
+ const h=X.voice(c,g,P.smp,t,m,clamp(vel,.05,1),{release:P.r});if(!h){g.disconnect();return null}
+ if(dry)g.connect(dry);else{const o=F.L[l];g.connect(o.dry);if(Y.rs>0){const x=c.createGain();x.gain.value=Y.rs*Y.rs;g.connect(x).connect(o.r)}}
+ const v={l,t,syn:true,done:false,stop(at){if(v.done)return;v.done=true;h.stop(Math.max(at,t+.005))}};
  if(dur)v.stop(t+dur);return v}
 const SYNK={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15,Semicolon:16};
 const HELDN=new Map();
@@ -2017,7 +2036,8 @@ $('#roll').addEventListener('pointermove',e=>{if(!rd||e.pointerId!==rd.id)return
  else{const di=c.i-rd.c0.i,dm=c.m-rd.c0.m;if(!di&&!dm)return;if(!rd.moved){push();rd.moved=true}const s=clamp(rd.n0.s+di,0,15),m=clamp(rd.n0.n+dm,0,127);if(m!==n.n)audNote(m);n.s=s;n.n=m;n.l=Math.min(rd.n0.l,16-s);renderRoll()}});
 const rdEnd=e=>{if(!rd||e.pointerId!==rd.id)return;const r=rd;rd=null;const pt=lay().pats[lay().pi];if(!r.moved&&r.kind!=='size'||(!r.moved&&!r.fresh)){if(e.type!=='pointercancel'){push();pt.notes.splice(r.idx,1)}}else if(!r.moved&&r.kind==='size'&&!r.fresh){push();pt.notes.splice(r.idx,1)}renderRoll();renderSteps();dirty(true)};
 $('#roll').addEventListener('pointerup',rdEnd);$('#roll').addEventListener('pointercancel',rdEnd);
-$('#synPre').onchange=e=>{push();const L=lay(),old=SYNP[L.syn.pre];L.syn.pre=e.target.value;const P=SYNP[L.syn.pre];if(old.oct!==P.oct&&!lay().pats.some(p=>p.notes.length))L.syn.oct=P.oct;renderRoll();dirty(true);audNote(L.syn.oct+12)};
+$('#synPre').onchange=e=>{push();const L=lay(),old=SYNP[L.syn.pre]||SYNP.keys;L.syn.pre=e.target.value;const P=SYNP[L.syn.pre];if(old.oct!==P.oct&&!lay().pats.some(p=>p.notes.length))L.syn.oct=P.oct;renderRoll();renderCredits();dirty(true);
+ if(P.smp&&window.crSamples&&!crSamples.ready(P.smp)){toast('getting the '+P.n.replace(' (recorded)','')+' ready. it stays on this phone after.');smpLoad(L).then(()=>audNote(L.syn.oct+12))}else audNote(L.syn.oct+12)};
 $('#prDn').onclick=()=>{const L=lay();L.syn.oct=Math.max(12,L.syn.oct-12);renderRoll();dirty(true)};$('#prUp').onclick=()=>{const L=lay();L.syn.oct=Math.min(96,L.syn.oct+12);renderRoll();dirty(true)};
 $('#kbSyn').onclick=()=>{S.kbSyn=!S.kbSyn;renderRoll();dirty(true);toast(S.kbSyn?'laptop keys play the synth: a w s e d f t g y h u j k':'laptop keys play the pads')};
 $('#prClr').onclick=()=>{const pt=lay().pats[lay().pi];if(!pt.notes.length)return;push();pt.notes=[];renderRoll();dirty(true);toast('notes cleared. undo brings them back.')};
@@ -2045,7 +2065,7 @@ function jsLimit(chs,sr,ceilDb,pre=1){const n=chs[0].length,th=Math.pow(10,(ceil
 function expRange(){const se=songEnd();return se>0?{song:true,b0:0,b1:se}:{song:false,b0:0,b1:S.xLen}}
 function evList(R,layers,pick){const out=[];for(let bar=R.b0;bar<R.b1;bar++)for(const l of layers){const pt=patAt(l,bar,R.song);if(!pt)continue;
  for(let i=0;i<16;i++){const t=((bar-R.b0)*16+i)*sd()+swOff(i);for(let p=0;p<16;p++){const v=pt.pat[p][i];if(v&&padRange(l,p)&&(!pick||pick(l,p)))out.push({l,p,t,v})}if(!pick||pick(l,'syn'))for(const n of pt.notes)if(n.s===i)out.push({l,n,t})}}return out}
-async function renderRange(o){const R=o.R||expRange(),len=(R.b1-R.b0)*16*sd(),tail=o.tail??2.5,c=new OfflineAudioContext(2,Math.ceil((len+tail)*SR),SR);
+async function renderRange(o){await smpLoad();const R=o.R||expRange(),len=(R.b1-R.b0)*16*sd(),tail=o.tail??2.5,c=new OfflineAudioContext(2,Math.ceil((len+tail)*SR),SR);
  const ev=evList(R,o.layers||[...Array(NL).keys()],o.pick),pads=[...new Set(ev.filter(e=>e.p!=null).map(e=>e.l+':'+e.p))].map(k=>k.split(':').map(Number));await readyAll(pads);
  let F=null,dry=null;if(o.dry){dry=c.createGain();dry.connect(c.destination)}else{let cn=null;if(c.audioWorklet&&S.master.crush>0){try{await c.audioWorklet.addModule(WURL);cn=new AudioWorkletNode(c,'dc-crush',{outputChannelCount:[2]})}catch(e){cn=null}}
   F=buildFX(c,cn,false,null,{noLim:o.noLim,master:o.master,mix:o.mix});F.noiseG.gain.setValueAtTime(S.master.warm*S.master.warm*.06,0)}
@@ -2164,8 +2184,8 @@ async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location
   const has=a=>a.some(x=>x.notes.length||x.pat.some(r=>r.some(Boolean))),M=B.models||{},made=[];
   const put=(l,arr,pre)=>{if(!has(arr))return;if(pre){const all=arr.flatMap(x=>x.notes.map(n=>n.n)),lo=Math.min(...all),hi=Math.max(...all);let oc=clamp(12*Math.floor(lo/12),12,96);if(hi-oc>23)oc=clamp(lo,12,96);S.layers[l].syn={...S.layers[l].syn,pre,oct:oc}}aiWrite(l,arr,at,null,label,SRC);made.push(!pre&&l!==0?`the pads (on the ${S.layers[l].name} layer: the drums layer was full)`:S.layers[l].name)};
   put(DL,dr,null);
-  put(1,notesTo(B.bass),/reese/.test(M.bass)?'reese':/pluck/.test(M.bass)?'pluck':'sub');
-  put(3,notesTo(B.chords),{ep:'ep',piano:'keys',organ:'organ',clav:'pluck',juno:'pad',glass:'pad'}[M.pad]||'keys');
+  put(1,notesTo(M.bass==='hollow'?(B.bass||[]).map(e=>({...e,ms:e.ms.map(x=>x+12)})):B.bass),M.bass==='ebass'?'ebass':M.bass==='hollow'?'hollow':/reese/.test(M.bass)?'reese':/pluck/.test(M.bass)?'pluck':'sub');
+  put(3,notesTo(B.chords),{ep:'ep',piano:'keys',organ:'organ',clav:'pluck',juno:'pad',glass:'pad','smp:upright':'upright','smp:strings':'strsec','smp:horns':'horns','smp:vibes':'ep','smp:marimba':'keys','smp:harp':'keys'}[M.pad]||'keys');
   put(2,notesTo(B.melody),M.mel==='bell'?'bell':M.mel==='vibes'?'ep':'pluck');
   put(4,notesTo(B.synth),'lead');
   if(!made.length){H.pop();return toast('what came from '+FROM+' was empty')}
@@ -2197,7 +2217,7 @@ async function boot(){foldInit();try{if(matchMedia('(max-width:600px)').matches)
  renderAll();renderFsKey();renderFind();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
  if(HOST){}else if(k&&k.state){try{S=JSON.parse(k.state);await afterLoad(true)}catch(e){S=newState()}}
  else{try{await demo();demoSong()}catch(e){console.error(e);S=newState()}renderAll();autosave();hello()}
- renderKits();renderCredits();prewarm();takeBeat()}
+ renderKits();renderCredits();prewarm();smpLoad();takeBeat()}
 boot().finally(function(){window.dcReady&&dcReady();window.crumbs&&crumbs.release()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()});window.addEventListener('pagehide',()=>autosave());
 if(document.documentElement.dataset.sw==='1'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}

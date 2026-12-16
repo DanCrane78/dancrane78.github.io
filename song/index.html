@@ -14,7 +14,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/og/og-song.jpg">
 <meta name="theme-color" content="#231a15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="make a song.">
 <link rel="manifest" href="/crumbs/crumbs.webmanifest">
-<link rel="stylesheet" href="/crumbs.css"><script src="/crumbs-share.js"></script><script src="/stats.js" defer></script>
+<link rel="stylesheet" href="/crumbs.css"><script src="/crumbs-share.js"></script><script src="/sounds/lib.js"></script><script src="/crumbs-samples.js"></script><script src="/stats.js" defer></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
@@ -158,7 +158,7 @@ const PENTA=()=>P.minor?[0,3,5,7,10]:[0,2,4,7,9];
 const tonic=()=>57+(((P.root-57)%12)+12)%12;
 const tuneMidi=r=>tonic()+12*Math.floor(r/5)+PENTA()[r%5];
 const KIT=[['bd','kick'],['sd','snare'],['ch','hat'],['oh','open hat'],['cp','clap']];
-const VOICES=[['musicbox','music box'],['flute','flute'],['marimba','marimba'],['whistle','whistle']];
+const VOICES=[['musicbox','music box'],['flute','flute'],['marimba','marimba'],['whistle','whistle'],...((window.dcSounds&&dcSounds.RLEADS)||[])]; /* the last four are recordings (see /sounds/) */
 const FEELS=[{n:'slow and low',root:5,minor:true,bpm:74,kit:{bd:'x.....x...x.....',sd:'....x.......x...',ch:'x.x.x.x.x.x.x.xx',oh:'................',cp:'................'}},
  {n:'sunny',root:7,minor:false,bpm:96,kit:{bd:'x.......x.x.....',sd:'....x.......x...',ch:'x.x.x.x.x.x.x.x.',oh:'..............x.',cp:'............x...'}},
  {n:'late night',root:9,minor:true,bpm:84,kit:{bd:'x..x......x.....',sd:'....x.......x..x',ch:'xx.xxx.xxx.xxx.x',oh:'................',cp:'................'}},
@@ -302,7 +302,7 @@ function tick(){if(!playing)return;const c=ctx,ahead=c.currentTime+.12;
 function endHit(c,g,t){const on=PL.have;if(on.includes('beat')){SND.drum(c,g.beat,'cy',t,.9);SND.drum(c,g.beat,'bd',t,.9)}
  if(on.includes('chords')&&P.chords.src!=='loop')SND.pad(c,g.chords,t,t+2.2,chordNotes(P.chords.prog[0]),.5,.4);
  if(on.includes('bass')&&P.bass.src!=='loop')SND.bass(c,g.bass,BASS,t,t+1.4,lowRoot(P.chords.prog[0]),.9)}
-function play(m){audio();if(playing)stop(true);mode=m||(P.step>=4?'song':'loop');PL=plan();n=0;nextT=ctx.currentTime+.06;startAt=nextT;playing=true;Q.length=0;
+function play(m){audio();if(SND.recReady)SND.recReady(P.tune.voice);if(playing)stop(true);mode=m||(P.step>=4?'song':'loop');PL=plan();n=0;nextT=ctx.currentTime+.06;startAt=nextT;playing=true;Q.length=0;
  tick();timer=setInterval(tick,25);paintPlay();tapCheck()}
 function stop(quiet){playing=false;clearInterval(timer);Q.length=0;if(G&&ctx){const t=ctx.currentTime;for(const l of LAYERS){G[l].gain.cancelScheduledValues(t);G[l].gain.setTargetAtTime(0,t,.015);G[l].gain.setTargetAtTime(LVL[l],t+.25,.01)}}
  paintPlay();if(!quiet)paintNow(-1)}
@@ -414,7 +414,8 @@ let drawing=false,erasing=false;
 function edTune(){const ed=$('#ed'),T=P.tune;if(T.src==='loop'&&hasSound(T.loop)){ed.append(waveEl(T.loop));return}
  const c=document.createElement('canvas');c.className='draw';c.tabIndex=0;c.setAttribute('role','img');c.setAttribute('aria-label','the tune: draw a line across. arrow keys move, enter puts a note, delete takes it out.');ed.append(c);cvs=c;
  const row=document.createElement('div');row.className='lens';
- if(T.src!=='note')for(const [v,nm] of VOICES){const b=document.createElement('button');b.type='button';b.textContent=nm;b.setAttribute('aria-pressed',T.voice===v);b.onclick=()=>{T.voice=v;save();render();ensure()};row.append(b)}
+ if(T.src!=='note')for(const [v,nm] of VOICES){const b=document.createElement('button');b.type='button';b.textContent=nm;b.setAttribute('aria-pressed',T.voice===v);b.onclick=()=>{T.voice=v;save();render();ensure();
+  if(SND.recReady&&(SND.RLEADS||[]).some(x=>x[0]===v)){const ok=window.crSamples&&crSamples.ready({rpiano:'upright',rvibes:'vibes',rmarimba:'marimba',rharp:'harp'}[v]);if(!ok)toast('getting the '+nm+' ready. it stays on this phone after.');SND.recReady(v).then(()=>{if(ctx&&!playing&&T.voice===v){const t=ctx.currentTime+.02;SND.lead(ctx,G.tune,v,t,t+.5,tuneMidi(4),.7)}})}};row.append(b)}
  const er=document.createElement('button');er.type='button';er.textContent='rub out';er.setAttribute('aria-pressed',erasing);er.onclick=()=>{erasing=!erasing;er.setAttribute('aria-pressed',erasing)};row.append(er);ed.append(row);
  const p=document.createElement('p');p.className='hint';p.textContent='draw across the box: higher is higher. every note is in '+keyName()+'.';ed.append(p);
  const at=e=>{const r=c.getBoundingClientRect();return [clamp(Math.floor((e.clientX-r.left)/r.width*16),0,15),clamp(9-Math.floor((e.clientY-r.top)/r.height*10),0,9)]};
@@ -501,7 +502,7 @@ function wireSong(){$('#sPlay').onclick=()=>{if(playing&&mode==='song')stop();el
  $('#sTiny').onclick=toTiny}
 
 /* ---------- the whole song, rendered offline: for the wav, the stems and the hand-offs ---------- */
-async function render2(solo){audio();const pl=plan(),sd=stepDur(),sr=44100,len=Math.ceil((pl.bars*16*sd+2.6)*sr);
+async function render2(solo){audio();if(SND.recReady)await SND.recReady(P.tune.voice);const pl=plan(),sd=stepDur(),sr=44100,len=Math.ceil((pl.bars*16*sd+2.6)*sr);
  const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new AC(2,len,sr),g=chain(c);g.out.connect(c.destination);
  const old=PL;PL=pl;for(let k=0;k<pl.bars*16;k++){const s=songOn(Math.floor(k/16),pl);if(!s)continue;let o=s.o;if(solo){o={};if(s.o[solo])o[solo]=true}playOne(c,g,k,.05+k*sd,o,solo&&solo!=='beat'?{}:s.fl)}
  if(!solo)endHit(c,g,.05+pl.bars*16*sd);PL=old;const b=await c.startRendering();

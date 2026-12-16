@@ -267,7 +267,7 @@ let release=()=>{};
 })();
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
 /* the version, in every tool's footer as well as on the about page. change it here, on /crumbs/about/ and in the /crumbs/ footer together */
-const VERSION='2026.12.16a';
+const VERSION='2026.12.16b';
 function stampFooter(){const f=document.querySelector('footer.crf');if(!f||f.querySelector('.crf-ver'))return;const p=document.createElement('p');p.className='crf-ver';p.textContent='crumbs. version '+VERSION+'.';f.append(p)}
 ready(()=>{stampFooter();watchVideos();deviceWords();try{songBar()}catch(e){}if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox|song)\//.test(location.pathname))needAudio()});
 

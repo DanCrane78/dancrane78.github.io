@@ -1,5 +1,6 @@
-/* the grey sunday beat machine's two kits, shared with the band. every sound is made from oscillators and noise as it plays.
-   window.dcGrey = {kits:{sunday,xmas}, names:{sunday,xmas}, pitchAt(row,step)} ; each sound is fn(ctx, time, destination, pitch) */
+/* the grey sunday beat machine's kits, shared with the band. grey sunday and christmas are made from oscillators and noise as they play; the kitchen, the street and the office are real recordings.
+   window.dcGrey = {kits:{sunday,xmas,...recorded}, names:{...}, pitchAt(row,step), load(kit), ready(kit), recorded(kit), kitName(kit)} ;
+   each sound is fn(ctx, time, destination, pitch). the recorded kits (kitchen, street, office) need /sounds/grey/kits.js loaded first */
 (function(){'use strict';
 const KITN={sunday:[['skip lid','the big one'],['bus doors','hiss, thunk'],['letterbox','flap'],['toaster pop','pop'],['kettle click','click'],['rain on the bin','patter'],['mug & spoon','clink'],['tap drip','drip']],
  xmas:[['front door knock','carol singers'],['cracker pull','snap'],['sellotape','zip'],['biscuit tin lid','clank'],['foil on the turkey','crinkle'],['wrapping paper','rustle'],['bauble','tink'],['oven timer','ding']]};
@@ -65,6 +66,25 @@ const KITS={sunday:SUNDAY,xmas:XMAS};
 /* the mug and the tap play a little tune: their pitch depends on the step they fall on */
 const SC=[1,1.122,1.335,1.498,1.782,2];const pitchAt=(r,st)=>r===6?SC[[0,2,4,1,3,5,2,0][st%8]]:r===7?SC[[2,4,0,3,1,4,5,2][(st>>1)%8]]:1;
 
+/* ---------- the recorded kits: the kitchen, the street, the office (listed in /sounds/grey/kits.js, files in /sounds/grey/).
+   real recordings, a few takes of each sound played in turn so a run of hits doesn't machine-gun. until a kit's files have
+   loaded (once: the offline cache keeps them), the grey sunday sound in the same row stands in, so a hit is never silent ---------- */
+const RK=window.crGreyKits||{},GB=new Map(),GP=new Map();let GDC=null;
+const gurl=(k,f)=>'/sounds/grey/'+k+'/'+f;
+function gdec(ab){if(!GDC){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;GDC=new O(1,1,44100)}
+ return new Promise((res,rej)=>{const q=GDC.decodeAudioData(ab,res,rej);if(q&&q.then)q.then(res,rej)})}
+/* mp3s can start with a little encoder silence; the hits were cut 4 ms before the attack, so anything before that is skipped */
+function glead(b){const d=b.getChannelData(0),n=Math.min(d.length,8192);let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));let i=0;while(i<n&&Math.abs(d[i])<pk*.03)i++;return Math.max(0,i/b.sampleRate-.004)}
+function gload(k){const K=RK[k];if(!K)return Promise.resolve(true);if(GP.has(k))return GP.get(k);
+ const p=Promise.all(K.rows.flatMap(R=>R.f).map(async f=>{const u=gurl(k,f);if(GB.has(u))return;const r=await fetch(u+'?v=1');if(!r.ok)throw new Error(f+' '+r.status);const b=await gdec(await r.arrayBuffer());GB.set(u,[b,glead(b)])})).then(()=>true);
+ p.catch(()=>GP.delete(k));GP.set(k,p);return p}
+const gready=k=>!RK[k]||RK[k].rows.every(R=>R.f.every(f=>GB.has(gurl(k,f))));
+const GL=.12; /* the level each recorded sound is brought to, beside the made ones */
+const GROW=[5,-3,-8,-3,-9,-8,-5,-4]; /* then each row in db, balanced like the made kits: the big one on top, the clicks and flaps under */
+function recKit(k){const K=RK[k];return K.rows.map((R,r)=>{let n=0;const gain=Math.min(6,GL/(R.rms||GL)*Math.pow(10,GROW[r]/20));
+ return (c,t,d,p)=>{const x=GB.get(gurl(k,R.f[n++%R.f.length]));if(!x){gload(k).catch(()=>{});return SUNDAY[r](c,t,d,p)}
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=x[0];s.playbackRate.value=p||1;g.gain.value=gain;s.connect(g);g.connect(d);s.start(t,x[1]);s.onended=()=>{try{g.disconnect()}catch(e){}}}})}
+for(const k in RK){KITS[k]=recKit(k);KITN[k]=RK[k].names}
 
-window.dcGrey={kits:KITS,names:KITN,pitchAt};
+window.dcGrey={kits:KITS,names:KITN,pitchAt,load:gload,ready:gready,recorded:k=>!!RK[k],kitName:k=>RK[k]?RK[k].n:k==='xmas'?'christmas':'grey sunday'};
 })();

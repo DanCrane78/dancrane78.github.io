@@ -14,7 +14,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/make/bass-maker.jpg">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="bass maker.">
 <link rel="manifest" href="/crumbs/crumbs.webmanifest">
-<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/crumbs-share.js"></script><script src="/studio-sounds.js"></script><script src="/studio-key.js"></script>
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/crumbs-share.js"></script><script src="/studio-sounds.js"></script><script src="/sounds/lib.js"></script><script src="/crumbs-samples.js"></script><script src="/studio-key.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
@@ -230,7 +230,10 @@ function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout
 /* ---------- settings: the same names and ranges as the drum machine's bass, so a line moves between them unchanged ---------- */
 const SCALES={major:{n:'major (happy)',s:[0,2,4,5,7,9,11]},minor:{n:'minor (sad)',s:[0,2,3,5,7,8,10]},dorian:{n:'dorian (cool)',s:[0,2,3,5,7,9,10]},mixo:{n:'mixolydian (bluesy)',s:[0,2,4,5,7,9,10]},lydian:{n:'lydian (dreamy)',s:[0,2,4,6,7,9,11]},phrygian:{n:'phrygian (spooky)',s:[0,1,3,5,7,8,10]},harm:{n:'harmonic minor (mysterious)',s:[0,2,3,5,7,8,11]}};
 const MINORISH=/^(minor|dorian|phrygian|harm)$/;
-const MODELS=[['sub','smooth sub'],['b808','808 boom'],['analog','buzzy'],['reese','reese'],['pluck','pluck'],['fm','fm bell']];
+const MODELS=[['sub','smooth sub'],['b808','808 boom'],['analog','buzzy'],['reese','reese'],['pluck','pluck'],['fm','fm bell'],['ebass','electric bass'],['hollow','hollowbody guitar']];
+/* the last two are recordings: model -> instrument in /sounds/, how far up it plays, its level, and the synth that stands in while it loads */
+const BSMP={ebass:{id:'ebass',up:0,g:2.2,alt:'sub'},hollow:{id:'hollow',up:12,g:1.35,alt:'pluck'}};
+const smpReady=()=>{const sp=BSMP[S.model];return sp&&window.crSamples?crSamples.load(sp.id).then(()=>true,()=>false):Promise.resolve(true)};
 const OCTS=[['0','lowest'],['1','low'],['2','higher']];
 const WOBS=[['0','off'],['0.5','slow'],['1','medium'],['2','fast'],['3','triplet']];
 const MODES=[['note','notes','tap to place a note. tap it again to take it away.'],['hold','longer','tap a later step to stretch the note before it.'],['slide','slide','tap a note to glide into it from the note before.'],['acc','loud','tap a note to play it harder and brighter.']];
@@ -310,24 +313,29 @@ function bassNote(c,out,t,end,m,vel,from,leg){const B=S,hz=x=>440*2**((x-69)/12)
  const rel=leg?.012:.02+(B.rel/100)**2*1.6,oscs=[];
  const vg=c.createGain();vg.gain.value=.85;vg.connect(out);
  let tail=vg;if(B.drive>0){const w=shaper(c,B.drive/100*.8),g=c.createGain();g.gain.value=1/(1+B.drive/150);w.connect(g).connect(vg);tail=w}
- const amp=c.createGain(),atk=f0?.003:({sub:.012,reese:.03}[B.model]||.004);amp.connect(tail);
+ /* electric bass and hollowbody guitar play recordings (see /sounds/), darkened by the tone knob; until they've loaded, the nearest synth */
+ let model=B.model,sv=null;const sp=BSMP[model];
+ if(sp){const X=window.crSamples;if(X&&X.has(sp.id)){const tone=F(c,'lowpass',300+(B.cut/100)**1.5*11000,.5+B.res/100*5);tone.connect(tail);sv=X.voice(c,tone,sp.id,t,m+sp.up,vel,{gain:sp.g,release:Math.max(.04,rel)})}
+  if(!sv)model=sp.alt}
+ const amp=c.createGain(),atk=sv?.003:f0?.003:({sub:.012,reese:.03}[model]||.004);amp.connect(tail);
  amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(vel,t+atk);
- const dec={b808:.25+(B.rel/100)*1.4,pluck:.1+(B.rel/100)*.5}[B.model];if(dec)amp.gain.setTargetAtTime(0,t+atk,dec);
+ const dec={b808:.25+(B.rel/100)*1.4,pluck:.1+(B.rel/100)*.5}[model];if(dec)amp.gain.setTargetAtTime(0,t+atk,dec);
  const setF=(p,mul)=>{if(f0){p.setValueAtTime(f0*mul,t);p.exponentialRampToValueAtTime(f*mul,t+gl)}else p.setValueAtTime(f*mul,t)};
  const osc=(type,mul,det,g,dest)=>{const o=c.createOscillator();o.type=type;o.detune.value=det||0;setF(o.frequency,mul);const gg=c.createGain();gg.gain.value=g;o.connect(gg).connect(dest);o.start(t);oscs.push(o);return o};
  const fc=50+(B.cut/100)**2*6000,q=.5+B.res/100*14;
  const lp=k=>{const a=[];for(let i=0;i<k;i++){const b=F(c,'lowpass',fc,i?q*.6:q);if(a.length)a[a.length-1].connect(b);a.push(b)}a[a.length-1].connect(amp);return a};
  const envF=(a,d)=>{for(const b of a){b.frequency.setValueAtTime(Math.min(fc*(vel>.9?6:3.5),16000),t);b.frequency.setTargetAtTime(fc,t+.002,d)}};
- if(B.model==='sub'){osc('sine',1,0,1,amp);osc('sine',2,0,.15*B.cut/100,amp)}
- else if(B.model==='b808'){const o=osc('sine',1,0,1,amp);if(!f0){o.frequency.cancelScheduledValues(t);o.frequency.setValueAtTime(f*1.8,t);o.frequency.exponentialRampToValueAtTime(f,t+.045)}}
- else if(B.model==='analog'){const a=lp(2);osc('sawtooth',1,-6,.33,a[0]);osc('sawtooth',1,6,.33,a[0]);osc('square',.5,0,.3,a[0]);envF(a,.18)}
- else if(B.model==='reese'){const a=lp(2);osc('sawtooth',1,-16,.38,a[0]);osc('sawtooth',1,16,.38,a[0]);osc('sine',.5,0,.45,amp)}
- else if(B.model==='pluck'){const a=lp(1);osc('triangle',1,0,.75,a[0]);osc('sawtooth',1,0,.22,a[0]);envF(a,.07)}
+ if(sv){}
+ else if(model==='sub'){osc('sine',1,0,1,amp);osc('sine',2,0,.15*B.cut/100,amp)}
+ else if(model==='b808'){const o=osc('sine',1,0,1,amp);if(!f0){o.frequency.cancelScheduledValues(t);o.frequency.setValueAtTime(f*1.8,t);o.frequency.exponentialRampToValueAtTime(f,t+.045)}}
+ else if(model==='analog'){const a=lp(2);osc('sawtooth',1,-6,.33,a[0]);osc('sawtooth',1,6,.33,a[0]);osc('square',.5,0,.3,a[0]);envF(a,.18)}
+ else if(model==='reese'){const a=lp(2);osc('sawtooth',1,-16,.38,a[0]);osc('sawtooth',1,16,.38,a[0]);osc('sine',.5,0,.45,amp)}
+ else if(model==='pluck'){const a=lp(1);osc('triangle',1,0,.75,a[0]);osc('sawtooth',1,0,.22,a[0]);envF(a,.07)}
  else{const car=c.createOscillator(),mod=c.createOscillator(),ig=c.createGain();car.type=mod.type='sine';setF(car.frequency,1);setF(mod.frequency,1);
   ig.gain.setValueAtTime(f*(.5+B.cut/100*4),t);ig.gain.setTargetAtTime(f*.25,t,.06+B.res/100*.35);mod.connect(ig).connect(car.frequency);car.connect(amp);car.start(t);mod.start(t);oscs.push(car,mod)}
  /* once the note has rung out, unplug it: safari on a phone keeps old notes running otherwise, and after a few taps the sound stops */
  let gone=false;const unplug=()=>{if(gone)return;gone=true;try{vg.disconnect()}catch(x){}};
- const off=e=>{e=Math.max(e,t+atk+.001);amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);const end=e+rel*5+.05;for(const o of oscs)try{o.stop(end)}catch(x){}
+ const off=e=>{e=Math.max(e,t+atk+.001);if(sv){sv.stop(e);if(!(c instanceof (window.OfflineAudioContext||Object)))setTimeout(unplug,(e-c.currentTime+rel*3+.5)*1000);return}amp.gain.cancelScheduledValues(e);amp.gain.setTargetAtTime(0,e,rel/3);const end=e+rel*5+.05;for(const o of oscs)try{o.stop(end)}catch(x){}
   if(oscs[0])oscs[0].onended=unplug;if(!(c instanceof (window.OfflineAudioContext||Object)))setTimeout(unplug,(end-c.currentTime+.5)*1000)};
  if(end!=null)off(end);
  return {off,glideTo(m2,at){const f2=hz(m2);for(const o of oscs){const r=o.frequency.value/f||1;o.frequency.cancelScheduledValues(at);o.frequency.setValueAtTime(o.frequency.value,at);o.frequency.exponentialRampToValueAtTime(Math.max(1,f2*Math.round(r*2)/2),at+gl)}}}}
@@ -395,7 +403,10 @@ function randomLine(){const r=Math.random,out=emptyLine(),pool=[0,0,0,4,7,2,3,5,
 btnRow($('#mode'),MODES,v=>{S.mode=v;paintSel();save();$('#hint').textContent=MODES.find(m=>m[0]===v)[2]});
 btnRow($('#len'),[['16','1 bar'],['32','2 bars']],v=>{const n=+v;if(n===S.steps)return;if(n===32)for(let i=0;i<16;i++)S.bl[i+16]=S.bl[i]?{...S.bl[i]}:null;S.steps=n;if(playing)stepN=stepN%16;buildGrid();paintSel();save()});
 $('#clear').onclick=()=>{S.bl=emptyLine();S.groove='';paintGrid();paintSel();save();toast('cleared. tap the grid to start a new line.')};
-btnRow($('#models'),MODELS,v=>{S.model=v;S.sound='';paintAll();save();if(!playing)hear(0)});
+btnRow($('#models'),MODELS,v=>{S.model=v;S.sound='';paintAll();save();if(!BSMP[v]||!window.crSamples)return void(!playing&&hear(0));
+ if(crSamples.ready(BSMP[v].id)){if(!playing)hear(0);return}
+ toast('getting the '+MODELS.find(x=>x[0]===v)[1]+' ready. it stays on this phone after.');
+ smpReady().then(ok=>{if(!ok)return toast("couldn't load the recording. the synth plays it till you're back online.");if(S.model===v&&!playing)hear(0)})});
 btnRow($('#oct'),OCTS,v=>{S.oct=+v;paintAll();save();if(!playing)hear(0)});
 btnRow($('#wob'),WOBS,v=>{S.wob=+v;S.sound='';applyFx();paintSel();save();if(S.wob&&!playing)toast('wobble moves with the tempo. press play to hear it.')});
 for(const k of ['cut','res','drive','rel','glide','swing','vol','wdep']){const el=$('#'+k);el.addEventListener('input',()=>{S[k]=+el.value;if(!['swing','vol'].includes(k))S.sound='';applyFx();paintSel();save()});
@@ -508,7 +519,7 @@ recBtn.onclick=()=>rec?stopRec():startRec();
 /* ---------- save an exact loop: played twice, keep the second time round, so the ring of the last notes wraps to the start ---------- */
 const hasNotes=()=>S.bl.slice(0,S.steps).some(Boolean);
 $('#saveLoop').onclick=async()=>{if(!hasNotes())return toast('put some notes in the grid first.');const btn=$('#saveLoop');btn.disabled=true;
- try{const sr=48000,s=stepDur(),L=Math.round(S.steps*s*sr),oc=new OfflineAudioContext(2,L*2,sr),ch=chain(oc,oc.destination);setWob(oc,ch.wobF,ch.wobG,0);
+ try{await smpReady();const sr=48000,s=stepDur(),L=Math.round(S.steps*s*sr),oc=new OfflineAudioContext(2,L*2,sr),ch=chain(oc,oc.destination);setWob(oc,ch.wobF,ch.wobG,0);
   if(S.wob){const o=oc.createOscillator();o.frequency.value=wobRate();o.setPeriodicWave(oc.createPeriodicWave(new Float32Array([0,-1]),new Float32Array([0,0]),{disableNormalization:true}));o.connect(ch.wobG);o.start(0)}
   for(let r=0;r<2;r++)for(let i=0;i<S.steps;i++)playStep(oc,ch.bus,i,(r*S.steps+i)*s,s);
   const b=await oc.startRendering();download(wav24([b.getChannelData(0).slice(L)],[b.getChannelData(1).slice(L)],L,sr),fileName((S.steps/16)+' bar loop')+'.wav');
@@ -581,9 +592,10 @@ $('#bsLink').onclick=async()=>{const o={v:1,bl:S.bl.map(x=>x?[x.d,x.len,x.sl?1:0
 crumbs.onLink(o=>{if(!o||!Array.isArray(o.bl)||o.bl.length!==32){toast("that link didn't open. it may have been cut short.");return}if(playing)stop();
  for(const k of LINKK)if(o[k]!=null&&typeof o[k]===typeof DEFAULT[k])S[k]=o[k];if(!SCALES[S.scale])S.scale='minor';
  S.bl=o.bl.map(x=>Array.isArray(x)&&isFinite(x[0])?{d:Math.round(x[0]),len:Math.max(1,x[1]|0),sl:x[2]?1:0,ac:x[3]?1:0}:null);S.follow=false;
- applyFx();paintGrid();paintAll();save();const t=$('#drumTg');if(t)t.setAttribute('aria-pressed',String(!!S.drums));toast('someone sent you this bass line. press play.',4200)});
+ applyFx();paintGrid();paintAll();save();const t=$('#drumTg');if(t)t.setAttribute('aria-pressed',String(!!S.drums));smpReady();toast('someone sent you this bass line. press play.',4200)});
 takeFromDrums();
 {const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='bass maker'&&!studioMatches(v))matchStudio(v,true)}
+smpReady(); /* a recorded bass chosen last time: fetch it now, so the first note is the real one */
 buildGrid();paintAll();paintPlay();requestAnimationFrame(frame);
 $('#hint').textContent=MODES.find(m=>m[0]===S.mode)[2]+' every row fits the key. on a computer, a to ; play notes too, and space plays the loop.';
 })();

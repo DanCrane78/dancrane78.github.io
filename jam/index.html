@@ -14,7 +14,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/make/jam-room.jpg">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="the band.">
 <link rel="manifest" href="/crumbs/crumbs.webmanifest">
-<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/crumbs-share.js"></script><script src="/greysunday/kit.js"></script><script src="/studio-sounds.js"></script>
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script><script src="/crumbs-share.js"></script><script src="/sounds/grey/kits.js"></script><script src="/greysunday/kit.js"></script><script src="/sounds/lib.js"></script><script src="/crumbs-samples.js"></script><script src="/studio-sounds.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
@@ -269,9 +269,9 @@ const lowRoot=d=>33+(((deg(d)-33)%12)+12)%12;
 /* ---------- the parts the other tools saved ---------- */
 let yourDrums=null,yourBass=null,yourDoodle=null,yourPads=null,yourGrey=null,LINKED=null;
 /* grey sunday's beat: its kit and its eight rows */
-function readGrey(){try{const g=JSON.parse(localStorage.getItem('dc-greysunday')||'null');if(g&&Array.isArray(g.pat)&&g.pat.length===8&&g.pat.some(r=>Array.isArray(r)&&r.some(Boolean)))return{kit:g.kit==='xmas'?'xmas':'sunday',pat:g.pat.map(r=>r.map(Boolean)),name:g.name||''}}catch(e){}return null}
+function readGrey(){try{const g=JSON.parse(localStorage.getItem('dc-greysunday')||'null');if(g&&Array.isArray(g.pat)&&g.pat.length===8&&g.pat.some(r=>Array.isArray(r)&&r.some(Boolean)))return{kit:window.dcGrey&&dcGrey.kits[g.kit]?g.kit:'sunday',pat:g.pat.map(r=>r.map(Boolean)),name:g.name||''}}catch(e){}return null}
 /* a jam opened from a link brings its own parts; they stay in the band and don't touch the other tools */
-function readOthers(){const L=LINKED||{};yourDrums=L.d||SND.readDrums();yourBass=L.b||SND.readBass();yourDoodle=L.m||SND.readDoodle();yourPads=L.p||SND.readPads();yourGrey=L.g||readGrey()}
+function readOthers(){const L=LINKED||{};yourDrums=L.d||SND.readDrums();yourBass=L.b||SND.readBass();yourDoodle=L.m||SND.readDoodle();yourPads=L.p||SND.readPads();yourGrey=L.g||readGrey();if(yourGrey&&!(window.dcGrey&&dcGrey.kits[yourGrey.kit]))yourGrey.kit='sunday';SND.recReady&&SND.recReady(yourBass,yourPads);if(yourGrey&&window.dcGrey&&dcGrey.load)dcGrey.load(yourGrey.kit).catch(()=>{})}
 const usePads=()=>S.chordSrc==='yours'&&!!yourPads;
 readOthers();
 const GROOVES={
@@ -465,7 +465,7 @@ recBtn.onclick=()=>rec?stopRec():startRec();
 /* ---------- four bars out: a loop (played twice, keep the second time round), or into tiny song ---------- */
 const anyOn=()=>PARTS.some(p=>S.on[p]&&(p!=='melody'||S.melody==='yours'));
 $('#saveLoop').onclick=async()=>{if(!anyOn())return toast('bring a part in first.');const btn=$('#saveLoop');btn.disabled=true;readOthers();
- try{const sr=48000,s=s16(),L=Math.round(64*s*sr),oc=new OfflineAudioContext(2,L*2+sr,sr),g=chain(oc,oc.destination);
+ try{if(SND.recReady)await SND.recReady(S.bass==='yours'&&yourBass,usePads()&&yourPads);if(S.drums==='grey'&&yourGrey&&window.dcGrey&&dcGrey.load)await dcGrey.load(yourGrey.kit).catch(()=>{});const sr=48000,s=s16(),L=Math.round(64*s*sr),oc=new OfflineAudioContext(2,L*2+sr,sr),g=chain(oc,oc.destination);
   for(let n=0;n<128;n++)playStep(oc,g,n,n*s,s,false,()=>{});
   const b=await oc.startRendering();SND.download(SND.wav24([b.getChannelData(0).slice(L,2*L)],[b.getChannelData(1).slice(L,2*L)],L,sr),fileName('4 bar loop')+'.wav');
   toast('saved a four-bar loop at '+S.bpm+' bpm.')}catch(e){console.error(e);crumbs.failed('loop',{retry:()=>setTimeout(()=>$('#saveLoop').click(),0)})}finally{btn.disabled=false}};

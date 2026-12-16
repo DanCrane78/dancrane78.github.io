@@ -14,7 +14,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/make/pad-maker.jpg">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="soft chords.">
 <link rel="manifest" href="/crumbs/crumbs.webmanifest">
-<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/crumbs-share.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
+<link rel="stylesheet" href="/crumbs.css"><script src="/stats.js" defer></script><script src="/crumbs-share.js"></script><script src="/sounds/lib.js"></script><script src="/crumbs-samples.js"></script><script src="/studio-midi.js"></script><script src="/studio-key.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
@@ -59,7 +59,7 @@ main .wrap{display:flex;flex-direction:column}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .presets button{font-weight:500}
 .presets .dice{border-color:var(--ink)}
-.presets .tasty{flex-basis:100%;margin-top:4px}
+.presets .tasty,.presets .real{flex-basis:100%;margin-top:4px}
 .presets .more{display:none}
 /* phones: the food row folds behind 'more sounds' so the keys stay near the top */
 @media (max-width:640px){.presets .more{display:inline-flex;align-items:center}.presets:not(.open) .food,.presets:not(.open) .tasty{display:none}}
@@ -288,8 +288,20 @@ const FOODS={
  'ice cream':    {w1:'sine',w2:'triangle',lv1:.55,lv2:.5,o1:1,o2:2,det:.25,a:.25,d:.6,s:.5,r:.8,bright:.7,wig:.15,space:.85,echo:.35}, /* cold and sparkly */
  'spaghetti':    {w1:'sawtooth',w2:'sawtooth',lv1:.5,lv2:.5,o1:0,o2:-1,det:.95,a:.45,d:.5,s:.8,r:.6,bright:.45,wig:.4,space:.55,echo:.25}}; /* long tangly strands */
 Object.assign(PRESETS,FOODS);
+/* the real ones: recordings of instruments (in /sounds/, public domain), played through the same tone, wiggle, room and echo.
+   smp names the recording; the rest of each is the synth sound that plays while the recording loads, and the shape and effects around it */
+const RECB={w1:'triangle',w2:'sine',lv1:.7,lv2:.35,o1:0,o2:1,det:.2,wig:0,sub:0,air:0,glide:0,bloom:0};
+const RECS={
+ 'upright piano': {...RECB,smp:'upright',a:0,d:.3,s:1,r:.3,bright:.88,space:.35,echo:.05,wide:.35},
+ 'vibraphone':    {...RECB,smp:'vibes',a:0,d:.3,s:1,r:.4,bright:.9,space:.5,echo:.12,wide:.45,wig:.08},
+ 'marimba':       {...RECB,smp:'marimba',a:0,d:.3,s:1,r:.25,bright:.9,space:.3,echo:.1,wide:.35},
+ 'folk harp':     {...RECB,smp:'harp',a:0,d:.3,s:1,r:.45,bright:.88,space:.55,echo:.15,wide:.5},
+ 'string section':{...RECB,w1:'sawtooth',lv1:.5,smp:'strings',a:.35,d:.4,s:1,r:.4,bright:.85,space:.6,echo:.05,wide:.5},
+ 'french horns':  {...RECB,w1:'sawtooth',lv1:.5,smp:'horns',a:.3,d:.4,s:1,r:.35,bright:.8,space:.55,echo:.04,wide:.4}};
+Object.assign(PRESETS,RECS);
+const PADG={upright:1.5,vibes:1.2,marimba:.9,harp:1.5,strings:1.5,horns:1.2}; /* each recording's level beside the synth (the same table is in studio-sounds.js) */
 /* the extras: presets that don't set them get these */
-const EXTRA_DEF={sub:0,air:0,wide:.35,glide:0,bloom:0};
+const EXTRA_DEF={sub:0,air:0,wide:.35,glide:0,bloom:0,smp:''}; /* smp: '' = the synth; else a recorded instrument */
 Object.assign(PRESETS['space whale'],{sub:.45,glide:.35,wide:.6});Object.assign(PRESETS.underwater,{bloom:.55,air:.15});
 Object.assign(PRESETS.glass,{air:.2,wide:.7});Object.assign(PRESETS.sunrise,{wide:.75,bloom:.4});Object.assign(PRESETS['robot choir'],{glide:.25});
 Object.assign(PRESETS['lemon fizz'],{air:.3});Object.assign(PRESETS.popcorn,{bloom:.65});Object.assign(PRESETS.spaghetti,{glide:.55,wide:.85});
@@ -372,9 +384,12 @@ function noteOn(m,vel,opt){
   if(bendSrc)bendSrc.connect(o.detune);
   if(pan!=null&&ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=pan*S.wide;og.connect(pn);pn.connect(g);v.pans.push({pn,side:pan})}else og.connect(g);
   o.start(t);v.osc.push({o,og,type,level,which})};
- mk(S.w1,f*Math.pow(2,S.o1),0,S.lv1,1,null);
+ /* a real instrument: its recording, through the same shape and effects. until the recording has loaded, the synth below plays */
+ const sv=S.smp&&window.crSamples?crSamples.voice(ctx,g,S.smp,t,m,vel==null?.85:vel,{gain:PADG[S.smp]||1.3,release:10}):null;
+ if(sv)v.osc.push({o:sv.src,og:null,type:'smp',level:1,which:5});
+ else{mk(S.w1,f*Math.pow(2,S.o1),0,S.lv1,1,null);
  const spread=S.det*22;
- mk(S.w2,f*Math.pow(2,S.o2),-spread,S.lv2*.7,2,-1);mk(S.w2,f*Math.pow(2,S.o2),spread,S.lv2*.7,2,1);
+ mk(S.w2,f*Math.pow(2,S.o2),-spread,S.lv2*.7,2,-1);mk(S.w2,f*Math.pow(2,S.o2),spread,S.lv2*.7,2,1)}
  /* sub: a round sine an octave under sound one */
  mk('sine',f*Math.pow(2,Math.min(S.o1,0)-1),0,S.sub*.9,3,null);
  /* air: breathy noise tuned near the note */
@@ -413,20 +428,24 @@ function liveVoices(){if(!ctx)return;const t=ctx.currentTime;for(const v of voic
 /* ---------- presets, waves, sliders ---------- */
 const presetsEl=$('#presets');
 {const l=document.createElement('span');l.className='lbl';l.style.flexBasis='100%';l.textContent='dan\'s';presetsEl.append(l)}
-for(const name of Object.keys(PRESETS)){if(name==='cloud'){const l=document.createElement('span');l.className='lbl';l.style.flexBasis='100%';l.style.marginTop='4px';l.textContent='or something else';presetsEl.append(l)}if(name===Object.keys(FOODS)[0]){const l=document.createElement('span');l.className='lbl tasty';l.textContent='or something tasty';presetsEl.append(l)}const b=document.createElement('button');if(name in FOODS)b.className='food';b.textContent=name;b.dataset.p=name;b.setAttribute('aria-pressed','false');b.onclick=()=>{load(PRESETS[name],name);demo()};presetsEl.append(b)}
+for(const name of Object.keys(PRESETS)){if(name==='cloud'){const l=document.createElement('span');l.className='lbl';l.style.flexBasis='100%';l.style.marginTop='4px';l.textContent='or something else';presetsEl.append(l)}if(name===Object.keys(FOODS)[0]){const l=document.createElement('span');l.className='lbl tasty';l.textContent='or something tasty';presetsEl.append(l)}if(name===Object.keys(RECS)[0]){const l=document.createElement('span');l.className='lbl real';l.textContent='or a real instrument';presetsEl.append(l)}const b=document.createElement('button');if(name in FOODS)b.className='food';b.textContent=name;b.dataset.p=name;b.setAttribute('aria-pressed','false');b.onclick=()=>{load(PRESETS[name],name);smpThen(demo)};presetsEl.append(b)}
 const more=document.createElement('button');more.className='more';more.id='more';more.setAttribute('aria-expanded','false');more.textContent='more sounds';
 more.onclick=()=>{const open=!presetsEl.classList.contains('open');presetsEl.classList.toggle('open',open);more.setAttribute('aria-expanded',String(open));more.textContent=open?'fewer sounds':'more sounds';if(open){const f=presetsEl.querySelector('.food');f&&f.focus()}};
 presetsEl.append(more);
 const dice=document.createElement('button');dice.className='dice';dice.textContent='⚄ surprise me';dice.onclick=()=>{surprise();demo()};presetsEl.append(dice);
 function load(p,name){Object.assign(S,EXTRA_DEF,p);S.preset=name||'';paintAll();applyFx();liveVoices();save()}
+/* fetch the recording the sound uses (once: the offline cache keeps it), then go on */
+function smpThen(fn){if(!S.smp||!window.crSamples||crSamples.ready(S.smp)){fn&&fn();return}const id=S.smp;
+ toast('getting the '+(S.preset||'instrument')+' ready. it stays on this phone after.');
+ crSamples.load(id).then(()=>{if(S.smp===id&&fn)fn()},()=>toast("couldn't load the recording. the synth plays it till you're back online."))}
 function surprise(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],ids=WAVES.map(w=>w.id);
  load({w1:pick(ids),w2:pick(ids),lv1:.45+r()*.4,lv2:.3+r()*.5,o1:pick([-1,0,0,1]),o2:pick([-1,0,1,1,2]),det:r()*.8,a:.2+r()*.7,d:.2+r()*.6,s:.4+r()*.55,r:.3+r()*.6,bright:.2+r()*.6,wig:r()*.8,space:.3+r()*.65,echo:r()*.5,sub:pick([0,0,.3,.5]),air:pick([0,0,.2]),wide:r()*.9,glide:pick([0,0,.3]),bloom:pick([0,.3,.6])},'');toast('a brand new sound. like it? it saves itself.')}
 function waveButtons(el,key){for(const w of WAVES){const b=document.createElement('button');b.dataset.w=w.id;b.setAttribute('aria-pressed','false');
  b.innerHTML='<svg viewBox="0 0 48 24" aria-hidden="true"><path d="'+w.d+'"/></svg>'+w.name;
- b.onclick=()=>{S[key]=w.id;S.preset='';paintAll();liveVoices();save();demo()};el.append(b)}}
+ b.onclick=()=>{S[key]=w.id;S.preset='';S.smp='';paintAll();liveVoices();save();demo()};el.append(b)}}
 waveButtons($('#w1'),'w1');waveButtons($('#w2'),'w2');
-for(const id of ['lv1','lv2','det','bright','wig','space','echo','vol','sub','air','wide','glide','bloom']){const el=$('#'+id);el.addEventListener('input',()=>{S[id]=+el.value;if(id!=='vol')S.preset='';paintPresets();applyFx();liveVoices();save()})}
-function octBtns(n){const k='o'+n;$('#'+k+'d').onclick=()=>{S[k]=clamp(S[k]-1,-2,2);S.preset='';paintAll();liveVoices();save();demo()};$('#'+k+'u').onclick=()=>{S[k]=clamp(S[k]+1,-2,2);S.preset='';paintAll();liveVoices();save();demo()}}
+for(const id of ['lv1','lv2','det','bright','wig','space','echo','vol','sub','air','wide','glide','bloom']){const el=$('#'+id);el.addEventListener('input',()=>{S[id]=+el.value;if(id!=='vol')S.preset='';if(['lv1','lv2','det'].includes(id))S.smp='';paintPresets();applyFx();liveVoices();save()})}
+function octBtns(n){const k='o'+n;$('#'+k+'d').onclick=()=>{S[k]=clamp(S[k]-1,-2,2);S.preset='';S.smp='';paintAll();liveVoices();save();demo()};$('#'+k+'u').onclick=()=>{S[k]=clamp(S[k]+1,-2,2);S.preset='';S.smp='';paintAll();liveVoices();save();demo()}}
 octBtns(1);octBtns(2);
 const moodEl=$('#mood');for(const m of Object.keys(MOODS)){const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;byHand();paintAll();buildKeys();save();demo()};moodEl.append(b)}
 $('#kDn').onclick=()=>{S.root=(S.root+11)%12;byHand();paintAll();buildKeys();save();demo()};
@@ -706,6 +725,7 @@ function frame(){requestAnimationFrame(frame);
 if(/[?&]match\b/.test(location.search)){S.follow=true;history.replaceState(null,'',location.pathname);setTimeout(()=>{const v=window.dcKey&&dcKey.get();if(v)toast('matched your song: '+keyLabel(v.k)+'.')},300)}
 {const v=window.dcKey&&dcKey.get();if(S.follow&&v&&!studioMatches(v))matchStudio(v,true)}
 if(S.preset&&S.preset in FOODS)more.click();
+if(S.smp&&!(window.crSamples&&crSamples.has(S.smp)))S.smp='';if(S.smp)crSamples.load(S.smp).catch(()=>{}); /* a real instrument chosen last time: fetch it now */
 buildKeys();paintAll();requestAnimationFrame(frame);
 /* from the postcard: a place's mood, ready to play */
 (async()=>{if(!/[?&]from=postcard/.test(location.search)||!window.crumbs)return;const h=await crumbs.handoff.take('pads');history.replaceState(null,'',location.pathname);
@@ -715,7 +735,7 @@ const LINKSKIP=['vol','hold','follow'];
 /* send to tiny song: four bars of chords in this key and mood (one a bar), on its chords layer, as a soft pad */
 async function padsToSong(){const m=isMinor(),d=S.mood==='dreamy',r=48+((S.root%12)+12)%12;
  const prog=m?[[0,3,7],[8,12,15],[3,7,10],[10,14,17]]:d?[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]]:[[0,4,7],[9,12,16],[5,9,12],[7,11,14]];
- const beat={v:1,from:'pads',name:'soft chords'+(S.preset?' · '+S.preset:''),bpm:S.bpm,swing:50,steps:64,drums:[],hits:[],bass:[],melody:[],synth:[],chords:prog.map((c,i)=>({s:i*16,e:i*16+16,ms:c.map(x=>r+x),v:90})),models:{pad:'juno'}};
+ const beat={v:1,from:'pads',name:'soft chords'+(S.preset?' · '+S.preset:''),bpm:S.bpm,swing:50,steps:64,drums:[],hits:[],bass:[],melody:[],synth:[],chords:prog.map((c,i)=>({s:i*16,e:i*16+16,ms:c.map(x=>r+x),v:90})),models:{pad:S.smp?'smp:'+S.smp:'juno'}};
  try{await new Promise((res,rej)=>{const q=indexedDB.open('dc-handoff',1);q.onupgradeneeded=()=>q.result.createObjectStore('x');q.onerror=()=>rej(q.error);
   q.onsuccess=()=>{const t=q.result.transaction('x','readwrite');t.objectStore('x').put(beat,'beat');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}})}
  catch(e){toast("couldn't hand it over: this browser's storage is full.");return}
@@ -723,7 +743,7 @@ async function padsToSong(){const m=isMinor(),d=S.mood==='dreamy',r=48+((S.root%
 async function padLink(){const o={v:1};for(const k of Object.keys(DEFAULT))if(!LINKSKIP.includes(k))o[k]=S[k];
  const u=await crumbs.link(o,'/pads/');crumbs.shareLink(u,{title:'my soft chords, by dan crane',text:'a sound i made. press a key.',toast})}
 if(window.crumbs){crumbs.onLink(o=>{if(o===false){toast("that link didn't open. it may have been cut short.");return}if(!o||o.v!==1)return;
-  for(const k of Object.keys(DEFAULT)){if(LINKSKIP.includes(k)||!(k in o))continue;if(typeof o[k]===typeof DEFAULT[k]||DEFAULT[k]===null)S[k]=o[k]}
+  for(const k of Object.keys(DEFAULT)){if(LINKSKIP.includes(k)||!(k in o))continue;if(typeof o[k]===typeof DEFAULT[k]||DEFAULT[k]===null)S[k]=o[k]}if(!('smp' in o)||!(window.crSamples&&crSamples.has(S.smp)))S.smp='';smpThen();
   paintAll();applyFx();liveVoices();save();toast('someone sent you a sound'+(S.preset?': '+S.preset:'')+'. press a key.')});
  {const b=document.createElement('button');b.id='toSong';b.textContent='send to tiny song.';b.title='four bars of chords in your key and mood, on tiny song\'s chords, ready to arrange';b.onclick=padsToSong;const r=document.createElement('div');r.className='row';r.style.marginTop='10px';r.append(b);$('#padSingle').before(r)}
  crumbs.keep('#padSingle',{before:true,link:padLink,wav:'#rec',video:"no video from soft chords yet. record a wav and it's yours.",midi:"no midi from soft chords yet. with midi on, your music app records what you play.",toast})}
