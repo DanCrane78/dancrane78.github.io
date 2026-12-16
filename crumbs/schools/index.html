@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>crumbs. for schools · crumbs. by dan crane</title>
+  <meta name="description" content="crumbs. for schools: music-making with no wrong notes. free, in the browser, no account. nothing pupils make leaves the device. a 45-minute lesson plan and a printable worksheet.">
+  <link rel="canonical" href="https://dancrane78.github.io/crumbs/schools/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="crumbs.">
+  <meta property="og:title" content="crumbs. for schools.">
+  <meta property="og:description" content="music-making with no wrong notes. free, in the browser, no account. nothing pupils make leaves the device.">
+  <meta property="og:url" content="https://dancrane78.github.io/crumbs/schools/">
+  <meta property="og:image" content="https://dancrane78.github.io/img/make/grey-sunday.jpg">
+  <meta property="og:image:width" content="800">
+  <meta property="og:image:height" content="500">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://dancrane78.github.io/img/make/grey-sunday.jpg">
+  <meta name="theme-color" content="#e8e2d8">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/crumbs/icon-180.png">
+  <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/site.css">
+  <style>
+    .cbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px var(--gutter); border-bottom: 1px solid var(--rule); }
+    .cbar__mark { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 500; font-size: 22px; letter-spacing: -.02em; text-decoration: none; color: var(--ink); }
+    .cbar__mark img { width: 34px; height: 34px; display: block; }
+    .cbar__by { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; color: var(--muted); text-decoration: none; }
+    .cbar__by:hover { color: var(--brick); }
+    .sch { max-width: var(--max); margin: 0 auto; padding: clamp(28px, 5vw, 72px) var(--gutter) 0; }
+    .sch h1 { font-size: clamp(48px, 9vw, 104px); line-height: .9; letter-spacing: -.04em; font-weight: 500; margin: 0 0 clamp(16px, 2.4vw, 28px); }
+    .sch h2 { font-size: clamp(24px, 3.4vw, 32px); margin: clamp(40px, 5vw, 64px) 0 12px; }
+    .sch p, .sch li { max-width: 62ch; }
+    .sch ul { padding-left: 1.1em; margin: 0 0 14px; }
+    .sch li { margin: 0 0 8px; }
+    .hero__line { font-weight: 500; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.4; max-width: 40ch; margin: 0; }
+    .sch .ver { margin-top: clamp(40px, 5vw, 64px); color: var(--muted); font-size: 15px; }
+    /* the lesson, minute by minute */
+    .plan { list-style: none; padding: 0 !important; margin: 0 0 14px; border-top: 1px solid var(--ink); max-width: 62ch; }
+    .plan li { display: grid; grid-template-columns: 88px 1fr; gap: 4px 16px; margin: 0; padding: 14px 0; border-bottom: 1px solid var(--rule); max-width: none; }
+    .plan__t { font-weight: 500; color: var(--brick); font-variant-numeric: tabular-nums; }
+    .plan b { font-weight: 500; }
+    .plan p { margin: 2px 0 0; color: var(--muted); font-size: 16px; }
+    /* the worksheet: a house rules card */
+    .sheet { margin: 20px 0 0; padding: clamp(18px, 3vw, 32px); border: 1px solid var(--ink); background: var(--paper); max-width: 760px; }
+    .sheet__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+    .sheet__title { font-weight: 500; font-size: clamp(28px, 5vw, 40px); line-height: 1; letter-spacing: -.02em; margin: 0; }
+    .sheet__sub { margin: 0; color: var(--muted); font-size: 15px; }
+    .sheet h3 { font-weight: 500; font-size: 18px; margin: 18px 0 8px; }
+    .rules { counter-reset: r; list-style: none; padding: 0 !important; margin: 0; border-top: 1px solid var(--rule); }
+    .rules li { counter-increment: r; display: grid; grid-template-columns: 34px 1fr; margin: 0; padding: 7px 0; border-bottom: 1px solid var(--rule); max-width: none; }
+    .rules li::before { content: counter(r) "."; font-weight: 500; color: var(--brick); }
+    .fill { display: grid; gap: 0; margin: 0; }
+    .fill p { display: flex; align-items: flex-end; gap: 10px; margin: 0; padding-top: 14px; max-width: none; font-size: 16px; }
+    .fill p span.l { flex: 1; min-width: 40px; border-bottom: 1px solid var(--ink); height: 1.1em; }
+    .fill .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+    .tick { list-style: none; padding: 0 !important; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+    .tick li { margin: 0; font-size: 16px; }
+    .tick li::before { content: ""; display: inline-block; width: 13px; height: 13px; border: 1px solid var(--ink); margin-right: 8px; vertical-align: -1px; }
+    .sheet__foot { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--ink); font-size: 14px; color: var(--muted); max-width: none; }
+    .sch .sheet__foot { max-width: none; }
+    .printme { margin-top: 14px; }
+    /* start here: three big links */
+    .go { list-style: none; padding: 0 !important; margin: 0; display: grid; gap: 12px; }
+    @media (min-width: 760px) { .go { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .go li { margin: 0; max-width: none; display: flex; }
+    .go a { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; width: 100%; min-height: 128px; padding: 18px 20px; background: var(--ink); color: var(--paper); text-decoration: none; }
+    .go a:hover, .go a:focus-visible { background: #3a2d26; color: var(--paper); }
+    .go__t { font-weight: 500; font-size: clamp(26px, 4vw, 34px); line-height: 1.05; letter-spacing: -.02em; }
+    .go__s { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; color: #d29a83; font-size: 16px; line-height: 1.4; }
+    .go__s span:last-child { font-size: 26px; line-height: 1; }
+    .all { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; font-weight: 500; }
+    .placeholder { padding: 10px 14px; border: 1px dashed var(--brick); color: var(--brick); }
+    .cfoot { max-width: var(--max); margin: var(--gap) auto 0; padding: 20px var(--gutter) 36px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 15px; color: var(--muted); }
+    .cfoot p { margin: 0; }
+    .cfoot a { color: var(--ink); display: inline-flex; align-items: center; min-height: 44px; }
+    .cfoot .cr-single { flex-basis: 100%; }
+    @media (max-width: 420px) { .plan li { grid-template-columns: 1fr; } .fill .two { grid-template-columns: 1fr; } }
+
+    /* printing this page prints the worksheet only, on one a4 sheet */
+    @page { size: A4; margin: 14mm; }
+    @media print {
+      html, body { background: #fff; }
+      body { font-size: 11pt; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .skip, .cbar, .cfoot, .printme, .sch > :not(#worksheet), #worksheet > :not(.sheet) { display: none !important; }
+      .sch, #worksheet { padding: 0; margin: 0; max-width: none; }
+      .sheet { margin: 0; padding: 0; border: 0; max-width: none; background: #fff; }
+      .sheet__title { font-size: 26pt; }
+      .sheet__sub, .sheet__foot { font-size: 9.5pt; }
+      .sheet h3 { font-size: 12.5pt; margin: 11pt 0 5pt; break-after: avoid; }
+      .rules li { padding: 3.5pt 0; }
+      .fill p { padding-top: 16pt; font-size: 11pt; }
+      .sheet__head { padding-bottom: 8pt; }
+      .tick li { font-size: 11pt; }
+      .sheet section { break-inside: avoid; }
+    }
+  </style>
+  <script src="/stats.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="cbar">
+    <a class="cbar__mark" href="/crumbs/" aria-label="crumbs. all the tools"><img src="/crumbs/icon.svg" alt="" width="34" height="34">crumbs.</a>
+    <a class="cbar__by" href="/crumbs/#tools">everything →</a>
+  </header>
+
+  <main id="main" class="sch">
+    <section aria-labelledby="h-top">
+      <p class="kicker">for teachers, hubs, libraries and send settings</p>
+      <h1 id="h-top">crumbs. for schools.</h1>
+      <p class="hero__line">music-making with no wrong notes. free, in the browser, no account. nothing pupils make leaves the device.</p>
+    </section>
+
+    <section aria-labelledby="h-why">
+      <h2 id="h-why">why it works in a classroom.</h2>
+      <p>crumbs. is a way in to making music, for anyone who thought music wasn&rsquo;t for them. nobody needs to read music or know any theory first.</p>
+      <ul>
+        <li><b>nothing to tune, nothing to share.</b> every pupil has their own instrument on the screen in front of them. nothing to pass round, no broken strings.</li>
+        <li><b>headphones in.</b> thirty pupils can play at once without a wall of noise.</li>
+        <li><b>a finished song in minutes.</b> make a song. walks a pupil through the beat, the bass, the chords and the tune, one step at a time, and ends with a song they made.</li>
+        <li><b>no wrong notes.</b> every tool that plays notes is locked to a key, so whatever a pupil presses fits. they can just try things.</li>
+        <li><b>something to show for it.</b> most tools give a link that opens the piece playing, a wav file, or a 9:16 video. pupils can take their work home.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-access">
+      <h2 id="h-access">access for everyone.</h2>
+      <p>there&rsquo;s more than one way to play. pick the one that suits the person, not the other way round.</p>
+      <ul>
+        <li><b>hands-free.</b> <a href="/facekit/">facekit</a> is a drum kit you play with your face: wink for a kick, lift your eyebrows for a crash, open your mouth for a hi-hat.</li>
+        <li><b>no grip needed.</b> the <a href="/theremin/">hand theremin</a> follows a hand moving in front of the camera. nothing to hold or press.</li>
+        <li><b>big pads.</b> large squares and keys to tap, on a phone, a tablet or a touchscreen.</li>
+        <li><b>keyboard play.</b> on a computer, the tools can be played from the keyboard: in grey sunday the keys 1 to 8 play the sounds and space starts the beat; in soft chords. the middle row of letters plays the chords.</li>
+        <li><b>runs on what you&rsquo;ve got.</b> it works in an up-to-date browser on chromebooks, ipads and older laptops. nothing to install. the camera tools need a webcam and run best on newer machines.</li>
+        <li><b>plain words.</b> every tool says what to do in short, everyday language.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-lesson" id="lesson">
+      <h2 id="h-lesson">a 45-minute lesson.</h2>
+      <p>three tools, one finished piece. pupils work on their own or in pairs, with headphones.</p>
+      <ol class="plan">
+        <li><span class="plan__t">0–5</span><span><b>headphones on.</b> open crumbs. on each device. volume low to start.<p>ask: what sounds have you heard today that weren&rsquo;t music?</p></span></li>
+        <li><span class="plan__t">5–15</span><span><b>found sounds: <a href="/greysunday/">grey sunday</a>.</b> a drum machine with no drums: the kettle, the bus doors, the rain. press play, then change one square at a time.<p>try the kitchen kit. ask: which everyday sound makes the best drum?</p></span></li>
+        <li><span class="plan__t">15–25</span><span><b>no wrong notes: <a href="/pads/">soft chords.</a></b> big, soft chords under your fingers. every key fits, so let them wander.<p>in pairs: one holds a chord, the other picks the next. ask: which chord sounds like the end of a film?</p></span></li>
+        <li><span class="plan__t">25–40</span><span><b>a finished piece: <a href="/song/">make a song.</a></b> five steps: the beat, the bass, the chords, the tune, your song. give it a name.<p>early finishers: go back and change one step, then listen again.</p></span></li>
+        <li><span class="plan__t">40–45</span><span><b>share it.</b> play your song to a partner. save the wav or the link to take home, if your school allows.<p>each pupil fills in the last line of the worksheet.</p></span></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="h-sheet" id="worksheet">
+      <h2 id="h-sheet">the worksheet.</h2>
+      <p>one a4 page, to go with the lesson. printing this page prints the worksheet only.</p>
+      <div class="sheet" aria-label="worksheet">
+        <div class="sheet__head">
+          <p class="sheet__title">crumbs. worksheet.</p>
+          <p class="sheet__sub">a song in 45 minutes. no wrong notes.</p>
+        </div>
+        <div class="fill"><div class="two"><p>name <span class="l"></span></p><p>date <span class="l"></span></p></div></div>
+
+        <section>
+          <h3>house rules.</h3>
+          <ol class="rules">
+            <li>headphones in. volume low to start.</li>
+            <li>there are no wrong notes. try anything.</li>
+            <li>change one thing at a time, then listen.</li>
+            <li>listen to the person next to you when they play it to you.</li>
+            <li>what you make stays on this device.</li>
+          </ol>
+        </section>
+
+        <section class="fill">
+          <h3>1. grey sunday. found sounds.</h3>
+          <p>the sound i liked best <span class="l"></span></p>
+          <p>a sound from home i&rsquo;d make a drum <span class="l"></span></p>
+        </section>
+
+        <section class="fill">
+          <h3>2. soft chords. no wrong notes.</h3>
+          <p>my chords sound (tick one)</p>
+          <ul class="tick"><li>calm</li><li>sad</li><li>big</li><li>dreamy</li><li>spooky</li><li>happy</li></ul>
+        </section>
+
+        <section class="fill">
+          <h3>3. make a song. a finished piece.</h3>
+          <p>my song is called <span class="l"></span></p>
+          <p>the best bit is <span class="l"></span></p>
+          <p>i used (tick)</p>
+          <ul class="tick"><li>the beat</li><li>the bass</li><li>the chords</li><li>the tune</li></ul>
+        </section>
+
+        <section class="fill">
+          <h3>4. share it.</h3>
+          <p>my partner said <span class="l"></span></p>
+          <p>next time i&rsquo;d change <span class="l"></span></p>
+        </section>
+
+        <p class="sheet__foot">crumbs. free music tools by dan crane. dancrane78.github.io/crumbs</p>
+      </div>
+      <p class="printme"><button type="button" class="btn btn--line" id="print">print the worksheet</button></p>
+    </section>
+
+    <section aria-labelledby="h-safe">
+      <h2 id="h-safe">safeguarding and privacy.</h2>
+      <ul>
+        <li><b>no accounts.</b> there is nothing to sign up to and no email to give.</li>
+        <li><b>no pupil data collected.</b> no names, no logins, no recordings, no pictures.</li>
+        <li><b>work stays on the device.</b> sounds and songs are saved in that browser, on that device only. clear the browser&rsquo;s site data and they&rsquo;re gone.</li>
+        <li><b>camera and microphone.</b> the tools that use them ask permission first, and everything is worked out on the device. no picture or sound is uploaded or recorded anywhere.</li>
+        <li><b>no ads.</b> and no trackers or other cookies.</li>
+        <li><b>one small counter.</b> an anonymous visit counter notes which tool was opened and a few taps, like &ldquo;saved a wav&rdquo;. it uses no cookies and stores nothing personal. <a href="/crumbs/about/">more about privacy →</a></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-start">
+      <h2 id="h-start">start here.</h2>
+      <ul class="go">
+        <li><a href="/greysunday/"><span class="go__t">grey sunday.</span><span class="go__s"><span>found sounds. the kettle, the rain.</span><span aria-hidden="true">→</span></span></a></li>
+        <li><a href="/pads/"><span class="go__t">soft chords.</span><span class="go__s"><span>big chords. no wrong notes.</span><span aria-hidden="true">→</span></span></a></li>
+        <li><a href="/song/"><span class="go__t">make a song.</span><span class="go__s"><span>five steps. finished at the end.</span><span aria-hidden="true">→</span></span></a></li>
+      </ul>
+      <a class="all" href="/crumbs/">all crumbs. →</a>
+    </section>
+
+    <section aria-labelledby="h-work">
+      <h2 id="h-work">workshops.</h2>
+      <p>dan crane runs music-making workshops for schools, libraries and community groups, using crumbs. and his own songs as massive cranes.</p>
+      <!-- PLACEHOLDER: dan to fill in how to book (contact, prices, dates). replace this whole <p class="placeholder"> line. -->
+      <p class="placeholder">how to book: details coming soon.</p>
+    </section>
+
+    <p class="ver">crumbs. version 2026.12.16d. last changed 16 december 2026.</p>
+  </main>
+
+  <footer class="cfoot">
+    <p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p>
+    <p><a href="/crumbs/">crumbs.</a></p>
+    <p><a href="/crumbs/about/">about crumbs.</a></p>
+    <p>crumbs. free music tools by <a href="/">dan crane</a>.</p>
+    <p>playing it live? <a href="/stage/">dep.</a></p>
+  </footer>
+  <script>
+    document.getElementById('print').addEventListener('click', function () { window.print(); });
+    if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('/studio-sw.js').catch(function () {});
+  </script>
+</body>
+</html>
