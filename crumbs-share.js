@@ -132,7 +132,10 @@ const handoff={put:(k,v)=>db(o=>o.put(v,k)),take:async k=>{const v=await db(o=>o
 function vidFormat(){const t=vidType();return t&&document.createElement('canvas').captureStream?(/mp4/.test(t)?'mp4':'webm'):''}
 function vidLabel(dot){const f=vidFormat();return (dot===false?'':'● ')+'9:16 video'+(f?' ('+f+')':'')}
 /* every button that reads plain "● video" (the tools set that again after each recording) reads what it makes */
-function labelVideos(root){for(const b of (root||document).querySelectorAll('button')){if(b.childElementCount)continue;const t=b.textContent.trim();
+function labelVideos(root){const R=root||document;
+ // the help line under a tool ("press ● video under the picture") and a note that says it name the same format as the button
+ for(const e of R.querySelectorAll('b,strong,.toast,[role=status]')){if(e.childElementCount)continue;const t=e.textContent;if(t.includes('● video'))e.textContent=t.split('● video').join(vidLabel())}
+ for(const b of R.querySelectorAll('button')){if(b.childElementCount)continue;const t=b.textContent.trim();
  if(t==='● video')b.textContent=vidLabel();
  // while one films, its button reads "■ 3 / 20 s": say so to a screen reader too
  const rec=/^■ \d+ \/ \d+ s$/.test(t);if(rec)b.dataset.crVid='1';if(b.dataset.crVid&&b.getAttribute('aria-pressed')!==String(rec))b.setAttribute('aria-pressed',String(rec))}}
@@ -263,8 +266,8 @@ let release=()=>{};
  addEventListener('pageshow',e=>{if(e.persisted)for(const c of was)c.resume().catch(()=>{})});
 })();
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
-/* the version, in every tool's footer as well as on the about page. change it here and on /crumbs/about/ together */
-const VERSION='2026.12.15e';
+/* the version, in every tool's footer as well as on the about page. change it here, on /crumbs/about/ and in the /crumbs/ footer together */
+const VERSION='2026.12.16a';
 function stampFooter(){const f=document.querySelector('footer.crf');if(!f||f.querySelector('.crf-ver'))return;const p=document.createElement('p');p.className='crf-ver';p.textContent='crumbs. version '+VERSION+'.';f.append(p)}
 ready(()=>{stampFooter();watchVideos();deviceWords();try{songBar()}catch(e){}if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox|song)\//.test(location.pathname))needAudio()});
 

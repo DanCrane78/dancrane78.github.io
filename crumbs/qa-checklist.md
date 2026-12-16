@@ -13,7 +13,7 @@ beatbox, drum machine, bass maker, soft chords, sampler, tiny song, the band, fl
 
 ## Before you ship
 - [ ] Bump the cache name in `studio-sw.js` (`dc-studio-vNN`) so phones pick up the new files.
-- [ ] Update the version line on `/crumbs/about/` (`crumbs. version YYYY.MM.DD. last changed …`) and `VERSION` in `crumbs-share.js` (shown in every tool's footer) to match.
+- [ ] Update the version line on `/crumbs/about/` (`crumbs. version YYYY.MM.DD. last changed …`) and `VERSION` in `crumbs-share.js` (shown in every tool's footer) and the footer line on `/crumbs/` to match.
 - [ ] Update `lastmod` for `/crumbs/` in `sitemap.xml`.
 - [ ] A new tool gets a card on `/crumbs/`, a sitemap entry, and its name in the manifest description and the index's count.
 

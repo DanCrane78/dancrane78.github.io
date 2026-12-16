@@ -401,8 +401,8 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 .pb-ready{font:inherit;font-weight:500;color:var(--acc);border:0;background:transparent;padding:0;min-height:32px;text-align:left}.pb-ready.go{color:var(--ink)}.pb-ready.has::after{content:' ▾';font-size:.8em}.pb-ready[aria-expanded=true]::after{content:' ▴'}
 .pb-list{list-style:none;margin:2px 0 6px;padding:0;max-height:40svh;overflow:auto}.pb-list[hidden]{display:none}
 .pb-list li{border-top:1px solid var(--edge)}
-/* on the stage the list drops down over the song name and words, so the moves and transport stay where they are and still work */
-html.onstage .pb-list:not([hidden]){position:fixed;z-index:61;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--toph,64px) + 8px);max-height:38svh;margin:0;padding:4px 12px;background:var(--bg);border:1px solid var(--edge);box-shadow:0 8px 24px #0006}.pb-list button{width:100%;text-align:left;border:0;background:transparent;padding:8px 0;min-height:40px;font-size:16px;color:var(--ink)}
+/* on the stage the list sits over the words box (placed by pbList), so the song name, bar, parts, moves and transport stay where they are and still work */
+html.onstage .pb-list:not([hidden]){position:fixed;z-index:61;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--toph,64px) + 8px);max-height:38svh;margin:0;padding:0 12px;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--edge);box-shadow:0 8px 24px #0006}.pb-list button{width:100%;text-align:left;border:0;background:transparent;padding:8px 0;min-height:40px;font-size:16px;color:var(--ink)}
 .pb-list button::before{content:'! ';color:var(--acc);font-weight:500}
 .pb.min .pb-r2{display:none}.pb.tight .pb-r1{min-height:0}.pb.tight .pb-r2{margin:0 0 2px}.pb.tight .pb-say{font-size:15px;min-height:40px}.pb.tight .pb-say small{display:none}.pb.tight .pb-go{min-height:44px;font-size:17px;padding:6px 14px}.pb.min .pb-steps button,.pb.tight .pb-steps button{min-height:36px;flex-direction:row;gap:5px}
 .pb-x{margin-left:auto;min-height:32px;min-width:40px;padding:0 10px;border:0;background:transparent;color:var(--dim);font-size:15px}
@@ -682,12 +682,12 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <h2>moves and pedals</h2>
  <div class="opts">
   <div class="opt"><span>cut and loop work</span><span class="seg" id="latchSeg" role="group" aria-label="Pads"><button data-v="hold">while held</button><button data-v="latch">tap on, tap off</button></span>
-   <small>tap on, tap off frees your hands for the mic.</small></div>
+   <small>while held: a long press ends when you let go, and a quick tap keeps it going until you tap it again. tap on, tap off always works by taps, which frees your hands for the mic.</small></div>
   <div class="opt"><span>cut the beat to</span><span class="seg" id="cutSeg" role="group" aria-label="Cut"><button data-v="silence">silence</button><button data-v="thin">thin</button><button data-v="beat">just the beat layers</button></span>
    <small>thin keeps just the top. just the beat drops the layers marked as the beat (song screen), or goes silent for a song with none.</small></div>
   <div class="opt"><span>loop length</span><span class="seg" id="loopSeg" role="group" aria-label="Loop length"><button data-v="1">1 bar</button><button data-v="2">2 bars</button><button data-v="4">4 bars</button><button data-v="part">this part</button></span></div>
   <div class="opt"><span>sweep</span><span class="seg" id="swSeg" role="group" aria-label="Sweep"><button data-v="low">muffle</button><button data-v="high">thin out</button></span> <span class="seg" id="swbSeg" role="group" aria-label="Sweep length"><button data-v="1">1 bar</button><button data-v="2">2 bars</button><button data-v="4">4 bars</button></span>
-   <small>the music closes down over the bars you pick, then opens back up on the next bar when you let go.</small></div>
+   <small>the music closes down over the bars you pick, and opens back up when you tap sweep again (or let go, if you're holding it).</small></div>
   <div class="opt"><span>rewind goes back to</span><span class="seg" id="rewSeg" role="group" aria-label="Rewind to"><button data-v="top">the top</button><button data-v="part">this part's start</button></span></div>
   <div class="opt"><span>left pedal (← or page up)</span><select id="pedL" aria-label="Left pedal"></select></div>
   <div class="opt"><span>right pedal (→ or page down)</span><select id="pedR" aria-label="Right pedal"></select>
@@ -738,9 +738,9 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="lyr" id="stLyr"></div>
   <div class="parts" id="stParts" role="group" aria-label="Jump to a part"></div>
   <div class="moves" role="group" aria-label="Moves">
-   <button id="mvCut" title="Cut the beat. it comes back on the next bar (c)">cut<small id="cutLen">on the bar</small></button>
+   <button id="mvCut" title="Cut the beat. tap again to bring it back (c)">cut<small id="cutLen">tap on, off</small></button>
    <button id="mvLoop" title="Loop the bars you're in (l)">loop<small id="loopLen">2 bars</small></button>
-   <button id="mvSweep" title="Close the music down; it opens back up on the next bar (w)">sweep<small id="swLen">muffle</small></button>
+   <button id="mvSweep" title="Close the music down. tap again to open it back up (w)">sweep<small id="swLen">muffle</small></button>
    <button id="mvRew" title="Rewind and start again (r)">rewind<small id="rewTo">to the top</small></button>
    <button id="mvEcho" title="Echo out and end the song (e)">echo out<small id="echoLen">ends it</small></button>
    <button id="mvLine" title="The next line of the words (enter)" hidden>next line<small>or tap words</small></button>
@@ -811,7 +811,7 @@ const cap=(el,e)=>{try{el.setPointerCapture(e.pointerId)}catch(x){}};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let toastAt=0;const toast=(()=>{let t=0;return m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');toastAt=Date.now();clearTimeout(t);t=setTimeout(()=>e.classList.remove('on'),3000)}})();
 /* a new screen takes away a note left over from the last one */
-const toastOff=()=>{if(Date.now()-toastAt>400)$('#toast').classList.remove('on')};
+const toastOff=now=>{if(now||Date.now()-toastAt>400)$('#toast').classList.remove('on')};
 const fmtT=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
 const fmtC=s=>{if(s==null)return'–';s=Math.max(0,s);return Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -849,7 +849,7 @@ const items=()=>listed().filter(it=>!it.skip);
 /* ---------- words: parsing, cues and lrc files ---------- */
 const WHO=/^\s*(1\s*[+&]\s*2|12|ab|both|1|2|a|b)\s*[:>](?!\d)\s*/i;
 /* stored as a, b, ab; shown and written as 1, 2, 1+2 */
-const whoOf=m=>{m=m.toLowerCase().replace(/\s/g,'');return m==='1'||m==='a'?'a':m==='2'||m==='b'?'b':'ab'},WL={a:'1',b:'2',ab:'1+2'},badge=w=>w?'<i class="who '+w+'">'+WL[w]+'</i>':'';
+const whoOf=m=>{m=m.toLowerCase().replace(/\s/g,'');return m==='1'||m==='a'?'a':m==='2'||m==='b'?'b':'ab'},WL={a:'1',b:'2',ab:'1+2'},badge=w=>w?'<i class="who '+w+'">'+WL[w]+'</i><span class="sr">: </span>':'';
 function parseWords(text){const out=[];for(const raw of String(text).replace(/\r/g,'').split('\n')){const line=raw.trim();
   if(!line){if(out.length&&out[out.length-1].x!=='')out.push({t:null,x:'',w:'',wt:null});continue}
   const m=line.match(WHO);let w='';let x=line;if(m){w=whoOf(m[1]);x=line.slice(m[0].length)}
@@ -1066,9 +1066,10 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
  function build(){roll.innerHTML='';els=[];manual=!!(sg&&sg.manual);lines=sg?(manual?sg.lines.slice():sg.lines.filter(l=>l.t!=null)):[];box.classList.toggle('manual',manual&&!!lines.length);
   empty.hidden=!!lines.length;empty.textContent=sg?(sg.lines.length?'the words aren\'t timed yet. time them on the song screen.':'no words for this one. add them on the song screen.'):'';
   for(const l of lines){const d=document.createElement('div');d.className='ln'+(l.x===''?' gap':'')+(l.w?' w'+l.w:'');
-   if(l.x===''){d.textContent='· · ·'}else{let h=badge(l.w);let wi=0;
-    for(const t of tokens(l.x))h+=t.cue!==undefined?'<span class="cue">'+esc(t.cue)+'</span>':'<span class="w" data-i="'+(wi++)+'">'+esc(t.w)+'</span> ';
-    d.innerHTML=h;if(!l.wt||manual)d.classList.add('nowords')}
+   if(l.x===''){d.textContent='· · ·'}else{let h=badge(l.w);let wi=0;const said=[];
+    for(const t of tokens(l.x)){h+=t.cue!==undefined?'<span class="cue">'+esc(t.cue)+'</span> ':'<span class="w" data-i="'+(wi++)+'">'+esc(t.w)+'</span> ';said.push(t.cue!==undefined?t.cue:t.w)}
+    // a screen reader gets the line as plain words, with the voice first; the lit-up spans are for the eyes
+    d.innerHTML='<span class="sr">'+(l.w?'voice '+WL[l.w]+': ':'')+esc(said.join(' '))+'</span><span aria-hidden="true">'+h+'</span>';if(!l.wt||manual)d.classList.add('nowords')}
    roll.append(d);els.push(d)}cur=-2;lastW=-1;paintMine()}
  function paintMine(){lines.forEach((l,i)=>els[i].classList.toggle('notmine',show!=='all'&&l.x!==''&&l.w!==''&&!l.w.includes(show)))}
  function place(){const e=els[Math.max(0,cur)];if(!e){roll.style.transform='';return}const room=box.clientHeight-e.offsetHeight,y=e.offsetTop-Math.max(box.clientHeight*.06,Math.min(box.clientHeight*.32,room*.4));roll.style.transform='translateY('+(-Math.max(0,cur<0?0:y))+'px)'}
@@ -1577,10 +1578,11 @@ async function stageEnter(){edPlaying=false;sync.on=false;if(at.play&&(!curSong(
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');paintStage(true);wake(true);
  if(items().length){await audio().catch(()=>{});await prepare();paintStage(true)}}
 function stageLeave(){if(!at.play)wake(false);clearTimeout(show.wait&&show.wait.t);show.wait=null}
-async function goPlay(){const sg=curSong();if(!sg)return toast('add songs to the set first.');clearWait();
- if(show.ended){show.ended=false;show.idx=0}
+async function goPlay(){let sg=curSong();if(!sg)return toast('add songs to the set first.');clearWait();
+ // again, after the set ended: the first song, from 0:00, whatever the last one stopped on (an echo out leaves it part way)
+ const again=show.ended;if(again){show.ended=false;show.idx=0}toastOff(true);
  if(!(await prepare()))return;
- if(at.id!==sg.id){send({t:'cue',id:sg.id,s:0})}
+ sg=curSong()||sg;if(again||at.id!==sg.id){send({t:'cue',id:sg.id,s:0});at.s=0}
  const ci=sg.bed?0:(sg.countin|0);send({t:'play',fade:sg.fadeIn||0,count:ci});at.play=true;at.at=ctx.currentTime;if(ci)at.pre=1;show.fadeFired=false;if(!show.started)show.started=Date.now();wake(true);paintStage(true)}
 function stopFade(sec){if(!at.play)return;send({t:'stop',fade:sec});show.stopAt=performance.now();toast(sec>.1?'fading out…':'stopped.')}
 async function toSong(i,play){const its=items();if(!its.length)return;clearWait();i=clamp(i,0,its.length-1);
@@ -1705,10 +1707,10 @@ function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of 
  /* each move says what it's doing while it does it */
  const end=k=>S.latch==='latch'||tapped[k]?'tap to end':'let go to end',cOn=!!at.cut&&!at.back,sOn=!!at.sweep&&!at.swBack;
  $('#mvCut').setAttribute('aria-pressed',String(cOn));$('#mvSweep').setAttribute('aria-pressed',String(sOn));$('#mvRew').setAttribute('aria-pressed',String(!!at.spin));$('#mvEcho').setAttribute('aria-pressed',String(!!at.echo));
- $('#cutLen').textContent=cOn?'cut · '+end('cut'):at.cut&&at.back?'back on the bar':'on the bar';
- if(sOn)$('#swLen').textContent='sweeping · '+end('sweep');else if(at.sweep&&at.swBack)$('#swLen').textContent='opens on the bar';
+ $('#cutLen').textContent=cOn?'cut · '+end('cut'):at.cut&&at.back?'coming back…':'tap on, off';
+ if(sOn)$('#swLen').textContent='sweeping · '+end('sweep');else if(at.sweep&&at.swBack)$('#swLen').textContent='opening…';
  if(at.spin)$('#rewTo').textContent='rewinding…';$('#echoLen').textContent=at.echo?'ending…':'ends it';
- const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: back on the next bar':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opens on the next bar':'sweep');if(at.loop)tags.push('looping');if(at.jump)tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
+ const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: coming back':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opening':'sweep');if(at.loop)tags.push('looping');if(at.jump)tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
  if(sg&&sg.manual)tags.push('words move when you tap');if(sg&&((sg.tempo||1)!==1||sg.key))tags.push((sg.tempo&&sg.tempo!==1?Math.round(sg.tempo*100)+'%':'')+(sg.key?' key '+(sg.key>0?'+':'−')+Math.abs(sg.key):''));
  $('#stTags').innerHTML=tags.map(t=>'<span class="tag">'+t+'</span>').join(' ')}
 let paintSig='',lineSig='';
@@ -2344,9 +2346,9 @@ function fitWords(){const its=items();if(!its.length)return'no songs in the set 
 const TIPS=[[()=>demoSong()&&demoSong().countin?'press play. it counts you in.':'press play.','play'],
  [()=>'the words come up as they\'re said. blue lines are the second voice.','wait'],
  [()=>'tap a part to jump to it. it lands on the next bar.','#stParts button'],
- [()=>'hold cut. let go on the bar.','#mvCut'],
- [()=>'hold loop. it goes round until you let go.','#mvLoop'],
- [()=>'hold sweep. it opens back up when you let go.','#mvSweep'],
+ [()=>'tap cut. tap it again to bring the beat back.','#mvCut'],
+ [()=>'tap loop. it goes round until you tap it again.','#mvLoop'],
+ [()=>'tap sweep. tap it again to open it back up.','#mvSweep'],
  [()=>'press pads at the top, then fire a sound.','#stPads button'],
  [()=>'echo out ends the song, in style.','#mvEcho'],
  [()=>'that\'s the lot. now do it with your own song.',null]];
@@ -2380,12 +2382,16 @@ function paintPath(){const bar=$('#pathBar');if(!bar)return;const h=document.doc
  h.style.setProperty('--pbh',bar.offsetHeight+'px')}
 $('#pbSay').onclick=()=>{if(PG.step==='try')tipNext()};
 /* on stage the list opens over the stage for a moment rather than squeezing it, and any tap elsewhere closes it */
-function pbList(o){const pl=$('#pbList');pl.hidden=!o;$('#pbReady').setAttribute('aria-expanded',String(o));if(tab!=='stage'||!o)document.documentElement.style.setProperty('--pbh',$('#pathBar').offsetHeight+'px')}
+function pbList(o){const pl=$('#pbList');pl.hidden=!o;
+ // on the stage it sits over the words box only (it scrolls if it's longer): the song name, the bar, the parts, the moves and play all stay in view
+ if(o&&tab==='stage'){const r=$('#stLyr').getBoundingClientRect();pl.style.top=Math.round(r.top)+'px';pl.style.maxHeight=Math.max(60,Math.floor(r.height)-2)+'px'}else{pl.style.top='';pl.style.maxHeight=''}$('#pbReady').setAttribute('aria-expanded',String(o));if(tab!=='stage'||!o)document.documentElement.style.setProperty('--pbh',$('#pathBar').offsetHeight+'px')}
 document.addEventListener('pointerdown',e=>{const pl=$('#pbList');if(pl&&!pl.hidden&&!e.target.closest('#pathBar'))pbList(false)},true);
 $('#pbReady').onclick=()=>{if($('#pbReady').classList.contains('has')||!$('#pbList').hidden)pbList($('#pbList').hidden)};
 /* the count keeps up on its own: a fix anywhere shows in the bar within a second */
 setInterval(()=>{if(PG.on&&!$('#pathBar').hidden)paintPath()},1000);
 addEventListener('resize',()=>{const b=$('#pathBar');if(b&&!b.hidden)document.documentElement.style.setProperty('--pbh',b.offsetHeight+'px')});
+/* the room kept for the bar follows its height the moment it changes (a tip that wraps onto another line, the list opening) */
+if(window.ResizeObserver)new ResizeObserver(()=>{const b=$('#pathBar');if(b&&!b.hidden&&!(tab==='stage'&&!$('#pbList').hidden))document.documentElement.style.setProperty('--pbh',b.offsetHeight+'px')}).observe($('#pathBar'));
 $('#pbGo').onclick=()=>{audio().catch(()=>{});const k=PG.step;
  if(k==='try'){PG.done.try=true;pathGo('songs')}
  else if(k==='songs'){if(items().some(it=>!song(it.id).demo))PG.done.songs=true;pathGo('set')}
