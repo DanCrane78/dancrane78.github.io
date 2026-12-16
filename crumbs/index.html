@@ -30,24 +30,67 @@
     .cbar__mark img { width: 34px; height: 34px; display: block; }
     .cbar__by { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; color: var(--muted); text-decoration: none; }
     .cbar__by:hover { color: var(--brick); }
-    .crumbs { padding: clamp(32px, 6vw, 80px) 0 0; }
-    .crumbs h1 { font-size: clamp(56px, 10vw, 120px); line-height: .9; letter-spacing: -.04em; font-weight: 500; margin: 0 0 clamp(18px, 2.5vw, 28px); }
+    .crumbs { padding: clamp(18px, 4vw, 56px) 0 0; }
+    .crumbs .kicker { font-size: 12px; margin: 0 0 8px; }
+    .crumbs h1 { font-size: clamp(48px, 8.5vw, 104px); line-height: .9; letter-spacing: -.04em; font-weight: 500; margin: 0 0 clamp(10px, 1.6vw, 20px); }
+    .crumbs .lede { font-size: clamp(16px, 1.7vw, 20px); line-height: 1.4; margin: 0 0 10px; }
     .cfoot { max-width: var(--max); margin: var(--gap) auto 0; padding: 20px var(--gutter) 36px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 15px; color: var(--muted); }
     .cfoot p { margin: 0; }
     .cfoot a { color: var(--ink); display: inline-flex; align-items: center; min-height: 44px; }
     .tools__h { font-weight: 500; font-size: clamp(24px, 3.4vw, 32px); letter-spacing: -.02em; margin: clamp(30px, 4vw, 48px) 0 14px; }
-    .crumbs__promise { font-weight: 500; font-size: clamp(19px, 2.2vw, 22px); margin: 0 0 4px; }
+    .crumbs__promise { font-weight: 500; font-size: clamp(16px, 2vw, 21px); line-height: 1.4; margin: 0; }
     .cfoot .cr-single { margin: 0; font-size: 15px; color: var(--muted); flex-basis: 100%; }
     .cfoot__dep { color: var(--muted); }
     .cfoot__ver { color: var(--muted); font-size: 13px; flex-basis: 100%; }
     .cfoot .cr-single a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
     .cfoot .cr-single a:hover { color: var(--brick); }
-    .songgo { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 8px; padding: 20px 22px; min-height: 96px; background: var(--ink); color: var(--paper, #e8e2d8); text-decoration: none; border: 0; }
+    .songgo { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0 6px; padding: 14px 18px; min-height: 0; background: var(--ink); color: var(--paper, #e8e2d8); text-decoration: none; border: 0; }
     .songgo:hover, .songgo:focus-visible { background: #3a2d26; color: var(--paper, #e8e2d8); }
-    .songgo__t { display: block; font-weight: 500; font-size: clamp(30px, 8vw, 44px); line-height: 1; letter-spacing: -.02em; }
-    .songgo__s { display: block; margin-top: 8px; font-size: 17px; color: #d39a83; }
+    .songgo__t { display: block; font-weight: 500; font-size: clamp(28px, 7vw, 42px); line-height: 1; letter-spacing: -.02em; }
+    .songgo__s { display: block; margin-top: 6px; font-size: 15px; line-height: 1.4; color: #d39a83; }
     .songgo__go { font-size: 36px; line-height: 1; color: #d39a83; }
-    .songgo__or { margin: 6px 0 0; color: var(--muted, #5f554d); font-size: 16px; }
+    .songgo__or { margin: 4px 0 0; color: var(--muted, #5f554d); font-size: 15px; }
+    /* the sticky mini-nav: one hairline row, scrolls sideways on a narrow phone */
+    .cnav { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); }
+    .cnav ul { list-style: none; margin: 0 auto; max-width: var(--max); padding: 0 calc(var(--gutter) - 10px); display: flex; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .cnav ul::-webkit-scrollbar { display: none; }
+    .cnav li { flex: none; }
+    .cnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 15px; white-space: nowrap; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+    .cnav a:hover { color: var(--ink); }
+    .cnav a[aria-current="true"] { color: var(--brick); border-bottom-color: var(--brick); }
+    #song, .cat__h { scroll-margin-top: 58px; }
+    /* the three categories open and close */
+    .cat__h { margin: clamp(22px, 3vw, 40px) 0 12px; }
+    .cat__b { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+    .cat__b:hover { color: var(--brick); }
+    .cat__chev { flex: none; width: 10px; height: 10px; margin: 0 4px 6px 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .2s; }
+    .cat__b[aria-expanded="false"] .cat__chev { transform: rotate(-45deg); margin-bottom: 0; }
+    .cat__n { margin-left: auto; font-size: 15px; letter-spacing: 0; color: var(--muted); }
+    .cat__p[hidden] { display: none; }
+    /* the cards: six tracks, so every row divides evenly and no card stretches across on its own */
+    .tools.cgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .tools.cgrid > li:nth-child(n) { grid-column: span 6; }
+    @media (min-width: 640px) and (max-width: 1023.98px) {
+      .tools.cgrid > li:nth-child(n) { grid-column: span 3; }
+      .tools.cgrid > li:first-child:nth-last-child(2n+1) ~ li:nth-last-child(-n+3), .tools.cgrid > li:first-child:nth-last-child(2n+1):nth-last-child(-n+3) { grid-column: span 2; }
+    }
+    @media (min-width: 1024px) {
+      .tools.cgrid > li:nth-child(n) { grid-column: span 2; }
+      .tools.cgrid > li:first-child:nth-last-child(3n+1) ~ li:nth-last-child(-n+4), .tools.cgrid > li:first-child:nth-last-child(3n+2) ~ li:nth-last-child(-n+2) { grid-column: span 3; }
+    }
+    .cgrid > li { display: flex; }
+    .cgrid .tool:not(#_) { flex-direction: column; width: 100%; background: var(--paper); color: var(--ink); }
+    .cgrid .tool__img:not(#_) { flex: none; width: 100%; border-right: 0; border-bottom: 1px solid var(--ink); }
+    .cgrid .tool__body { background: var(--paper); }
+    .cgrid .tool:not(#_) .soft { color: var(--muted); }
+    .cgrid .tool__tag:not(#_) { align-self: flex-start; padding: 2px 8px 1px; border: 1px solid var(--brick); font-size: 11px; letter-spacing: .12em; line-height: 1.5; color: var(--brick); margin-bottom: 8px; }
+    .cgrid .tool__go { color: var(--brick); font-size: 20px; transition: transform .2s; }
+    @media (hover: hover) {
+      .cgrid .tool:not(#_):hover { border-color: var(--brick); }
+      .cgrid .tool:hover .tool__name { color: var(--brick); }
+      .cgrid .tool:hover .tool__go { transform: translateX(4px); }
+    }
+    .cgrid .tool:focus-visible .tool__name { color: var(--brick); }
   </style>
   <script src="/stats.js" defer></script>
   <script src="/mini.js" defer></script>
@@ -58,6 +101,13 @@
     <a class="cbar__mark" href="/crumbs/" aria-label="crumbs. home"><img src="/crumbs/icon.svg" alt="" width="34" height="34">crumbs.</a>
     <a class="cbar__by" href="/">by dan crane →</a>
   </header>
+  <nav class="cnav" aria-label="on this page"><ul>
+    <li><a href="#song" data-sec="song">make a song</a></li>
+    <li><a href="#g-fun" data-sec="g-fun">just for fun</a></li>
+    <li><a href="#g-music" data-sec="g-music">make music</a></li>
+    <li><a href="#g-mangle" data-sec="g-mangle">mangle a song</a></li>
+    <li><a href="/crumbs/about/">about</a></li>
+  </ul></nav>
 
   <main id="main">
     <section class="crumbs" id="make" aria-labelledby="make-h">
@@ -65,10 +115,10 @@
       <h1 id="make-h">crumbs.</h1>
       <p class="lede">nineteen little things to make music with, made by dan crane of massive cranes. they open in your browser and keep working offline.</p>
       <p class="crumbs__promise">free. no account. nothing you make leaves your device.</p>
-      <a class="songgo" href="/song/"><span><span class="songgo__t">make a song.</span><span class="songgo__s">five steps. your sounds. finished at the end.</span></span><span class="songgo__go" aria-hidden="true">→</span></a>
+      <a class="songgo" id="song" href="/song/"><span><span class="songgo__t">make a song.</span><span class="songgo__s">five steps. your sounds. finished at the end.</span></span><span class="songgo__go" aria-hidden="true">→</span></a>
       <p class="songgo__or">or pick a tool and play.</p>
-      <h2 class="tools__h" id="g-fun">just for fun.</h2>
-      <ul class="tools" aria-labelledby="g-fun" id="tools">
+      <h2 class="tools__h cat__h" id="g-fun"><button type="button" class="cat__b" aria-expanded="true" aria-controls="list-fun"><span class="cat__chev" aria-hidden="true"></span><span class="cat__t">just for fun.</span><span class="cat__n">10 tools</span></button></h2>
+      <div class="cat__p" id="list-fun"><ul class="tools cgrid" aria-labelledby="g-fun" id="tools">
         <li><a class="tool" href="/greysunday/">
           <img class="tool__img" src="/img/make/grey-sunday.jpg" srcset="/img/make/grey-sunday-480.jpg 480w, /img/make/grey-sunday.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The grey sunday beat machine: rows for a skip lid, bus doors, a letterbox, the toaster, the kettle, rain on the bin, a mug and the tap, with the playhead lit.">
           <span class="tool__body"><span class="tool__tag">christmas kit</span><h3 class="tool__name">the grey sunday beat machine</h3><span class="soft">a drum machine with no drums: the kettle, the bus doors, the rain. now with a christmas kit.</span><span class="tool__out">you leave with a link, a wav and a 9:16 video.</span></span>
@@ -109,9 +159,9 @@
           <img class="tool__img" src="/img/make/beatbox.jpg" srcset="/img/make/beatbox-480.jpg 480w, /img/make/beatbox.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Beatbox: three pads marked kick (boots), snare (k) and hi-hat (ts), with the kick lit, and the words boots. kick. k. snare. ts. hi-hat.">
           <span class="tool__body"><span class="tool__tag">new</span><h3 class="tool__name">beatbox</h3><span class="soft">say boots and cats and hear a drum kit. your mouth is the drummer. the microphone stays on your phone.</span><span class="tool__out">you leave with a 9:16 video.</span></span>
           <span class="tool__go" aria-hidden="true">→</span></a></li>
-      </ul>
-      <h2 class="tools__h" id="g-music">make music.</h2>
-      <ul class="tools" aria-labelledby="g-music">
+      </ul></div>
+      <h2 class="tools__h cat__h" id="g-music"><button type="button" class="cat__b" aria-expanded="true" aria-controls="list-music"><span class="cat__chev" aria-hidden="true"></span><span class="cat__t">make music.</span><span class="cat__n">6 tools</span></button></h2>
+      <div class="cat__p" id="list-music"><ul class="tools cgrid" aria-labelledby="g-music">
         <li><a class="tool" href="/drums/">
           <img class="tool__img" src="/img/make/drum-machine.jpg" srcset="/img/make/drum-machine-480.jpg 480w, /img/make/drum-machine.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The drum machine's step grid: rows for kick, snare, clap and hats, with lit steps across the first beats of a bar.">
           <span class="tool__body"><h3 class="tool__name">drum machine</h3><span class="soft">tap the squares and press play. dan&rsquo;s grooves are already in.</span><span class="tool__out">you leave with a link, a wav, a 9:16 video and midi.</span></span>
@@ -136,9 +186,9 @@
           <img class="tool__img" src="/img/make/jam-room.jpg" srcset="/img/make/jam-room-480.jpg 480w, /img/make/jam-room.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="The band.'s band: bass and chords cards, with the g chord lit as the progression plays.">
           <span class="tool__body"><h3 class="tool__name">the band.</h3><span class="soft">your own crumbs, already in key. every move lands on the bar.</span><span class="tool__out">you leave with a link and a wav.</span></span>
           <span class="tool__go" aria-hidden="true">→</span></a></li>
-      </ul>
-      <h2 class="tools__h" id="g-mangle">mangle a song.</h2>
-      <ul class="tools" aria-labelledby="g-mangle">
+      </ul></div>
+      <h2 class="tools__h cat__h" id="g-mangle"><button type="button" class="cat__b" aria-expanded="true" aria-controls="list-mangle"><span class="cat__chev" aria-hidden="true"></span><span class="cat__t">mangle a song.</span><span class="cat__n">3 tools</span></button></h2>
+      <div class="cat__p" id="list-mangle"><ul class="tools cgrid" aria-labelledby="g-mangle">
         <li><a class="tool" href="/chop/">
           <img class="tool__img" src="/img/make/chop.jpg" srcset="/img/make/chop-480.jpg 480w, /img/make/chop.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Flip: a two-bar loop cut on the beat into eight numbered slices, with pads to play them below.">
           <span class="tool__body"><h3 class="tool__name">flip.</h3><span class="soft">flip a massive cranes loop into a new beat in one tap.</span><span class="tool__out">you leave with a link, a wav and a 9:16 video.</span></span>
@@ -151,7 +201,7 @@
           <img class="tool__img" src="/img/make/hues.jpg" srcset="/img/make/hues-480.jpg 480w, /img/make/hues.jpg 800w" sizes="(min-width: 1000px) 380px, (min-width: 640px) 45vw, 92vw" width="800" height="500" loading="lazy" alt="Hues: a song painted as a grid of coloured squares, one row lit as it plays, and the words a song. painted. scratch it.">
           <span class="tool__body"><span class="tool__tag">new</span><h3 class="tool__name">hues</h3><span class="soft">a song, painted as moving squares of colour. scratch it, slow it, turn it into a video.</span><span class="tool__out">you leave with a 9:16 video.</span></span>
           <span class="tool__go" aria-hidden="true">→</span></a></li>
-      </ul>
+      </ul></div>
       <h2 class="tools__h" id="g-try">or try one here.</h2>
       <div class="mini" id="mini">
         <div class="mini__head"><h3 class="mini__title">boom bap, boom boom bap.</h3><p class="soft">tap the squares, then press play.</p></div>
@@ -183,8 +233,39 @@
     <p><a href="/crumbs/about/">about crumbs.</a></p>
     <p>crumbs. free music tools by <a href="/">dan crane</a>.</p>
     <p class="cfoot__dep">playing it live? <a href="/stage/">dep.</a></p>
-    <p class="cfoot__ver">crumbs. version 2026.12.16b.</p>
+    <p class="cfoot__ver">crumbs. version 2026.12.16c.</p>
   </footer>
+  <script>
+  /* the mini-nav and the three categories. state lasts this visit only (sessionStorage); without this script every category simply stays open */
+  (function(){
+    var KEY='crumbs-open', cats=[].slice.call(document.querySelectorAll('.cat__h')), nav=document.querySelector('.cnav');
+    var open={}; try{open=JSON.parse(sessionStorage.getItem(KEY)||'null')||{}}catch(e){}
+    function btn(h){return h.querySelector('.cat__b')}
+    function set(h,on,keep){var b=btn(h),p=document.getElementById(b.getAttribute('aria-controls'));b.setAttribute('aria-expanded',on?'true':'false');p.hidden=!on;open[h.id]=on;
+      if(!keep)try{sessionStorage.setItem(KEY,JSON.stringify(open))}catch(e){}}
+    cats.forEach(function(h,i){set(h,h.id in open?!!open[h.id]:i===0,true);
+      btn(h).addEventListener('click',function(){set(h,btn(h).getAttribute('aria-expanded')!=='true');spy()})});
+    function navH(){return nav.getBoundingClientRect().height}
+    function go(id,smooth){var el=document.getElementById(id);if(!el)return;var h=el.classList.contains('cat__h')?el:null;
+      if(h)set(h,true);
+      var y=el.getBoundingClientRect().top+scrollY-navH()-8;
+      scrollTo({top:Math.max(0,y),behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'});
+      if(h)btn(h).focus({preventScroll:true});}
+    nav.addEventListener('click',function(e){var a=e.target.closest('a[data-sec]');if(!a)return;e.preventDefault();
+      go(a.dataset.sec,true);history.replaceState(null,'','#'+a.dataset.sec);mark(a.dataset.sec)});
+    /* old links: #tools is the first category, #g-… any of the three */
+    function fromHash(){var id=location.hash.slice(1);if(id==='tools')id='g-fun';if(/^(g-fun|g-music|g-mangle|song)$/.test(id))go(id,false)}
+    addEventListener('hashchange',fromHash);
+    /* the highlighted item follows the section on screen */
+    var secs=['song','g-fun','g-music','g-mangle'].map(function(id){return document.getElementById(id)}),links=[].slice.call(nav.querySelectorAll('a[data-sec]')),cur=null,lock=0;
+    function mark(id){cur=id;lock=Date.now()+900;links.forEach(function(a){if(a.dataset.sec===id){a.setAttribute('aria-current','true');var u=a.parentNode.parentNode;u.scrollLeft=Math.max(0,a.offsetLeft-u.clientWidth/2+a.offsetWidth/2)}else a.removeAttribute('aria-current')})}
+    function spy(){if(Date.now()<lock)return;var line=navH()+24,id=null;secs.forEach(function(el){if(el.getBoundingClientRect().top<=line)id=el.id});
+      if(id!==cur){cur=id;links.forEach(function(a){if(a.dataset.sec===id){a.setAttribute('aria-current','true');var u=a.parentNode.parentNode;u.scrollLeft=Math.max(0,a.offsetLeft-u.clientWidth/2+a.offsetWidth/2)}else a.removeAttribute('aria-current')})}}
+    var tick=0;addEventListener('scroll',function(){if(!tick){tick=1;requestAnimationFrame(function(){tick=0;spy()})}},{passive:true});
+    addEventListener('scrollend',function(){lock=0;spy()});
+    if(location.hash)addEventListener('load',fromHash);spy();
+  })();
+  </script>
   <script>if('serviceWorker' in navigator&&location.hostname!=='localhost')navigator.serviceWorker.register('/studio-sw.js').catch(()=>{});</script>
 </body>
 </html>
