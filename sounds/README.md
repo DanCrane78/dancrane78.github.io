@@ -74,11 +74,6 @@ they are listed here so this page covers every sound the tools can load.
 | Big Rusty Drums · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.big-rusty-drums |
 | Swirly Drums · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.swirly-drums |
 | Unruly Drums · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.unruly-drums |
-| DRS Kit · DrumGizmo (CC BY 4.0) | CC BY 4.0 (credit required) | DrumGizmo / DRS Kit (drumgizmo.org) | https://github.com/sfzinstruments/DrumGizmo.DRSKit |
-| Muldjord Kit · DrumGizmo (CC BY 4.0) | CC BY 4.0 (credit required) | Lars Muldjord / DrumGizmo (drumgizmo.org) | https://github.com/sfzinstruments/DrumGizmo.MuldjordKit |
-| AVL Black Pearl kit (CC BY-SA 3.0) | CC BY-SA 3.0 (credit required, share-alike) | Glen MacArthur, AVL Drumkits (Black Pearl) | https://github.com/studiorack/avl-drumkits |
-| AVL Red Zeppelin kit (CC BY-SA 3.0) | CC BY-SA 3.0 (credit required, share-alike) | Glen MacArthur, AVL Drumkits (Red Zeppelin) | https://github.com/studiorack/avl-drumkits |
-| Sam's Sonor kit (CC BY-SA 4.0) | CC BY-SA 4.0 (credit required, share-alike) | Sam Greene (Sonor Force 3001), SFZ mapping by kinwie | https://github.com/sfzinstruments/SamsSonor |
 | Uzu drum kit (public domain) | Unlicense (public domain) | Switch Angel and mot4i, via TidalCycles | https://github.com/tidalcycles/uzu-drumkit |
 | Synthesizer percussion · FreePats (CC0) | CC0 1.0 (public domain) | FreePats project | https://github.com/freepats/synthesizer-percussion |
 | Sonic Pi acoustic drums (CC0) | CC0 1.0 (public domain) | Sonic Pi (menegass, Zajo, Neotone on freesound.org) | https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples |
@@ -89,10 +84,9 @@ they are listed here so this page covers every sound the tools can load.
 | Sonic Pi tabla (CC0) | CC0 1.0 (public domain) | Sonic Pi (tabla samples on freesound.org) | https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples |
 | The Hat With The Phat · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/Karoryfer.TheHatWithThePhat |
 
-**flagged:** the DrumGizmo kits (cc by 4.0), the AVL kits (cc by-sa 3.0) and Sam's Sonor kit (cc by-sa 4.0) are not
-cc0. they were in the sampler before the sound rules were written, they aren't bundled, and the sampler writes their
-credit into the kit's credits. but a song made with a share-alike kit carries the share-alike terms. they stay until
-dan decides; nothing new that isn't cc0 is added.
+every pack listed is public domain (cc0 or the unlicense). the DrumGizmo kits (cc by 4.0), the AVL kits (cc by-sa 3.0)
+and Sam's Sonor kit (cc by-sa 4.0) were taken out on 18 december 2026, because they aren't. sounds already put on
+a pad from them stay in that person's own saved kit on their device.
 
 ## the rules these follow
 
