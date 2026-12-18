@@ -461,31 +461,31 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 
 <!-- ============ set list ============ -->
 <main class="tabpane g" id="tSet" role="tabpanel" aria-labelledby="tb-set"><div class="wrap">
- <p class="lede">play your backing tracks live from this phone, tablet or laptop, straight into the pa. the words come up in time, for one voice or two. everything stays on this device and works with no signal.</p>
+ <p class="lede">backing tracks, live. words in time. one voice or two.<br>phone, tablet or laptop, straight into the pa. no signal needed. nothing leaves this device.</p>
  <section class="pg night" id="pgSet" hidden aria-labelledby="pgSetH"><p class="k">step 3 of 5</p><h2 id="pgSetH">the set.</h2><p class="fitline" id="pgFit"></p><p class="note">drag a song by its number to put them in order. press <b>skip</b> on any you're leaving out tonight. your slot and how long you talk between songs are just under the list.</p></section>
- <div class="bar" id="pgIn"><button id="pgOpen">getting ready →</button><span class="dim" style="font-size:15px">step by step, from your first song to a show-ready set.</span></div>
+ <div class="bar" id="pgIn"><button id="pgOpen">getting ready →</button><span class="dim" style="font-size:15px">first song to show-ready set. step by step.</span></div>
  <div class="instbar" id="instBar" hidden role="region" aria-label="Install dep."><p>install dep. and it opens full screen from its own icon, with no signal.</p><div class="bar"><button class="ink" id="instGo">install dep.</button><button id="instNo">not now</button></div></div>
  <div class="drop" id="drop">
-  <p>drop songs here, or</p>
+  <p>drop songs here.</p>
   <div class="row"><button id="addBtn" class="ink">add songs</button></div>
-  <p style="font-size:15px">mp3, wav, m4a, aiff, flac. the backing track, mixed in stereo. it stays on this device.</p>
+  <p style="font-size:15px">mp3, wav, m4a, aiff, flac. stereo backing track. stays here.</p>
  </div>
  <h2 class="sh">your sets <small class="dim" id="setsN"></small></h2>
  <div class="sets" id="setCards" role="listbox" aria-label="Your sets"></div>
  <select id="setSel" aria-label="Which set" hidden></select>
  <div class="bar setbar"><b class="setname" id="setName"></b><button id="setNew" hidden>new set</button><button id="setCopy" title="Make a copy of this set to change for another show">copy</button><button id="setRen">rename</button><button id="setDel">delete</button></div>
- <p class="note hint">drag a song by its number to move it.</p>
+ <p class="note hint">drag by the number to reorder.</p>
  <ol class="setlist" id="setList"></ol>
  <p class="note" id="setTotal"></p>
  <div class="bar slotbar"><label>your slot <input type="number" id="slotMin" min="0" max="300" step="1" inputmode="numeric" placeholder="–" aria-label="Your slot in minutes"> min</label><label>talking at each stop, about <input type="number" id="talkS" min="0" max="600" step="5" inputmode="numeric" aria-label="Seconds of talking where a song waits for you"> s</label></div>
  <p class="note" id="slotFit"></p>
  <h2 class="sh" id="libBox">your songs <small class="dim" id="libN"></small></h2>
- <p class="note">every song you add lives here once and can go in as many sets as you like. change its words or speed once and every set gets it.</p>
+ <p class="note">each song lives here once. use it in any set. change words or speed once, every set updates.</p>
  <div class="bar" id="libFind" hidden><input type="search" id="libQ" placeholder="find a song" aria-label="Find a song"></div>
  <ul class="lib" id="libList"></ul>
  <div class="bar"><button id="goStage" class="ink big">go on stage →</button><button id="toCheck">check before the show</button></div>
  <h2>a copy of the set</h2>
- <p class="note">one file with this set, its songs, their words and timings. keep it as a backup, or send it to the other performer by airdrop, a message or email, and they open it here.</p>
+ <p class="note">one file. set, songs, words, timings.<br>back it up, or send it to the other performer. they open it here.</p>
  <div class="bar"><button id="bkOut">save the set as a file</button><button id="bkIn">open a set file</button></div>
  <p class="note" id="bkStat" role="status" aria-live="polite"></p>
 
@@ -2454,7 +2454,7 @@ function paintPg(){const sg=PG.song&&song(PG.song),i=subI();$('#pgAll').hidden=!
  if($('#pgSubs').dataset.h!==sb){$('#pgSubs').dataset.h=sb;$('#pgSubs').innerHTML=sb;$$('#pgSubs button').forEach(b=>b.onclick=()=>pgTo(b.dataset.s))}
  const body=$('#pgBody');let h='';
  if(PG.sub==='track'){
-  if(!sg)h='<p class="note">the backing track you perform to, as one stereo file. dep. evens out the loudness for you, so every song sits at the same volume.</p><button class="load" id="pgLoad">load my backing track</button><p class="note" style="font-size:15px">mp3, wav, m4a, aiff or flac. it stays on this device. in parts (stems)? pick them all at once: the longest becomes the track and the rest play with it as layers you can switch on and off.</p>';
+  if(!sg)h='<p class="note">the backing track you perform to, as one stereo file. dep. evens out the loudness for you, so every song sits at the same volume.</p><button class="load" id="pgLoad">load my backing track</button><p class="note" style="font-size:15px">mp3, wav, m4a, aiff or flac. in parts (stems)? pick them all at once: the longest becomes the track and the rest play with it as layers you can switch on and off.</p>';
   else h='<p class="note">got it: <b>'+esc(sg.name)+'</b>. '+fmtT(sg.dur)+' long, about '+Math.round(sg.bpm)+' bpm. '+(S.target!=null&&sg.lufs!=null?'its loudness is evened out to '+String(S.target).replace('-','−')+' lufs automatically.':'')+(sg.layers&&sg.layers.length?' with '+sg.layers.length+' layer'+(sg.layers.length>1?'s':'')+'.':'')+'</p><div class="bar"><button id="pgLoad">use a different file</button><button id="pgStems">add parts (stems) as layers</button></div>';
   if(PG.demoMsg){h+='<p class="note"><b>the demo song\'s out of your set now.</b> it\'s still in your songs if you want to play with it.</p>'}
   h+='<p class="err" id="pgErr" role="alert">'+esc(pgErr)+'</p>'}
