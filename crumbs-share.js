@@ -288,6 +288,7 @@ function dock(){const src=document.querySelector('[data-cr-dock]');if(!src||!win
  const sync=()=>{b.textContent=src.textContent.trim();const pr=src.getAttribute('aria-pressed');if(pr)b.setAttribute('aria-pressed',pr);else b.removeAttribute('aria-pressed');b.disabled=!!src.disabled;if(src.title)b.title=src.title};
  sync();new MutationObserver(sync).observe(src,{attributes:true,childList:true,characterData:true,subtree:true});
  new IntersectionObserver(es=>{const R=es[0].boundingClientRect,off=!es[0].isIntersecting&&R.width>0&&R.bottom<=0;bar.hidden=!off;document.documentElement.classList.toggle('cr-docked',off)}).observe(src)}
+if(!document.querySelector('script[src^="/crumbs-access.js"]')){const sc=document.createElement('script');sc.src='/crumbs-access.js';document.head.append(sc)}
 ready(()=>{stampFooter();try{footNav()}catch(e){}try{dock()}catch(e){}watchVideos();deviceWords();try{songBar()}catch(e){}if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox|song)\//.test(location.pathname))needAudio()});
 
 window.crumbs={version:VERSION,pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,songFit,songTake,songState,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};

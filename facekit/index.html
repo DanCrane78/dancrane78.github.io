@@ -416,7 +416,7 @@ $('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return
 /* painting the page */
 function paintPads(){const box=$('#pads');box.innerHTML='';for(const m of MOVES){const k=S.map[m.id];if(!k)continue;const b=document.createElement('button');b.className='pad';b.dataset.id=m.id;b.type='button';
   b.innerHTML='<span></span><small></small>';b.firstChild.textContent=DRUMS[k];b.lastChild.textContent=short(m.id);
-  b.onpointerdown=e=>{e.preventDefault();hit(m.id,.85)};box.append(b)}}
+  b.onpointerdown=e=>{e.preventDefault();hit(m.id,.85)};b.onclick=e=>{if(e.detail===0)hit(m.id,.85)};box.append(b)}}
 const short=id=>({eyeL:'left eye',eyeR:'right eye',mouth:'mouth',brows:'eyebrows',smile:'smile',pucker:'kiss',puff:'cheeks',left:'mouth left',right:'mouth right',sneer:'nose'})[id];
 function paintMap(){const ul=$('#map');ul.innerHTML='';for(const m of MOVES){const li=document.createElement('li');li.dataset.id=m.id;
   const sel=document.createElement('select');sel.setAttribute('aria-label','Drum for '+m.name);for(const [k,n] of Object.entries(DRUMS)){const o=document.createElement('option');o.value=k;o.textContent=n;sel.append(o)}sel.value=S.map[m.id];

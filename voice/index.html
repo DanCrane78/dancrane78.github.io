@@ -21,7 +21,9 @@
 <link rel="apple-touch-icon" href="/crumbs/icon-180.png">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* the key letter and small timings are drawn by css, so a pad's spoken name is just what it says on it */kbd[data-k]::after,small[data-k]::after,.pm[data-t]::after{content:attr(data-k)}.pm[data-t]::after{content:attr(data-t)}
+</style>
 <style>
 /* VOICE warm, playful, never babyish: every control is a picture or one plain word
    IDEA a sound you catch becomes an instrument: keys that always fit, and chops you tap like drums
@@ -312,7 +314,7 @@ const semiFor=m=>snd&&snd.pitch!=null?m-snd.pitch:m-base();
 
 /* ---------- keys ---------- */
 const KB='asdfghjkl;',keysEl=$('#keys');let keyEls=[];const sounding=new Map();
-function buildKeys(){keysEl.textContent='';keyEls=[];scaleNotes().forEach((n,i)=>{const b=document.createElement('button');b.className='key';b.dataset.i=i;b.innerHTML='<b>'+nn(n)+'</b><kbd>'+KB[i]+'</kbd>';b.setAttribute('aria-label','key '+(i+1)+', '+nn(n));keysEl.append(b);keyEls.push(b)})}
+function buildKeys(){keysEl.textContent='';keyEls=[];scaleNotes().forEach((n,i)=>{const b=document.createElement('button');b.className='key';b.dataset.i=i;b.innerHTML='<b>'+nn(n)+'</b><kbd aria-hidden="true" data-k="'+KB[i]+'"></kbd>';b.setAttribute('aria-label',nn(n)+', key '+(i+1));keysEl.append(b);keyEls.push(b)})}
 function noteOn(id,m,vel){if(!snd){toast('catch a sound first: record one, load one, or try one of ours.');return}audio();noteOff(id);
  const v=voice(ctx,bus,ctx.currentTime+.005,semiFor(m),vel==null?.85:vel);if(v)sounding.set(id,v)}
 function noteOff(id){const v=sounding.get(id);if(v){v.stop(ctx.currentTime);sounding.delete(id)}}
@@ -328,7 +330,7 @@ function demo(){if(!snd||!ctx)return;const sc=scaleNotes(),t=ctx.currentTime+.05
 
 /* ---------- chops ---------- */
 const padsEl=$('#pads');let padEls=[];
-function buildPads(){padsEl.textContent='';padEls=[];slices.forEach(([a,b],i)=>{const p=document.createElement('button');p.className='pad';p.dataset.i=i;p.innerHTML='<b>'+(i+1)+'</b><kbd>'+(i+1)+'</kbd>';p.setAttribute('aria-label','chop '+(i+1)+', '+((b-a)/snd.sr).toFixed(2)+' seconds');padsEl.append(p);padEls.push(p)});
+function buildPads(){padsEl.textContent='';padEls=[];slices.forEach(([a,b],i)=>{const p=document.createElement('button');p.className='pad';p.dataset.i=i;p.innerHTML='<b>'+(i+1)+'</b><kbd aria-hidden="true" data-k="'+(i+1)+'"></kbd>';p.setAttribute('aria-label','chop '+(i+1)+', '+((b-a)/snd.sr).toFixed(2)+' seconds');padsEl.append(p);padEls.push(p)});
  $('#chopInfo').textContent=slices.length?slices.length+' slices':'';$('#even').setAttribute('aria-pressed',String(!!S.even))}
 function padHit(i){if(!snd||!slices[i])return;audio();const [a,b]=slices[i];noteOff('p'+i);
  const v=voice(ctx,bus,ctx.currentTime+.005,0,.9,S.fx==='backwards'?snd.buf.length-b:a,S.fx==='backwards'?snd.buf.length-a:b);if(v)sounding.set('p'+i,v);

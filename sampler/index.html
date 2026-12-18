@@ -21,7 +21,9 @@
 <link rel="apple-touch-icon" href="/crumbs/icon-180.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<style>html.dcboot body{visibility:hidden}</style>
+<style>html.dcboot body{visibility:hidden}
+/* the key letter and small timings are drawn by css, so a pad's spoken name is just what it says on it */kbd[data-k]::after,small[data-k]::after,.pm[data-t]::after{content:attr(data-k)}.pm[data-t]::after{content:attr(data-t)}
+</style>
 <script>/* hold the first paint until the page has set itself up and Jost has arrived (max 1.5 s), so nothing jumps */
 (function(){var h=document.documentElement,done=function(){h.classList.remove('dcboot')};h.classList.add('dcboot');setTimeout(done,1500);
 /* this tool sets itself up after loading its demo, and calls dcReady when it has */window.dcReady=function(){var f=document.fonts&&document.fonts.load?document.fonts.load('500 16px Jost'):Promise.resolve();Promise.race([f,new Promise(function(r){setTimeout(r,300)})]).then(function(){requestAnimationFrame(done)},done)}})();</script>
@@ -355,7 +357,7 @@ h1.brand{margin:0;line-height:inherit}.brand a{text-decoration:none;color:var(--
 
  <section class="find" aria-label="find sounds">
   <div class="fbar"><input id="fsQ" type="search" placeholder="find sounds: horns, rhodes, vinyl kick…" aria-label="find sounds" autocomplete="off" spellcheck="false" enterkeyhint="search"><button id="fsGo">search</button><button id="fsStop" hidden>stop</button></div>
-  <div class="fopts"><div class="seg" id="fsKind"><button data-v="all">all</button><button data-v="one">one-shots</button><button data-v="loop">loops</button></div><button id="fsSafe" aria-pressed="true" title="only show CC0 and CC-BY sounds, which you can use in a commercial release">release-safe only</button><select id="fsSort" aria-label="sort"><option value="score">best match</option><option value="rating_desc">top rated</option><option value="downloads_desc">most downloaded</option><option value="created_desc">newest</option></select><span class="sp"></span><span class="lbl" id="fsTgt"></span></div>
+  <div class="fopts"><div class="seg" id="fsKind"><button data-v="all">all</button><button data-v="one">one-shots</button><button data-v="loop">loops</button></div><button id="fsSafe" aria-pressed="true" title="only show CC0 and CC-BY sounds, which you can use in a commercial release">only sounds you can release</button><select id="fsSort" aria-label="sort"><option value="score">best match</option><option value="rating_desc">top rated</option><option value="downloads_desc">most downloaded</option><option value="created_desc">newest</option></select><span class="sp"></span><span class="lbl" id="fsTgt"></span></div>
   <div class="list flist" id="fsList" hidden></div>
   <div id="fsKeyBox" hidden><details id="fsKeyDet"><summary>connect freesound for thousands more sounds (free key)</summary><div class="row" id="fsKeyRow"><input id="fsKey" type="password" autocomplete="off" placeholder="paste your freesound api key" aria-label="freesound API key" style="flex:1"><button id="fsKeySave">save key</button></div><p class="hint" id="fsKeyHint"></p></details></div>
   <p class="hint" id="fsHelp">tap a sound to hear it (↑ ↓ for the next), then drag it onto a pad (⠿ on a phone) or onto the waveform to chop. cc-by sounds need a credit; export lists them.</p>
@@ -380,21 +382,21 @@ h1.brand{margin:0;line-height:inherit}.brand a{text-decoration:none;color:var(--
    <div class="row"><span class="lbl">stretch</span><div class="seg" id="pEng"><button data-v="hits" title="best for drums: keeps hits sharp">hits</button><button data-v="tonal" title="best for chords, bass and vocals: smoother, no warble">tonal</button></div><button id="pFmt" aria-pressed="false" title="when you change pitch, keep the natural character of voices and instruments (tonal only)">keep voice</button><button id="pEngAll" title="use this stretch mode on every pad in this layer">all pads</button></div>
    <div class="row" id="pFitRow" hidden><span class="lbl">fit</span><button id="pFitT" aria-pressed="false" title="stretch this loop to the project tempo">tempo</button><div class="seg" id="pTime" aria-label="loop speed against the project tempo"><button data-v="0.5" title="half time">½×</button><button data-v="1">1×</button><button data-v="2" title="twice time">2×</button></div><button id="pFitK" aria-pressed="false" title="pitch this sound to the project key">key</button><span class="lbl" id="pFitInfo"></span></div>
    <div class="row"><span class="lbl">play</span><div class="seg" id="pMode"><button data-v="one">one-shot</button><button data-v="hold">hold</button></div><button id="pRev" aria-pressed="false">reverse</button></div>
-   <div class="row"><span class="lbl">choke group</span><div class="seg" id="pCh"><button data-v="0">off</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
-   <div class="row"><span class="lbl">filter</span><div class="seg" id="pFt"><button data-v="off">off</button><button data-v="lp">low-pass</button><button data-v="hp">high-pass</button></div></div>
-   <label class="ctl"><span>cutoff</span><input id="pFc" type="range" min="0" max="1000"><output id="oFc"></output></label>
-   <label class="ctl"><span>resonance</span><input id="pFq" type="range" min="0" max="100"><output id="oFq"></output></label>
-   <label class="ctl"><span>delay send</span><input id="pDs" type="range" min="0" max="100"><output id="oDs"></output></label>
-   <label class="ctl"><span>reverb send</span><input id="pRs" type="range" min="0" max="100"><output id="oRs"></output></label>
+   <div class="row"><span class="lbl">cut each other off</span><div class="seg" id="pCh"><button data-v="0">off</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+   <div class="row"><span class="lbl">filter</span><div class="seg" id="pFt"><button data-v="off">off</button><button data-v="lp">darker (low-pass)</button><button data-v="hp">thinner (high-pass)</button></div></div>
+   <label class="ctl"><span>how far</span><input id="pFc" type="range" min="0" max="1000"><output id="oFc"></output></label>
+   <label class="ctl"><span>ring</span><input id="pFq" type="range" min="0" max="100"><output id="oFq"></output></label>
+   <label class="ctl"><span>echo</span><input id="pDs" type="range" min="0" max="100"><output id="oDs"></output></label>
+   <label class="ctl"><span>room</span><input id="pRs" type="range" min="0" max="100"><output id="oRs"></output></label>
   </div>
  </section>
 
  <section class="card" style="margin-top:12px" aria-label="master effects">
   <h2>master. <span class="sp"></span><span class="lbl" id="limLbl">limiter</span></h2>
   <div class="fx">
-   <div><h3>filter</h3><div class="seg" id="mFt"><button data-v="off">off</button><button data-v="lp">low-pass</button><button data-v="hp">high-pass</button></div>
-    <label class="ctl"><span>cutoff</span><input id="mFc" type="range" min="0" max="1000"><output id="omFc"></output></label>
-    <label class="ctl"><span>res</span><input id="mFq" type="range" min="0" max="100"><output id="omFq"></output></label></div>
+   <div><h3>filter</h3><div class="seg" id="mFt"><button data-v="off">off</button><button data-v="lp">darker (low-pass)</button><button data-v="hp">thinner (high-pass)</button></div>
+    <label class="ctl"><span>how far</span><input id="mFc" type="range" min="0" max="1000"><output id="omFc"></output></label>
+    <label class="ctl"><span>ring</span><input id="mFq" type="range" min="0" max="100"><output id="omFq"></output></label></div>
    <div><h3>lo-fi</h3>
     <label class="ctl"><span>bit-crush</span><input id="mCr" type="range" min="0" max="100"><output id="omCr"></output></label>
     <label class="ctl"><span>warmth</span><input id="mWa" type="range" min="0" max="100"><output id="omWa"></output></label>
@@ -1471,7 +1473,7 @@ function setLayer(i){S.cur=i;selMarker=-1;renderAll();renderFind();dirty(true)}
 function padLabel(L,P,i){if(P.own)return P.ownName||'sample';if(P.sl>=0&&L.src&&P.sl<L.slices.length)return'slice '+(P.sl+1);return'empty'}
 function renderPads(){const L=lay();$('#pads').classList.toggle('move',moveMode);$('#pads').innerHTML=L.pads.map((P,i)=>{const r=padRange(S.cur,i),has=!!r,dur=r?(r.t1-r.t0)*padRatio(S.cur,i).tr:0,used=L.pat[i].some(Boolean);
  const meta=has?[dur<1?Math.round(dur*1000)+' ms':dur.toFixed(2)+' s',P.st||P.ct?(P.st>0?'+':'')+P.st+(P.ct?'.'+Math.abs(P.ct):'')+' st':'',kstOf(S.cur,P)?'key '+(kstOf(S.cur,P)>0?'+':'')+kstOf(S.cur,P):'',P.rev?'rev':'',P.mode==='hold'?'hold':'',P.ch?'choke '+P.ch:'',used?'•':''].filter(Boolean).join(' · '):'';
- return`<button class="pad${has?' has':''}${i===S.sel?' sel':''}" data-p="${i}" aria-label="pad ${i+1}, ${esc(padLabel(L,P,i))}" aria-keyshortcuts="${PADN(PADK[i])}"><span class="pt"><b>${i+1}</b>${PADN(PADK[i])===String(i+1)?'':`<kbd>${PADN(PADK[i])}</kbd>`}</span><span><span class="pl">${esc(padLabel(L,P,i)).replace(/^slice /,'<span class="pw">slice </span>')}</span><span class="pm">${esc(meta)}</span></span><i class="vel"></i></button>`}).join('')}
+ return`<button class="pad${has?' has':''}${i===S.sel?' sel':''}" data-p="${i}" aria-label="pad ${i+1}, ${esc(padLabel(L,P,i))}" aria-keyshortcuts="${PADN(PADK[i])}"><span class="pt"><b>${i+1}</b>${PADN(PADK[i])===String(i+1)?'':`<kbd aria-hidden="true" data-k="${PADN(PADK[i])}"></kbd>`}</span> <span><span class="pl">${esc(padLabel(L,P,i)).replace(/^slice /,'<span class="pw">slice </span>')}</span><span class="pm" aria-hidden="true" data-t="${esc(meta)}"></span></span><i class="vel"></i></button>`}).join('')}
 function selUI(){if($('#fsTgt'))$('#fsTgt').textContent=`loads to pad ${S.sel+1} · ${lay().name}`;$$('.tgtb').forEach(b=>b.textContent='→ pad '+(S.sel+1));$$('#pads .pad').forEach((el,i)=>el.classList.toggle('sel',i===S.sel));renderEd();renderSteps();renderGridSel();drawWave()}
 function renderSteps(){const L=lay(),row=L.pat[S.sel],armed=rec&&!playing;$('#seqPad').textContent=`pad ${S.sel+1} · ${padLabel(L,L.pads[S.sel],S.sel)}`;
  $('#steps').innerHTML=row.map((v,i)=>`<button class="st${i===uiStep?' now':''}${armed&&i===stepCur?' cur':''}" data-i="${i}" aria-label="step ${i+1}${v?', velocity '+v:''}" aria-pressed="${!!v}" style="--v:${(v/127).toFixed(2)}"><i></i></button>`).join('')}
