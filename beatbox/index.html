@@ -153,7 +153,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
    <div class="row"><button class="loop" id="bbLoop" title="record a loop. press again to stop. each go adds a layer on top">● loop</button><button id="undo" title="take off the last layer" disabled>undo</button><button id="clear" title="clear the loop" disabled>clear</button><button class="rec" id="bbVid" title="record a 9:16 video with the sound">● video</button></div>
   </div>
   <div class="start" id="start">
-   <button class="big" id="bbMic">start, then say boots and cats.</button>
+   <button class="cr-primary big" id="bbMic">start, then say boots and cats.</button>
    <p>it asks for the microphone, and the camera for a video of you doing it. both stay on <span class="cr-dev" data-desk="this computer">your phone</span>.</p>
    <p>headphones work best: then the drums don't leak back into the microphone.</p>
    <p class="msg" id="msg" role="alert" hidden></p>
@@ -450,7 +450,7 @@ $('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return
 /* painting the page */
 function paintPads(){const box=$('#pads');box.innerHTML='';for(const m of SOUNDS){const k=S.map[m.id];const b=document.createElement('button');b.className='pad';b.dataset.id=m.id;b.type='button';
   b.innerHTML='<span></span><small></small>';b.firstChild.textContent=DRUMS[k];b.lastChild.textContent=m.say;
-  b.onpointerdown=e=>{e.preventDefault();hit(m.id,.85)};box.append(b)}}
+  b.onpointerdown=e=>{e.preventDefault();hit(m.id,.85)};b.onclick=e=>{if(e.detail===0)hit(m.id,.85)};box.append(b)}}
 function paintMap(){const ul=$('#map');ul.innerHTML='';for(const m of SOUNDS){const li=document.createElement('li');li.dataset.id=m.id;
   const sel=document.createElement('select');sel.setAttribute('aria-label','Drum for '+m.say);for(const [k,n] of Object.entries(DRUMS)){const o=document.createElement('option');o.value=k;o.textContent=n;sel.append(o)}sel.value=S.map[m.id];
   sel.onchange=()=>{S.map[m.id]=sel.value;save();paintPads()};

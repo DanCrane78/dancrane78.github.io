@@ -140,7 +140,7 @@ main{padding-top:18px;padding-bottom:48px}
 <header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">melody doodle.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
  
- <button id="play" aria-pressed="false" title="play the tune (space bar)">▶ play</button>
+ <button id="play" class="cr-primary" aria-pressed="false" title="play the tune (space bar)">▶ play</button>
  <button id="rec" class="rec" aria-pressed="false" title="record what you hear as a wav file (r)"><i aria-hidden="true"></i><span>record</span></button>
  <button id="midiBtn" aria-pressed="false">midi</button>
 </div></header>
@@ -156,7 +156,7 @@ main{padding-top:18px;padding-bottom:48px}
    <span class="sp"></span>
    <div class="seg" id="len" role="group" aria-label="length of the tune"></div>
   </div>
-  <canvas id="pad" aria-label="draw a line from left to right. Higher is a higher note, and every height fits the key."></canvas>
+  <div style="position:relative"><canvas id="pad" tabindex="0" role="application" aria-roledescription="drawing" aria-label="draw a line from left to right. higher is a higher note, and every height fits the key. on a keyboard: arrows move, space or enter puts a note, delete takes it out." aria-describedby="padNow"></canvas><div id="kcur" aria-hidden="true" hidden style="position:absolute;pointer-events:none;outline:3px solid var(--acc);outline-offset:-3px"></div><p id="padNow" class="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></p></div>
   <p class="hint" id="hint">draw a line from left to right. higher up is a higher note, and every note fits, so it can't sound wrong. lift your finger for a gap.</p>
   <div class="sends" style="margin-top:10px"><button id="midiTop" title="the tune as a midi file, for garageband, ableton, logic or any music app">save midi</button><button id="ddLink" title="a link that opens this doodle on anyone's phone">share the tune as a link</button><button id="ddVid" title="twenty seconds of the line playing, 1080 × 1920, with the sound">● video</button></div>
  </section>
@@ -300,6 +300,17 @@ cv.addEventListener('pointermove',e=>{if(!pen||pen.id!==e.pointerId)return;const
  draw()});
 const up=e=>{if(!pen||pen.id!==e.pointerId)return;if(!pen.moved&&pen.tapOff){S.cols[pen.start[0]]=null;const nx=S.cols[pen.start[0]+1];if(nx&&nx.t)nx.t=0}pen=null;save();draw()};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+/* drawing without a pointer: arrows move a square, space or enter puts a note there and steps on, delete takes it out */
+let kc=0,kd=5;const kcur=$('#kcur');
+function kShow(){const on=document.activeElement===cv;kcur.hidden=!on;if(!on)return;const w=colW(),h=rowH();kcur.style.left=(kc*w)+'px';kcur.style.top=((ROWS-1-kd)*h)+'px';kcur.style.width=w+'px';kcur.style.height=h+'px'}
+function kSay(){const x=S.cols[kc];$('#padNow').textContent='step '+(kc+1)+' of '+S.len+', height '+(kd+1)+(x?(x.d===kd?', a note here':', a note at height '+(x.d+1)):', empty')}
+cv.addEventListener('focus',()=>{kShow();kSay()});cv.addEventListener('blur',kShow);addEventListener('resize',kShow);
+cv.addEventListener('keydown',e=>{const k=e.key;
+ if(k==='ArrowRight')kc=Math.min(S.len-1,kc+1);else if(k==='ArrowLeft')kc=Math.max(0,kc-1);else if(k==='ArrowUp')kd=Math.min(ROWS-1,kd+1);else if(k==='ArrowDown')kd=Math.max(0,kd-1);
+ else if(k==='Enter'||k===' '){audio();push();pen={last:null};const t=S.tool;S.tool='draw';paint(kc,kd,true);S.tool=t;pen=null;kc=Math.min(S.len-1,kc+1);save();draw()}
+ else if(k==='Delete'||k==='Backspace'){push();S.cols[kc]=null;const nx=S.cols[kc+1];if(nx&&nx.t)nx.t=0;save();draw()}
+ else if(k==='Home')kc=0;else if(k==='End')kc=S.len-1;else return;
+ e.preventDefault();e.stopPropagation();kShow();kSay()});
 $('#undo').onclick=()=>{const x=H_.pop();if(!x)return toast('nothing to undo.');S.cols=JSON.parse(x);save();draw()};
 $('#clear').onclick=()=>{push();S.cols=Array(32).fill(null);save();draw();toast('a clean page. undo brings it back.')};
 /* a tune that wanders, mostly by small steps, and comes home at the end */

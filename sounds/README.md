@@ -60,6 +60,40 @@ note: the black and green guitars repo stores its files with `eol=crlf`, which c
 if you rebuild after the site has gone live, bump `V` in `/crumbs-samples.js`, `?v=` in `/greysunday/kit.js` and `?v=` for `vdrums/kit.js` in `/drums/index.html`: phones keep
 the old files in their offline cache otherwise.
 
+## the drum packs the sampler fetches (not hosted here)
+
+the sampler (and the drum machine's and tiny song's sampler) lists free drum packs. they are **not** in this folder and
+not served from this site: a pack's sounds are fetched from its own public repository the first time someone picks it.
+they are listed here so this page covers every sound the tools can load.
+
+| pack | licence | credit | source |
+|---|---|---|---|
+| TR-808 · Michael Fischer (CC0) | CC0 1.0 (public domain) | Michael Fischer, via TidalCycles | https://github.com/tidalcycles/sounds-tr808-fischer |
+| Recorded percussion · VCSL (CC0) | CC0 1.0 (public domain) | Versilian Studios (Versilian Community Sample Library) | https://github.com/sgossner/VCSL |
+| Virtuosity jazz kit (CC0) | CC0 1.0 (public domain) | Austin McMahon, recorded at Virtuosity Musical Instruments, Boston | https://github.com/sfzinstruments/virtuosity_drums |
+| Big Rusty Drums · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.big-rusty-drums |
+| Swirly Drums · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.swirly-drums |
+| Unruly Drums · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.unruly-drums |
+| DRS Kit · DrumGizmo (CC BY 4.0) | CC BY 4.0 (credit required) | DrumGizmo / DRS Kit (drumgizmo.org) | https://github.com/sfzinstruments/DrumGizmo.DRSKit |
+| Muldjord Kit · DrumGizmo (CC BY 4.0) | CC BY 4.0 (credit required) | Lars Muldjord / DrumGizmo (drumgizmo.org) | https://github.com/sfzinstruments/DrumGizmo.MuldjordKit |
+| AVL Black Pearl kit (CC BY-SA 3.0) | CC BY-SA 3.0 (credit required, share-alike) | Glen MacArthur, AVL Drumkits (Black Pearl) | https://github.com/studiorack/avl-drumkits |
+| AVL Red Zeppelin kit (CC BY-SA 3.0) | CC BY-SA 3.0 (credit required, share-alike) | Glen MacArthur, AVL Drumkits (Red Zeppelin) | https://github.com/studiorack/avl-drumkits |
+| Sam's Sonor kit (CC BY-SA 4.0) | CC BY-SA 4.0 (credit required, share-alike) | Sam Greene (Sonor Force 3001), SFZ mapping by kinwie | https://github.com/sfzinstruments/SamsSonor |
+| Uzu drum kit (public domain) | Unlicense (public domain) | Switch Angel and mot4i, via TidalCycles | https://github.com/tidalcycles/uzu-drumkit |
+| Synthesizer percussion · FreePats (CC0) | CC0 1.0 (public domain) | FreePats project | https://github.com/freepats/synthesizer-percussion |
+| Sonic Pi acoustic drums (CC0) | CC0 1.0 (public domain) | Sonic Pi (menegass, Zajo, Neotone on freesound.org) | https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples |
+| Sonic Pi electronic (CC0) | CC0 1.0 (public domain) | Sonic Pi (looppool on freesound.org) | https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples |
+| Sonic Pi club kicks, snares & hats (CC0) | CC0 1.0 (public domain) | Sonic Pi (various freesound.org artists) | https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples |
+| World percussion · FreePats (CC0) | CC0 1.0 (public domain) | FreePats project (claves and conga from VCSL) | https://github.com/freepats/world-percussion |
+| Body percussion · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/body_percussion |
+| Sonic Pi tabla (CC0) | CC0 1.0 (public domain) | Sonic Pi (tabla samples on freesound.org) | https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples |
+| The Hat With The Phat · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/Karoryfer.TheHatWithThePhat |
+
+**flagged:** the DrumGizmo kits (cc by 4.0), the AVL kits (cc by-sa 3.0) and Sam's Sonor kit (cc by-sa 4.0) are not
+cc0. they were in the sampler before the sound rules were written, they aren't bundled, and the sampler writes their
+credit into the kit's credits. but a song made with a share-alike kit carries the share-alike terms. they stay until
+dan decides; nothing new that isn't cc0 is added.
+
 ## the rules these follow
 
 only public domain (cc0) recordings, each library's licence file kept beside its sounds, every file listed in the manifest.

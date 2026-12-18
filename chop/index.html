@@ -22,7 +22,9 @@
 <link rel="apple-touch-icon" href="/crumbs/icon-180.png">
 <link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* the key letter and small timings are drawn by css, so a pad's spoken name is just what it says on it */kbd[data-k]::after,small[data-k]::after,.pm[data-t]::after{content:attr(data-k)}.pm[data-t]::after{content:attr(data-t)}
+</style>
 <style>
 /* IDEA a loop, cut on the beat, back together in a new order
    COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding
@@ -67,6 +69,7 @@ section.step{margin-bottom:26px}
 .seg output{display:inline-flex;align-items:center;justify-content:center;min-width:5.6em;border:1px solid var(--edge);padding:0 8px;font-variant-numeric:tabular-nums;font-weight:500}
 .lab{color:var(--dim);font-size:15px}
 .pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:480px}
+/* one pad shape across crumbs: 4 by 4, square, thumb-sized, numbered 1-16 left to right */.pads{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;max-width:520px}.pads>.pad{height:auto!important;aspect-ratio:1/1;min-height:64px}
 a{color:var(--ink)}a:hover{color:var(--acc)}
 .pad{position:relative;aspect-ratio:1/1;min-height:64px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:8px 10px;font-size:22px;font-weight:500;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .pad small{font-size:14px;font-weight:400;color:var(--dim)}
@@ -95,7 +98,7 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
 <header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">flip.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
  
- <button id="openBtn" title="open a sample from this device (o)">open a sample</button>
+ <button id="openBtn" class="cr-primary" title="open a sample from this device (o)">open a sample</button>
  <button id="midiBtn" aria-pressed="false">midi</button>
  <button id="saveWav" class="ink" disabled title="save the flip as a wav file">save the flip</button>
 </div></header>
@@ -137,7 +140,7 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
   </div>
   <div>
    <div class="bar">
-    <button id="play" class="big ink" aria-pressed="false">▶ play</button>
+    <button id="play" data-cr-dock class="big ink" aria-pressed="false">▶ play</button>
     <button id="flip" title="a new pattern from the chops (f)">flip it</button>
     <button id="write" aria-pressed="false" title="pads you hit while it plays go into the pattern">write</button>
     <button id="clear">clear</button>
@@ -308,7 +311,7 @@ function drawWave(lit){if(!buf)return;const g=wcv.getContext('2d'),W=wcv.width,H
 let litT=0,litI=null;
 function lightPad(i){const p=$('#pads').children[i];if(p){p.classList.add('lit');clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove('lit'),140)}litI=i;litT=performance.now();drawWave(i)}
 function paintPads(){const box=$('#pads');box.innerHTML='';for(let i=0;i<16;i++){const b=document.createElement('button');b.className='pad';const has=i<slices.length;b.disabled=!has;
-  b.innerHTML=(i+1)+'<small>'+KEYS[i]+'</small>';b.setAttribute('aria-label','Pad '+(i+1)+(has?'':' (no slice)'));
+  b.innerHTML=(i+1)+'<small aria-hidden="true" data-k="'+KEYS[i]+'"></small>';b.setAttribute('aria-label','pad '+(i+1)+(has?'':', no slice'));
   b.addEventListener('pointerdown',e=>{e.preventDefault();hit(i)});b.addEventListener('click',e=>{if(e.detail===0)hit(i)});box.append(b)}}
 function paintSteps(){const box=$('#steps');if(box.children.length!==16){box.innerHTML='';for(let i=0;i<16;i++){const b=document.createElement('button');b.className='stp'+(i%4===0?' beat':'');
    b.onclick=()=>{if(selStep===i){S.pattern[i]=-1;save();selStep=-1}else selStep=i;paintSteps()};box.append(b)}}

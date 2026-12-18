@@ -130,7 +130,7 @@ main{padding-top:18px;padding-bottom:48px}
 <header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">bass maker.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <header class="top g"><div class="wrap">
  
- <button id="play" aria-pressed="false" title="play the loop (space bar)">▶ play</button>
+ <button id="play" class="cr-primary" aria-pressed="false" title="play the loop (space bar)">▶ play</button>
  <button id="rec" class="rec" aria-pressed="false" title="record what you hear as a wav file (r)"><i aria-hidden="true"></i><span>record</span></button>
  <button id="midiBtn" aria-pressed="false">midi</button>
 </div></header>
@@ -248,7 +248,10 @@ const SOUNDS={
  'jellyfish':{model:'fm',cut:45,res:40,rel:35,drive:0,glide:80,wob:0},
  'tiger':    {model:'analog',cut:60,res:30,rel:35,drive:65,glide:70,wob:0},
  'dolphin':  {model:'b808',cut:40,res:0,rel:65,drive:15,glide:180,wob:0},
- 'dragon':   {model:'reese',cut:40,res:30,rel:45,drive:45,glide:90,wob:1,wdep:.7}};
+ 'dragon':   {model:'reese',cut:40,res:30,rel:45,drive:45,glide:90,wob:1,wdep:.7},
+ /* the recorded ones, up here with the rest so they're easy to find (they're also under 'the sound') */
+ 'electric bass':{model:'ebass',cut:60,res:0,rel:45,drive:0,glide:60,wob:0},
+ 'hollowbody guitar':{model:'hollow',cut:70,res:0,rel:50,drive:0,glide:60,wob:0}};
 /* grooves for one bar: [step, degree, length, slide, loud] */
 const GROOVES={
  'front room':[[0,0,3,0,1],[6,0,1],[7,2,2,1],[10,0,2],[13,-2,1],[14,-1,2,1]],
@@ -390,7 +393,9 @@ let phCol=-1;function setPh(i){if(i===phCol)return;if(phCol>=0)for(const r of ce
 /* ---------- controls ---------- */
 function btnRow(el,list,on){for(const [v,name,tip] of list){const b=document.createElement('button');b.dataset.v=v;b.textContent=name;if(tip)b.title=tip;b.setAttribute('aria-pressed','false');b.onclick=()=>on(v);el.append(b)}}
 const soundsEl=$('#sounds'),groovesEl=$('#grooves');
-btnRow(soundsEl,Object.keys(SOUNDS).map(k=>[k,k]),k=>{Object.assign(S,{wob:0,wdep:.6},SOUNDS[k]);S.sound=k;applyFx();paintAll();save();if(!playing)hear(0)});
+btnRow(soundsEl,Object.keys(SOUNDS).map(k=>[k,k]),k=>{Object.assign(S,{wob:0,wdep:.6},SOUNDS[k]);S.sound=k;applyFx();paintAll();save();
+ if(BSMP[S.model]&&window.crSamples&&!crSamples.ready(BSMP[S.model].id)){toast('getting the '+k+' ready. it stays on this phone after.');smpReady().then(ok=>{if(!ok)return toast("couldn't load the recording. the synth plays it till you're back online.");if(S.sound===k&&!playing)hear(0)});return}if(!playing)hear(0)});
+{const r=[...soundsEl.children].find(e=>e.textContent==='electric bass');if(r){const l=document.createElement('span');l.className='lbl';l.style.cssText='flex-basis:100%;margin-top:4px';l.textContent='or a real one';r.before(l)}}
 {const d=document.createElement('button');d.className='dice';d.textContent='⚄ surprise me';d.onclick=()=>{const r=Math.random,pick=a=>a[Math.floor(r()*a.length)];
  Object.assign(S,{model:pick(MODELS)[0],cut:Math.round(20+r()*60),res:Math.round(r()*60),rel:Math.round(15+r()*55),drive:Math.round(r()*50),glide:Math.round(40+r()*160),wob:pick([0,0,0,1,2]),wdep:.4+r()*.5});S.sound='';applyFx();paintAll();save();if(!playing)hear(0);toast('a brand new sound. like it? it saves itself.')};soundsEl.append(d)}
 btnRow(groovesEl,Object.keys(GROOVES).map(k=>[k,k]),k=>{S.bl=groove(k);S.groove=k;paintGrid();paintSel();save();if(!playing)start()});

@@ -83,7 +83,8 @@ button.chip{min-height:48px;padding:8px 14px;font-size:16px}
 .dots{display:flex;gap:5px}.dots i{width:14px;height:14px;border:1px solid var(--dim);display:block}.dots i.on{background:var(--ink);border-color:var(--ink)}.dots i.on.one{background:var(--acc);border-color:var(--acc)}
 .tempo{display:flex;align-items:center;border:1px solid var(--edge)}.tempo b{min-width:3ch;text-align:center;font-weight:500;font-variant-numeric:tabular-nums}.tempo button{border:0;min-height:40px;min-width:40px;padding:0 8px;font-size:20px}
 .count>button{min-height:42px;padding:6px 10px}.count .where{overflow:hidden;text-overflow:clip}
-.ov .row button{padding:8px 10px}.ov .row .loop{flex:1.3}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
+.ov .row button{padding:8px 10px}.ov .row .loop{flex:1.3}
+.ov .row{flex-wrap:wrap}.ov .row button{flex:1 1 auto;white-space:nowrap}.rec[aria-pressed=true]{background:#c4584a;border-color:#c4584a;color:#fff}
 .namebox{position:absolute;inset:0;background:#231a15f2;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px;z-index:3}
 .namebox label{font-size:clamp(22px,6vw,28px);font-weight:500}.namebox input{font:inherit;font-size:18px;color:var(--ink);background:var(--face2);border:1px solid var(--edge);padding:14px;width:100%;border-radius:0}
 .calbox .big2{font-size:clamp(24px,7vw,32px);font-weight:500;margin:0;line-height:1.15}.calbar{height:8px;background:var(--face2)}.calbar i{display:block;height:100%;width:0;background:var(--acc)}
@@ -148,7 +149,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
    <div class="row"><button class="loop" id="fkLoop" title="record a loop. press again to stop. each go adds a layer on top">● loop</button><button id="undo" title="take off the last layer" disabled>undo</button><button id="clear" title="clear the loop" disabled>clear</button><button class="rec" id="fkVid" title="record a 9:16 video with the sound">● video</button></div>
   </div>
   <div class="start" id="start">
-   <button class="big" id="fkCam">open the camera and pull a face.</button>
+   <button class="cr-primary big" id="fkCam">open the camera and pull a face.</button>
    <p>headphones help: then the drums don't leak back into anything.</p>
    <p>the camera stays on <span class="cr-dev" data-desk="this computer">your phone</span>. your face is read here, in the browser. nothing is recorded or sent anywhere unless you make a video.</p>
    <p class="msg" id="msg" role="alert" hidden></p>
@@ -415,7 +416,7 @@ $('#vidDrop').onclick=()=>{if(pending&&!confirm('throw this video away?'))return
 /* painting the page */
 function paintPads(){const box=$('#pads');box.innerHTML='';for(const m of MOVES){const k=S.map[m.id];if(!k)continue;const b=document.createElement('button');b.className='pad';b.dataset.id=m.id;b.type='button';
   b.innerHTML='<span></span><small></small>';b.firstChild.textContent=DRUMS[k];b.lastChild.textContent=short(m.id);
-  b.onpointerdown=e=>{e.preventDefault();hit(m.id,.85)};box.append(b)}}
+  b.onpointerdown=e=>{e.preventDefault();hit(m.id,.85)};b.onclick=e=>{if(e.detail===0)hit(m.id,.85)};box.append(b)}}
 const short=id=>({eyeL:'left eye',eyeR:'right eye',mouth:'mouth',brows:'eyebrows',smile:'smile',pucker:'kiss',puff:'cheeks',left:'mouth left',right:'mouth right',sneer:'nose'})[id];
 function paintMap(){const ul=$('#map');ul.innerHTML='';for(const m of MOVES){const li=document.createElement('li');li.dataset.id=m.id;
   const sel=document.createElement('select');sel.setAttribute('aria-label','Drum for '+m.name);for(const [k,n] of Object.entries(DRUMS)){const o=document.createElement('option');o.value=k;o.textContent=n;sel.append(o)}sel.value=S.map[m.id];
