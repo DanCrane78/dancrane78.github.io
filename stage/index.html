@@ -1420,10 +1420,26 @@ function lagOf(orig,inst,sr){const hop=Math.round(sr/100),eo=envOf(orig.subarray
   const r=corr(fine);got.push([fine,r]);if(r>top)top=r}
  let near=1e18;for(const[f,r]of got)if(r>=top-.08&&Math.abs(f-sd)<near){near=Math.abs(f-sd);lag=f}
  return{lag:lag/sr,score:best}}
+/* the two recordings can run at very slightly different speeds (another master, a rip), so one offset that's right in the middle can be a beat out by the end.
+ measure the offset all through the song, from the middle outwards, and fit a line: the original's sample = the instrumental's × (1+b) + a. too little to matter keeps the single offset */
+function driftOf(orig,inst,sr,lag){const hop=Math.round(sr/100),eo=envOf(orig,sr,hop),ei=envOf(inst,sr,hop),EW=300,ER=45,W=Math.min(sr>>1,inst.length>>3),D=Math.round(.006*sr);
+ const pts=[],n=Math.max(2,Math.floor(inst.length/sr/10)),mid=n>>1,ord=[];for(let d=0;d<n;d++){if(mid+d<n)ord.push(mid+d);if(d&&mid-d>=0)ord.push(mid-d)}
+ const fit=ps=>{if(ps.length<2)return{a:lag,b:0};let sx=0,sy=0,sxx=0,sxy=0;for(const[x,y]of ps){sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}const m=ps.length,dd=m*sxx-sx*sx;if(Math.abs(dd)<1e-9)return{a:sy/m,b:0};const b=(m*sxy-sx*sy)/dd;return{a:(sy-b*sx)/m,b}};
+ for(const q of ord){const lo=Math.floor(inst.length*q/n),hi=Math.floor(inst.length*(q+1)/n)-W;if(hi<=lo)continue;
+  let pk=-1,at=lo;for(let i=lo;i<=hi;i+=sr/4|0){let s=0;for(let j=i;j<i+W;j+=16)s+=Math.abs(inst[j]);if(s>pk){pk=s;at=i}}
+  const f=fit(pts),pred=f.a+f.b*at/sr,c=Math.round((at+pred*sr)/hop),ci=Math.round(at/hop)-(EW>>1);if(ci<0||ci+EW>ei.length)continue;
+  let be=-1e9,bl=0,bn=0;for(let l=-ER;l<=ER;l++){const j0=c-(EW>>1)+l;if(j0<0||j0+EW>eo.length)continue;let s=0,a2=0,b2=0;for(let i=0;i<EW;i++){const x=ei[ci+i],y=eo[j0+i];s+=x*y;a2+=x*x;b2+=y*y}if(s>be){be=s;bl=l;bn=a2>0&&b2>0?s/Math.sqrt(a2*b2):0}}
+  if(bn<.5)continue;
+  const c2=Math.round(pred*sr)+bl*hop;let b2=-1e9,fine=c2,xx=0,yy=0,xy=0;for(let d=-D-hop;d<=D+hop;d++){const o=at+c2+d;if(o<0||o+W>orig.length)continue;let s=0;for(let j=0;j<W;j+=4)s+=inst[at+j]*orig[o+j];if(s>b2){b2=s;fine=c2+d}}
+  for(let j=0;j<W;j+=4){const x=inst[at+j],y=orig[at+fine+j]||0;xx+=x*x;yy+=y*y;xy+=x*y}const r=xx>0&&yy>0?xy/Math.sqrt(xx*yy):0;pts.push([at/sr,(r>.3?fine:c2)/sr])}
+ let ps=pts;for(let k=0;k<2;k++){const f=fit(ps);ps=ps.filter(([x,y])=>Math.abs(f.a+f.b*x-y)<.015)}
+ const f=fit(ps),len=inst.length/sr;if(ps.length<5||Math.abs(f.b)*len<.02||Math.abs(f.b)>.03)return{a:lag,b:0};return f}
+/* orig time ↔ instrumental time, through the fit */
+const toInst=(m,t)=>(t-m.a)/(1+m.b),lerp=(x,p)=>{const i=Math.floor(p),f=p-i;return i>=0&&i+1<x.length?x[i]+(x[i+1]-x[i])*f:i>=0&&i<x.length?x[i]:0};
 /* the original minus the instrumental, matched in level bit by bit: mostly just the voice. if that doesn't take much away, the two don't match and the original is used as it is */
-function vocalsOf(orig,inst,sr,lag){const off=Math.round(lag*sr),out=new Float32Array(orig.length),blk=sr*2;let eo=0,er=0;
- for(let b=0;b<orig.length;b+=blk){let xy=0,yy=0;const e=Math.min(orig.length,b+blk);for(let i=b;i<e;i++){const k=i-off,y=k>=0&&k<inst.length?inst[k]:0;xy+=orig[i]*y;yy+=y*y}const g=yy>1e-9?Math.max(0,Math.min(1.5,xy/yy)):0;
-  for(let i=b;i<e;i++){const k=i-off,y=k>=0&&k<inst.length?inst[k]:0,r=orig[i]-g*y;out[i]=r;eo+=orig[i]*orig[i];er+=r*r}}
+function vocalsOf(orig,inst,sr,m){const off=Math.round(m.a*sr),out=new Float32Array(orig.length),blk=sr*2,sl=1/(1+m.b),y=new Float32Array(blk);let eo=0,er=0;
+ for(let b=0;b<orig.length;b+=blk){let xy=0,yy=0;const e=Math.min(orig.length,b+blk);for(let i=b;i<e;i++){const v=m.b?lerp(inst,(i-m.a*sr)*sl):(i-off>=0&&i-off<inst.length?inst[i-off]:0);y[i-b]=v;xy+=orig[i]*v;yy+=v*v}const g=yy>1e-9?Math.max(0,Math.min(1.5,xy/yy)):0;
+  for(let i=b;i<e;i++){const r=orig[i]-g*y[i-b];out[i]=r;eo+=orig[i]*orig[i];er+=r*r}}
  return{v:out,kept:er/(eo||1)}}
 /* down to 16 khz, the rate whisper listens at, done here (a windowed-sinc filter) so every browser gives the same thing */
 function to16k(x,sr){if(sr===16000)return x.slice();const r=sr/16000,n=Math.floor(x.length/r),y=new Float32Array(n),K=24,fc=7600/sr*2;
@@ -1460,7 +1476,7 @@ function linesOf(words,dur){const JUNK=/thank(s| you) for watching|subscribe|ama
 function wavOf(x,sr){const n=x.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-32767,Math.min(32767,Math.round(x[i]*32767))),true);return b}
-async function keepGuide(sg,v,lag,sr,n){const off=Math.round(lag*sr),out=new Float32Array(n);for(let i=0;i<n;i++){const k=i+off;out[i]=k>=0&&k<v.length?v[k]:0}
+async function keepGuide(sg,v,m,sr,n){const off=Math.round(m.a*sr),out=new Float32Array(n);for(let i=0;i<n;i++){if(m.b){out[i]=lerp(v,i*(1+m.b)+m.a*sr);continue}const k=i+off;out[i]=k>=0&&k<v.length?v[k]:0}
  for(const ly of (sg.layers||[]).filter(l=>l.guide))await db.del('audio',ly.id).catch(()=>{});
  const id=uid();await db.put('audio',wavOf(out,sr),id);sg.layers=(sg.layers||[]).filter(l=>!l.guide);sg.layers.push({id,name:'guide vocal',beat:false,on:false,guide:true});
  saveSong(sg);stopEd();reload(sg.id);paintLayers();paintGuide()}
@@ -1472,7 +1488,7 @@ $('#sGuide').onclick=()=>{edGuide=!edGuide;sendGuide();paintGuide()};
 async function aiPrep(sg){await audio().catch(()=>{});aiSay('opening the two recordings…',0);
  const ob=await decode(await AI.file.arrayBuffer()),ib=await decode((await db.get('audio',sg.id)).slice(0)),sr=ob.sampleRate,orig=monoOf(ob),inst=monoOf(ib);
  aiSay('lining them up…',.02);await new Promise(r=>setTimeout(r,30));
- const {lag}=lagOf(orig,inst,sr);const r=vocalsOf(orig,inst,sr,lag);return{lag,sr,orig,r,n:Math.round(ib.length*sr/ib.sampleRate)}}
+ const {lag:l0}=lagOf(orig,inst,sr);aiSay('lining them up all the way through…',.03);await new Promise(r=>setTimeout(r,30));const lag=driftOf(orig,inst,sr,l0),r=vocalsOf(orig,inst,sr,lag);return{lag,sr,orig,r,n:Math.round(ib.length*sr/ib.sampleRate)}}
 function aiSay(t,pct){$('#aiStat').textContent=t;const b=$('#aiBar');b.hidden=pct==null;if(pct!=null)b.firstChild.style.width=Math.round(pct*100)+'%'}
 function aiPaint(){$('#aiName').textContent=AI.file?AI.file.name:'none chosen';$('#aiGo').disabled=!AI.file||AI.busy;$('#aiGuideBtn').disabled=!AI.file||AI.busy;$('#aiStop').hidden=!AI.busy;
  $$('#aiModel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===AI.model));$$('#aiStrip button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===AI.strip))}
@@ -1491,14 +1507,14 @@ $('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
  AI.busy=true;aiPaint();try{
   const {lag,sr,orig,r,n}=await aiPrep(sg);let v=orig,took=false;if(AI.strip&&r.kept<.6){v=r.v;took=true}
   if(r.kept<.6)await keepGuide(sg,r.v,lag,sr,n);
-  aiSay((took?'took the beat out':AI.strip?'the beat didn\'t come out cleanly, so listening to the whole mix':'listening to the whole mix')+(Math.abs(lag)>.02?', and the original is '+Math.abs(lag).toFixed(2)+' s '+(lag>0?'later':'earlier')+' than this one':'')+'. getting ready…',.04);
+  aiSay((took?'took the beat out':AI.strip?'the beat didn\'t come out cleanly, so listening to the whole mix':'listening to the whole mix')+(Math.abs(lag.a)>.02?', and the original is '+Math.abs(lag.a).toFixed(2)+' s '+(lag.a>0?'later':'earlier')+' than this one':'')+(lag.b?(', and runs '+Math.abs(lag.b*100).toFixed(2)+'% '+(lag.b>0?'slower':'faster')+', so the words are stretched to match'):'')+'. getting ready…',.04);
   const a16=to16k(v,sr);let pk=0;for(let i=0;i<a16.length;i++)pk=Math.max(pk,Math.abs(a16[i]));if(pk>0)for(let i=0;i<a16.length;i++)a16[i]*=.9/pk;
   const words=await new Promise((res,rej)=>{const w=AI.w=new Worker('/stage/ai/lyrics-worker.js',{type:'module'});
    w.onmessage=e=>{const m=e.data;if(m.t==='progress'){if(m.what==='download')aiSay('downloading the listening model, once only (about '+(AI.model==='better'?250:80)+' mb)…',m.pct);else if(m.what==='ready')aiSay('listening…',0);else aiSay('listening, piece '+Math.min(m.n,m.of)+' of '+m.of+'… you can keep working on other songs.',m.pct)}
     else if(m.t==='done'){w.terminate();AI.w=null;res(m.words)}else{w.terminate();AI.w=null;rej(new Error(m.msg))}};
    w.onerror=e=>{w.terminate();AI.w=null;rej(new Error(e.message||'the listening part failed to start'))};
    const segs=piecesOf(a16,took);w.postMessage({audio:a16,segs,quiet:took,model:AI.model,lang:$('#aiLang').value},[a16.buffer])});
-  const lines=linesOf(words.map(w=>({...w,s:w.s-lag,e:w.e-lag})),sg.dur);
+  const lines=linesOf(words.map(w=>({...w,s:toInst(lag,w.s),e:toInst(lag,w.e)})),sg.dur);
   if(!lines.some(l=>l.x)){aiSay("didn't hear any words. if the original is very busy, try \"better\".");return}
   sg.lines=lines;sg.manual=false;saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();drawWave();bcast('edit');
   aiSay('done: '+lines.filter(l=>l.x).length+' lines, every word timed. it will have got some words wrong: fix them in the box above and press use these words. the timings stay.'+(r.kept<.6?' the vocal is kept as a guide vocal: switch it on by play to learn the words.':''),null);
