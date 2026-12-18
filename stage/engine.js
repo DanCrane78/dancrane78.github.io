@@ -310,9 +310,9 @@ class StageEngine extends Base {
     for (const e of this.ev) this.port.postMessage(e); this.ev.length = 0;
     if (++this.tick >= 3) {
       this.tick = 0; const v = this.cur;
-      // with tempo or key changed, what you hear is half a grain behind the read position
-      const lag = v && v.st && !this.spin ? this.H * v.tempo : 0;
-      this.port.postMessage({ t: 'pos', id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h - lag)) / this.sr : 0, at: NOW() + n / this.sr,
+      // with tempo or key changed the overlap-add sounds where the read position is (each grain starts at it), so no offset:
+      // measured against clicks in the track, taking half a grain off put the words 23 ms late
+      this.port.postMessage({ t: 'pos', id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h)) / this.sr : 0, at: NOW() + n / this.sr,
         play: !!(v && v.on && !v.stop), cut: this.cut.on, back: this.cut.back, sweep: this.sw.on, swBack: this.sw.back, loop: this.loop ? [this.loop.a / this.sr, this.loop.b / this.sr] : null,
         jump: this.jump !== null, seg: !!this.seg, spin: !!this.spin, echo: !!this.echo, rate: this.rate * (v ? v.tempo : 1), tempo: v ? v.tempo : 1,
         layers: v ? v.T.map(t => t.on) : [], pads: this.pi.filter(p => !p.rel).map(p => p.i), gr: this.gr, pk: this.pk,

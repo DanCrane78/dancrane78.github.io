@@ -900,11 +900,14 @@ function unmuteIOS(){try{if(navigator.audioSession)navigator.audioSession.type='
  const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
  silentEl=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.play().catch(()=>{silentEl=null})}
+/* the stage's own windows (words, countdown) share this clock: same-origin pages read the same one, and it doesn't jump when the wall clock is set */
+const clk=()=>performance.timeOrigin!=null?performance.timeOrigin+performance.now():Date.now();
+let onPos=null;
 function audio(){unmuteIOS();
- if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.addEventListener('statechange',()=>{if(onPos)onPos(null)});
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
-   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){at=m;posAt=performance.now()}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
+   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){const o=at;at=m;posAt=performance.now();if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
    send({t:'mix',mono:S.mono,master:S.master});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 const send=m=>{if(node)node.port.postMessage(m)};
@@ -924,6 +927,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;instCan=t
 addEventListener('appinstalled',()=>{instEv=null;instCan=false;S.instHide=true;save();paintInstall();toast('dep. is installed. open it from its icon.')});
 async function doInstall(){if(!instEv)return;const e=instEv;instEv=null;instCan=false;try{await e.prompt();const c=await e.userChoice;if(c&&c.outcome!=='accepted')toast('not installed. you can install it any time from the check screen.')}catch(x){}paintInstall()}
 const playing=()=>at.play;
+const moving=()=>!!(at.play&&!at.spin&&!at.pre&&ctx&&ctx.state==='running');
 /* where the engine is now, and where the crowd is (the sound delay later) */
 function pos(){let p=at.s;if(at.play&&!at.spin&&!at.pre&&ctx)p+=Math.max(0,ctx.currentTime-at.at)*(at.rate||1);return p}
 function delay(){if(S.lat!=null)return S.lat/1000;return ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0}
@@ -1105,17 +1109,20 @@ if(PROMPTER){
  document.documentElement.classList.add('prompter');$('#tPrompt').hidden=false;$$('.tabpane').forEach(e=>e.hidden=true);
  const PK='dc-stage-words';let P={show:'all',size:1,mirror:false};try{Object.assign(P,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){}
  const psave=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}};
- const box=$('#pmLyr'),lv=LyricView(box,$('#pmCnt'));let now={id:null,s:0,play:false,rate:1,at:Date.now(),beat:0},sg=null;
+ const box=$('#pmLyr'),lv=LyricView(box,$('#pmCnt'));let now={id:null,s:0,play:false,rate:1,at:Date.now(),beat:0},sg=null,got=clk(),lastT=0;
  const paint=()=>{$('#pmShow').value=P.show;$('#pmSize').value=String(P.size);box.style.setProperty('--ls',P.size);box.classList.toggle('mirror',P.mirror);$('#pmMir').setAttribute('aria-pressed',P.mirror);if(sg)lv.set(sg,{show:P.show});lv.refit()};
  $('#pmShow').onchange=e=>{P.show=e.target.value;psave();paint()};$('#pmSize').onchange=e=>{P.size=+e.target.value;psave();paint()};
  $('#pmMir').onclick=()=>{P.mirror=!P.mirror;psave();paint()};$('#pmFull').onclick=()=>{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d)};
  async function getSong(id){const s=await db.get('songs',id).catch(()=>null);if(s&&now.id===id){sg=s;$('#pmName').textContent=s.name;paint()}}
- if(bc)bc.onmessage=e=>{const m=e.data;if(m.t==='now'){if(m.id!==now.id){now=m;sg=null;if(m.id)getSong(m.id);else $('#pmName').textContent='waiting for the stage…'}else now=m}
+ if(bc)bc.onmessage=e=>{const m=e.data;if(m.t==='now'){got=clk();if(m.id!==now.id){now=m;sg=null;if(m.id)getSong(m.id);else $('#pmName').textContent='waiting for the stage…'}else now=m}
   else if(m.t==='edit'&&m.id===now.id)getSong(m.id)};
  else $('#pmName').textContent="this browser can't open a words window. use the stage screen.";
  let idle=0;addEventListener('pointermove',()=>{document.documentElement.classList.remove('clean');clearTimeout(idle);idle=setTimeout(()=>document.documentElement.classList.add('clean'),3000)});
  addEventListener('resize',()=>lv.refit());paint();
- (function loop(){requestAnimationFrame(loop);if(!sg)return;if(sg.manual){lv.line(now.line==null?-1:now.line);return}const t=now.s+(now.play?(Date.now()-now.at)/1000*(now.rate||1):0);lv.draw(t,now.beat)})();
+ (function loop(){requestAnimationFrame(loop);if(!sg)return;if(sg.manual){lv.line(now.line==null?-1:now.line);return}/* where the stage is now: its last word on it, moved on by the time since on the shared clock. the stage says so ten times a second
+    and at once when anything jumps (stop, play, seek, speed, the sound paused), so a gap of 2 s means it has stopped: hold */
+ const c=clk();let t=now.s;if(now.play){const from=now.pt!=null?now.pt:c-(Date.now()-now.at);t+=Math.max(0,Math.min(c,got+2000)-from)/1000*(now.rate||1);
+  if(t<lastT&&lastT-t<.08)t=lastT}lastT=t;lv.draw(t,now.beat)})();
 
  if(bc)bc.postMessage({t:'hello'});
  return;
@@ -1168,10 +1175,10 @@ $('#slotMin').oninput=()=>putSlot(false);$('#slotMin').onchange=()=>putSlot(true
 $('#talkS').onchange=()=>{set.talk=Math.max(0,Math.min(600,Math.round(+$('#talkS').value||0)));saveSet();paintTotal()};$('#talkS').oninput=()=>{const v=$('#talkS').value;if(v==='')return;set.talk=Math.max(0,Math.min(600,Math.round(+v||0)));saveSet();paintFitText()};
 /* the stage clock: time since the first song, against the slot, in the accent colour if the plan runs over */
 /* ---------- countdown: the time left in this song, big, and what's next. the stage's keys, pedals and midi keep working under it ---------- */
-function cdModel(){const its=items(),i=show.idx,sg=curSong(),m={at:Date.now(),set:set?set.name:'',started:show.started||null,slot:set&&set.slot?set.slot*60:0};
+function cdModel(){const its=items(),i=show.idx,sg=curSong(),m={at:Date.now(),pt:clk(),set:set?set.name:'',started:show.started||null,slot:set&&set.slot?set.slot*60:0};
  if(!sg){m.state='none';return m}
  const rest=its.slice(i+1).map(it=>{const s=song(it.id);return{name:s.name,dur:rdur(s)}}),p=at.id===sg.id?Math.max(0,heard()):(show.resume||0),tp=sg.tempo||1;
- m.name=sg.name;m.dur=rdur(sg);m.left=Math.max(0,(sg.dur-p)/tp);m.rate=at.play&&at.id===sg.id&&!at.spin&&!at.pre?(at.rate||tp)/tp:0;
+ m.name=sg.name;m.dur=rdur(sg);m.left=Math.max(0,(sg.dur-p)/tp);m.rate=moving()&&at.id===sg.id?(at.rate||tp)/tp:0;
  m.state=show.ended?'end':at.pre>0&&at.play?'pre':at.play&&at.id===sg.id?'play':'ready';m.pre=at.pre>0?(at.preBeat==null?1:((at.preBeat%4)+4)%4+1):0;
  {const sc=[...(sg.sections||[])].sort((a,b)=>a.t-b.t),tot={},seen={};sc.forEach(s=>tot[s.n]=(tot[s.n]||0)+1);
   const named=sc.map(s=>{seen[s.n]=(seen[s.n]||0)+1;return{t:s.t,n:tot[s.n]>1?s.n+' '+seen[s.n]:s.n}});let k=-1;named.forEach((s,j)=>{if(s.t<=p+.02)k=j});
@@ -1181,13 +1188,14 @@ function cdModel(){const its=items(),i=show.idx,sg=curSong(),m={at:Date.now(),se
   const l=ls[k];if(l&&said(l))m.line={x:said(l),w:l.w||''};else if(l&&l.x==='')m.line={x:'· · ·',w:''};
   else if(k<0){const f=ls.find(l=>said(l)&&(sg.manual||l.t!=null));if(f)m.line={x:said(f),w:f.w||'',soon:true}}}
  m.next=rest[0]||null;m.rest=rest.slice(1);m.setLeft=(show.ended?0:m.left)+rest.reduce((a,r)=>a+r.dur,0);m.num=i+1;m.of=its.length;return m}
-function cdPaint(m){const left=m.state==='play'?Math.max(0,m.left-(Date.now()-m.at)/1000*m.rate):m.left,v=$('#cdView');
+function cdEl(m){return(m.pt!=null?clk()-m.pt:Date.now()-m.at)/1000}
+function cdPaint(m){const left=m.state==='play'?Math.max(0,m.left-cdEl(m)*m.rate):m.left,v=$('#cdView');
  const L=$('#cdLeft'),lbl=$('#cdLbl');$('#cdSet').textContent=m.set||'';
  if(m.state==='none'){$('#cdPart').hidden=true;$('#cdLine').textContent='';$('#cdLine').dataset.h='';lbl.textContent='nothing in this set yet';$('#cdName').textContent='';L.textContent='–';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';return}
  if(m.state==='end'){$('#cdPart').hidden=true;$('#cdLine').textContent='';$('#cdLine').dataset.h='';lbl.textContent="that's the set";$('#cdName').textContent='';L.textContent='done';$('#cdNextL').textContent='';$('#cdNext').textContent='';$('#cdRest').innerHTML='';$('#cdSetLeft').textContent='';v.classList.remove('soon','ready');return}
  lbl.textContent=m.state==='pre'?'counting in · '+m.pre:m.state==='play'?'left in song '+m.num+' of '+m.of:'ready · song '+m.num+' of '+m.of;
  $('#cdName').textContent=m.name;L.textContent=fmtT(m.state==='play'?Math.ceil(left-.001):left);v.classList.toggle('soon',m.state==='play'&&left<=30);v.classList.toggle('ready',m.state!=='play'&&m.state!=='pre');
- {const pt=$('#cdPart'),q=m.part;pt.hidden=!q||m.state==='end';if(q&&m.state!=='end'){const pl=m.state==='play'?Math.max(0,q.left-(Date.now()-m.at)/1000*m.rate):q.left;
+ {const pt=$('#cdPart'),q=m.part;pt.hidden=!q||m.state==='end';if(q&&m.state!=='end'){const pl=m.state==='play'?Math.max(0,q.left-cdEl(m)*m.rate):q.left;
    pt.innerHTML='<span class="pn">'+esc(q.name)+'</span><b>'+fmtT(m.state==='play'?Math.ceil(pl-.001):pl)+'</b><span class="pt">'+(q.next?'then '+esc(q.next):'to the end')+'</span>';pt.classList.toggle('soon',m.state==='play'&&pl<=8&&pl>0)}}
  {const cl=$('#cdLine'),q=m.line,h=q?(q.soon?'<small>first line</small>':badge(q.w))+esc(q.x):'';if(cl.dataset.h!==h){cl.dataset.h=h;cl.innerHTML=h}cl.className='cd-line'+(q&&q.soon?' soon':'')}
  $('#cdNextL').textContent=m.next?'next':'';$('#cdNext').innerHTML=m.next?esc(m.next.name)+' <span>'+fmtT(m.next.dur)+'</span>':'the last song';
@@ -2284,8 +2292,14 @@ async function wake(on){wantWake=on;try{if(on&&!wl&&navigator.wakeLock&&document
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wantWake)wake(true);if(ctx&&ctx.state!=='running'&&at.play)ctx.resume().catch(()=>{})}});
 
 /* ---------- tell the words window where we are ---------- */
-let lastB=0;function bcastNow(force){if(!bc)return;const now=Date.now();if(!force&&now-lastB<120)return;lastB=now;const sg=at.id?song(at.id):null;try{bc.postMessage({t:'cd',m:cdModel()})}catch(e){}
- bc.postMessage({t:'now',id:sg?sg.id:null,s:heard(),play:at.play&&!at.spin,rate:at.rate||1,at:now,beat:sg?60/(sg.bpm*(at.tempo||1)):0,line:show.line})}
+let lastB=0,lastCd=0;function bcastNow(force){if(!bc)return;const now=Date.now();if(!force&&now-lastB<100)return;lastB=now;const sg=at.id?song(at.id):null;
+ if(force||now-lastCd>240){lastCd=now;try{bc.postMessage({t:'cd',m:cdModel()})}catch(e){}}
+ // beat in the song's own seconds, as the words' times are (the count-in was short when the speed was changed)
+ bc.postMessage({t:'now',id:sg?sg.id:null,s:heard(),play:moving(),rate:at.rate||1,at:now,pt:clk(),beat:sg?60/sg.bpm:0,line:show.line})}
+// a jump: anything that isn't the song carrying on where it was heading
+const jumped=(o,m)=>!o||o.id!==m.id||!!o.play!==!!m.play||!!o.pre!==!!m.pre||!!o.spin!==!!m.spin||Math.abs((o.rate||1)-(m.rate||1))>.02||
+ Math.abs(m.s-(o.s+(o.play&&!o.pre&&!o.spin?(m.at-o.at)*(o.rate||1):0)))>.03;
+onPos=(m,o)=>{const j=!m||jumped(o,m);if(j||m.play)bcastNow(j)};setInterval(()=>bcastNow(false),250);
 function bcast(t){if(bc&&edId)bc.postMessage({t,id:edId})}
 if(bc)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')bcastNow(true)};
 
@@ -2295,7 +2309,7 @@ let lastPaint=0,lastResume=0;
 const RK='dc-stage-resume';
 function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.id,idx:show.idx,s:at.play?pos():0,play:at.play,started:show.started,at:Date.now()}))}catch(e){}}
 (function loop(){requestAnimationFrame(loop);const now=performance.now();
- if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t,60/(sg.bpm*(at.tempo||1)));drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
+ if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t,60/sg.bpm);drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
   {const m=$('#stMidi');m.hidden=!(window.dcMidi&&dcMidi.on);m.classList.toggle('on',now-midiLit<200)}
   if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock();if(show.cd)cdPaint(cdModel())}
   if(now-lastResume>1000){lastResume=now;saveResume()}
