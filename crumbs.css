@@ -69,3 +69,9 @@ body :is(button,select):not(.c,.ez-c,.cell,.st,.gc,.mini__cell,.stp,.pad,.key,.k
 /* the main area waits, hidden, while a tool builds its screen (see crumbs-share.js) */
 html.cr-wait #crmain{visibility:hidden}
 html.cr-wait #crmain::before{content:"loading\2026";visibility:visible;display:block;padding:24px 20px;font-size:15px;color:var(--cr-dim)}
+/* one primary action per tool: filled accent, page-colour words. brick on paper 4.85:1, salmon on ink 7.09:1. */
+body .cr-primary:not(#_){background:var(--cr-acc);border:1px solid var(--cr-acc);color:var(--cr-bg);border-radius:0;box-shadow:none;
+ min-height:48px;font-weight:500;text-transform:none;opacity:1}
+body .cr-primary:not(#_) *{color:inherit}
+body .cr-primary:not(#_):hover{background:var(--cr-ink);border-color:var(--cr-ink);color:var(--cr-bg)}
+body .cr-primary:not(#_)[aria-pressed=true]{background:var(--cr-ink);border-color:var(--cr-acc);color:var(--cr-bg);box-shadow:inset 0 0 0 2px var(--cr-acc)}

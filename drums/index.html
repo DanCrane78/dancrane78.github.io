@@ -39,6 +39,8 @@ addEventListener('DOMContentLoaded',function(){var f=document.fonts&&document.fo
 :root{color-scheme:light dark;--ground:light-dark(#e8e2d8,#231a15);--title:light-dark(#231a15,#e8e2d8);--sub:light-dark(#5f554d,#b5aca0);--hairline:light-dark(#231a1533,#e8e2d833);--pline:light-dark(transparent,#e8e2d833);--brick:#8a5240;--on-brick:#e8e2d8;--brick-text:light-dark(#8a5240,#c98a72);--case:var(--ground);--face:var(--ground);--well:var(--ground);--edge:var(--hairline);--hov:light-dark(#d8d2c8,#332a25);--ink:var(--title);--dim:var(--sub);--c0:#8a5240;--c1:light-dark(#231a15,#665c53);--c2:#8a5240;--c3:light-dark(#231a15,#665c53);--off:light-dark(#d8d2c8,#332a25)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=dark]{--cr-acc:#d39a83}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--cr-acc:#d39a83}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--ground);color:var(--title);font:15px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
@@ -481,7 +483,7 @@ html.easy .wrap>:not(header):not(#ez):not(dialog):not(#toast){display:none!impor
 
   <section id="ez" aria-label="simple drum machine">
     <div class="ez-top">
-      <button id="ezPlay" class="ez-play" title="play or stop (space)">▶ play</button>
+      <button id="ezPlay" class="cr-primary ez-play" title="play or stop (space)">▶ play</button>
       <div class="ez-tempo" role="group" aria-label="tempo"><button id="ezDn" aria-label="slower">−</button><b id="ezBpm" aria-live="polite">124</b><span>bpm</span><button id="ezUp" aria-label="faster">+</button><button id="ezTap" title="tap along to set the tempo">tap</button></div>
       <div class="ez-feel" id="ezFeel" role="group" aria-label="feel"><button data-v="50">straight</button><button data-v="62">bouncy</button></div>
     </div>
