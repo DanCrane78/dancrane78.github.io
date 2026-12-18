@@ -75,3 +75,25 @@ body .cr-primary:not(#_){background:var(--cr-acc);border:1px solid var(--cr-acc)
 body .cr-primary:not(#_) *{color:inherit}
 body .cr-primary:not(#_):hover{background:var(--cr-ink);border-color:var(--cr-ink);color:var(--cr-bg)}
 body .cr-primary:not(#_)[aria-pressed=true]{background:var(--cr-ink);border-color:var(--cr-acc);color:var(--cr-bg);box-shadow:inset 0 0 0 2px var(--cr-acc)}
+/* one way to open and close things, everywhere: a chevron that points right when shut and down when open, the same as the crumbs. page */
+details>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 1px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
+details[open]>summary::before{transform:rotate(45deg);margin-top:-4px}
+button[aria-expanded][aria-controls]::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s;vertical-align:middle}
+button[aria-expanded=true][aria-controls]::after{transform:rotate(45deg);margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){details>summary::before,button[aria-expanded][aria-controls]::after{transition:none}}
+/* no scroll box inside the page on a phone: lists grow, and tool rows wrap */
+@media (max-width:600px){body .list:not(#_){max-height:none;overflow:visible}}
+body details>summary:not(#_){min-height:44px}
+body .cr-disc>summary:not(#_){font-size:16px;font-weight:500;color:var(--cr-ink);margin-top:6px}
+body .cr-keeprow .cr-keepwhy{flex-basis:100%;margin:2px 0 0;color:var(--cr-dim);font:400 14px/1.4 var(--cr-font)}
+/* footer: the tool before and after */
+.crf .crf-nav{flex-basis:100%;display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:0 0 8px}
+.crf .crf-nav a{color:var(--cr-ink)}
+/* the play button that stays at the bottom once the real one scrolls away */
+.cr-dock{position:fixed;left:0;right:0;bottom:0;z-index:150;display:flex;justify-content:center;padding:8px var(--cr-gut) calc(8px + env(safe-area-inset-bottom,0px));background:var(--cr-bg);border-top:1px solid var(--cr-edge)}
+.cr-dock[hidden]{display:none}
+.cr-dock .cr-primary{min-width:min(100%,320px);font:500 17px/1 var(--cr-font);padding:0 20px}
+html.cr-docked body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+html.cr-docked .cr-notice{bottom:calc(76px + env(safe-area-inset-bottom,0px))}

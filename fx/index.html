@@ -93,8 +93,8 @@ section.step{margin-bottom:26px}
 .about{margin:12px 0 0;color:var(--dim);font-size:15px;max-width:60ch}
 .about b{color:var(--ink);font-weight:500}
 /* on a phone the effects sit in one row above the pad, so both fit on screen */
-@media (max-width:820px){.side{display:contents}.progs{order:-1;display:flex;overflow-x:auto;gap:0;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
- .progs::-webkit-scrollbar{display:none}.prog{flex:none;min-height:44px;padding:8px 13px;scroll-snap-align:start}.prog+.prog{border-left:0}.prog small{display:none}
+@media (max-width:820px){.side{display:contents}.progs{order:-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .progs::-webkit-scrollbar{display:none}.prog{flex:none;min-height:44px;padding:8px 13px;scroll-snap-align:start}.prog{text-align:left}.prog small{display:none}
  .play-area{gap:10px}.padbox{max-width:none}.side .opts{margin-top:0}.about{margin-top:0}}
 #h2{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 120px)}
 
@@ -130,7 +130,7 @@ section.step{margin-bottom:26px}
   <div class="head"><span class="name" id="name"></span><span class="time" id="time">0:00</span></div>
   <div class="wave" id="wave" tabindex="0" role="slider" aria-label="where you are in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas id="wcv"></canvas></div>
   <div class="ctl">
-   <button class="play" id="play" aria-pressed="false">▶ play</button>
+   <button class="play" id="play" data-cr-dock aria-pressed="false">▶ play</button>
    <span class="tempo">
     <span class="seg bpm" role="group" aria-label="tempo"><button id="bpmDn" title="slower" aria-label="slower">−</button><output id="bpm">120 bpm</output><button id="bpmUp" title="faster" aria-label="faster">+</button></span>
     <span class="seg" role="group" aria-label="halve or double the tempo"><button id="half" title="half the tempo">½</button><button id="dbl" title="double the tempo">×2</button></span>

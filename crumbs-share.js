@@ -40,10 +40,10 @@ async function readLink(){const m=/^#b=([A-Za-z0-9_-]+)$/.exec(location.hash);if
 /* fn(o) now, and again if a link is opened while the page is already open */
 function onLink(fn){const go=()=>readLink().then(o=>{if(o!==null)fn(o)});go();addEventListener('hashchange',go)}
 const coarse=()=>!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
-async function shareLink(url,o){o=o||{};const say=o.toast||(()=>{});
+async function shareLink(url,o){o=o||{};const say=o.toast||(m=>notice(m,{title:'done.'}));
  if(navigator.share&&coarse()){try{await navigator.share({title:o.title||'crumbs.',text:o.text||'',url});say('shared.');return true}catch(e){if(e&&e.name==='AbortError')return false}}
  try{await navigator.clipboard.writeText(url);say(o.copied||'link copied. anyone who opens it hears exactly this.');return true}
- catch(e){try{prompt('copy this link:',url)}catch(e2){}return false}}
+ catch(e){const n=notice(url,{title:'copy this link. this browser wouldn\'t copy it for you.'});const p=n.querySelector('p:not(.cr-state-h)');if(p){p.style.cssText='user-select:all;-webkit-user-select:all;word-break:break-all';try{const r=document.createRange();r.selectNodeContents(p);getSelection().removeAllRanges();getSelection().addRange(r)}catch(e2){}}return false}}
 
 /* ---------- the sheet: one style for every tool, the dark brown room ---------- */
 let css=false;
@@ -144,17 +144,21 @@ function watchVideos(){labelVideos();if(!window.MutationObserver)return;let q=fa
 
 /* ---------- keep it: the same row on every tool. link · wav · video · midi. each one presses the tool's own button,
    so what it makes stays the tool's; one a tool can't make is greyed, and a tap says why ---------- */
+let KW=0;const NOTHIS={link:'this one can\'t be shared as a link.',wav:'this one doesn\'t make a sound file.',video:'this one doesn\'t make a video.',midi:'this one plays sounds, not notes, so there\'s no midi.'};
 function keep(where,o){style();o=o||{};const say=o.toast||(()=>{});const row=document.createElement('div');row.className='cr-keeprow';row.setAttribute('role','group');row.setAttribute('aria-label','keep it');
  const lab=document.createElement('span');lab.className='cr-keeplab';lab.textContent='keep it:';row.append(lab);
+ const greyed=[];
  for(const k of ['link','wav','video','midi']){let v=o[k];const b=document.createElement('button');b.type='button';b.dataset.k=k;const base=k==='video'?vidLabel(false):k;b.textContent=base;
   if(k==='video'&&v&&!canVideo())v='this browser can\'t record video.';
-  if(typeof v==='string'&&!/^[#.]/.test(v)||!v){if(k==='video')b.textContent='9:16 video';const why=v||'not from this one.';b.setAttribute('aria-disabled','true');b.title=why;b.onclick=()=>say(why)}
+  if(typeof v==='string'&&!/^[#.]/.test(v)||!v){if(k==='video')b.textContent='9:16 video';const why=v||NOTHIS[k];b.setAttribute('aria-disabled','true');b.title=why;b.onclick=()=>say(why);greyed.push([k==='video'?'video':k,why])}
   else if(typeof v==='function')b.onclick=v;
   else{const sel=v;const tgt=()=>document.querySelector(sel);b.onclick=()=>{const t=tgt();if(!t)return;if(t.disabled){say(t.title||'not yet.');return}t.click()};
    // follow the tool's own button: greyed while it is, and showing its count while it records
    const sync=()=>{const t=tgt();if(!t)return;const on=t.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',on);b.textContent=on?t.textContent.trim():base;b.classList.toggle('cr-wait',!!t.disabled)};
    const t=tgt();if(t&&window.MutationObserver)new MutationObserver(sync).observe(t,{attributes:true,childList:true,characterData:true,subtree:true});sync()}
   row.append(b)}
+ // say in words why a button is greyed, not only on hover or tap
+ if(greyed.length){const id='crkw'+(++KW);const p=document.createElement('p');p.className='cr-keepwhy';p.id=id;p.textContent='greyed out. '+greyed.map(([k,w])=>k+': '+w).join(' ');row.append(p);for(const x of row.querySelectorAll('[aria-disabled=true]'))x.setAttribute('aria-describedby',id)}
  // the tool's own buttons the row stands in for: still there (and pressed by the row), just not shown twice
  for(const h of o.hide||[]){const e=document.querySelector(h);if(e)e.classList.add('cr-kept')}
  if(typeof where==='string')where=document.querySelector(where);if(where){if(o.before)where.before(row);else if(o.inside)where.append(row);else where.after(row)}return row}
@@ -269,7 +273,22 @@ const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMCo
 /* the version, in every tool's footer as well as on the about page. change it here, on /crumbs/about/ and in the /crumbs/ footer together */
 const VERSION='2026.12.16b';
 function stampFooter(){const f=document.querySelector('footer.crf');if(!f||f.querySelector('.crf-ver'))return;const p=document.createElement('p');p.className='crf-ver';p.textContent='crumbs. version '+VERSION+'.';f.append(p)}
-ready(()=>{stampFooter();watchVideos();deviceWords();try{songBar()}catch(e){}if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox|song)\//.test(location.pathname))needAudio()});
+/* footer: the tool before and after this one, in the order of the crumbs. page */
+const ORDER=[['greysunday','the grey sunday beat machine'],['facekit','facekit'],['voice','ooh.'],['doodle','melody doodle'],['postcard','postcard'],['tape','1925.'],['theremin','hand theremin'],['colours','colours'],['wobble','wobble'],['beatbox','beatbox'],
+ ['drums','drum machine'],['bass','bass maker'],['pads','soft chords.'],['sampler','sampler'],['songmaker','tiny song.'],['jam','the band.'],['chop','flip.'],['fx','next door\'s party.'],['hues','hues']];
+function footNav(){const f=document.querySelector('footer.crf');if(!f||f.querySelector('.crf-nav'))return;const m=location.pathname.match(/^\/([a-z]+)\//);const i=m?ORDER.findIndex(x=>x[0]===m[1]):-1;if(i<0)return;
+ const pv=ORDER[(i+ORDER.length-1)%ORDER.length],nx=ORDER[(i+1)%ORDER.length],n=document.createElement('nav');n.className='crf-nav';n.setAttribute('aria-label','another tool');
+ const a=(t,r,txt)=>{const e=document.createElement('a');e.href='/'+t[0]+'/';e.rel=r;e.textContent=txt;return e};
+ n.append(a(pv,'prev','← '+pv[1]),a(nx,'next',nx[1]+' →'));f.prepend(n)}
+/* transport that stays: a tool marks its play button with data-cr-dock, and when that button scrolls off the screen a copy of it
+   sits at the bottom. the copy presses the real one and shows what it shows. */
+function dock(){const src=document.querySelector('[data-cr-dock]');if(!src||!window.IntersectionObserver)return;
+ const bar=document.createElement('div');bar.className='cr-dock';bar.hidden=true;bar.setAttribute('role','region');bar.setAttribute('aria-label','play');
+ const b=document.createElement('button');b.type='button';b.className='cr-primary';b.onclick=()=>src.click();bar.append(b);document.body.append(bar);
+ const sync=()=>{b.textContent=src.textContent.trim();const pr=src.getAttribute('aria-pressed');if(pr)b.setAttribute('aria-pressed',pr);else b.removeAttribute('aria-pressed');b.disabled=!!src.disabled;if(src.title)b.title=src.title};
+ sync();new MutationObserver(sync).observe(src,{attributes:true,childList:true,characterData:true,subtree:true});
+ new IntersectionObserver(es=>{const R=es[0].boundingClientRect,off=!es[0].isIntersecting&&R.width>0&&R.bottom<=0;bar.hidden=!off;document.documentElement.classList.toggle('cr-docked',off)}).observe(src)}
+ready(()=>{stampFooter();try{footNav()}catch(e){}try{dock()}catch(e){}watchVideos();deviceWords();try{songBar()}catch(e){}if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox|song)\//.test(location.pathname))needAudio()});
 
 window.crumbs={version:VERSION,pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,songFit,songTake,songState,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();
