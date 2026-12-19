@@ -413,7 +413,7 @@ a{color:var(--brick-text)}
 #play,.big,.pb.pri{color:var(--on-brick)}
 @media (max-width:600px){.dcnav{gap:2px 14px;font-size:14px}}
 /* targets at least 24px */
-input[type=range]{height:24px}
+input[type=range]{height:44px}
 input[type=checkbox]{width:24px;height:24px;margin:0;flex:none}
 .dcnav a{display:inline-block;padding:3px 0}
 #swRes button{min-width:26px}
@@ -450,7 +450,7 @@ html.easy .wrap>:not(header):not(#ez):not(dialog):not(#toast){display:none!impor
 .ez-bar{display:grid;grid-template-columns:86px repeat(16,minmax(0,1fr));gap:3px;align-items:stretch}
 .ez-n{grid-column:1/-1;font-size:13px;color:var(--sub);margin-bottom:2px}
 .ez-l{font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:4px;padding-right:6px;white-space:nowrap;overflow:hidden}
-#ez .ez-l button{min-height:0;height:100%;padding:0 6px;font-size:13px;border:0;background:none;color:var(--brick-text);text-decoration:underline;text-underline-offset:3px}
+#ez .ez-l button{min-height:0;height:100%;padding:0 6px;font-size:13px;border:0;background:none;color:var(--brick-text);text-decoration:underline;text-underline-offset:3px}.ez-l.ez-ed button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;padding:0;font-size:inherit;color:inherit;text-decoration:none;line-height:1.15;text-align:left}.ez-l.ez-ed button small{font-size:11px;color:var(--brick-text);text-decoration:underline;text-underline-offset:2px}
 #ez .ez-c{min-height:40px;padding:0;border:0;background:var(--off)}
 #ez .ez-c.q{margin-left:6px}
 #ez .ez-c:hover{background:var(--hov)}
@@ -474,6 +474,12 @@ html.easy .wrap>:not(header):not(#ez):not(dialog):not(#toast){display:none!impor
 
 
 <style>/* crumbs. header above: this tool's own bar */@media (pointer:coarse){#dcKeys{display:none}}.tl .dcx{display:flex;gap:6px;margin-left:auto}</style>
+<style>/* phone touch targets: 44px on touch screens */
+html body #ez .ez-tempo button{min-width:44px}
+</style>
+<style>/* phone: the playable part on the first screen */
+@media (max-width:600px){html.easy #ez{display:flex;flex-direction:column}#ez>*{order:3;min-width:0}#ez>.ez-top{order:1}#ez>#ezGrid,#ez>.ez-key{order:2}}
+</style>
 <a class="cr-skip" href="#crmain">skip to the tool</a>
 <header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">drum machine.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
 <div class="wrap" id="crmain">
@@ -3258,7 +3264,7 @@ function renderEz(){if(!$('#ez'))return;const n=S.steps;renderDan();
  for(let b=0;b<n/16;b++){h+=`<div class="ez-bar">${n>16?`<div class="ez-n">bar ${b+1}</div>`:''}`;
   for(const k of rows){h+=`<div class="ez-l">${ezEsc(EZ_NAME[k]||NAME[k].toLowerCase())}</div>`;
    for(let j=0;j<16;j++){const i=b*16+j,v=S.pat[k][i];h+=`<button class="ez-c${j%4==0&&j?' q':''}${j==8?' h2':''}${v?' on':''}${v==2?' acc':''}" data-k="${k}" data-i="${i}" aria-pressed="${!!v}" aria-label="${ezEsc(EZ_NAME[k]||NAME[k])} step ${j+1}${n>16?' of bar '+(b+1):''}"></button>`}}
-  if(bass){h+=`<div class="ez-l">bass${b?'':'<button data-a="bass" title="edit the bass line in the bass maker">edit</button>'}</div>`;
+  if(bass){h+=`<div class="ez-l${b?'':' ez-ed'}">${b?'bass':'<button data-a="bass" title="edit the bass line in the bass maker" aria-label="bass: edit it in the bass maker">bass<small>edit</small></button>'}</div>`;
    for(let j=0;j<16;j++){const i=b*16+j;h+=`<div class="ez-c bs${j%4==0&&j?' q':''}${j==8?' h2':''}${S.bl[i]?' on':''}" data-i="${i}"></div>`}}
   h+='</div>'}
  $('#ezGrid').innerHTML=h;$('#ezLen').textContent=n>16?'1 bar':'2 bars';ezPlayUI();painted=null;paintHead()}
@@ -3394,7 +3400,7 @@ button:disabled,button[aria-disabled=true]{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 select,input[type=number],input[type=text],input[type=search],input[type=password]{background:var(--well);border:1px solid var(--edge);border-radius:0;padding:6px 8px;font-size:16px}
 input[type=number]{width:4.6em}
-input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:28px;width:100%}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:44px;width:100%}
 input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--edge);border-radius:0}
 input[type=range]::-moz-range-track{height:4px;background:var(--edge);border-radius:0}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink);margin-top:-7px;border:0}
@@ -3614,7 +3620,7 @@ a{color:inherit}
  #chopDiv button,#pCh button{min-width:28px}
 }
 /* targets at least 24px */
-input[type=range]{min-height:24px}
+input[type=range]{min-height:44px}
 .lay input{height:24px}
 .site nav a{display:inline-block;padding:3px 0}
 h1.brand{margin:0;line-height:inherit}

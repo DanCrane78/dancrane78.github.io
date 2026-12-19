@@ -40,7 +40,7 @@ button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:36px;width:100%;margin:0}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:44px;width:100%;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--edge)}
 input[type=range]::-moz-range-track{height:4px;background:var(--edge)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);margin-top:-11px;border:0}
@@ -276,7 +276,10 @@ function chop(x,sr){const n=x.length,out=[];
  if(S.even||out.length<3){out.length=0;for(let i=0;i<8;i++)out.push(Math.round(n*i/8))}
  const pts=out.slice(0,8);return pts.map((a,i)=>[a,i+1<pts.length?pts[i+1]:n])}
 function useSound(x,sr,name,quiet){const y=tidy(x,sr);if(!y){toast("that was too quiet to use. try again a little closer.");return false}
- snd={buf:y,sr,pitch:findPitch(y,sr),name:name||'my sound'};prep();keep();paintAll();if(!quiet){audio();demo()}return true}
+ snd={buf:y,sr,pitch:findPitch(y,sr),name:name||'my sound'};prep();keep();paintAll();if(!quiet){audio();demo();showKeys()}return true}
+/* on a phone the keys are a long way down: once there's a sound to play, bring them up */
+function showKeys(){const k=$('#keys');if(!k||matchMedia('(min-width:700px)').matches)return;const r=k.getBoundingClientRect();if(r.top>=0&&r.bottom<=innerHeight)return;
+ const sec=k.closest('section')||k;requestAnimationFrame(()=>sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}))}
 function prep(){if(!snd)return;const c=audio();abuf=c.createBuffer(1,snd.buf.length,snd.sr);abuf.copyToChannel(snd.buf,0);
  const r=new Float32Array(snd.buf.length);for(let i=0;i<r.length;i++)r[i]=snd.buf[r.length-1-i];rbuf=c.createBuffer(1,r.length,snd.sr);rbuf.copyToChannel(r,0);
  slices=chop(snd.buf,snd.sr);buildPads();drawWave()}
