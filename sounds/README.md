@@ -9,12 +9,12 @@ nothing here needs a credit, but every one is credited on [/crumbs/about/](/crum
 | folder | what | where it plays | from | licence file |
 |---|---|---|---|---|
 | `ebass/` | electric bass, 3 velocity layers, every minor third | bass maker, tiny song, make a song's bass (and wherever your bass maker sound goes: the band, melody doodle) | Karoryfer Samples, *Black And Blue Basses* | `ebass/LICENSE.txt` |
-| `hollow/` | hollowbody guitar, 3 layers, every minor third | bass maker (an octave up), tiny song | Karoryfer Samples, *Black And Green Guitars* | `hollow/LICENSE.txt` |
-| `upright/` | upright piano, 2 layers | soft chords, tiny song, make a song's tune and chords ("piano") | Versilian Community Sample Library (sampled by Simon Dalzell, Ivy Audio) | `upright/LICENSE.txt` |
+| `hollow/` | hollowbody guitar, 3 layers, every minor third | bass maker (an octave up), tiny song, make a song's rhythm ("guitar") | Karoryfer Samples, *Black And Green Guitars* | `hollow/LICENSE.txt` |
+| `upright/` | upright piano, 2 layers | soft chords, tiny song, make a song's lead and rhythm ("piano") | Versilian Community Sample Library (sampled by Simon Dalzell, Ivy Audio) | `upright/LICENSE.txt` |
 | `vibes/` | vibraphone, 3 layers | soft chords, make a song's tune | VCSL | `vibes/LICENSE.txt` |
 | `marimba/` | marimba, 3 layers | soft chords, make a song's tune ("real marimba") | VCSL | `marimba/LICENSE.txt` |
 | `harp/` | folk harp, 2 layers | soft chords, make a song's tune | VCSL | `harp/LICENSE.txt` |
-| `strings/` | string section (cellos, violas, violins), looped | soft chords, tiny song, make a song's chords ("strings", "pad and strings") | VSCO 2 Community Edition | `strings/LICENSE.txt` |
+| `strings/` | string section (cellos, violas, violins), looped | soft chords, tiny song, make a song's pads ("strings", "pad and strings") | VSCO 2 Community Edition | `strings/LICENSE.txt` |
 | `horns/` | french horns, 3 layers, looped | soft chords, tiny song | VSCO 2 Community Edition | `horns/LICENSE.txt` |
 | `vdrums/` | a jazz drum kit: kick, snare, cross-stick, closed and open hi-hat, two toms, crash, ride. 3 layers, 2 takes of each | drum machine ("recorded jazz kit", beside the synth kits) | Virtuosity Drums, Versilian Studios and Karoryfer Samples (drummer Austin McMahon) | `vdrums/LICENSE.txt` |
 | `grey/kitchen/` `grey/street/` `grey/office/` | grey sunday's recorded kits, 8 sounds each, up to 3 takes of each | grey sunday, the band | BigSoundBank.com (Joseph Sardin and contributors) | `grey/LICENSE-bigsoundbank.txt` |

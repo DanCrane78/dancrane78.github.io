@@ -17,7 +17,7 @@
      handoff.put(key,val) / take(key)    pass something to another tool through this browser's storage
      keep(where, {link,wav,video,midi})   the keep it: row. each a selector of the tool's own button, a function, or why not
      vidLabel() / vidFormat()            '● 9:16 video (mp4)' or '(webm)', as this browser records; plain '● video' buttons are relabelled
-     songFit()                           on a tool opened from make a song. (?song=beat|bass|chords|tune): {bpm, root, minor} to play in; else null
+     songFit()                           on a tool opened from make a song. (?song=beat|bass|chords|pads|tune): {bpm, root, minor} to play in; else null
      songTake(layer)                     record a few bars of whatever this tool is playing and take it back into make a song.
    } */
 (function(){
@@ -176,7 +176,7 @@ async function toSampler(o,say){try{await handoff.put('sampler',{v:1,from:o.from
 const SONG_TOOLS=/^\/(facekit|beatbox|wobble|theremin|colours|postcard|voice)\//;
 // note a visit from the song now, before the tool tidies its address
 try{if(/^\/(tape|fx|hues|songmaker)\//.test(location.pathname)&&new URLSearchParams(location.search).get('from')==='song')sessionStorage.setItem('dc-song-fin',location.pathname)}catch(e){}
-const LAYERS={beat:'the beat',bass:'the bass',chords:'the chords',tune:'the tune'};
+const LAYERS={beat:'the beat',bass:'the bass',chords:'the rhythm',pads:'the pads',tune:'the lead'};
 const songParam=()=>{try{const v=new URLSearchParams(location.search).get('song');if(v&&LAYERS[v]){sessionStorage.setItem('dc-song-route',location.pathname+'|'+v);return v}
  const r=(sessionStorage.getItem('dc-song-route')||'').split('|');return r[0]===location.pathname&&LAYERS[r[1]]?r[1]:null}catch(e){return null}};
 function songState(){try{const o=JSON.parse(localStorage.getItem('dc-song')||'null');if(o&&o.bpm)return o}catch(e){}return null}
@@ -186,7 +186,7 @@ if(SONG_TOOLS.test(location.pathname)&&window.AudioNode){const oc=AudioNode.prot
  const tapOf=c=>{let g=TAPS.get(c);if(!g){g=c.createGain();TAPS.set(c,g)}return g};
  AudioNode.prototype.connect=function(d,...r){if(d&&window.AudioDestinationNode&&d instanceof AudioDestinationNode){try{oc.call(this,tapOf(d.context))}catch(e){}}return oc.call(this,d,...r)};
  AudioNode.prototype.disconnect=function(...a){if(a[0]&&window.AudioDestinationNode&&a[0] instanceof AudioDestinationNode){try{od.call(this,tapOf(a[0].context))}catch(e){}}return od.apply(this,a)}}
-const SONG_BARS={beat:2,bass:2,chords:4,tune:2};
+const SONG_BARS={beat:2,bass:2,chords:4,pads:4,tune:2};
 let taking=false;
 async function songTake(layer,btn,say){say=say||(t=>notice(t,{title:'not yet.'}));if(taking)return;
  const live=[...TAPS.entries()].filter(([c])=>c.state==='running');
