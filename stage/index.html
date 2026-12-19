@@ -288,15 +288,15 @@ html.locked .top{display:none}
 .st-song span{font-size:clamp(18px,3vw,26px);font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
 .st-prog{position:relative;height:clamp(52px,8svh,84px);border:1px solid var(--edge);touch-action:none}
 .st-prog canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.st-state{display:flex;gap:6px;align-items:center;min-height:22px;font-size:15px;color:var(--dim)}
+.st-state{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:22px;font-size:15px;color:var(--dim)}
 .st-state .beats{margin-left:auto}
 .st-state .tag{border:1px solid var(--acc);color:var(--acc);padding:0 6px;white-space:nowrap;display:inline-block;margin:1px 0}
 .lyr{position:relative;overflow:hidden;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent)}
 .lyr .ln.far{visibility:hidden}
 .lyr .roll{position:absolute;left:0;right:0;top:0;transition:transform .32s ease-out;will-change:transform}
-.lyr .ln{padding:.24em 0;font-size:calc(var(--ls,1) * clamp(20px,3.6vw,34px));line-height:1.25;color:var(--dim);opacity:.55;text-transform:none;transition:opacity .2s,color .2s}
+.lyr .ln{padding:.24em 0;font-size:calc(var(--ls,1) * clamp(22px,4.8vw,40px));line-height:1.25;color:var(--dim);opacity:.55;text-transform:none;transition:opacity .2s,color .2s}
 .lyr .ln.past{opacity:.28}
-.lyr .ln.cur{opacity:1;color:var(--ink);font-size:calc(var(--ls,1) * clamp(28px,5.6vw,58px));font-weight:500;line-height:1.15}
+.lyr .ln.cur{opacity:1;color:var(--ink);font-size:calc(var(--ls,1) * clamp(36px,9.4vw,84px));font-weight:500;line-height:1.15}
 .lyr .ln.wa{color:var(--va)}.lyr .ln.wb{color:var(--vb)}.lyr .ln.wab{color:var(--vab)}
 .lyr .ln.gap{font-size:calc(var(--ls,1) * 18px);letter-spacing:.3em}
 .lyr .ln.notmine{opacity:.22!important;font-weight:400}
@@ -344,7 +344,16 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .moves button.on small{color:inherit}
 .moves button.on{box-shadow:inset 0 0 0 3px var(--onb)}
 .moves button.wait{border-color:var(--acc);border-style:dashed}
-.trans{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
+.trans{display:grid;grid-template-columns:1fr 1.6fr 1.15fr 1fr;gap:8px}
+.trans #stStop{background:var(--acc);border-color:var(--acc);color:var(--onb);font-size:22px}
+.trans #stStop small{color:inherit;opacity:.9}
+.trans #stStop:disabled{background:none;border-color:var(--edge);color:var(--dim);opacity:.6}
+.wsync{display:inline-flex;align-items:center;gap:0;margin-left:auto}
+.wsync[hidden]{display:none}
+.wsync button{min-width:44px;min-height:40px;padding:0 10px;font-size:20px;line-height:1}
+.wsync button+output+button{border-left:0}
+.wsync output{min-width:5.6em;text-align:center;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wsync+.beats{margin-left:10px}
 .trans button{min-height:96px;font-size:19px;font-weight:500;position:relative;overflow:hidden;touch-action:none}
 .trans #stPlay{font-size:28px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .trans #stPlay.playing{background:var(--face);color:var(--ink);border-color:var(--ink)}
@@ -375,6 +384,9 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 @media (max-height:640px) and (orientation:landscape){.trans button{min-height:64px}.moves button,.padgrid button{min-height:48px}}
 @media (max-width:420px){.moves button{font-size:16px;min-height:60px}.trans button{min-height:84px}}
 @media (orientation:portrait) and (max-height:900px){.moves button{min-height:52px}.padgrid button{min-height:52px}.trans button{min-height:72px}.stage{gap:8px}}
+/* a short phone (an se, or a big phone with the bars showing): everything still on one screen */
+@media (orientation:portrait) and (max-height:700px){.moves button{min-height:46px;gap:0}.moves button small{font-size:12px}.padgrid button{min-height:46px}.trans button{min-height:64px}.st-prog{height:36px}.stage{gap:6px;grid-template-rows:auto auto auto auto minmax(96px,1fr) auto auto auto auto}.st-song b{font-size:20px}}
+@media (max-width:340px){.st-top{gap:4px;font-size:13px}.st-top button{padding:6px 6px;font-size:13px}.st-top #stCount{min-width:50px}.st-top #lockBtn{min-width:56px}.trans button{font-size:16px}.trans #stPlay{font-size:24px}.trans #stStop{font-size:18px}.trans button small{font-size:11px}.moves button{font-size:15px}}
 
 /* the words window (a second screen) */
 html.prompter,html.prompter body{background:#231a15}
@@ -734,7 +746,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stRemote" hidden title="A phone remote">phone</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="cdBtn" aria-pressed="false" title="A big countdown to the end of this song, and what's next">countdown</button><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
   <div class="st-prog" id="stProg" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
-  <div class="st-state"><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
+  <div class="st-state"><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="wsync" id="wsync" hidden role="group" aria-label="move the words to match the sound"><button id="wsDn" aria-label="words sooner">−</button><output id="wsOut">on time</output><button id="wsUp" aria-label="words later">+</button></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
   <button class="st-stall" id="stStall" hidden>the sound isn't playing. tap here to start it.</button>
   <div class="lyr" id="stLyr"></div>
   <div class="parts" id="stParts" role="group" aria-label="Jump to a part"></div>
@@ -750,6 +762,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="trans">
    <button id="stPrev" class="hold" title="Start this song again, or go back a song">back<small id="prevHint">start again</small></button>
    <button id="stPlay" class="hold" title="Play. while playing, hold to stop with a fade (space)">play</button>
+   <button id="stStop" title="Stop now, on one tap" disabled>stop<small>now</small></button>
    <button id="stNextB" class="hold" title="Next song (n)">skip<small id="nextHint">next song</small></button>
   </div>
   <div class="st-next" id="stNext"></div>
@@ -1122,7 +1135,7 @@ if(PROMPTER){
  (function loop(){requestAnimationFrame(loop);if(!sg)return;if(sg.manual){lv.line(now.line==null?-1:now.line);return}/* where the stage is now: its last word on it, moved on by the time since on the shared clock. the stage says so ten times a second
     and at once when anything jumps (stop, play, seek, speed, the sound paused), so a gap of 2 s means it has stopped: hold */
  const c=clk();let t=now.s;if(now.play){const from=now.pt!=null?now.pt:c-(Date.now()-now.at);t+=Math.max(0,Math.min(c,got+2000)-from)/1000*(now.rate||1);
-  if(t<lastT&&lastT-t<.08)t=lastT}lastT=t;lv.draw(t,now.beat)})();
+  if(t<lastT&&lastT-t<.08)t=lastT}lastT=t;lv.draw(t-(sg.wsync?sg.wsync/1000:0),now.beat)})();
 
  if(bc)bc.postMessage({t:'hello'});
  return;
@@ -1696,6 +1709,13 @@ function holdBtn(el,ms,need,fn,hint){let t=0;el.style.setProperty('--hold',ms+'m
  el.addEventListener('pointerup',cancel);el.addEventListener('pointercancel',()=>{clearTimeout(t);t=0;el.classList.remove('holding')});
  el.addEventListener('click',e=>{if(e.detail===0)fn()});el.addEventListener('contextmenu',e=>e.preventDefault())}
 holdBtn($('#stPlay'),500,()=>at.play,()=>at.play?stopFade(fo()):goPlay(),'hold to stop. it fades out.');
+/* the stop for when it goes wrong: one tap, a quick fade so it doesn't click */
+$('#stStop').addEventListener('pointerdown',e=>{e.preventDefault();if(at.play)stopFade(.15)});$('#stStop').addEventListener('click',e=>{if(e.detail===0&&at.play)stopFade(.15)});
+/* words early or late on this song: nudge them while it plays, kept with the song */
+const wsOf=sg=>sg&&sg.wsync?sg.wsync/1000:0;
+function wsPaint(){const sg=curSong(),ms=sg&&sg.wsync||0,o=$('#wsOut');$('#wsync').hidden=!sg||!!sg.manual||!sg.lines.some(l=>l.t!=null);o.textContent=!ms?'on time':(Math.abs(ms)/1000).toFixed(2)+' '+(ms<0?'sooner':'later');o.setAttribute('aria-label',!ms?'words on time':'words '+(Math.abs(ms)/1000).toFixed(2)+' seconds '+(ms<0?'sooner':'later'))}
+function wsNudge(d){const sg=curSong();if(!sg)return;sg.wsync=Math.max(-2000,Math.min(2000,(sg.wsync||0)+d));if(Math.abs(sg.wsync)<1)sg.wsync=0;saveSong(sg);bcast('edit');wsPaint()}
+$('#wsDn').onclick=()=>wsNudge(-50);$('#wsUp').onclick=()=>wsNudge(50);
 holdBtn($('#stNextB'),700,()=>at.play,()=>at.play?toSong(show.idx+1,false):nextSong(),'hold to skip to the next song.');
 holdBtn($('#stPrev'),700,()=>at.play,()=>prevSong(),'hold to start this song again.');
 holdBtn($('#lockBtn'),900,()=>document.documentElement.classList.contains('locked'),()=>lock(!document.documentElement.classList.contains('locked')),'hold to unlock.');
@@ -1743,7 +1763,7 @@ function paintStage(force){const its=items(),sg=curSong();
  $('#stSet').textContent=set?set.name:'';$('#stCount').textContent=its.length?(show.idx+1)+' / '+its.length+' ▾':'–';
  if(!sg){$('#stName').textContent=demoBusy?'making the demo song…':its.length?'–':'no songs in this set';$('#stTime').textContent='';lv.set(null);$('#stNext').innerHTML=demoBusy?'<span>a few seconds. it plays as soon as it\'s ready.</span>':'<span>add songs in the <a href="#" id="toSet">set list</a>.</span>';const a=$('#toSet');if(a)a.onclick=e=>{e.preventDefault();showTab('set')};paintMoves();return}
  const sig=sg.id+'|'+show.idx;if(sig!==lineSig){lineSig=sig;show.line=-1}if(force||sig!==paintSig){paintSig=sig;mediaMeta();$('#stName').textContent=sg.name;$('#stLyr').style.setProperty('--ls',S.size);$('#stLyr').classList.toggle('mirror',S.mirror);lv.set(sg,{show:S.show});setTimeout(()=>lv.refit(),0)}
- const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';
+ $('#stStop').disabled=!at.play;wsPaint();const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';
  $('#prevHint').textContent=at.play?'hold: again':pos()>3?'start again':'last song';$('#nextHint').textContent=at.play?'hold: skip':'next song';
  $('#stNextB').disabled=show.idx>=its.length-1&&!at.play;
  const nx=its[show.idx+1],go=parseGo(curItem().go);let h='';
@@ -1945,7 +1965,7 @@ function rmConnect(){if(!S.remote||PROMPTER||(rm.ws&&rm.ws.readyState<2))return;
   if(e.code===4000){S.remote=false;save();rmPaint();toast('the phone remote is on another dep window now.');return}
   if(S.remote){setTimeout(rmConnect,rm.wait);rm.wait=Math.min(rm.wait*2,15000)}}}
 function rmState(){const its=items(),sg=curSong();let line=null,next=null,part=-1;const p=sg&&at.id===sg.id?pos():0;
- if(sg){const ls=sg.lines;let i=-1;if(sg.manual)i=show.line;else{const t=at.id===sg.id?heard():-1;ls.forEach((l,k)=>{if(l.t!=null&&l.t<=t)i=k})}
+ if(sg){const ls=sg.lines;let i=-1;if(sg.manual)i=show.line;else{const t=at.id===sg.id?heard()-wsOf(sg):-1;ls.forEach((l,k)=>{if(l.t!=null&&l.t<=t)i=k})}
   const pick=l=>l?{x:l.x,w:l.w||''}:null;line=pick(ls[i]);next=pick(ls.slice(i+1).find(l=>sg.manual||l.t!=null));sg.sections.forEach((x,k)=>{if(x.t<=p+.05)part=k})}
  return{t:'state',name:sg?sg.name:'',idx:show.idx,n:its.length,play:!!at.play,ended:!!show.ended,pos:p,dur:sg?sg.dur:0,rate:at.rate||1,
   clock:$('#stClock').textContent,over:$('#stClock').classList.contains('over'),line,next,part,parts:sg?sg.sections.map(x=>x.n):[],
@@ -1981,7 +2001,7 @@ const HAND=[['dnd','do not disturb or airplane mode is on','a call or an alarm c
 const today=new Date().toDateString();if(!S.ticks||S.ticks.day!==today){S.ticks={day:today};save()}
 let checking=0;
 async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const its=items(),sig=setSig();
- const put=()=>{ul.innerHTML='';for(const r of res){const li=document.createElement('li');li.className=r[0];li.innerHTML='<span class="mk">'+(r[0]==='ok'?'✓':r[0]==='bad'?'!':'·')+'</span><div>'+r[1]+(r[2]?'<small>'+r[2]+'</small>':'')+'</div>';
+ const put=()=>{ul.innerHTML='';/* what stops the show comes first */for(const r of [...res.filter(r=>r[0]==='bad'),...res.filter(r=>r[0]!=='bad')]){const li=document.createElement('li');li.className=r[0];li.innerHTML='<span class="mk">'+(r[0]==='ok'?'✓':r[0]==='bad'?'!':'·')+'</span><div>'+r[1]+(r[2]?'<small>'+r[2]+'</small>':'')+'</div>';
    if(r[3]){const b=document.createElement('button');b.className='fix'+(r[0]==='bad'?' ink':'');b.textContent=r[3];b.onclick=r[4];li.append(b)}ul.append(li)}paintReady(res)};
  if(!its.length){res.push(['bad','no songs in this set yet','add your songs, then come back here.','add a song',()=>pathSong(null,'track')])}
  else{res.push(['info','opening every song…','']);put();let bad=[];await audio().catch(()=>{});
@@ -2018,7 +2038,7 @@ function paintTonight(){const box=$('#tnList');if(!box)return;const res=lastRes,
  const ci=its.filter(it=>song(it.id).countin|0).length;
  rows.push([null,'click',(S.click?'on, ':'off, ')+(split?'to the '+(S.clickSide==='l'?'left':'right')+' only':'both sides')+(ci?'. '+ci+' song'+(ci>1?'s':'')+' count in':''),'#clickOpt']);
  if(hand)rows.push([false,'by hand',hand+' of '+HAND.length+' still to tick','#handChecks']);
- box.innerHTML=rows.map(([ok,k,v,go])=>'<li class="'+(ok===false?'bad':'')+'"><button data-go="'+go+'"><span class="mk">'+(ok===true?'✓':ok===false?'!':'·')+'</span><b>'+k+'</b><span class="v">'+esc(v)+'</span></button></li>').join('');
+ box.innerHTML=[...rows.filter(r=>r[0]===false),...rows.filter(r=>r[0]!==false)].map(([ok,k,v,go])=>'<li class="'+(ok===false?'bad':'')+'"><button data-go="'+go+'"><span class="mk">'+(ok===true?'✓':ok===false?'!':'·')+'</span><b>'+k+'</b><span class="v">'+esc(v)+'</span></button></li>').join('');
  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='#set'){showTab('set');setTimeout(()=>$('#slotMin').scrollIntoView({block:'center'}),50);return}const el=$(g);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})})}
 function paintHand(){const ul=$('#handChecks');ul.innerHTML='';for(const[k,t,s]of HAND){const li=document.createElement('li');li.innerHTML='<label><input type="checkbox"'+(S.ticks[k]?' checked':'')+'><span>'+t+'<small>'+s+'</small></span></label>';
  li.querySelector('input').onchange=e=>{S.ticks[k]=e.target.checked;save();runChecks()};ul.append(li)}}
@@ -2309,7 +2329,7 @@ let lastPaint=0,lastResume=0;
 const RK='dc-stage-resume';
 function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.id,idx:show.idx,s:at.play?pos():0,play:at.play,started:show.started,at:Date.now()}))}catch(e){}}
 (function loop(){requestAnimationFrame(loop);const now=performance.now();
- if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t,60/sg.bpm);drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
+ if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t-wsOf(sg),60/sg.bpm);drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
   {const m=$('#stMidi');m.hidden=!(window.dcMidi&&dcMidi.on);m.classList.toggle('on',now-midiLit<200)}
   if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock();if(show.cd)cdPaint(cdModel())}
   if(now-lastResume>1000){lastResume=now;saveResume()}
