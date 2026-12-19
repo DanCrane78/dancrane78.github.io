@@ -30,10 +30,12 @@
     .cbar__mark img { width: 34px; height: 34px; display: block; }
     .cbar__by { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; color: var(--muted); text-decoration: none; }
     .cbar__by:hover { color: var(--brick); }
-    .crumbs { padding: clamp(18px, 4vw, 56px) 0 0; }
+    .cbar__by, .cbar__acc { white-space: nowrap; }
+    @media (max-width: 420px) { .cbar { gap: 10px; padding: 10px 16px; } .cbar__mark { font-size: 20px; gap: 10px; } .cbar__acc { margin-right: 4px !important; } }
+    .crumbs { padding: clamp(12px, 2.4vw, 32px) 0 0; }
     .crumbs .kicker { font-size: 12px; margin: 0 0 8px; }
-    .crumbs h1 { font-size: clamp(48px, 8.5vw, 104px); line-height: .9; letter-spacing: -.04em; font-weight: 500; margin: 0 0 clamp(10px, 1.6vw, 20px); }
-    .crumbs .lede { font-size: clamp(16px, 1.7vw, 20px); line-height: 1.4; margin: 0 0 10px; }
+    .crumbs h1 { font-size: clamp(40px, 6vw, 72px); line-height: .9; letter-spacing: -.04em; font-weight: 500; margin: 0 0 clamp(8px, 1.2vw, 14px); }
+    .crumbs .lede { font-size: clamp(16px, 1.5vw, 18px); line-height: 1.4; margin: 0 0 6px; max-width: 46em; }
     .cfoot { max-width: var(--max); margin: var(--gap) auto 0; padding: 20px var(--gutter) 36px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 15px; color: var(--muted); }
     .cfoot p { margin: 0; }
     .cfoot a { color: var(--ink); display: inline-flex; align-items: center; min-height: 44px; }
@@ -58,7 +60,10 @@
     .cnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 15px; white-space: nowrap; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
     .cnav a:hover { color: var(--ink); }
     .cnav a[aria-current="true"] { color: var(--brick); border-bottom-color: var(--brick); }
-    #song, .cat__h { scroll-margin-top: 104px; }
+    /* one row on a phone: smaller gaps, and about lives in the footer there */
+    @media (max-width: 520px) { .cnav ul { flex-wrap: nowrap; justify-content: space-between; padding: 0 6px; } .cnav a { padding: 0 5px; font-size: 14px; } .cnav li.cnav__about { display: none; } }
+    @media (max-width: 380px) { .cnav ul { padding: 0 2px; } .cnav a { padding: 0 3px; font-size: 13.5px; } }
+    #song, .cat__h { scroll-margin-top: 60px; }
     /* the three categories open and close */
     .cat__h { margin: clamp(22px, 3vw, 40px) 0 12px; }
     .cat__b { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
@@ -112,14 +117,14 @@
     <li><a href="#g-fun" data-sec="g-fun">just for fun</a></li>
     <li><a href="#g-music" data-sec="g-music">make music</a></li>
     <li><a href="#g-mangle" data-sec="g-mangle">mangle a song</a></li>
-    <li><a href="/crumbs/about/">about</a></li>
+    <li class="cnav__about"><a href="/crumbs/about/">about</a></li>
   </ul></nav>
 
   <main id="main">
     <section class="crumbs" id="make" aria-labelledby="make-h">
       <p class="kicker">free music tools · in your browser</p>
       <h1 id="make-h">crumbs.</h1>
-      <p class="lede">nineteen little things to make music with, made by dan crane of massive cranes. they open in your browser and keep working offline.</p>
+      <p class="lede">nineteen little things to make music with, made by dan crane. they open in your browser and keep working offline.</p>
       <p class="crumbs__promise">free. no account. nothing you make leaves your device.</p>
       <a class="songgo" id="song" href="/song/"><span><span class="songgo__t">make a song.</span><span class="songgo__s">five steps. your sounds. finished at the end.</span></span><span class="songgo__go" aria-hidden="true">→</span></a>
       <p class="songgo__or">or pick a tool and play.</p>

@@ -135,7 +135,7 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
  <h2 id="h2">play it</h2>
  <div class="play-area">
   <div>
-   <div class="pads" id="pads" role="group" aria-label="pads: one slice each"></div>
+   <div class="pads" id="pads" role="group" aria-label="pads: one slice each" aria-describedby="padsWhy"></div><p class="cr-why" id="padsWhy" hidden></p>
    <p class="note" style="margin-top:10px">keys <kbd>1 2 3 4</kbd> <kbd>q w e r</kbd> <kbd>a s d f</kbd> <kbd>z x c v</kbd> play the pads. a midi pad controller works too, from note 36.</p>
   </div>
   <div>
@@ -149,7 +149,7 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
    <p class="note" id="stepHelp">tap a step, then a pad, to put that slice there. tap the step again to empty it. or press <b>write</b> and play the pads while it loops.</p>
    <div class="bar">
     <span class="seg" role="group" aria-label="tempo"><button id="bpmDn" aria-label="slower">−</button><output id="bpm">90 bpm</output><button id="bpmUp" aria-label="faster">+</button></span>
-    <button id="bpmSrc" title="back to the sample's own tempo">the sample's tempo</button>
+    <button id="bpmSrc" data-why="no tempo was found in this sound, so there's nothing to go back to." title="back to the sample's own tempo">the sample's tempo</button>
    </div>
    <div class="bar">
     <button id="mono" aria-pressed="true" title="a new slice cuts off the last one, like a classic chop">one at a time</button>
@@ -312,7 +312,8 @@ let litT=0,litI=null;
 function lightPad(i){const p=$('#pads').children[i];if(p){p.classList.add('lit');clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove('lit'),140)}litI=i;litT=performance.now();drawWave(i)}
 function paintPads(){const box=$('#pads');box.innerHTML='';for(let i=0;i<16;i++){const b=document.createElement('button');b.className='pad';const has=i<slices.length;b.disabled=!has;
   b.innerHTML=(i+1)+'<small aria-hidden="true" data-k="'+KEYS[i]+'"></small>';b.setAttribute('aria-label','pad '+(i+1)+(has?'':', no slice'));
-  b.addEventListener('pointerdown',e=>{e.preventDefault();hit(i)});b.addEventListener('click',e=>{if(e.detail===0)hit(i)});box.append(b)}}
+  b.addEventListener('pointerdown',e=>{e.preventDefault();hit(i)});b.addEventListener('click',e=>{if(e.detail===0)hit(i)});box.append(b)}
+ const w=$('#padsWhy');if(w){const n=slices.length;w.hidden=n>=16;w.textContent=n>=16?'':'one pad for each slice. this sound has '+n+(n===1?' slice':' slices')+', so pads '+(n+1)+' to 16 are greyed. pick 16 even slices to use them all.'}}
 function paintSteps(){const box=$('#steps');if(box.children.length!==16){box.innerHTML='';for(let i=0;i<16;i++){const b=document.createElement('button');b.className='stp'+(i%4===0?' beat':'');
    b.onclick=()=>{if(selStep===i){S.pattern[i]=-1;save();selStep=-1}else selStep=i;paintSteps()};box.append(b)}}
  [...box.children].forEach((b,i)=>{const v=S.pattern[i];b.textContent=v>=0?String(v+1):'·';b.classList.toggle('empty',v<0);b.classList.toggle('sel',selStep===i);

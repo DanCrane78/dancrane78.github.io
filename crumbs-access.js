@@ -22,6 +22,7 @@ const css=`
 .cr-accbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .cr-acc{border:1px solid #231a15;border-radius:0;padding:0;max-width:min(520px,calc(100vw - 24px));width:100%;background:#e8e2d8;color:#231a15;font:400 16px/1.45 "Jost","Futura","Century Gothic",system-ui,sans-serif;text-transform:lowercase}
 .crh .cr-accbtn{margin-left:auto;color:var(--cr-dim)}.crh .cr-accbtn:hover{color:var(--cr-acc)}.crh .cr-accbtn+.crh-all{margin-left:10px}
+.cr-why{flex-basis:100%;grid-column:1/-1;width:100%;margin:4px 0 8px;font-size:14px;line-height:1.35;color:var(--cr-ink);opacity:.8}.cr-why[hidden]{display:none}
 .cr-accfoot{display:none;color:var(--cr-ink);font-size:inherit}
 @media (max-width:600px){.crh .cr-accbtn{display:none}.crh .cr-accbtn+.crh-all{margin-left:auto}.cr-accfoot{display:inline-flex}}
 .cr-acc::backdrop{background:rgba(35,26,21,.55)}
@@ -105,7 +106,24 @@ function addButton(){style();if(document.querySelector('.cr-accbtn'))return;
  if(spot){if(spot.matches('[data-cr-access]'))spot.append(mk());else spot.before(mk())}
  /* every tool's footer has it too: on a phone the header has no room, so it's only there */
  const f=document.querySelector('footer.crf .crf-links')||document.querySelector('footer.crf');if(f&&spot&&!spot.matches('[data-cr-access]')){const b=mk();b.classList.add('cr-accfoot');f.append(b)}}
+/* greyed-out controls say why in words, under the control, while they're greyed. the reason is data-why, or the title. */
+const plain=t=>{t=String(t||'').trim();if(!t)return'';t=t[0].toLowerCase()+t.slice(1);return /[.!?…]$/.test(t)?t:t+'.'};
+let whyT=0,WN=0;
+function whyPass(){whyT=0;const seen=new Set();
+ for(const el of document.querySelectorAll('button,input,select')){
+  if(el.closest('.cr-keeprow,.cr-dlg,.pads,#pads')||el.matches('.pad'))continue;
+  const off=el.disabled||el.getAttribute('aria-disabled')==='true';const why=plain(el.dataset.why||el.title);
+  const host=(el.closest('label,.ctl,.row,.oct')||el);const par=host.parentElement;if(!par)continue;
+  let line=par.querySelector(':scope>.cr-why[data-for="'+(el.id||'')+'"]');
+  const show=off&&why&&el.offsetParent!==null;
+  if(!show){if(line&&!seen.has(line)){line.hidden=true}if(el.getAttribute('aria-describedby')&&line&&el.getAttribute('aria-describedby')===line.id)el.removeAttribute('aria-describedby');continue}
+  /* one line per reason in a group, so two sliders greyed for the same reason say it once */
+  const same=[...par.querySelectorAll(':scope>.cr-why')].find(x=>x.textContent===why&&!x.hidden&&seen.has(x));
+  if(same){el.setAttribute('aria-describedby',same.id);if(line&&line!==same)line.hidden=true;continue}
+  if(!line){line=document.createElement('p');line.className='cr-why';line.id='crwhy'+(++WN);line.dataset.for=el.id||'';par.append(line)}
+  line.textContent=why;line.hidden=false;seen.add(line);el.setAttribute('aria-describedby',line.id)}}
+function whyOn(){whyPass();if(!window.MutationObserver)return;new MutationObserver(ms=>{if(ms.every(m=>m.target.classList&&m.target.classList.contains('cr-why')))return;if(!whyT)whyT=setTimeout(whyPass,120)}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['disabled','aria-disabled','hidden','title','data-why']})}
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
-ready(()=>{style();addButton();dwellOn()});
+ready(()=>{style();addButton();dwellOn();whyOn()});
 window.crAccess={open,get:()=>Object.assign({},S)};
 })();

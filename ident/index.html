@@ -87,6 +87,17 @@ dialog::backdrop{background:#231a15aa}
 .pres{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;max-height:52vh;overflow:auto;margin:10px 0}.pres button{padding:0;min-height:0;position:relative;aspect-ratio:9/16;overflow:hidden;background:var(--face2)}.pres img{width:100%;height:100%;object-fit:cover;display:block}.pres i{position:absolute;right:4px;bottom:4px;font-style:normal;font-size:12px;background:#000a;color:#fff;padding:1px 5px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:34px;padding:2px 10px;font-size:14px}
 .empty{border:1px dashed var(--edge);padding:18px;color:var(--dim)}
+.quick{border:1px solid var(--edge);padding:12px 14px 4px;margin:0 0 8px}
+.quick h2{margin:0 0 6px}
+.qstep{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--edge)}
+.qstep .qn{font-weight:500;padding-top:6px;white-space:nowrap}
+.quick .chips button{min-height:40px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quick .chips button small{font-size:12px;color:var(--dim);margin-left:6px}
+.quick .chips button[aria-pressed=true] small{color:inherit;opacity:.8}
+.pres3 button{flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.pres3 button small{font-size:12px;opacity:.75}
+.sz{min-height:40px}
+@media (max-width:860px){.stagecol{position:sticky;top:var(--toph,58px);z-index:12;background:var(--bg);padding-bottom:6px;border-bottom:1px solid var(--edge)}.screen{height:min(36svh,340px)}}
 </style>
 </head><body>
 <header class="top g"><div class="wrap">
@@ -99,9 +110,16 @@ dialog::backdrop{background:#231a15aa}
   <div class="stagecol">
    <div class="seg fill" id="fmt" role="group" aria-label="Shape"><button data-v="9:16">9:16<span class="lg"> reels, tiktok</span></button><button data-v="4:5">4:5<span class="lg"> feed</span></button><button data-v="1:1">1:1</button><button data-v="16:9">16:9<span class="lg"> youtube</span></button></div>
    <div class="screen" id="screen"><canvas id="cv" width="540" height="960" aria-label="Preview of the video"></canvas><div class="wait" id="wait" hidden></div></div>
-   <div class="trans"><button id="play" class="ink" style="min-width:6em">play</button><input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Where in the clip"><span class="tm" id="tm">0:00 / 0:00</span></div>
+   <div class="trans"><button id="play" class="ink" style="min-width:6em">play</button><input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Where in the clip"><span class="tm" id="tm">0:00 / 0:00</span><button class="sz" data-t="guides" data-g="1" title="shows on the preview only, never in the video">safe zones</button></div>
   </div>
   <div id="ctl">
+   <section class="quick" id="quick" aria-labelledby="qH">
+    <h2 id="qH">three taps.</h2>
+    <div class="qstep"><span class="qn">1. song</span><div class="chips" id="qSong" role="group" aria-label="song"></div></div>
+    <div class="qstep"><span class="qn">2. hook</span><div class="chips" id="qHook" role="group" aria-label="hook"></div></div>
+    <div class="qstep"><span class="qn">3. look</span><div class="chips" id="qLook" role="group" aria-label="look"></div></div>
+    <p class="note">then make the video. everything below is there if you want it.</p>
+   </section>
    <h2>the lines</h2>
    <div class="f"><span>length</span><div class="seg" id="mode"><button data-v="story">story · 15 s</button><button data-v="reel">reel · 30–60 s</button><button data-v="full">full song</button><button data-v="lines">the lines i pick</button></div></div>
    <div id="reelRow" hidden><label class="f" style="margin-top:10px"><span>reel length <output id="reelV">30 s</output></span><input type="range" id="reelLen" min="30" max="60" step="5" value="30"></label></div>
@@ -180,6 +198,7 @@ dialog::backdrop{background:#231a15aa}
 <dialog id="exp"><form method="dialog">
  <h2 style="margin-top:0">make the video</h2>
  <div id="eSet">
+  <div class="f"><span>for</span><div class="seg pres3" id="pre"><button type="button" data-v="story">story<small>9:16 · 15 s</small></button><button type="button" data-v="reel">reel<small>9:16 · 30 s</small></button><button type="button" data-v="full">full song<small>as it is now</small></button></div></div>
   <div class="f"><span>quality</span><div class="seg" id="q"><button type="button" data-v="1080">1080p, sharpest</button><button type="button" data-v="720">720p, smaller file</button></div></div>
   <p class="note" id="eNote"></p>
   <div class="bar"><button value="cancel" formnovalidate style="margin-left:auto">close</button><button type="button" class="ink" id="eGo">make it</button></div>
@@ -323,7 +342,7 @@ const LOOKS=[
 
 /* ---------- saved: the look, the lines of each song, the extras ---------- */
 const KEY='dep-clips';
-let C={look:{...BASE},lookId:'dep',fmt:'9:16',q:'1080',song:null,ranges:{},audio:{},nudge:{},titles:{},artist:'',saved:[],x:{title:false,handle:false,bar:false,safe:true,guides:false}};
+let C={look:{...BASE},lookId:'dep',fmt:'9:16',q:'1080',song:null,ranges:{},audio:{},nudge:{},titles:{},artist:'',saved:[],x:{title:false,handle:false,bar:false,safe:true,guides:true}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)C={...C,...s,look:{...BASE,...(s.look||{})},x:{...C.x,...(s.x||{})}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 const L=()=>C.look;
@@ -702,7 +721,7 @@ const songLabel=s=>s.name||'untitled';
 function paintSongs(){const sel=$('#song');sel.innerHTML=songs.map(s=>'<option value="'+esc(s.id)+'">'+esc(songLabel(s))+'</option>').join('')+(own?'<option value="own">'+esc(own.song.name)+' (your own)</option>':'');if(SG)sel.value=SG.id}
 async function openSong(id){stop();SG=id==='own'&&own?own.song:songs.find(s=>s.id===id)||songs[0]||(own&&own.song)||null;if(!SG){$('#none').hidden=false;$('#app').hidden=true;$('#sticky').hidden=true;return}
  $('#none').hidden=true;$('#app').hidden=false;$('#sticky').hidden=false;C.song=SG.id;save();$('#song').value=SG.id;LINES=linesOf(SG);MIX=null;ENV=null;lay.clear();
- paintRange();tPos=still();paintAud();$('#tTitle').value=C.titles[SG.id]||'';$('#tTitle').placeholder=SG.name||'the song\'s name';sizePreview();warm()}
+ paintRange();tPos=still();paintAud();$('#tTitle').value=C.titles[SG.id]||'';$('#tTitle').placeholder=SG.name||'the song\'s name';sizePreview();warm();paintQuick()}
 function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES[i];return '<option value="'+i+'">'+fmtT(l.t0)+'  '+esc(l.x.slice(0,44))+(l.x.length>44?'…':'')+'</option>'};
  $('#from').innerHTML=LINES.map((_,i)=>opt(i)).join('');$('#to').innerHTML=LINES.map((_,i)=>opt(i)).join('');$('#from').value=a;$('#to').value=b;
  const secs=[];LINES.forEach((l,i)=>{if(!secs.length||secs[secs.length-1].sec!==l.sec)secs.push({sec:l.sec,a:i,b:i});else secs[secs.length-1].b=i});
@@ -717,7 +736,7 @@ function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES
   d<=60?'fits reels, tiktok and shorts.':d<=180?'fits reels (up to 3 minutes), tiktok and youtube.':'a full lyric video: youtube, or tiktok up to 10 min.');
  $('#msg').textContent=SG.name+' · '+fmtT(d);tPos=clamp(tPos,CT.cs,CT.ce)}
 const still=()=>{const l=LINES[CT.a];return l?clamp(l.words[Math.min(l.words.length-1,Math.floor(l.words.length*.6))].t0+.05,CT.cs,CT.ce):CT.cs};
-function setRange(p){const r=range();C.ranges[SG.id]={a:r.a,b:r.b,mode:r.mode,len:r.len,...p};save();stop();paintRange();tPos=still();MIX=null;draw();warm()}
+function setRange(p){const r=range();C.ranges[SG.id]={a:r.a,b:r.b,mode:r.mode,len:r.len,...p};save();stop();paintRange();tPos=still();MIX=null;draw();warm();paintQuick()}
 function paintAud(){const m=audMode();$$('#aud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));$('#audGuide').hidden=!guideLayer();$('#nudgeRow').hidden=m!=='own';
  if(m==='own')media.get('mix:'+SG.id).then(r=>{$('#origName').innerHTML=r?'the original: <b>'+esc(r.name||'your file')+'</b>':''});
  const n=C.nudge[SG.id]||0;$('#nudge').value=n;$('#nudgeV').textContent=(n>=0?'+':'')+n.toFixed(2)+' s'}
@@ -741,6 +760,23 @@ function paintLooks(){const box=$('#looks');const all=[...LOOKS.map(x=>({...x,l:
    (l.case==='upper'?'AB':'ab')+'<span style="color:'+l.hi+'">c</span></span><span class="nm">'+esc(x.n)+'</span>'+(x.mine?'<span class="rm" data-rm="'+esc(x.id)+'" role="button" aria-label="forget '+esc(x.n)+'">×</span>':'')+'</button>'}).join('');
  const used=new Set(all.map(x=>x.l.font));for(const f of used)loadFont(f).catch(()=>{});
  paintLook()}
+
+/* ---------- three taps: song, hook, look ---------- */
+function secsOf(){const secs=[];LINES.forEach((l,i)=>{if(!secs.length||secs[secs.length-1].sec!==l.sec)secs.push({sec:l.sec,a:i,b:i});else secs[secs.length-1].b=i});return secs}
+/* the hook: the part whose words come back most often */
+function hookGuess(secs){const key=s=>LINES[s.a].x.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();const n={};secs.forEach(s=>n[key(s)]=(n[key(s)]||0)+1);let best=null,bn=1;secs.forEach(s=>{if(n[key(s)]>bn){bn=n[key(s)];best=s}});return best}
+function paintQuick(){if(!SG)return;const all=[...songs.map(s=>({id:s.id,n:songLabel(s)})),...(own?[{id:'own',n:own.song.name+' (your own)'}]:[])];
+ $('#qSong').innerHTML=all.slice(0,8).map(s=>'<button data-id="'+esc(s.id)+'" aria-pressed="'+(s.id===SG.id||(s.id==='own'&&SG===(own&&own.song)))+'">'+esc(s.n)+'</button>').join('')+(all.length>8?'<span class="note" style="margin:6px 0 0">more in the list at the top.</span>':'');
+ const secs=secsOf(),h=hookGuess(secs),{a,mode}=range();
+ $('#qHook').innerHTML=secs.map(s=>{const w=LINES[s.a].x.split(/\s+/).slice(0,4).join(' ');return '<button data-a="'+s.a+'" data-b="'+s.b+'" aria-pressed="'+(mode!=='full'&&a===s.a)+'">'+esc(w)+(s===h?'<small>the hook?</small>':'')+'</button>'}).join('');
+ const looks=[...LOOKS.slice(0,6),...C.saved.slice(-2)];
+ $('#qLook').innerHTML=looks.map(x=>'<button data-look="'+esc(x.id)+'" aria-pressed="'+(x.id===C.lookId)+'">'+esc(x.n)+'</button>').join('')+'<span class="note" style="margin:6px 0 0">more looks further down.</span>'}
+$('#qSong').onclick=e=>{const b=e.target.closest('button');if(b)openSong(b.dataset.id)};
+$('#qHook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=range().mode;setRange(m==='lines'?{a:+b.dataset.a,b:+b.dataset.b}:m==='full'?{mode:'reel',a:+b.dataset.a}:{a:+b.dataset.a})};
+$('#qLook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=document.querySelector('#looks button[data-look="'+b.dataset.look+'"]');if(t)t.click();paintQuick()};
+/* the preview stays in view on a phone: under the header */
+function topH(){const h=document.querySelector('.top');if(h)document.documentElement.style.setProperty('--toph',h.offsetHeight+'px')}
+addEventListener('resize',topH);topH();if(window.ResizeObserver&&document.querySelector('.top'))new ResizeObserver(topH).observe(document.querySelector('.top'));
 
 /* ---------- wiring ---------- */
 $('#styles').innerHTML=STYLES.map(s=>'<button data-v="'+s.id+'">'+s.n+'<small>'+s.d+'</small></button>').join('');
@@ -875,13 +911,21 @@ $('#oGo').onclick=async()=>{const a=$('#oAud').files[0],w=$('#oLrc').files[0];if
  own={audio:a,song:{id:'own',name,dur,lines,layers:[]}};$('#own').close();paintSongs();openSong('own')};
 
 /* the export dialog */
+/* how long it took last time on this device, per second of clip, so the first number is honest */
+const SPK='ident-speed';const spKey=()=>(typeof VideoEncoder!=='undefined'?'wc':'rt')+C.q;
+const spGet=()=>{try{return (JSON.parse(localStorage.getItem(SPK))||{})[spKey()]||0}catch(e){return 0}};
+const spSet=v=>{try{const o=JSON.parse(localStorage.getItem(SPK))||{};o[spKey()]=v;localStorage.setItem(SPK,JSON.stringify(o))}catch(e){}};
+function eNote(){CT=clipTimes();const d=CT.ce-CT.cs,sp=spGet(),rt=typeof VideoEncoder==='undefined';
+ $('#eNote').textContent=fmtT(d)+' of '+(SG.name||'the song')+', '+C.fmt+'. '+(rt?'this browser makes it in real time, so it takes about '+fmtT(d+2)+'.':sp?'last time, this device took '+sp.toFixed(2)+' s for each second of video, so about '+fmtT(Math.max(2,d*sp))+'. the bar gives a closer number once it\'s going.':'it\'s made on this device, usually faster than it plays. this is the first one here, so the bar gives the number once it\'s going.')+(d>120&&C.q==='1080'?' long ones are big at 1080p: 720p is lighter for a phone.':'');
+ const {mode}=range();$$('#pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode))}
+$('#pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;if(v!=='full'&&C.fmt!=='9:16'){C.fmt='9:16';save();paintLook();sizePreview()}setRange(v==='reel'?{mode:'reel',len:30}:{mode:v});eNote()};
 $('#make').onclick=()=>{$('#eSet').hidden=false;$('#eRun').hidden=true;$('#eDone').hidden=true;$$('#q button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===C.q));
- const d=CT.ce-CT.cs;$('#eNote').textContent=fmtT(d)+' of '+(SG.name||'the song')+', '+C.fmt+'. '+(typeof VideoEncoder!=='undefined'?'it\'s made on this device, usually faster than it plays.':'this browser makes it in real time, so it takes as long as the clip.')+(d>120&&C.q==='1080'?' long ones are big at 1080p: 720p is lighter for a phone.':'');$('#exp').showModal()};
-$('#q').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.q=b.dataset.v;save();$$('#q button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===C.q))};
+ eNote();$('#exp').showModal()};
+$('#q').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.q=b.dataset.v;save();$$('#q button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===C.q));eNote()};
 $('#eGo').onclick=async()=>{stop();$('#eSet').hidden=true;$('#eRun').hidden=false;progT0=performance.now();prog(0,'getting ready…');const t0=performance.now();
  try{await loadFont(L().font).catch(()=>{});const r=await make();outBlob=r.blob;const rr=range();outName=(SG.name||'clip').replace(/[\\/:*?"<>|]+/g,'')+' - '+(rr.mode==='story'?'story 15s':rr.mode==='reel'?'reel '+rr.len+'s':rr.mode==='full'?'lyric video':'lyric clip')+(C.fmt!=='9:16'?' '+C.fmt.replace(':','x'):'')+'.'+r.ext;
   const u=URL.createObjectURL(outBlob);const v=$('#eVid');if(v.src)URL.revokeObjectURL(v.src);v.src=u;$('#eRun').hidden=true;$('#eDone').hidden=false;
-  $('#eInfo').textContent=(outBlob.size/1048576).toFixed(1)+' mb · '+r.ext+' · made in '+Math.round((performance.now()-t0)/1000)+' s';
+  {const took=(performance.now()-t0)/1000,d=CT.ce-CT.cs;if(d>1)spSet(took/d)}$('#eInfo').textContent=(outBlob.size/1048576).toFixed(1)+' mb · '+r.ext+' · made in '+Math.round((performance.now()-t0)/1000)+' s';
   const file=new File([outBlob],outName,{type:outBlob.type});$('#eShare').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}))}
  catch(e){$('#exp').close();if(e.message!=='stopped')toast(e.message||"couldn't make the video.");console.error(e)}finally{busy=null;progDone();g=cv.getContext('2d');draw()}};
 $('#eStop').onclick=()=>{if(busy)busy.stop=true};
