@@ -26,7 +26,7 @@ KITS = {
   ('drawer shut', 'thunk', ['wooden-drawer-closing-s1500', 'wooden-drawer-1-s1267'], .45),
   ('fridge door', 'flap', ['fridge-door-s1158', 'cupboard-s0046'], .4),
   ('popcorn', 'pop', ['pop-corn-corn-bursting-s0413'], .35),
-  ('knife', 'chop', ['cutting-board-zucchini-1-s2068', 'cutting-board-zucchini-2-s2069'], .16),
+  ('toaster', 'click', ['toaster-s0442'], .16),
   ('cereal', 'rattle', ['cereal-in-bowl-1-s2071', 'raw-rice-poured-into-a-saucepan-s0201'], .4),
   ('spoon & mug', 'clink', ['spoon-into-a-mug-of-coffee-s0410', 'spoon-in-a-mug-empty-s0411'], .6),
   ('glass', 'ting', ['3-glasses-on-table-s1205'], .9)]),
