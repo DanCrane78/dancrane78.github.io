@@ -271,7 +271,7 @@ let release=()=>{};
 })();
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
 /* the version, in every tool's footer as well as on the about page. change it here, on /crumbs/about/ and in the /crumbs/ footer together */
-const VERSION='2026.12.19a';
+const VERSION='2026.12.19b';
 function stampFooter(){const f=document.querySelector('footer.crf');if(!f||f.querySelector('.crf-ver'))return;const p=document.createElement('p');p.className='crf-ver';p.textContent='crumbs. version '+VERSION+'.';f.append(p)}
 /* footer: the tool before and after this one, in the order of the crumbs. page */
 const ORDER=[['greysunday','the grey sunday beat machine'],['facekit','facekit'],['voice','ooh.'],['doodle','melody doodle'],['postcard','postcard'],['tape','1925.'],['theremin','hand theremin'],['colours','colours'],['wobble','wobble'],['beatbox','beatbox'],
