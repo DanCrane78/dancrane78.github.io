@@ -1,0 +1,646 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ensemble. · crumbs. by dan crane</title>
+<meta name="description" content="a whole class plays together, one part on each phone, all in time and in key. the teacher's screen shows a code; phones scan it and pick drums, bass, chords, tune or sounds. no accounts, no names, no chat. one of the crumbs. music tools by dan crane.">
+<link rel="canonical" href="https://dancrane78.github.io/ensemble/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="crumbs.">
+<meta property="og:title" content="ensemble. a whole class plays together, one part on each phone.">
+<meta property="og:description" content="the teacher's screen shows a code. phones scan it and pick a part. everyone plays in time and in key, and every change lands on the next bar. no accounts, no names, no chat.">
+<meta property="og:url" content="https://dancrane78.github.io/ensemble/">
+<meta property="og:image" content="https://dancrane78.github.io/img/make/ensemble.jpg">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="500">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dancrane78.github.io/img/make/ensemble.jpg">
+<meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ensemble.">
+<link rel="manifest" href="/crumbs/crumbs.webmanifest">
+<link rel="stylesheet" href="/crumbs.css"><link rel="preload" href="/fonts/dan-crane-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/display.css"><script src="/crumbs-share.js"></script><script src="/studio-sounds.js"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/crumbs/icon-180.png">
+<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>
+/* VOICE warm, plain, never babyish. one part per phone, and the teacher's screen sees them all
+   IDEA a class plays together: the conductor screen keeps the time and the key, every phone plays its own part on its own speaker
+   COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding. the parts keep crumbs' tints
+   TYPE dan crane display for headings, jost for everything else. lowercase throughout. square corners, hairline rules */
+:root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--brick:#8a5240;--soft:#d39a83;--onb:#e8e2d8;
+ --t-drums:#e3b49e;--t-bass:#9aa694;--t-chords:#b7a9c4;--t-tune:#e0c98f;--t-sounds:#a9c0c9}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--brick:#8a5240;--soft:#8a5240;--onb:#e8e2d8}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;text-transform:lowercase;background:var(--face);border:1px solid var(--edge);border-radius:0;padding:8px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--face2)}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:36px;width:100%;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--edge)}
+input[type=range]::-moz-range-track{height:4px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);margin-top:-11px;border:0}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:0}
+.g{padding-left:max(6vw,16px,env(safe-area-inset-left,0px));padding-right:max(6vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+main{padding-top:18px;padding-bottom:48px}
+h2{font-weight:400;font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 10px}
+h3{font-weight:400;font-size:20px;line-height:1.15;margin:0}
+.lede{font-size:18px;max-width:40em;margin:0 0 20px}
+.note{margin:10px 0 0;font-size:14px;color:var(--dim);max-width:60ch}
+.note a{color:var(--acc)}
+.lbl{color:var(--dim);font-size:14px}
+.big{font-weight:500;border-color:var(--ink);min-height:56px;font-size:18px}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.primary:hover{background:var(--acc);border-color:var(--acc);color:var(--onb)}
+.on-air{background:var(--brick)!important;border-color:var(--brick)!important;color:var(--onb)!important}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--edge)}
+.seg button{border:0;flex:1 0 auto}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg.full{display:flex}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.row>.lbl{width:5.5em;flex:none}
+.row>.seg{flex:1}
+.stat{border-left:3px solid var(--acc);padding:6px 12px;margin:0 0 14px;font-size:15px;max-width:60ch}
+.stat.warn{border-color:var(--ink);background:var(--face2)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;font-size:15px;z-index:40;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+
+/* the way in */
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:6px}
+.way{border:1px solid var(--ink);padding:18px;display:flex;flex-direction:column;gap:12px}
+.way p{margin:0}
+.codein{display:flex;gap:8px;flex-wrap:wrap}
+.codein input{font:500 26px/1 Jost,system-ui,sans-serif;letter-spacing:.18em;text-transform:lowercase;width:8.2em;max-width:100%;min-height:56px;padding:0 12px;color:var(--ink);background:var(--face);border:1px solid var(--ink);border-radius:0}
+.codein button{flex:1 0 auto}
+
+/* the conductor screen */
+.cond-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start;border-bottom:1px solid var(--edge);padding-bottom:16px;margin-bottom:16px}
+.code{font:500 clamp(40px,8vw,96px)/1 Jost,system-ui,sans-serif;letter-spacing:.12em;margin:4px 0 6px;white-space:nowrap}
+.joinat{font-size:15px;color:var(--dim);margin:0;overflow-wrap:anywhere}
+@media (max-width:600px){.cond-top{grid-template-columns:1fr}.qr{width:min(260px,70vw);justify-self:center}.code{font-size:clamp(40px,15vw,64px)}}
+.qr{width:clamp(150px,22vw,250px);aspect-ratio:1;background:#e8e2d8;border:1px solid var(--edge)}
+.qr svg{display:block;width:100%;height:100%}
+.qr svg rect[fill="#ffffff"],.qr svg rect[fill="white"]{fill:#e8e2d8}
+.transport{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.transport #cPlay{min-width:150px}
+.beat{display:inline-flex;gap:6px;margin-left:auto;align-items:center}
+.beat i{width:18px;height:18px;border:1px solid var(--ink);display:block}
+.beat i.on{background:var(--brick);border-color:var(--brick)}
+.barno{font-size:15px;color:var(--dim);min-width:7.5em;text-align:right}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:18px}
+.ctrl{border:1px solid var(--edge);padding:12px 14px}
+.ctrl h3{font-size:17px;margin-bottom:6px}
+.pm{display:flex;align-items:center;gap:6px}
+.pm button{width:48px;padding:0;font-size:22px;line-height:1}
+.pm output{flex:1;text-align:center;font-size:22px;font-weight:500}
+.pm .tap{width:auto;padding:0 14px;font-size:15px}
+.pending{font-size:14px;color:var(--acc);min-height:1.45em;margin:6px 0 0}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:1100px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){.board{grid-template-columns:1fr}}
+.pcol{border:1px solid var(--edge);display:flex;flex-direction:column}
+.pcol.out{opacity:.6}
+.pcol header{display:flex;align-items:center;gap:8px;padding:10px 10px 8px;border-bottom:1px solid var(--edge)}
+.pcol header .sw{width:14px;height:14px;flex:none}
+.pcol header h3{flex:1;font-size:20px}
+.pcol header .count{font-size:14px;color:var(--dim)}
+.pcol .ms{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--edge)}
+.pcol .ms button{flex:1;min-height:40px;font-size:14px}
+.pcol ul{list-style:none;margin:0;padding:6px 10px 10px;display:flex;flex-direction:column;gap:8px}
+.pcol li.empty{color:var(--dim);font-size:14px;padding:4px 0}
+.phone{border:1px solid var(--edge);padding:8px}
+.phone.hushed{opacity:.55}
+.phone .pn{display:flex;align-items:center;gap:6px;font-weight:500}
+.phone .pn span{flex:1}
+.phone .pn small{font-weight:400;color:var(--dim);font-size:13px}
+.phone canvas{display:block;width:100%;height:30px;margin:6px 0;image-rendering:pixelated}
+.phone .pb{display:flex;gap:6px}
+.phone .pb button{flex:1;min-height:36px;font-size:13px;padding:4px 6px}
+.priv{border-top:1px solid var(--edge);margin-top:18px;padding-top:12px}
+
+/* a phone */
+.mine{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.mine .sw{width:22px;height:22px;flex:none}
+.mine h2{margin:0;flex:1;font-size:32px}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.parts button{min-height:96px;text-align:left;display:grid;grid-template-columns:16px 1fr;gap:4px 12px;align-items:start;padding:14px}
+.parts button .sw{width:16px;height:16px;margin-top:6px;grid-row:span 2}
+.parts button b{font:400 26px/1.05 "Dan Crane Display",Jost,system-ui,sans-serif}
+.parts button small{font-size:14px;color:var(--dim)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.presets button{font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:6px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.half{display:grid;gap:3px;grid-template-columns:4.2em repeat(8,minmax(0,1fr))}
+.half .rl{font-size:13px;color:var(--dim);align-self:center;line-height:1.1}
+.half .hd{font-size:12px;color:var(--dim);text-align:center}
+.cell{min-height:42px;padding:0;border:1px solid var(--edge);background:var(--face)}
+.cell.beat1{border-left:2px solid var(--ink)}
+.cell[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.cell.now{box-shadow:inset 0 -5px 0 var(--brick)}
+.cell[aria-pressed=true].now{background:var(--brick);border-color:var(--brick);box-shadow:none}
+.cr-contrast .cell[aria-pressed=true]::after{content:"●";color:var(--bg);font-size:12px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--edge);margin:6px 0 4px}
+.strip span{text-align:center;padding:14px 2px;font-size:22px;font-weight:500}
+.strip span+span{border-left:1px solid var(--edge)}
+.strip span.now{background:var(--brick);color:var(--onb)}
+.waiting{font-size:14px;color:var(--acc);min-height:1.45em;margin:8px 0 0}
+.mic{border:1px solid var(--edge);padding:12px;margin-top:12px}
+.mic p{margin:0 0 8px}
+.hitpad{width:100%;min-height:88px;font-size:20px;font-weight:500;margin-top:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+.hitpad.down{background:var(--brick);border-color:var(--brick);color:var(--onb)}
+.wake{position:fixed;inset:auto 0 0 0;background:var(--ink);color:var(--bg);padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.wake button{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head><body>
+
+<a class="cr-skip" href="#crmain">skip to the tool</a>
+<header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">ensemble.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
+
+<main id="crmain" class="g"><div class="wrap">
+
+<!-- the way in -->
+<section id="vStart" aria-labelledby="sh">
+ <h2 id="sh">play together.</h2>
+ <p class="lede">a whole class, one band. the big screen keeps the time and the key; every phone plays one part on its own speaker. no accounts, no names, no chat.</p>
+ <p class="stat warn" id="offStart" hidden>this device is offline. ensemble needs the internet to join a room, and that's all it needs it for. you can still practise a part on your own, below.</p>
+ <div class="ways">
+  <div class="way">
+   <h3>on the big screen</h3>
+   <p>start a room. it shows a code and a qr code for the phones, and every part they play.</p>
+   <button class="big primary" id="goCond">start a room</button>
+  </div>
+  <div class="way">
+   <h3>on a phone</h3>
+   <p>scan the qr code with the camera, or type the code from the screen.</p>
+   <form class="codein" id="joinForm" novalidate><label class="lbl" for="codeIn" style="flex-basis:100%">the room code</label><input id="codeIn" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="7" placeholder="abc234" aria-describedby="codeWhy"><button class="big" id="joinBtn">join</button></form>
+   <p class="note" id="codeWhy">six letters and numbers. no o, i or l, so nothing gets mixed up.</p>
+  </div>
+  <div class="way">
+   <h3>on your own</h3>
+   <p>no room? practise a part here, with nobody else.</p>
+   <button class="big" id="goSolo">practise a part</button>
+  </div>
+ </div>
+ <p class="note">nothing about anyone is kept or sent. a phone shows up on the big screen only as the part it picked, like “drums 2”. the rooms go through dan's relay, which passes on numbers and part names, nothing else, and keeps nothing.</p>
+</section>
+
+<!-- the conductor screen -->
+<section id="vCond" aria-labelledby="ch" hidden>
+ <div class="cond-top">
+  <div>
+   <h2 id="ch">join the band.</h2>
+   <p class="lbl" style="margin:0">the room code</p>
+   <p class="code" id="cCode" aria-live="polite"></p>
+   <p class="joinat">scan the code, or open <b id="cLink"></b> and type it in.</p>
+   <p class="stat" id="cStat" role="status" style="margin-top:12px"></p>
+  </div>
+  <div class="qr" id="cQr" role="img" aria-label="qr code to join this room"></div>
+ </div>
+ <div class="transport">
+  <button class="big primary" id="cPlay" aria-pressed="false" title="start or stop everyone, on the next bar (space bar)">▶ start everyone</button>
+  <span class="beat" aria-hidden="true" id="cBeat"><i></i><i></i><i></i><i></i></span>
+  <span class="barno" id="cBar" aria-live="off">stopped</span>
+ </div>
+ <p class="pending" id="cPend" aria-live="polite"></p>
+ <div class="ctrls">
+  <section class="ctrl" aria-labelledby="th"><h3 id="th">tempo</h3>
+   <div class="pm"><button id="tDn" aria-label="slower">−</button><output id="tOut" aria-live="polite">100</output><button id="tUp" aria-label="faster">+</button><button class="tap" id="tTap" title="tap along to set the tempo">tap</button></div></section>
+  <section class="ctrl" aria-labelledby="kh"><h3 id="kh">key</h3>
+   <div class="pm"><button id="kDn" aria-label="key down">−</button><output id="kOut" aria-live="polite">c major</output><button id="kUp" aria-label="key up">+</button></div>
+   <div class="row"><span class="lbl">feel</span><div class="seg" id="cMode" role="group" aria-label="major or minor"></div></div></section>
+  <section class="ctrl" aria-labelledby="prh"><h3 id="prh">chord pattern</h3>
+   <div class="seg full" id="cProg" role="group" aria-label="chord pattern"></div>
+   <p class="note" id="cChords" style="margin-top:8px"></p></section>
+ </div>
+ <h2>the parts</h2>
+ <div class="board" id="board"></div>
+ <div class="priv">
+  <p class="note">every change lands at the start of the next bar, so it's always in time. a phone that drops off comes back as the same part when it reconnects.</p>
+  <p class="note">nothing about the class is kept or sent: no names, no chat, no pictures or sound. a phone's sound and any recording stay on that phone.</p>
+  <div class="row"><button id="cNew" title="a new code: every phone has to join again">new room code</button><button id="cLeave">close the room</button></div>
+ </div>
+</section>
+
+<!-- a phone: pick a part -->
+<section id="vPick" aria-labelledby="pkh" hidden>
+ <p class="stat" id="pkStat" role="status"></p>
+ <h2 id="pkh">pick your part.</h2>
+ <div class="parts" id="partBtns"></div>
+</section>
+
+<!-- a phone: playing a part -->
+<section id="vPlay" aria-labelledby="myh" hidden>
+ <p class="stat" id="pStat" role="status"></p>
+ <div class="mine"><span class="sw" id="mySw" aria-hidden="true"></span><h2 id="myh">drums</h2><span class="beat" aria-hidden="true" id="pBeat"><i></i><i></i><i></i><i></i></span></div>
+ <div class="transport" id="soloBar" hidden><button class="big primary" id="sPlay" aria-pressed="false">▶ play</button><span class="lbl">practising on your own: nobody else hears this.</span></div>
+ <div class="presets" id="presets" role="group" aria-label="start from"></div>
+ <div class="strip" id="pChords" aria-hidden="true" hidden></div>
+ <div id="grid" class="grid"></div>
+ <p class="waiting" id="pWait" aria-live="polite"></p>
+ <div class="row" id="vRow"><span class="lbl" id="vLbl">sound</span><div class="seg" id="voices" role="group" aria-labelledby="vLbl"></div></div>
+ <div class="row" id="sRow" hidden><span class="lbl" id="stLbl">play them</span><div class="seg" id="styles" role="group" aria-labelledby="stLbl"></div></div>
+ <div class="mic" id="micBox" hidden>
+  <p><b>your own sound.</b> record a clap, a tap or a word. it stays on this phone and is never sent or saved; it's gone when you close the page.</p>
+  <button id="micBtn">● record a sound (1 second)</button>
+  <p class="note" id="micNote"></p>
+ </div>
+ <button class="hitpad" id="hit" hidden>play it now</button>
+ <div class="row"><span class="lbl">volume</span><input type="range" id="pVol" min="0" max="1" step="0.01" aria-label="this phone's volume"></div>
+ <div class="row"><button id="pSwap">change part</button><button id="pLeave">leave the room</button></div>
+ <p class="note">your changes land at the start of the next bar, so you're always in time with everyone.</p>
+</section>
+
+</div></main>
+<footer class="crf"><p class="cr-single"><a href="/#free-song">stay home. the single. 2 february. hear it first.</a></p><p class="crf-links"><a href="/crumbs/">crumbs.</a><a href="/crumbs/about/">about crumbs.</a></p></footer>
+<div class="wake" id="wake" hidden><span>the sound went to sleep.</span><button id="wakeBtn">bring it back</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),SND=window.dcSounds;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const toastEl=$('#toast');let tt=0;
+function toast(t,ms){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),ms||2800)}
+const Q=new URLSearchParams(location.search);
+const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+/* the relay: dan's cloudflare worker. on this computer only, ?relay= can point at a copy for testing */
+const RELAY=LOCAL&&/^wss?:\/\//.test(Q.get('relay')||'')?Q.get('relay'):'wss://backline-relay.dan-85a.workers.dev/e/';
+const ABC='abcdefghjkmnpqrstuvwxyz23456789',CODE_RE=/^[a-hj-km-np-z2-9]{6}$/;
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>ABC[x%ABC.length]).join('');
+const spaced=c=>c.slice(0,3)+' '+c.slice(3);
+/* the address bar: only the room changes, anything else in it stays */
+function setRoomInUrl(c){try{const u=new URL(location.href);if(c)u.searchParams.set('room',c);else u.searchParams.delete('room');history.replaceState(null,'',u.pathname+u.search)}catch(e){}}
+const joinUrl=c=>location.origin+location.pathname+'?room='+c+(LOCAL&&Q.get('relay')?'&relay='+encodeURIComponent(Q.get('relay')):'');
+
+/* ---------- music: the key, the chords, the parts (the band's own rules) ---------- */
+const PARTS=['drums','bass','chords','tune','sounds'];
+const PNAME={drums:'drums',bass:'bass',chords:'chords',tune:'tune',sounds:'sounds'};
+const PSAYS={drums:'the beat everyone keeps to.',bass:'low notes that follow the chords.',chords:'the chords, so everyone is in key.',tune:'a tune on top. every note fits.',sounds:'extra hits, or a sound you record.'};
+const NN_S=['c','c#','d','d#','e','f','f#','g','g#','a','a#','b'],NN_F=['c','d♭','d','e♭','e','f','g♭','g','a♭','a','b♭','b'];
+const flatKey=st=>(st.mi?[0,2,3,5,7,10]:[1,3,5,8,10]).includes(st.root);
+const nn=(st,pc)=>(flatKey(st)?NN_F:NN_S)[((pc%12)+12)%12];
+const SC7=st=>st.mi?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+const deg=(st,d)=>st.root+SC7(st)[((d%7)+7)%7]+12*Math.floor(d/7);
+const PROGS={major:[['pop',[0,4,5,3]],['sunny',[0,3,0,4]],['dreamy',[0,5,3,4]],['soul',[5,3,0,4]]],
+ minor:[['epic',[0,5,2,6]],['moody',[0,3,4,0]],['drive',[0,6,5,6]],['film',[0,3,6,2]]]};
+const prog=st=>PROGS[st.mi?'minor':'major'][(st.pr||0)%4];
+const chordAt=(st,bar)=>prog(st)[1][((bar%4)+4)%4];
+const chordNotes=(st,d)=>[d,d+2,d+4].map(x=>55+(((deg(st,x)-55)%12)+12)%12).sort((a,b)=>a-b);
+function chordName(st,d){const r=deg(st,d),t=deg(st,d+2)-r,f=deg(st,d+4)-r;return nn(st,r)+(t===3&&f===6?'°':t===3?'m':'')}
+const lowRoot=(st,d)=>33+(((deg(st,d)-33)%12)+12)%12;
+const PENTA=st=>st.mi?[0,3,5,7,10]:[0,2,4,7,9];
+const tuneMidi=(st,i)=>60+st.root-(st.root>5?12:0)+12*Math.floor(i/5)+PENTA(st)[i%5];
+const keyName=st=>nn(st,st.root)+(st.mi?' minor':' major');
+
+/* what each part's pattern means. p is a list of 16 numbers, one a step; v is the sound */
+const DROWS=[['kick','bd'],['snare','sd'],['hat','ch'],['clap','cp']];
+const g16=(on,val)=>{const a=new Array(16).fill(0);for(const i of on)a[i]=val==null?1:val;return a};
+const orBits=(...rows)=>{const a=new Array(16).fill(0);rows.forEach((r,b)=>r.forEach((x,i)=>{if(x)a[i]|=1<<b}));return a};
+const PRESETS={
+ drums:[['steady',orBits(g16([0,8,10]),g16([4,12]),g16([0,2,4,6,8,10,12,14]))],['dance',orBits(g16([0,4,8,12]),g16([]),g16([2,6,10,14]),g16([4,12]))],
+  ['slow',orBits(g16([0,7,10]),g16([8]),g16([0,2,4,6,7,8,10,12,14]))],['busy',orBits(g16([0,3,8,11]),g16([4,12]),g16([...Array(16).keys()]))],['clap along',orBits(g16([0,8]),g16([]),g16([]),g16([4,12]))],['empty',new Array(16).fill(0)]],
+ bass:[['follow',(()=>{const a=new Array(16).fill(0);a[0]=1;a[6]=1;a[8]=1;a[12]=2;a[14]=1;return a})()],['pulse',g16([0,2,4,6,8,10,12,14])],['long',g16([0,8])],['bounce',(()=>{const a=g16([0,4,8,12]);a[2]=3;a[10]=3;return a})()],['walk',(()=>{const a=g16([0,8]);a[4]=2;a[12]=3;return a})()],['empty',new Array(16).fill(0)]],
+ tune:[['climb',(()=>{const a=new Array(16).fill(0);[1,2,3,4,5,4,3,2].forEach((n,i)=>a[i*2]=n);return a})()],['call',(()=>{const a=new Array(16).fill(0);a[0]=3;a[2]=3;a[4]=5;a[8]=4;a[10]=3;a[12]=1;return a})()],['bells',(()=>{const a=new Array(16).fill(0);a[0]=6;a[3]=5;a[6]=3;a[8]=6;a[11]=4;a[14]=2;return a})()],['empty',new Array(16).fill(0)]],
+ sounds:[['two and four',g16([4,12])],['off-beats',g16([2,6,10,14])],['every beat',g16([0,4,8,12])],['now and then',g16([7,15])],['empty',new Array(16).fill(0)]],
+ chords:[]};
+const VOICES={drums:[],bass:[['analog','warm'],['sub','deep'],['pluck','pluck'],['b808','boom']],tune:[['musicbox','music box'],['flute','flute'],['marimba','marimba'],['synth','synth'],['whistle','whistle']],
+ chords:[['soft','soft pad'],['bright','bright pad'],['box','music box']],sounds:[['cp','clap'],['cb','cowbell'],['rs','rim'],['cy','crash'],['ht','tom'],['rd','ride'],['mine','your sound']]};
+const STYLES=[['long','long'],['pulse','pulse'],['stab','stab'],['arp','ripple']];
+const ROWS={drums:4,bass:3,tune:6,sounds:1};
+const RNAME={drums:DROWS.map(r=>r[0]),bass:['root','fifth','high'],tune:['1','2','3','4','5','6'],sounds:['hit']};
+/* a fresh pattern for a part */
+function fresh(part){if(part==='chords')return{v:0,p:[0]};return{v:0,p:PRESETS[part][0][1].slice()}}
+
+/* ---------- one step of one part, as sound ---------- */
+const BASSV={analog:{model:'analog',cut:30,res:20,rel:25,glide:60,drive:15},sub:{model:'sub',cut:20,res:0,rel:30,glide:60,drive:0},pluck:{model:'pluck',cut:45,res:20,rel:30,glide:60,drive:10},b808:{model:'b808',cut:30,res:0,rel:40,glide:60,drive:20}};
+let MYSND=null;/* a sound recorded on this phone: only ever in memory */
+function noteLen(p,i,cap){let l=1;while(l<cap&&i+l<16&&!p[i+l])l++;return l}
+function playStep(c,out,part,pat,st,bar,i,t,s){const p=pat.p||[],v=pat.v|0;
+ if(part==='drums'){const x=p[i]|0;for(let b=0;b<4;b++)if(x&(1<<b))SND.drum(c,out,DROWS[b][1],t,b===2?(i%4?.5:.7):.85);return x>0}
+ if(part==='bass'){const x=p[i]|0;if(!x)return false;const d=chordAt(st,bar),r=lowRoot(st,d);let m=x===1?r:x===2?r+(deg(st,d+4)-deg(st,d)):r+12;if(m>52)m-=12;
+  const B=BASSV[(VOICES.bass[v]||VOICES.bass[0])[0]];SND.bass(c,out,B,t,t+noteLen(p,i,4)*s-.012,m,i===0?.95:.78,null,false);return true}
+ if(part==='tune'){const x=p[i]|0;if(!x)return false;SND.lead(c,out,(VOICES.tune[v]||VOICES.tune[0])[0],t,t+noteLen(p,i,4)*s-.03,tuneMidi(st,x-1),.8);return true}
+ if(part==='sounds'){if(!p[i])return false;const k=(VOICES.sounds[v]||VOICES.sounds[0])[0];
+  if(k==='mine'&&MYSND){const src=c.createBufferSource(),g=c.createGain();src.buffer=MYSND;g.gain.value=.9;src.connect(g).connect(out);src.start(t);return true}
+  SND.drum(c,out,k==='mine'?'cp':k,t,.85);return true}
+ if(part==='chords'){const style=(STYLES[p[0]|0]||STYLES[0])[0],snd=(VOICES.chords[v]||VOICES.chords[0])[0],ms=chordNotes(st,chordAt(st,bar));
+  const hit=style==='long'?i===0:style==='pulse'?i%4===0:style==='stab'?i%4===2:i%2===0;if(!hit)return false;
+  if(style==='arp'){const m=ms[(i/2)%3|0]+(i>=8?12:0);SND.lead(c,out,snd==='box'?'musicbox':'marimba',t,t+1.8*s,m,.7);return true}
+  const len=style==='long'?16*s-.05:style==='pulse'?3*s:1.2*s;
+  if(snd==='box'){for(const m of ms)SND.lead(c,out,'musicbox',t,t+len,m+12,.5)}else SND.pad(c,out,t,t+len,ms,style==='long'?.75:.85,snd==='bright'?.85:.4);return true}
+ return false}
+
+/* ---------- the shared clock: everyone measures how far their clock is from the relay's ---------- */
+const local=()=>performance.timeOrigin+performance.now();
+let offset=0,syncs=[];
+const now=()=>local()+offset;
+/* each ping's answer gives the gap between the clocks, out by up to half the round trip. the quickest round trips are the truest,
+   so the gap used is the middle one of the three quickest of the last twenty */
+function gotPong(m){const r=local(),rtt=r-m.c;if(rtt<0||rtt>5000)return;syncs.push({rtt,off:m.s-(m.c+r)/2});if(syncs.length>20)syncs.shift();
+ const best=syncs.slice().sort((a,b)=>a.rtt-b.rtt).slice(0,3).map(x=>x.off).sort((a,b)=>a-b);offset=best[Math.floor(best.length/2)]}
+let pingT=0;function pinging(send){clearTimeout(pingT);let n=0;const go=()=>{send({t:'ping',c:local()});n++;pingT=setTimeout(go,n<12?120:n<20?1000:5000)};go()}
+
+/* ---------- the timeline: a list of states, each from a bar on. a change is a new state at the next bar ---------- */
+const barMs=bpm=>240000/bpm;
+function stateAt(states,b){let s=null;for(const x of states)if(x.at<=b)s=x;return s||states[0]}
+function barStart(states,b){const s=stateAt(states,b);return s.ts+(b-s.at)*barMs(s.bpm)}
+function barNow(states,T){if(!states.length)return-1;let s=states[0];for(const x of states)if(x.ts<=T)s=x;if(T<s.ts)return s.at-1;return s.at+Math.floor((T-s.ts)/barMs(s.bpm))}
+/* the next bar a change can still reach: margin is how long a message may take to get round */
+function nextBar(states,T,margin){if(!states.length)return 0;let b=barNow(states,T)+1;while(barStart(states,b)-T<margin)b++;return b}
+function addState(states,s){const i=states.findIndex(x=>x.at===s.at);if(i>=0){if(states[i].n>s.n)return false;states[i]=s}else{states.push(s);states.sort((a,b)=>a.at-b.at)}return true}
+
+/* ---------- audio ---------- */
+let ctx=null,out=null,vol=null,map=null;
+function audio(){SND.unmuteIOS();if(ctx){if(ctx.state!=='running')ctx.resume();return ctx}
+ const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});vol=ctx.createGain();vol.gain.value=PS.vol*PS.vol;vol.connect(ctx.destination);out=ctx.createGain();out.connect(SND.finish(ctx,vol));
+ ctx.onstatechange=()=>{$('#wake').hidden=!(ctx.state!=='running'&&mode==='phone'&&PS.part)};return ctx}
+/* server time -> audio time. getOutputTimestamp says what is coming out of the speaker now, so latency is already in it */
+function ctxAt(T){const o=ctx.getOutputTimestamp&&ctx.getOutputTimestamp();let d;
+ if(o&&o.contextTime>0&&o.performanceTime>0)d=o.contextTime-(performance.timeOrigin+o.performanceTime+offset)/1000;
+ else d=ctx.currentTime-(ctx.outputLatency||ctx.baseLatency||0)-now()/1000;
+ map=map==null||Math.abs(d-map)>.05?d:map+(d-map)*.05;return T/1000+map}
+
+let mode='start';
+const setText=(el,t)=>{if(el.textContent!==t)el.textContent=t};
+function show(v){mode=v;for(const [id,m] of [['#vStart','start'],['#vCond','cond'],['#vPick','pick'],['#vPlay','phone']])$(id).hidden=m!==v;
+ document.title=(v==='cond'?'conductor · ':v==='phone'&&PS.part?PS.part+' · ':'')+'ensemble. · crumbs. by dan crane'}
+
+/* ---------- the connection, for either side ---------- */
+function link(role,code,on){let ws=null,tries=0,closed=false,rt=0;const L={up:false,send(m){if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))},close(){closed=true;clearTimeout(rt);clearTimeout(pingT);if(ws)try{ws.close()}catch(e){}}};
+ function go(){if(closed)return;if(navigator.onLine===false){on.status('offline');rt=setTimeout(go,2000);return}
+  on.status('connecting');try{ws=new WebSocket(RELAY+code+(role==='conductor'?'?role=conductor':''))}catch(e){rt=setTimeout(go,2000);return}
+  ws.onopen=()=>{tries=0;L.up=true;syncs=[];pinging(L.send);on.status('up')};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t==='pong')return gotPong(m);on.msg(m)};
+  ws.onclose=e=>{L.up=false;clearTimeout(pingT);if(closed)return;if(e.code===4001){closed=true;on.status('kicked');return}if(e.code===4000){closed=true;on.status('taken');return}
+   on.status(navigator.onLine===false?'offline':'connecting');rt=setTimeout(go,Math.min(8000,500*2**tries++))}}
+ addEventListener('online',()=>{if(!L.up&&!closed){clearTimeout(rt);go()}});go();return L}
+
+/* ================= the conductor screen ================= */
+const CK='dc-ensemble';let CS={code:'',bpm:100,root:0,mi:0,pr:0,n:0,tl:[],nums:{}};
+try{const o=JSON.parse(localStorage.getItem(CK)||'null');if(o&&typeof o==='object')CS={...CS,...o}}catch(e){}
+const csave=()=>{try{localStorage.setItem(CK,JSON.stringify(CS))}catch(e){}};
+let C=null;const phones=new Map(),gone=new Map();let mute=[0,0,0,0,0],solo=[0,0,0,0,0];
+function startConductor(fresh){if(fresh||!CODE_RE.test(CS.code)){CS.code=newCode();CS.tl=[];CS.n=0;CS.nums={}}
+ /* a timeline kept from before (a reload) carries on, so the phones' bars still line up */
+ if(CS.tl.length&&now()-barStart(CS.tl,barNow(CS.tl,local()))>6*3600e3)CS.tl=[];
+ csave();show('cond');if(C)C.close();phones.clear();gone.clear();
+ $('#cCode').textContent=spaced(CS.code);$('#cLink').textContent=location.host+location.pathname;
+ qr($('#cQr'),joinUrl(CS.code));paintCond();paintBoard();
+ C=link('conductor',CS.code,{status:s=>{cStat(s)},msg:condMsg});
+ setRoomInUrl('')}
+function cStat(s){const el=$('#cStat'),n=[...phones.values()].filter(p=>p.part).length;el.classList.toggle('warn',s!=='up');
+ const t=s==='offline'?'this screen is offline, so phones can\'t join. ensemble needs the internet for the room; the phones keep playing what they have.':s==='connecting'?'connecting to the relay…':s==='taken'?'another screen opened this room, so it is the conductor now.':
+  n?(n===1?'one phone is':n+' phones are')+' in. up to 32 can join.':'the room is open. waiting for the first phone.';setText(el,t);el.dataset.s=s}
+function curState(){return CS.tl.length?CS.tl[CS.tl.length-1]:null}
+function condMsg(m){const ph=m.from?phones.get(m.from):null;
+ if(m.t==='room'){for(const id of m.ids)if(!phones.has(id))phones.set(id,{id,part:null});C.send({t:'who'});paintBoard();return}
+ if(m.t==='join'){phones.set(m.id,{id:m.id,part:null});paintBoard();cStat('up');return}
+ if(m.t==='left'){const p=phones.get(m.id);if(p&&p.part)gone.set(p.k,{part:p.part,n:p.n});phones.delete(m.id);paintBoard();cStat('up');return}
+ if(m.t==='bye'&&ph){if(ph.part)gone.set(ph.k,{part:ph.part,n:ph.n});ph.part=null;paintBoard();return}
+ if(m.t==='hi'){const p=ph||{id:m.from};phones.set(m.from,p);const was=gone.get(m.k)||(CS.nums[m.k]&&{part:CS.nums[m.k][0],n:CS.nums[m.k][1]});
+  if(p.part!==m.part){p.part=m.part;const used=new Set([...phones.values()].filter(x=>x!==p&&x.part===m.part).map(x=>x.n));
+   p.n=was&&was.part===m.part&&!used.has(was.n)?was.n:(()=>{let n=1;while(used.has(n))n++;return n})()}
+  p.k=m.k;p.pats=[{at:m.at|0,v:m.v|0,p:m.p||[]}];gone.delete(m.k);
+  /* the part and number for that random k, so a reloaded screen gives each phone its number back. no more than that */
+  CS.nums[m.k]=[p.part,p.n];const ks=Object.keys(CS.nums);if(ks.length>64)CS.nums=Object.fromEntries(ks.slice(-64).map(x=>[x,CS.nums[x]]));csave();C.send({t:'you',to:m.from,n:p.n});
+  /* bring it up to date: the state playing now, and any waiting for a bar */
+  const T=now();for(const s of CS.tl)if(s===stateAt(CS.tl,barNow(CS.tl,T))||s.ts>T)C.send({...s,to:m.from});
+  paintBoard();cStat('up');return}
+ if(m.t==='pat'&&ph){ph.pats=(ph.pats||[]).filter(x=>x.at<m.at);ph.pats.push({at:m.at,v:m.v|0,p:m.p});if(ph.pats.length>4)ph.pats.shift();paintPhone(ph);return}}
+/* a change from the conductor: a new state from the next bar on, to everyone */
+function change(o){const T=now(),s0=curState(),playing=!!(s0&&s0.play);
+ const at=nextBar(CS.tl,T,350);let ts=CS.tl.length?barStart(CS.tl.filter(x=>x.at<at),at):T+1200;
+ if(o.play&&!playing){ts=T+1200}/* starting: a fresh downbeat just over a second away, so every phone hears it in time */
+ const s={t:'st',n:++CS.n,at:o.play&&!playing&&!CS.tl.length?0:at,ts:Math.round(ts),bpm:CS.bpm,root:CS.root,mi:CS.mi,pr:CS.pr,play:o.play==null?(playing?1:0):o.play,mute:mute.slice(),solo:solo.slice(),hush:[...phones.values()].filter(p=>p.hush).map(p=>p.id)};
+ addState(CS.tl,s);/* forget states that are over */const live=stateAt(CS.tl,barNow(CS.tl,T));CS.tl=CS.tl.filter(x=>x.at>=live.at);
+ csave();if(C)C.send(s);paintCond();paintBoard()}
+function pend(){const T=now(),f=CS.tl.filter(s=>s.ts>T);if(!f.length)return '';const s=f[f.length-1],b=barNow(CS.tl,T);
+ return s.play&&!stateAt(CS.tl,b).play?'everyone starts in a moment…':!s.play&&stateAt(CS.tl,b).play?'everyone stops at the end of this bar.':'changes land on the next bar.'}
+function paintCond(){const s=curState()||CS,st={root:CS.root,mi:CS.mi,pr:CS.pr};
+ setText($('#tOut'),String(CS.bpm));setText($('#kOut'),keyName(st));
+ const playing=!!(curState()&&curState().play);const b=$('#cPlay');b.textContent=playing?'■ stop everyone':'▶ start everyone';b.setAttribute('aria-pressed',String(playing));b.classList.toggle('on-air',playing);
+ btns($('#cMode'),[['0','major'],['1','minor']],String(CS.mi),v=>{CS.mi=+v;change({})});
+ btns($('#cProg'),PROGS[CS.mi?'minor':'major'].map(([n],i)=>[String(i),n]),String(CS.pr),v=>{CS.pr=+v;change({})});
+ setText($('#cChords'),'the chords: '+prog(st)[1].map(d=>chordName(st,d)).join(', ')+'.');
+ setText($('#cPend'),pend())}
+function btns(el,list,on,fn){if(el.dataset.k!==list.map(x=>x.join(':')).join('|')){el.innerHTML='';el.dataset.k=list.map(x=>x.join(':')).join('|');
+  for(const [v,name] of list){const b=document.createElement('button');b.dataset.v=v;b.textContent=name;b.onclick=()=>fn(v);el.append(b)}}
+ for(const b of el.children)b.setAttribute('aria-pressed',String(b.dataset.v===on))}
+function paintBoard(){const el=$('#board');if(mode!=='cond')return;
+ if(!el.children.length)for(const [pi,part] of PARTS.entries()){const col=document.createElement('section');col.className='pcol';col.dataset.part=part;col.setAttribute('aria-labelledby','bh_'+part);
+  col.innerHTML='<header><span class="sw" style="background:var(--t-'+part+')" aria-hidden="true"></span><h3 id="bh_'+part+'">'+PNAME[part]+'</h3><span class="count"></span></header><div class="ms"><button data-m="mute" aria-pressed="false" title="silence every '+part+' phone, from the next bar">mute</button><button data-m="solo" aria-pressed="false" title="only the soloed parts play, from the next bar">solo</button></div><ul></ul>';
+  col.querySelector('[data-m=mute]').onclick=()=>{mute[pi]=mute[pi]?0:1;change({})};col.querySelector('[data-m=solo]').onclick=()=>{solo[pi]=solo[pi]?0:1;change({})};el.append(col)}
+ const anySolo=solo.some(Boolean);
+ for(const [pi,part] of PARTS.entries()){const col=el.querySelector('[data-part='+part+']'),list=[...phones.values()].filter(p=>p.part===part).sort((a,b)=>a.n-b.n);
+  col.querySelector('.count').textContent=list.length?list.length+(list.length===1?' phone':' phones'):'';
+  col.querySelector('[data-m=mute]').setAttribute('aria-pressed',String(!!mute[pi]));col.querySelector('[data-m=solo]').setAttribute('aria-pressed',String(!!solo[pi]));
+  col.classList.toggle('out',!!mute[pi]||anySolo&&!solo[pi]);
+  const ul=col.querySelector('ul'),keep=new Set(list.map(p=>'ph'+p.id));for(const li of [...ul.children])if(!keep.has(li.id))li.remove();
+  if(!list.length&&!ul.querySelector('.empty')){ul.innerHTML='<li class="empty">no phone on '+part+' yet.</li>'}else if(list.length)ul.querySelector('.empty')?.remove();
+  for(const p of list){let li=$('#ph'+p.id);if(!li||li.parentNode!==ul){li?.remove();li=document.createElement('li');li.className='phone';li.id='ph'+p.id;
+    li.innerHTML='<div class="pn"><span></span><small></small></div><canvas width="160" height="24" aria-hidden="true"></canvas><div class="pb"><button data-a="hush" aria-pressed="false">quiet</button><button data-a="out">take out</button></div>';
+    li.querySelector('[data-a=hush]').onclick=()=>{p.hush=!p.hush;change({})};
+    li.querySelector('[data-a=out]').onclick=()=>{C.send({t:'kick',to:p.id});toast(p.part+' '+p.n+' is out. it can join again with the code.')};ul.append(li)}
+   paintPhone(p)}}
+ cStat($('#cStat').dataset.s||'up')}
+function paintPhone(p){const li=$('#ph'+p.id);if(!li)return;const T=now(),b=barNow(CS.tl,T),pat=patAt(p.pats||[],b);
+ li.querySelector('.pn span').textContent=p.part+' '+p.n;li.querySelector('.pn small').textContent=pat?patName(p.part,pat):'';
+ li.classList.toggle('hushed',!!p.hush);const hb=li.querySelector('[data-a=hush]');hb.setAttribute('aria-pressed',String(!!p.hush));hb.title='quiet only '+p.part+' '+p.n+', from the next bar';
+ li.querySelector('[data-a=out]').setAttribute('aria-label','take out '+p.part+' '+p.n);hb.setAttribute('aria-label','quiet '+p.part+' '+p.n);
+ drawMini(li.querySelector('canvas'),p.part,pat,-1)}
+const patAt=(pats,b)=>{let r=null;for(const x of pats)if(x.at<=b||!r)r=x;return r};
+function patName(part,pat){if(part==='chords')return (STYLES[pat.p[0]|0]||STYLES[0])[1]+', '+(VOICES.chords[pat.v]||VOICES.chords[0])[1];
+ const pre=(PRESETS[part]||[]).find(x=>x[1].join()===pat.p.join());const v=VOICES[part]&&VOICES[part][pat.v];return (pre?pre[0]:'their own')+(v?', '+v[1]:'')}
+function drawMini(cv,part,pat,step){const g=cv.getContext('2d'),W=cv.width,H=cv.height,cs=getComputedStyle(document.documentElement);g.clearRect(0,0,W,H);if(!pat)return;
+ const ink=cs.getPropertyValue('--ink').trim(),br=cs.getPropertyValue('--brick').trim(),rows=part==='chords'?1:ROWS[part],cw=W/16,rh=H/rows;
+ for(let i=0;i<16;i++){if(i===step){g.fillStyle=br;g.globalAlpha=.25;g.fillRect(i*cw,0,cw,H);g.globalAlpha=1}
+  const x=part==='chords'?(()=>{const st=(STYLES[pat.p[0]|0]||STYLES[0])[0];return(st==='long'?i===0:st==='pulse'?i%4===0:st==='stab'?i%4===2:i%2===0)?1:0})():pat.p[i]|0;
+  if(!x)continue;g.fillStyle=i===step?br:ink;
+  if(part==='drums'){for(let r=0;r<4;r++)if(x&(1<<r))g.fillRect(i*cw+1,(3-r)*rh+1,cw-2,rh-2)}
+  else if(part==='bass'||part==='tune')g.fillRect(i*cw+1,(rows-x)*rh+1,cw-2,rh-2);else g.fillRect(i*cw+1,1,cw-2,H-2)}}
+/* conductor controls */
+$('#cPlay').onclick=()=>{const s=curState();change({play:s&&s.play?0:1})};
+const setBpm=b=>{CS.bpm=clamp(Math.round(b),50,180);change({})};
+$('#tDn').onclick=()=>setBpm(CS.bpm-2);$('#tUp').onclick=()=>setBpm(CS.bpm+2);
+let taps=[];$('#tTap').onclick=()=>{const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);if(taps.length>5)taps.shift();if(taps.length>=3)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))};
+$('#kDn').onclick=()=>{CS.root=(CS.root+11)%12;change({})};$('#kUp').onclick=()=>{CS.root=(CS.root+1)%12;change({})};
+$('#cNew').onclick=()=>{if(confirm('a new code means every phone has to join again. make a new one?')){if(curState()&&curState().play)change({play:0});setTimeout(()=>startConductor(true),50)}};
+$('#cLeave').onclick=()=>{if(curState()&&curState().play)change({play:0});setTimeout(()=>{if(C)C.close();C=null;CS.code='';CS.tl=[];csave();show('start')},80)};
+$('#goCond').onclick=()=>startConductor(false);
+
+/* ---------- qr ---------- */
+function qr(el,text){const draw=()=>{try{const q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){el.textContent=''}};
+ if(window.qrcode)return draw();const sc=document.createElement('script');sc.src='/ensemble/qrcode.js';sc.onload=draw;document.head.append(sc)}
+
+/* ================= a phone ================= */
+const PK='dc-ensemble-phone';let PS={room:'',part:'',k:0,vol:.85,mine:{}};
+try{const o=JSON.parse(sessionStorage.getItem(PK)||'null');if(o&&typeof o==='object')PS={...PS,...o}}catch(e){}
+try{const v=+localStorage.getItem('dc-ensemble-vol');if(v>=0&&v<=1&&localStorage.getItem('dc-ensemble-vol')!=null)PS.vol=v}catch(e){}
+const psave=()=>{try{sessionStorage.setItem(PK,JSON.stringify(PS))}catch(e){}};
+if(!PS.k)PS.k=crypto.getRandomValues(new Uint32Array(1))[0]>>>1;/* a random number so a phone that drops off comes back as itself. it says nothing about anyone */
+let P=null,solo1=false,myId=0,myN=0,hasCond=false,states=[],pats=[],sendT=0,lastStat='';
+const mine=()=>PS.mine[PS.part]||(PS.mine[PS.part]=fresh(PS.part));
+function joinRoom(code){code=String(code||'').toLowerCase().replace(/\s+/g,'');if(!CODE_RE.test(code)){$('#codeIn').setAttribute('aria-invalid','true');toast('that code doesn\'t look right: six letters and numbers, from the big screen.');return}
+ $('#codeIn').removeAttribute('aria-invalid');if(PS.room!==code){PS.room=code;PS.part='';}psave();solo1=false;states=[];pats=[];
+ setRoomInUrl(code);
+ if(P)P.close();P=link('phone',code,{status:phoneStatus,msg:phoneMsg});show(PS.part?'phone':'pick');if(PS.part)enterPart(false);paintPick()}
+function phoneStatus(s){lastStat=s;if(s==='kicked'){P=null;PS.room='';PS.part='';psave();show('start');toast('the conductor took this phone out of the room. you can join again with the code.',4200);stopSched();return}
+ if(s==='taken')return;paintStat()}
+function hi(){if(!P||!PS.part)return;const at=nextBar(states,now(),200),m=mine();pats=[{at,v:m.v,p:m.p.slice()}];P.send({t:'hi',part:PS.part,k:PS.k,v:m.v,p:m.p,at})}
+function phoneMsg(m){if(m.t==='peers'){if(m.id)myId=m.id;const was=hasCond;hasCond=!!m.c;if(hasCond&&(!was||m.id))hi();paintStat();return}
+ if(m.t==='who'){hi();return}
+ if(m.t==='you'){myN=m.n;paintMine();return}
+ if(m.t==='st'){const cur=cursor&&cursor.s;
+  /* a conductor that started again from bar 0 (a new screen): start the bars again here too */
+  if(states.length&&m.at<barNow(states,now())-1&&m.ts>=(cur?cur.ts:0)){states=[];const p=pats[pats.length-1];pats=p?[{...p,at:0}]:[];cursor=null}
+  if(addState(states,m)){if(cursor&&cursor.s.at===m.at)cursor.s=m;const live=stateAt(states,barNow(states,now()));states=states.filter(x=>x.at>=live.at||x.ts>now())}
+  startSched();paintStat();return}}
+function paintStat(){const el=$('#pStat'),k=$('#pkStat');let t='',warn=true;
+ if(solo1){t='practising on your own. no room, nobody else hears it.';warn=false}
+ else if(lastStat==='offline')t='this phone is offline. ensemble needs the internet to join the room; it keeps trying.';
+ else if(lastStat==='connecting')t='connecting to the room…';
+ else if(!hasCond)t='in the room, waiting for the big screen.';
+ else{const T=now(),s=states.length?stateAt(states,barNow(states,T)):null;warn=false;
+  if(!s||!s.play)t='you\'re in. waiting for the conductor to start.';
+  else if(!audible(s))t='the conductor has quietened '+(s.hush.includes(myId)?'this phone':'your part')+' for now. keep going: you\'ll come back in on a bar.';
+  else t='playing, in time with everyone.';}
+ for(const e of [el,k]){setText(e,t);e.classList.toggle('warn',warn)}}
+function audible(s){const pi=PARTS.indexOf(PS.part);if(s.hush&&s.hush.includes(myId))return false;if(s.solo&&s.solo.some(Boolean))return !!s.solo[pi];return !(s.mute&&s.mute[pi])}
+
+/* the parts to pick from */
+function paintPick(){const el=$('#partBtns');if(!el.children.length)for(const part of PARTS){const b=document.createElement('button');b.dataset.part=part;
+  b.innerHTML='<span class="sw" style="background:var(--t-'+part+')" aria-hidden="true"></span><b>'+PNAME[part]+'</b><small>'+PSAYS[part]+'</small>';b.onclick=()=>{PS.part=part;psave();audio();enterPart(true)};el.append(b)}}
+function enterPart(gesture){show('phone');paintMine();buildPart();if(solo1){paintSolo()}else hi();startSched();paintStat();if(gesture)wakeLock()}
+function paintMine(){$('#myh').textContent=PS.part+(myN&&!solo1?' '+myN:'');$('#mySw').style.background='var(--t-'+PS.part+')';document.title=$('#myh').textContent+' · ensemble. · crumbs. by dan crane'}
+$('#pSwap').onclick=()=>{if(P&&PS.part)P.send({t:'bye'});PS.part='';myN=0;psave();stopSched();show('pick');paintPick();paintStat()};
+$('#pLeave').onclick=()=>{if(P){P.send({t:'bye'});setTimeout(()=>{P&&P.close();P=null},100)}stopSched();PS.room='';PS.part='';psave();solo1=false;show('start');setRoomInUrl('')};
+$('#pVol').value=PS.vol;$('#pVol').addEventListener('input',e=>{PS.vol=+e.target.value;try{localStorage.setItem('dc-ensemble-vol',PS.vol)}catch(x){}if(vol)vol.gain.setTargetAtTime(PS.vol*PS.vol,ctx.currentTime,.03)});
+
+/* a part's controls: start-from patterns, the steps, its sound */
+function buildPart(){const part=PS.part,m=mine(),g=$('#grid');$('#voices').dataset.k='';$('#styles').dataset.k='';$('#presets').dataset.k='';g.innerHTML='';
+ btns($('#presets'),(PRESETS[part]||[]).map((x,i)=>[String(i),x[0]]),'',v=>{mine().p=PRESETS[part][+v][1].slice();edited()});$('#presets').hidden=part==='chords';
+ $('#vRow').hidden=!VOICES[part].length;btns($('#voices'),VOICES[part].map((x,i)=>[String(i),x[1]]),String(m.v),v=>{mine().v=+v;if(part==='sounds'&&VOICES.sounds[+v][0]==='mine'&&!MYSND)toast('record your sound below first. until then it plays a clap.');edited()});
+ $('#sRow').hidden=part!=='chords';if(part==='chords')btns($('#styles'),STYLES.map((x,i)=>[String(i),x[1]]),String(m.p[0]|0),v=>{mine().p=[+v];edited()});
+ $('#pChords').hidden=part!=='chords';chordStrip(-1);
+ $('#micBox').hidden=part!=='sounds';$('#hit').hidden=part!=='sounds';
+ if(part!=='chords'){const rows=ROWS[part];for(const h of [0,1]){const half=document.createElement('div');half.className='half';half.setAttribute('role','group');half.setAttribute('aria-label','beats '+(h?'3 and 4':'1 and 2'));
+   half.innerHTML='<span></span>'+[0,1,2,3,4,5,6,7].map(j=>'<span class="hd" aria-hidden="true">'+(j%4?'·':(h*2+j/4+1))+'</span>').join('');
+   for(let r=rows-1;r>=0;r--){const lab=document.createElement('span');lab.className='rl';lab.dataset.r=r;lab.textContent=RNAME[part][r];half.append(lab);
+    for(let j=0;j<8;j++){const i=h*8+j,b=document.createElement('button');b.className='cell'+(j%4===0?' beat1':'');b.dataset.i=i;b.dataset.r=r;
+     b.setAttribute('aria-label',RNAME[part][r]+(part==='tune'?'':'')+', step '+(i+1)+' of 16');b.onclick=()=>tapCell(i,r);half.append(b)}}
+   g.append(half)}}
+ paintCells();paintSolo();tuneLabels()}
+/* the chords phone sees the four chords coming round, the one sounding lit */
+function chordStrip(bar){if(PS.part!=='chords')return;const st=states.length?stateAt(states,bar<0?barNow(states,now()):bar):{root:0,mi:0,pr:0},on=bar>=0&&isPlaying();
+ const h=prog(st)[1].map((d,i)=>'<span'+(on&&i===((bar%4)+4)%4?' class="now"':'')+'>'+chordName(st,d)+'</span>').join('');if($('#pChords').innerHTML!==h)$('#pChords').innerHTML=h}
+/* the tune's rows are named for their notes in the room's key */
+function tuneLabels(){if(PS.part!=='tune')return;const st=states.length?stateAt(states,barNow(states,now())):{root:0,mi:0};
+ for(const l of $$('#grid .rl'))setText(l,nn(st,tuneMidi(st,+l.dataset.r)));
+ for(const b of $$('#grid .cell'))b.setAttribute('aria-label','note '+nn(st,tuneMidi(st,+b.dataset.r))+', step '+(+b.dataset.i+1)+' of 16')}
+function cellOn(part,p,i,r){const x=p[i]|0;return part==='drums'?!!(x&(1<<r)):part==='sounds'?!!x:x===r+1}
+function tapCell(i,r){const part=PS.part,m=mine(),p=m.p;
+ if(part==='drums')p[i]^=1<<r;else if(part==='sounds')p[i]=p[i]?0:1;else p[i]=p[i]===r+1?0:r+1;
+ if(ctx&&!isPlaying())previewCell(part,i,r);edited()}
+function previewCell(part,i,r){audio();const t=ctx.currentTime+.02,st=states.length?stateAt(states,barNow(states,now())):{root:0,mi:0,pr:0},m=mine(),one={v:m.v,p:new Array(16).fill(0)};
+ one.p[i]=part==='drums'?(1<<r):part==='sounds'?1:r+1;if(cellOn(part,mine().p,i,r))playStep(ctx,out,part,one,st,0,i,t,.18)}
+function paintCells(){const part=PS.part,p=mine().p;
+ if(PRESETS[part]&&PRESETS[part].length){const k=PRESETS[part].findIndex(x=>x[1].join()===p.join());for(const b of $('#presets').children)b.setAttribute('aria-pressed',String(+b.dataset.v===k))}for(const b of $$('#grid .cell')){const on=cellOn(part,p,+b.dataset.i,+b.dataset.r);if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',String(on))}
+ btns($('#voices'),VOICES[part].map((x,i)=>[String(i),x[1]]),String(mine().v),()=>{});if(part==='chords')btns($('#styles'),STYLES.map((x,i)=>[String(i),x[1]]),String(mine().p[0]|0),()=>{})}
+/* an edit: it lands on the next bar, here and on the conductor's screen */
+function edited(){const m=mine();psave();paintCells();const at=nextBar(states,now(),160);
+ pats=pats.filter(x=>x.at<at);pats.push({at,v:m.v,p:m.p.slice()});if(pats.length>6)pats.shift();
+ clearTimeout(sendT);sendT=setTimeout(()=>{if(P&&hasCond){const last=pats[pats.length-1];P.send({t:'pat',at:last.at,v:last.v,p:last.p})}},120);
+ $('#pWait').textContent=isPlaying()?'your change comes in on the next bar.':'';clearTimeout(edited.t);edited.t=setTimeout(()=>{$('#pWait').textContent=''},barMs(curBpm())+300)}
+const curBpm=()=>states.length?stateAt(states,barNow(states,now())).bpm:100;
+function isPlaying(){if(!states.length)return false;const s=stateAt(states,barNow(states,now()));return !!s.play}
+
+/* ---------- the phone's own scheduler: steps from the shared timeline, on this phone's speaker ---------- */
+let cursor=null,timer=0,lampQ=[];const LOG=LOCAL&&Q.get('log')!=null?(window.__ensLog=[]):null;
+function startSched(){if(!timer&&states.length&&PS.part){audio();timer=setInterval(sched,25);sched()}}
+function stopSched(){clearInterval(timer);timer=0;cursor=null;lampQ=[]}
+function sched(){if(!ctx||!states.length||!PS.part)return;const T=now(),ahead=T+(document.hidden?400:160);
+ if(!cursor){const s=stateAt(states,barNow(states,T));if(T<s.ts)cursor={s,k:0};else cursor={s,k:Math.ceil((T-s.ts)/(15000/s.bpm))}}
+ for(let guard=0;guard<256;guard++){const s=cursor.s,st=15000/s.bpm,at=s.ts+cursor.k*st,nx=states.find(x=>x.at>s.at);
+  if(nx&&at>=nx.ts-1){cursor={s:nx,k:0};continue}
+  if(at>ahead)break;
+  const bar=s.at+Math.floor(cursor.k/16),i=cursor.k%16;cursor.k++;
+  if(at<T-40)continue;/* too late to play it in time: skip, rather than play it out of time */
+  const t=ctxAt(at);if(t<ctx.currentTime)continue;
+  if(i===0){lampQ.push([t,'bar',bar]);pats=pats.filter((x,j)=>j===pats.length-1||pats[j+1].at>bar)}
+  lampQ.push([t,'step',i]);
+  if(s.play&&audible(s)){const pat=patAt(pats.length?pats:[mine()],bar)||mine();const hit=playStep(ctx,out,PS.part,pat,s,bar,i,t,st/1000);
+   if(LOG&&hit)LOG.push({bar,i,at,loc:at-offset,bpm:s.bpm,root:s.root,x:PS.part==='chords'?pat.p[0]:pat.p[i]})}}}
+function frame(){requestAnimationFrame(frame);
+ if(mode==='cond'){condFrame();return}
+ if(!ctx||!lampQ.length)return;const t=ctx.currentTime;let step=-1,any=false;
+ while(lampQ.length&&lampQ[0][0]<=t){const [,k,v]=lampQ.shift();if(k==='step'){step=v;any=true}if(k==='bar'){paintStat();tuneLabels();chordStrip(v)}}
+ if(any){const s=states.length?stateAt(states,barNow(states,now())):null,on=s&&s.play;for(const b of $$('#grid .cell'))b.classList.toggle('now',on&&+b.dataset.i===step);
+  $$('#pBeat i').forEach((e,j)=>e.classList.toggle('on',on&&Math.floor(step/4)===j))}}
+let lastCondStep=-1,lastCondBar=-1;
+function condFrame(){if(!CS.tl.length)return;const T=now(),b=barNow(CS.tl,T),s=stateAt(CS.tl,b),playing=s&&s.play&&T>=s.ts;
+ const step=playing?Math.floor(((T-barStart(CS.tl,b))/barMs(s.bpm))*16):-1;if(step===lastCondStep&&b===lastCondBar)return;lastCondStep=step;
+ if(b!==lastCondBar){lastCondBar=b;paintCond();for(const p of phones.values())if(p.part)paintPhone(p)}
+ $$('#cBeat i').forEach((e,j)=>e.classList.toggle('on',playing&&Math.floor(step/4)===j));
+ $('#cBar').textContent=playing?'bar '+(b-stateAt(CS.tl,b).at+1)+', beat '+(Math.floor(step/4)+1):(curState()&&curState().play?'starting…':'stopped');
+ for(const p of phones.values()){const li=p.part&&$('#ph'+p.id);if(li)drawMini(li.querySelector('canvas'),p.part,patAt(p.pats||[],b),step)}}
+requestAnimationFrame(frame);
+
+/* ---------- practising alone: the same engine with a timeline of its own ---------- */
+$('#goSolo').onclick=()=>{solo1=true;if(P){P.close();P=null}states=[];pats=[];show('pick');paintPick();paintStat()};
+function paintSolo(){$('#soloBar').hidden=!solo1;$('#pSwap').hidden=false;$('#pLeave').textContent=solo1?'stop practising':'leave the room';const on=isPlaying();const b=$('#sPlay');b.textContent=on?'■ stop':'▶ play';b.setAttribute('aria-pressed',String(on));b.classList.toggle('on-air',on)}
+$('#sPlay').onclick=()=>{audio();const T=now(),on=isPlaying(),n=(states.length?states[states.length-1].n:0)+1;
+ if(on){addState(states,{n,at:nextBar(states,T,60),ts:barStart(states,nextBar(states,T,60)),bpm:100,root:0,mi:0,pr:0,play:0,mute:[0,0,0,0,0],solo:[0,0,0,0,0],hush:[]})}
+ else{states=[{n,at:0,ts:T+200,bpm:100,root:0,mi:0,pr:0,play:1,mute:[0,0,0,0,0],solo:[0,0,0,0,0],hush:[]}];cursor=null;pats=[]}
+ startSched();setTimeout(paintSolo,on?barMs(100):250);paintSolo()};
+
+/* ---------- the sounds part: one hit now (on the next sixteenth), and a sound of your own ---------- */
+const hit=$('#hit');
+hit.addEventListener('pointerdown',e=>{e.preventDefault();hit.classList.add('down');audio();const m=mine(),k=(VOICES.sounds[m.v]||VOICES.sounds[0])[0];let t=ctx.currentTime+.01;
+ if(isPlaying()){const T=now(),s=stateAt(states,barNow(states,T)),st=15000/s.bpm,q=s.ts+Math.ceil((T-s.ts+10)/st)*st;t=Math.max(t,ctxAt(q))}
+ if(k==='mine'&&MYSND){const src=ctx.createBufferSource();src.buffer=MYSND;src.connect(out);src.start(t)}else SND.drum(ctx,out,k==='mine'?'cp':k,t,.9)});
+for(const ev of ['pointerup','pointercancel','pointerleave'])hit.addEventListener(ev,()=>hit.classList.remove('down'));
+$('#micBtn').onclick=async()=>{const btn=$('#micBtn'),note=$('#micNote');if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){note.textContent='this browser can\'t use the microphone. the built-in sounds still work.';return}
+ audio();let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){note.textContent='no microphone, so no sound of your own. that\'s fine: the built-in sounds still work.';return}
+ btn.disabled=true;btn.textContent='● recording…';const src=ctx.createMediaStreamSource(stream),L=[];let n=0;const want=Math.round(ctx.sampleRate*1.2);
+ const tp=await SND.tap(ctx,src,l=>{if(n<want){L.push(l);n+=l.length}});tp.on(true);
+ setTimeout(()=>{tp.on(false);tp.off&&tp.off();for(const tr of stream.getTracks())tr.stop();try{src.disconnect()}catch(e){}
+  const all=new Float32Array(n);let o=0;for(const c of L){all.set(c,o);o+=c.length}
+  let pk=0;for(const x of all)pk=Math.max(pk,Math.abs(x));if(pk<.02){btn.disabled=false;btn.textContent='● record a sound (1 second)';note.textContent='that was very quiet. try again, a bit closer.';return}
+  let s=0;while(s<all.length&&Math.abs(all[s])<pk*.15)s++;s=Math.max(0,s-Math.round(ctx.sampleRate*.005));const len=Math.min(all.length-s,Math.round(ctx.sampleRate*.8));
+  const b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++){const f=i>len-400?(len-i)/400:1;d[i]=all[s+i]/pk*.8*f}
+  MYSND=b;const m=mine();m.v=VOICES.sounds.findIndex(x=>x[0]==='mine');edited();btn.disabled=false;btn.textContent='● record it again';note.textContent='got it. “your sound” plays it now. it stays on this phone.';
+  const t=ctx.currentTime+.02,x=ctx.createBufferSource();x.buffer=MYSND;x.connect(out);x.start(t)},1200)};
+
+/* ---------- keep the screen on while playing, where the phone allows it ---------- */
+let lock=null;async function wakeLock(){try{if(navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='phone'){wakeLock();if(ctx&&ctx.state!=='running')$('#wake').hidden=false;cursor=null}});
+$('#wakeBtn').onclick=()=>{audio();$('#wake').hidden=true;cursor=null};
+
+/* ---------- keys ---------- */
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea')return;
+ if(mode==='cond'){if(e.key===' '&&!e.target.closest('button')){e.preventDefault();$('#cPlay').click()}else if(e.key==='+'||e.key==='=')$('#tUp').click();else if(e.key==='-')$('#tDn').click();return}
+ if(mode==='phone'&&e.target.classList&&e.target.classList.contains('cell')){const i=+e.target.dataset.i,r=+e.target.dataset.r,rows=ROWS[PS.part];let ni=i,nr=r;
+  if(e.key==='ArrowRight')ni=Math.min(15,i+1);else if(e.key==='ArrowLeft')ni=Math.max(0,i-1);else if(e.key==='ArrowUp')nr=Math.min(rows-1,r+1);else if(e.key==='ArrowDown')nr=Math.max(0,r-1);else return;
+  e.preventDefault();const b=$('#grid .cell[data-i="'+ni+'"][data-r="'+nr+'"]');if(b)b.focus()}});
+
+/* ---------- the way in ---------- */
+function paintOnline(){$('#offStart').hidden=navigator.onLine!==false}
+addEventListener('online',paintOnline);addEventListener('offline',()=>{paintOnline();if(mode==='cond')cStat('offline')});paintOnline();
+$('#joinForm').onsubmit=e=>{e.preventDefault();audio();joinRoom($('#codeIn').value)};
+$('#codeIn').addEventListener('input',e=>{const v=e.target.value.toLowerCase().replace(/[^a-z0-9]/g,'');if(v!==e.target.value)e.target.value=v});
+const qroom=(Q.get('room')||'').toLowerCase();
+if(CODE_RE.test(qroom))joinRoom(qroom);
+else if(Q.get('conduct')!=null||(CS.code&&CODE_RE.test(CS.code)&&CS.tl.length&&Q.get('room')==null&&sessionStorage.getItem('dc-ensemble-cond')))startConductor(false);
+else show('start');
+addEventListener('pagehide',()=>{if(mode==='cond')try{sessionStorage.setItem('dc-ensemble-cond','1')}catch(e){}});
+/* for tests on this computer: the clock and the timeline, read only */
+if(LOCAL)window.__ens={now,offset:()=>offset,states:()=>states,cstates:()=>CS.tl,pats:()=>pats,phones:()=>[...phones.values()],me:()=>({id:myId,n:myN,part:PS.part}),barStart,barNow,stateAt};
+})();
+</script>
+</body></html>
