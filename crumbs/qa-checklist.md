@@ -1,7 +1,7 @@
 # crumbs. QA checklist (internal, not linked from the site)
 
 Run this after any change to a crumbs tool, `crumbs-share.js` or `crumbs.css`, before merging to main.
-The 19 tools: grey sunday, facekit, ooh, melody doodle, postcard, 1925, hand theremin, colours, wobble,
+The 20 tools: grey sunday, ensemble, facekit, ooh, melody doodle, postcard, 1925, hand theremin, colours, wobble,
 beatbox, drum machine, bass maker, soft chords, sampler, tiny song, the band, flip, next door's party, hues.
 
 ## Make a song. (/song/)
@@ -18,7 +18,7 @@ beatbox, drum machine, bass maker, soft chords, sampler, tiny song, the band, fl
 - [ ] A new tool gets a card on `/crumbs/`, a sitemap entry, and its name in the manifest description and the index's count.
 
 ## Every tool, every time
-For each of the 19 tools, in a fresh private window at phone width (390 px):
+For each of the 20 tools, in a fresh private window at phone width (390 px):
 
 1. **First load**: opens with no errors in the console; header reads "c. crumbs. / name. / everything →";
    footer has the stay home line, "crumbs." and "about crumbs.".

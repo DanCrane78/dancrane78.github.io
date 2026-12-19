@@ -81,7 +81,7 @@ const P=[
  ['chop','chop','mangle','#9aa694','chop it. flip it.','flip.'],
  ['effects-pad','fx','mangle','#8f9ea4','the bad signal. the power cut.','next door\'s party.'],
  ['hues','hues','mangle','#a7b2a6','a song, painted.','hues.','og-hues'],
- [null,'song','song','#231a15','five steps. a whole song.','make a song.','og-song']];
+ [null,'song','song','#231a15','six steps. a whole song.','make a song.','og-song']];
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function page(p,w,h){const [file,tool,cat,tint,words,name]=p;const f=cat==='song'?{fg:PAPER,line:PAPER,acc:SALMON,lit:SALMON}:FAM[cat];
  let svg=(D[tool]||"").replace(/"L"/g,`"${f.line}"`).replace(/"A"/g,`"${f.acc}"`).replace(/"P"/g,`"${f.lit}"`).replace(/"B"/g,`"${tint}"`);
