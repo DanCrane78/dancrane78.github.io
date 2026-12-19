@@ -8,13 +8,13 @@ nothing here needs a credit, but every one is credited on [/crumbs/about/](/crum
 
 | folder | what | where it plays | from | licence file |
 |---|---|---|---|---|
-| `ebass/` | electric bass, 3 velocity layers, every minor third | bass maker, tiny song (and wherever your bass maker sound goes: the band, melody doodle) | Karoryfer Samples, *Black And Blue Basses* | `ebass/LICENSE.txt` |
+| `ebass/` | electric bass, 3 velocity layers, every minor third | bass maker, tiny song, make a song's bass (and wherever your bass maker sound goes: the band, melody doodle) | Karoryfer Samples, *Black And Blue Basses* | `ebass/LICENSE.txt` |
 | `hollow/` | hollowbody guitar, 3 layers, every minor third | bass maker (an octave up), tiny song | Karoryfer Samples, *Black And Green Guitars* | `hollow/LICENSE.txt` |
-| `upright/` | upright piano, 2 layers | soft chords, tiny song, make a song's tune | Versilian Community Sample Library (sampled by Simon Dalzell, Ivy Audio) | `upright/LICENSE.txt` |
+| `upright/` | upright piano, 2 layers | soft chords, tiny song, make a song's tune and chords ("piano") | Versilian Community Sample Library (sampled by Simon Dalzell, Ivy Audio) | `upright/LICENSE.txt` |
 | `vibes/` | vibraphone, 3 layers | soft chords, make a song's tune | VCSL | `vibes/LICENSE.txt` |
 | `marimba/` | marimba, 3 layers | soft chords, make a song's tune ("real marimba") | VCSL | `marimba/LICENSE.txt` |
 | `harp/` | folk harp, 2 layers | soft chords, make a song's tune | VCSL | `harp/LICENSE.txt` |
-| `strings/` | string section (cellos, violas, violins), looped | soft chords, tiny song | VSCO 2 Community Edition | `strings/LICENSE.txt` |
+| `strings/` | string section (cellos, violas, violins), looped | soft chords, tiny song, make a song's chords ("strings", "pad and strings") | VSCO 2 Community Edition | `strings/LICENSE.txt` |
 | `horns/` | french horns, 3 layers, looped | soft chords, tiny song | VSCO 2 Community Edition | `horns/LICENSE.txt` |
 | `vdrums/` | a jazz drum kit: kick, snare, cross-stick, closed and open hi-hat, two toms, crash, ride. 3 layers, 2 takes of each | drum machine ("recorded jazz kit", beside the synth kits) | Virtuosity Drums, Versilian Studios and Karoryfer Samples (drummer Austin McMahon) | `vdrums/LICENSE.txt` |
 | `grey/kitchen/` `grey/street/` `grey/office/` | grey sunday's recorded kits, 8 sounds each, up to 3 takes of each | grey sunday, the band | BigSoundBank.com (Joseph Sardin and contributors) | `grey/LICENSE-bigsoundbank.txt` |
@@ -83,6 +83,8 @@ they are listed here so this page covers every sound the tools can load.
 | Body percussion · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/body_percussion |
 | Sonic Pi tabla (CC0) | CC0 1.0 (public domain) | Sonic Pi (tabla samples on freesound.org) | https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples |
 | The Hat With The Phat · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/Karoryfer.TheHatWithThePhat |
+
+make a song. plays four of these packs as its drum kits, from the copies in `/drums/packs/`: big room (big rusty drums), 808 (tr-808, with its long kick), club (sonic pi club) and punchy (uzu).
 
 every pack listed is public domain (cc0 or the unlicense). the DrumGizmo kits (cc by 4.0), the AVL kits (cc by-sa 3.0)
 and Sam's Sonor kit (cc by-sa 4.0) were taken out on 18 december 2026, because they aren't. sounds already put on
