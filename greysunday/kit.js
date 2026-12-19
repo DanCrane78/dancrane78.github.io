@@ -76,7 +76,7 @@ function gdec(ab){if(!GDC){const O=window.OfflineAudioContext||window.webkitOffl
 /* mp3s can start with a little encoder silence; the hits were cut 4 ms before the attack, so anything before that is skipped */
 function glead(b){const d=b.getChannelData(0),n=Math.min(d.length,8192);let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));let i=0;while(i<n&&Math.abs(d[i])<pk*.03)i++;return Math.max(0,i/b.sampleRate-.004)}
 function gload(k){const K=RK[k];if(!K)return Promise.resolve(true);if(GP.has(k))return GP.get(k);
- const p=Promise.all(K.rows.flatMap(R=>R.f).map(async f=>{const u=gurl(k,f);if(GB.has(u))return;const r=await fetch(u+'?v=1');if(!r.ok)throw new Error(f+' '+r.status);const b=await gdec(await r.arrayBuffer());GB.set(u,[b,glead(b)])})).then(()=>true);
+ const p=Promise.all(K.rows.flatMap(R=>R.f).map(async f=>{const u=gurl(k,f);if(GB.has(u))return;const r=await fetch(u+'?v=2');if(!r.ok)throw new Error(f+' '+r.status);const b=await gdec(await r.arrayBuffer());GB.set(u,[b,glead(b)])})).then(()=>true);
  p.catch(()=>GP.delete(k));GP.set(k,p);return p}
 const gready=k=>!RK[k]||RK[k].rows.every(R=>R.f.every(f=>GB.has(gurl(k,f))));
 const GL=.12; /* the level each recorded sound is brought to, beside the made ones */

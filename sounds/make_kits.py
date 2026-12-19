@@ -5,7 +5,7 @@ RAWDIR holds the original recordings from BigSoundBank and the meta.json written
 (title, author, sound number, page url, the page's licence line, the date). every one was checked on its own page to read
 "CC0 (public domain)" before it was downloaded; a file whose page didn't say so would not be in meta.json as ok, and is refused here.
 
-what it does: finds each separate hit in a recording (a door slam, a cork, a key), keeps up to three of the cleanest,
+what it does: finds each separate hit in a recording (a door slam, a popcorn pop, a key), keeps up to three of the cleanest,
 cuts each from just before its attack, shortens and fades it, evens their loudness so the round robin doesn't jump,
 and saves a small mono mp3 for phones. it writes /sounds/grey/kits.js (what grey sunday reads) and the kit rows of /sounds/MANIFEST.csv.
 
@@ -25,11 +25,11 @@ KITS = {
   ('pan', 'the big one', ['casserole-1-s2956', 'casserole-2-s2957', 'fond-poele-en-aluminium-26cm-sample-s0382'], .7),
   ('drawer shut', 'thunk', ['wooden-drawer-closing-s1500', 'wooden-drawer-1-s1267'], .45),
   ('fridge door', 'flap', ['fridge-door-s1158', 'cupboard-s0046'], .4),
-  ('cork', 'pop', ['champagne-cork-s0211', 'wine-stopper-s0274', 'champagne-cork-2-s0648'], .35),
+  ('popcorn', 'pop', ['pop-corn-corn-bursting-s0413'], .35),
   ('knife', 'chop', ['cutting-board-zucchini-1-s2068', 'cutting-board-zucchini-2-s2069'], .16),
   ('cereal', 'rattle', ['cereal-in-bowl-1-s2071', 'raw-rice-poured-into-a-saucepan-s0201'], .4),
   ('spoon & mug', 'clink', ['spoon-into-a-mug-of-coffee-s0410', 'spoon-in-a-mug-empty-s0411'], .6),
-  ('wine glass', 'ting', ['cheers-small-wineglass-1-s1325', 'clink-of-glass-toast-1-s2886'], .9)]),
+  ('glass', 'ting', ['3-glasses-on-table-s1205'], .9)]),
  'street': ('the street', [
   ('metal bin', 'the big one', ['metal-trash-can-s1266', 'metal-bucket-s0543'], .7),
   ('door slam', 'slam', ['door-slamming-s0103', 'door-slamming-2-s0223', 'door-slamming-3-s1339'], .5),
@@ -88,6 +88,15 @@ def hits(x, maxlen, want=3):
     out = [(1, h)]
   out.sort(key=lambda o: -o[0]); return [h for _, h in out[:want]]
 
+# recordings with more than one kind of hit in them: keep only the hits whose strongest note is in this band (hz) and that ring at least this long (s).
+# the kitchen glass: the rim of the one glass, about 2.1 khz, not the thuds of its base on the table
+RIM = {'3-glasses-on-table-s1205': (2000, 2300, .18)}
+
+def rim(h, lo, hi, least):
+  seg = h[int(.02 * SR):int(.02 * SR) + 4096]; seg = np.pad(seg, (0, 4096 - len(seg)))
+  f = np.abs(np.fft.rfft(seg * np.hanning(4096))); fr = np.fft.rfftfreq(4096, 1 / SR)
+  return lo < fr[f.argmax()] < hi and f[fr < 800].sum() / f.sum() < .4 and len(h) / SR > least
+
 def level(h): return float(np.sqrt(np.mean(h[:int(.15 * SR)] ** 2))) + 1e-9
 
 def main():
@@ -103,7 +112,8 @@ def main():
       for f in dan:
         for h in hits(load(f), maxlen, 3): cut.append((h, ('dan', os.path.relpath(f, HERE))))
       if not os.path.exists(os.path.join(dan_dir, 'ONLY')):
-        per = [hits(load(os.path.join(RAW, meta[s + '.html']['file'])), maxlen, 3) if meta.get(s + '.html', {}).get('ok') else [] for s in srcs]
+        per = [hits(load(os.path.join(RAW, meta[s + '.html']['file'])), maxlen, 40 if s in RIM else 3) if meta.get(s + '.html', {}).get('ok') else [] for s in srcs]
+        per = [[h for h in hs if rim(h, *RIM[s])][:3] if s in RIM else hs for s, hs in zip(srcs, per)]
         for s, m in zip(srcs, per):
           if not meta.get(s + '.html', {}).get('ok'): print('REFUSED (licence not verified):', s)
         for i in range(3):                                     # take turns between the recordings, for variety

@@ -10,11 +10,11 @@ one folder per kit, and one folder per sound in it, numbered as the rows in grey
 sounds/grey/dan/kitchen/1/   pan             (the big one)
 sounds/grey/dan/kitchen/2/   drawer shut     (thunk)
 sounds/grey/dan/kitchen/3/   fridge door     (flap)
-sounds/grey/dan/kitchen/4/   cork            (pop)
+sounds/grey/dan/kitchen/4/   popcorn         (pop)
 sounds/grey/dan/kitchen/5/   knife           (chop)
 sounds/grey/dan/kitchen/6/   cereal          (rattle)
 sounds/grey/dan/kitchen/7/   spoon & mug     (clink, plays the tune)
-sounds/grey/dan/kitchen/8/   wine glass      (ting, plays the tune)
+sounds/grey/dan/kitchen/8/   glass           (ting, plays the tune)
 
 sounds/grey/dan/street/1 … 8   metal bin, door slam, postbox, tin can, steps, bottle bank, bike bell, car horn
 sounds/grey/dan/office/1 … 8   filing cabinet, book shut, stapler, pen click, typing, paper, coin in a mug, desk bell
