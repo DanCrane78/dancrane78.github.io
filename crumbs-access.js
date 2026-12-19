@@ -89,9 +89,11 @@ let dlg=null;
 function box(){style();if(dlg)return dlg;dlg=document.createElement('dialog');dlg.className='cr-acc';dlg.setAttribute('aria-labelledby','cr-acc-h');
  const opt=(name,val,txt,on)=>`<label><input type="radio" name="${name}" value="${val}"${on?' checked':''}><span>${txt}</span></label>`;
  const tri=v=>v===null?'auto':v?'on':'off';
- dlg.innerHTML=`<form method="dialog"><h2 id="cr-acc-h">access.</h2><p>ways to make crumbs. easier to use. they stay on this device, for every tool.</p>
+ /* a page that isn't crumbs. (dep., ident.) names itself with data-cr-name on <html> */
+ const nm=document.documentElement.getAttribute('data-cr-name'),who=nm||'crumbs.',where=nm?'they stay on this device.':'they stay on this device, for every tool.';
+ dlg.innerHTML=`<form method="dialog"><h2 id="cr-acc-h">access.</h2><p>ways to make ${who} easier to use. ${where}</p>
  <fieldset><legend>press by resting the pointer</legend><div class="cr-opts">${[[0,'off'],[600,'0.6 s'],[900,'0.9 s'],[1200,'1.2 s'],[1500,'1.5 s']].map(([v,t])=>opt('dwell',v,t,S.dwell===v)).join('')}</div>
- <p class="cr-note">for eye tracking or a head mouse, turned on in your device's own settings. rest on a button and a ring fills; when it's full, the button is pressed. look away first and nothing happens. crumbs. never watches your eyes itself.</p></fieldset>
+ <p class="cr-note">for eye tracking or a head mouse, turned on in your device's own settings. rest on a button and a ring fills; when it's full, the button is pressed. look away first and nothing happens. ${who} never watches your eyes itself.</p></fieldset>
  <fieldset><legend>less movement</legend><div class="cr-opts">${['auto','on','off'].map(v=>opt('still',v,v==='auto'?'as my device':v,tri(S.still)===v)).join('')}</div></fieldset>
  <fieldset><legend>stronger contrast</legend><div class="cr-opts">${['auto','on','off'].map(v=>opt('contrast',v,v==='auto'?'as my device':v,tri(S.contrast)===v)).join('')}</div>
  <p class="cr-note">darker lines and words, a thicker focus ring, and buttons that are on are underlined too.</p></fieldset>
