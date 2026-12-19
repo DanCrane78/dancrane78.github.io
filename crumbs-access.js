@@ -124,6 +124,7 @@ function whyPass(){whyT=0;const seen=new Set();
   line.textContent=why;line.hidden=false;seen.add(line);el.setAttribute('aria-describedby',line.id)}}
 function whyOn(){whyPass();if(!window.MutationObserver)return;new MutationObserver(ms=>{if(ms.every(m=>m.target.classList&&m.target.classList.contains('cr-why')))return;if(!whyT)whyT=setTimeout(whyPass,120)}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['disabled','aria-disabled','hidden','title','data-why']})}
 const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
-ready(()=>{style();addButton();dwellOn();whyOn()});
+/* a page with its own words for greyed controls (dep., ident.) sets data-cr-nowhy on <html> */
+ready(()=>{style();addButton();dwellOn();if(!document.documentElement.hasAttribute('data-cr-nowhy'))whyOn()});
 window.crAccess={open,get:()=>Object.assign({},S)};
 })();
