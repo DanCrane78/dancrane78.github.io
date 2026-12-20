@@ -8,6 +8,9 @@
 // changing speed (overlap-add with a waveform-similarity search, so beats stay tight at small changes).
 // drop pads (tags, horns, sirens) play on top, on the next beat if asked. after the mix: mono (if asked),
 // the master level and a look-ahead limiter at -1 dB.
+// the little desk: a track fader (every song), a pads-and-moves fader (pads and the echo), the click level and the master.
+// each song can have its own low and high trim (gentle shelves at 120 hz and 7 khz), its own mono or stereo, and an echo send
+// for the drop pads. none of it touches where the song is.
 // count-in and click: before a song starts it can count in a bar or two of clicks on its own beat grid, and a click can
 // follow the beat while it plays. the click goes to both sides, or to one side only: then the music is summed to mono on
 // the other side (split track), so the click can feed in-ears and stay out of the pa.
@@ -22,6 +25,16 @@ function svf(s, v, g, k) {
   SV[0] = v2; SV[1] = v - k * v1 - v2; return SV;
 }
 const SV = [0, 0];
+// a shelf (rbj cookbook, slope 1): returns [b0,b1,b2,a1,a2] for a gain in db at frequency f
+function shelf(hi, db, f, sr) {
+  const A = Math.pow(10, db / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w), s = Math.sin(w), al = s / 2 * Math.SQRT2, q = 2 * Math.sqrt(A) * al;
+  let b0, b1, b2, a0, a1, a2;
+  if (!hi) { b0 = A * ((A + 1) - (A - 1) * c + q); b1 = 2 * A * ((A - 1) - (A + 1) * c); b2 = A * ((A + 1) - (A - 1) * c - q); a0 = (A + 1) + (A - 1) * c + q; a1 = -2 * ((A - 1) + (A + 1) * c); a2 = (A + 1) + (A - 1) * c - q }
+  else { b0 = A * ((A + 1) + (A - 1) * c + q); b1 = -2 * A * ((A - 1) + (A + 1) * c); b2 = A * ((A + 1) + (A - 1) * c - q); a0 = (A + 1) - (A - 1) * c + q; a1 = 2 * ((A - 1) - (A + 1) * c); a2 = (A + 1) - (A - 1) * c - q }
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+const EQ = [0, 0];
+const bq = (k, z, x) => { const y = k[0] * x + z[0]; z[0] = k[1] * x - k[3] * y + z[1]; z[1] = k[2] * x - k[4] * y; return y };
 const XF = 96; // samples of crossfade when a loop jumps back, so it never clicks
 const Base = typeof AudioWorkletProcessor === 'function' ? AudioWorkletProcessor : class { constructor() { this.port = { postMessage() {} } } };
 const SR = () => typeof sampleRate === 'number' ? sampleRate : 48000;
@@ -32,7 +45,7 @@ class StageEngine extends Base {
     super();
     const sr = this.sr = SR();
     this.V = new Map(); this.cur = null; this.old = null;
-    this.rate = 1; this.mono = false; this.master = 1; this.ceil = Math.pow(10, -1 / 20);
+    this.rate = 1; this.mono = false; this.master = 1; this.trk = 1; this.fx = 1; this.ceil = Math.pow(10, -1 / 20);
     this.cut = { on: false, back: false, mode: 'silence', c: 0, s: [[0, 0], [0, 0]] };
     this.sw = { on: false, back: false, mode: 'low', amt: 0, rate: 0, s: [[0, 0], [0, 0]] };
     this.loop = null; this.xf = null; this.jump = null; this.spin = null; this.echo = null; this.seg = null; this.lastBar = null; this.lastBeat = null;
@@ -62,8 +75,11 @@ class StageEngine extends Base {
   voice(m) {
     const T = m.tracks.map(t => ({ L: t.L, R: t.R, beat: !!t.beat, on: t.on !== false, g: t.on !== false ? 1 : 0 }));
     return { id: m.id, T, N: Math.max(...T.map(t => t.L.length)), h: 0, g: 0, gt: 0, step: 0, on: false, stop: false, gain: m.gain || 1, bpm: m.bpm || 120, off: m.off || 0,
-      tempo: m.tempo || 1, tempoT: null, pr: Math.pow(2, (m.pitch || 0) / 12), bed: !!m.bed, st: null };
+      tempo: m.tempo || 1, tempoT: null, pr: Math.pow(2, (m.pitch || 0) / 12), bed: !!m.bed, st: null, mono: null, fxs: 0, eq: null };
   }
+  // a song's own trims: shelves only when it has some, so a flat song costs nothing
+  setEq(w, lo, hi) { w.lo = lo || 0; w.hi = hi || 0; w.eq = (w.lo || w.hi) ? { kl: shelf(false, w.lo, 120, this.sr), kh: shelf(true, w.hi, 7000, this.sr), z: [[0, 0], [0, 0], [0, 0], [0, 0]] } : null }
+  eqLR(w, l, r) { const e = w.eq; if (!e) { EQ[0] = l; EQ[1] = r; return EQ } EQ[0] = bq(e.kh, e.z[2], bq(e.kl, e.z[0], l)); EQ[1] = bq(e.kh, e.z[3], bq(e.kl, e.z[1], r)); return EQ }
   msg(m) {
     const sr = this.sr, v = this.cur;
     switch (m.t) {
@@ -71,7 +87,9 @@ class StageEngine extends Base {
       case 'free': { const w = this.V.get(m.id); if (w === this.cur) this.cur = null; if (w === this.old) this.old = null; this.V.delete(m.id); break }
       case 'meta': {
         const w = this.V.get(m.id); if (!w) break;
-        for (const k of ['gain', 'bpm', 'off', 'bed']) if (m[k] != null) w[k] = m[k];
+        for (const k of ['gain', 'bpm', 'off', 'bed', 'fxs']) if (m[k] != null) w[k] = m[k];
+        if (m.mono !== undefined) w.mono = m.mono;
+        if (m.lo != null || m.hi != null) { const lo = m.lo != null ? m.lo : w.lo, hi = m.hi != null ? m.hi : w.hi; if (lo !== w.lo || hi !== w.hi || !w.eq !== !(lo || hi)) this.setEq(w, lo, hi) }
         if (m.tempo != null && w.tempoT == null) w.tempo = m.tempo;
         if (m.pitch != null) w.pr = Math.pow(2, m.pitch / 12);
         break;
@@ -80,6 +98,7 @@ class StageEngine extends Base {
       case 'cue': {
         const w = this.V.get(m.id); if (!w) break;
         if (v && v !== w && v.on) { this.fadeTo(v, 0, .02, true); this.old = v }
+        if (!this.echo) this.dt = .75 * this.spb(w) / (w.tempo || 1); // the echo send's delay: three quarters of a beat of this song
         this.cur = w; w.h = Math.max(0, Math.min(w.N - 1, (m.s || 0) * sr)); w.on = false; w.g = 0; w.gt = 0; w.st = null; w.tempoT = null; this.reset(); break
       }
       case 'play': if (v) {
@@ -98,7 +117,8 @@ class StageEngine extends Base {
         w.h = (m.s || 0) * sr; w.g = 0; w.on = true; w.st = null; w.tempoT = null; this.cur = w; this.reset(); this.fadeTo(w, 1, m.len, false); break
       }
       // mix: the next song starts on the next bar line, at the same tempo, and glides to its own once the old one has gone
-      case 'segue': if (v && v.on && this.V.get(m.to)) this.seg = { to: m.to, bars: m.bars || 4 }; break;
+      // own: a skip to another song on the bar line, at its own tempo, with a short crossfade (len s), from s or back to where it was
+      case 'segue': if (v && v.on && this.V.get(m.to)) this.seg = { to: m.to, bars: m.bars || 4, own: !!m.own, len: m.len, s: m.s, back: m.back, tag: m.tag }; else if (m.cancel) this.seg = null; break;
       case 'cut':
         if (m.on) { this.cut.on = true; this.cut.back = false; if (m.mode) this.cut.mode = m.mode }
         else if (this.cut.on) { if (m.now || !(v && v.on)) { this.cut.on = false; this.cut.back = false } else this.cut.back = true }
@@ -115,11 +135,18 @@ class StageEngine extends Base {
           if (b - a > XF * 4) this.loop = { a, b };
         } else this.loop = null;
         break;
-      case 'jump': if (v) { if (m.now || !v.on) { v.h = Math.max(0, Math.min(v.N - 1, m.s * sr)); this.loop = null; this.lastBar = this.lastBeat = null } else this.jump = m.s * sr } break;
+      // a jump: to a place (s), or back to where a jump came from (back: the same bars on from where it left). on the next bar line,
+      // or at once (now) with a short crossfade (xf seconds) for a song with no steady beat. cancel takes back one still waiting
+      case 'jump': if (v) {
+        if (m.cancel) { this.jump = null; break }
+        const j = m.back ? { from: m.back.from * sr, to: m.back.to * sr } : { s: m.s * sr };
+        if (m.now || !v.on) { const to = this.clampH(v, j.s != null ? j.s : j.from + (v.h - j.to)), fr = v.h; if (v.on) this.xf = { p: v.h, k: 0, n: Math.max(XF, Math.round((m.xf || 0) * sr)) }; v.h = to; this.jump = null; this.loop = null; this.lastBar = this.lastBeat = null; if (m.tag != null) this.ev.push({ t: 'jumped', id: v.id, from: fr / sr, to: to / sr, tag: m.tag }) }
+        else { j.tag = m.tag; this.jump = j }
+      } break;
       case 'spin': if (v && v.on) { this.spin = { p: v.h, t: 0, to: Math.max(0, m.s * sr) }; this.loop = this.jump = this.xf = this.seg = null; this.cut.on = this.cut.back = false; this.sw.on = this.sw.back = false } break;
       case 'echo': if (v && v.on && !this.echo) { this.echo = { dry: 1, step: 1 / (this.spb(v) / v.tempo * 2) }; this.dt = .75 * this.spb(v) / v.tempo; this.loop = null } break;
       case 'rate': this.rate = Math.max(.25, Math.min(2, m.r || 1)); break;
-      case 'mix': if (m.mono != null) this.mono = !!m.mono; if (m.master != null) this.master = m.master; break;
+      case 'mix': if (m.mono != null) this.mono = !!m.mono; if (m.master != null) this.master = m.master; if (m.trk != null) this.trk = m.trk; if (m.fx != null) this.fx = m.fx; break;
       case 'padload': this.P[m.i] = m.L ? { L: m.L, R: m.R || m.L, N: m.L.length } : null; break;
       case 'pad': {
         const p = this.P[m.i]; if (!p) break;
@@ -188,7 +215,7 @@ class StageEngine extends Base {
     if (v.st || this.needSt(v)) { if (!v.st) v.st = this.mkSt(); this.stretch(v, bc) }
     else {
       this.mix(v, v.h, bc);
-      if (cur && this.xf) { const k = this.xf.k / XF, a = this.ml, b = this.mr; this.mix(v, this.xf.p, bc); this.ml = a * k + this.ml * (1 - k); this.mr = b * k + this.mr * (1 - k); this.xf.p += adv; if (++this.xf.k >= XF) this.xf = null }
+      if (cur && this.xf) { const k = this.xf.k / (this.xf.n || XF), a = this.ml, b = this.mr; this.mix(v, this.xf.p, bc); this.ml = a * k + this.ml * (1 - k); this.mr = b * k + this.mr * (1 - k); this.xf.p += adv; if (++this.xf.k >= (this.xf.n || XF)) this.xf = null }
     }
     v.h += adv;
     if (v.h >= v.N) {
@@ -202,8 +229,20 @@ class StageEngine extends Base {
     v.g = v.g < v.gt ? Math.min(v.gt, v.g + v.step) : Math.max(v.gt, v.g - v.step);
     if (v.g === 0 && v.stop) { v.on = false; v.stop = false; if (v === this.cur) this.ev.push({ t: 'stopped', id: v.id }) }
   }
-  startSeg(v) {
-    const w = this.V.get(this.seg.to), bars = this.seg.bars; this.seg = null; if (!w) return;
+  clampH(v, h) { return Math.max(0, Math.min(v.N - 1, h)) }
+  startSeg(v, L) {
+    const sg = this.seg, w = this.V.get(sg.to), bars = sg.bars; this.seg = null; if (!w) return;
+    if (sg.own) {
+      // a skip: the other song comes in on this bar line at its own tempo. back: the bars played since are added on, so it is where it would have been
+      const bw = 4 * this.spb(w), bv = 4 * this.spb(v), fl = ((w.off % (4 * 60 / w.bpm)) || 0) * this.sr;
+      let h = sg.back ? sg.back.from * this.sr + Math.round((L - sg.back.to * this.sr) / bv) * bw : sg.s != null ? sg.s * this.sr : fl;
+      h = this.clampH(w, h + (v.h - L) * bw / bv); const len = Math.max(.01, sg.len || .05);
+      w.tempoT = null; w.h = h; w.g = 0; w.on = true; w.st = null;
+      this.fadeTo(v, 0, len, true); this.old = v; this.cur = w; this.reset(); this.fadeTo(w, 1, len, false);
+      if (!this.echo) this.dt = .75 * this.spb(w) / (w.tempo || 1);
+      this.ev.push({ t: 'segued', id: w.id, from: v.id, own: true, fromS: L / this.sr, toS: h / this.sr, tag: sg.tag });
+      return;
+    }
     const len = bars * 4 * this.spb(v) / v.tempo / this.sr; // seconds, as the old song plays
     const own = w.tempo; w.tempo = Math.max(.75, Math.min(1.33, v.bpm * v.tempo / w.bpm)); w.tempoT = Math.abs(w.tempo - own) > 1e-4 ? own : null;
     w.h = ((w.off % (4 * 60 / w.bpm)) || 0) * this.sr; w.g = 0; w.on = true; w.st = null;
@@ -228,8 +267,12 @@ class StageEngine extends Base {
         if (this.lastBar !== null && bi > this.lastBar) {
           if (cut.back) { cut.on = false; cut.back = false }
           if (sw.back) { sw.on = false; sw.back = false }
-          if (this.jump !== null) { v.h = Math.max(0, Math.min(v.N - 1, this.jump + (v.h - (b0 + bi * bar)))); this.jump = null; this.loop = null; this.xf = null; bi = Math.floor((v.h - b0) / bar) }
-          if (this.seg) { this.startSeg(v); v = this.cur; bi = null }
+          if (this.jump !== null) {
+            const L = b0 + bi * bar, j = this.jump, base = j.s != null ? j.s : j.from + (L - j.to), fr = v.h;
+            v.h = this.clampH(v, base + (v.h - L)); this.xf = { p: fr, k: 0, n: XF }; this.jump = null; this.loop = null; bi = Math.floor((v.h - b0) / bar)
+            if (j.tag != null) this.ev.push({ t: 'jumped', id: v.id, from: L / this.sr, to: base / this.sr, tag: j.tag })
+          }
+          if (this.seg) { this.startSeg(v, b0 + bi * bar); v = this.cur; bi = null }
         }
         this.lastBar = bi;
         if (v === this.cur) {
@@ -256,12 +299,14 @@ class StageEngine extends Base {
           const e = this.echo; send = g; g *= e.dry; e.dry = Math.max(0, e.dry - e.step);
           if (e.dry === 0) { this.echo = null; v.on = false; this.loop = null; this.ev.push({ t: 'ended', id: v.id }) }
         }
-        l = a * g; r = b * g;
-        if (send) send = (a + b) * .5 * send;
+        if (v.mono === true) a = b = (a + b) * .5;
+        { const e = this.eqLR(v, a, b); a = e[0]; b = e[1] }
+        g *= this.trk; l = a * g; r = b * g;
+        if (send) send = (a + b) * .5 * send * this.trk;
       } else if (cut.c > 0) cut.c = 0;
       const w = this.old;
       if (w && w !== this.cur) {
-        if (w.on) { this.readV(w, false); this.tracks(w); const g = w.g * w.gain; l += this.ml * g; r += this.mr * g; this.gainStep(w) }
+        if (w.on) { this.readV(w, false); this.tracks(w); const g = w.g * w.gain * this.trk; let a = this.ml, b = this.mr; if (w.mono === true) a = b = (a + b) * .5; const e = this.eqLR(w, a, b); l += e[0] * g; r += e[1] * g; this.gainStep(w) }
         else this.old = null;
       }
       // the sweep: the music closes down (or thins out) over a bar or two
@@ -271,6 +316,16 @@ class StageEngine extends Base {
         const fg = Math.tan(Math.PI * Math.min(fc, sr * .45) / sr), k = 1.1;
         const fl = svf(sw.s[0], l, fg, k)[lowp ? 0 : 1], fr = svf(sw.s[1], r, fg, k)[lowp ? 0 : 1]; l = fl; r = fr;
       } else if (sw.s[0][0] !== 0) sw.s = [[0, 0], [0, 0]];
+      // drop pads on top
+      if (this.pi.length) {
+        for (let k = this.pi.length - 1; k >= 0; k--) {
+          const p = this.pi[k], s = this.P[p.i];
+          if (!s || p.h >= s.N) { this.pi.splice(k, 1); continue }
+          if (p.rel) { p.g -= p.g * this.kp; if (p.g < 1e-4) { this.pi.splice(k, 1); continue } }
+          const pl = s.L[p.h] * p.g * this.fx, pr = s.R[p.h] * p.g * this.fx; l += pl; r += pr; p.h++;
+          if (v && v.fxs) send += (pl + pr) * .5 * v.fxs;
+        }
+      }
       // the echo keeps ringing after the song has gone
       {
         let rp = this.dw - this.dt; if (rp < 0) rp += this.dN; const ri = rp | 0, rf = rp - ri, rj = ri + 1 >= this.dN ? 0 : ri + 1;
@@ -278,16 +333,7 @@ class StageEngine extends Base {
         this.dlp[0] += (er - this.dlp[0]) * .3; this.dlp[1] += (el - this.dlp[1]) * .3;
         this.dL[this.dw] = send + this.dlp[0] * .58; this.dR[this.dw] = this.dlp[1] * .58;
         if (++this.dw >= this.dN) this.dw = 0;
-        l += el * .85; r += er * .85;
-      }
-      // drop pads on top
-      if (this.pi.length) {
-        for (let k = this.pi.length - 1; k >= 0; k--) {
-          const p = this.pi[k], s = this.P[p.i];
-          if (!s || p.h >= s.N) { this.pi.splice(k, 1); continue }
-          if (p.rel) { p.g -= p.g * this.kp; if (p.g < 1e-4) { this.pi.splice(k, 1); continue } }
-          l += s.L[p.h] * p.g; r += s.R[p.h] * p.g; p.h++;
-        }
+        l += el * .85 * this.fx; r += er * .85 * this.fx;
       }
       const ck = this.bl ? this.clickS() * this.clk.vol : 0;
       if (this.clk.side === 'l' || this.clk.side === 'r') {
@@ -295,7 +341,8 @@ class StageEngine extends Base {
         const m = (l + r) * .5 * this.master;
         if (this.clk.side === 'l') { l = ck; r = m } else { l = m; r = ck }
       } else {
-        if (this.mono) l = r = (l + r) * .5;
+        const vm = this.cur && this.cur.mono != null ? this.cur.mono : this.mono;
+        if (vm) l = r = (l + r) * .5;
         l = l * this.master + ck; r = r * this.master + ck;
       }
       // look-ahead limiter: never over -1 dB
