@@ -105,7 +105,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
 .foot p{margin:0}
 </style>
 </head>
-<body>
+<body class="cr-cam">
 
 <a class="cr-skip" href="#crmain">skip to the tool</a>
 <header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">colours.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
@@ -211,7 +211,7 @@ let grid=null,rowLum=new Array(STEPS).fill(.5);
 function hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
  if(d>1e-6){s=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,Math.min(1,s),l]}
 function sample(){const src=source();if(!src)return false;
- if(src===still)sx.drawImage(still,0,0,smp.width,smp.height);else drawCover(sx,vid,smp.width,smp.height,facing==='user');
+ if(src===still)sx.drawImage(still,0,0,smp.width,smp.height);else coverInto(sx,vid,smp.width,smp.height,stageAsp(),facing==='user');
  const d=sx.getImageData(0,0,smp.width,smp.height).data,need=.3*Math.pow(2,-S.sens/100),g=[];
  for(let r=0;r<STEPS;r++){const row=[];let lum=0;for(let c=0;c<NOTES;c++){let R=0,G=0,B=0;
    for(let y=0;y<SP;y++)for(let x=0;x<SP;x++){const i=((r*SP+y)*smp.width+c*SP+x)*4;R+=d[i];G+=d[i+1];B+=d[i+2]}
@@ -258,13 +258,18 @@ function drums(r,t){const med=[...rowLum].sort((a,b)=>a-b)[STEPS>>1],lum=rowLum[
  if(r%2===0&&lum>.28)DS.drum(ctx,drumBus,r===14&&lum>.62?'oh':'ch',t,.22+lum*.3)}
 function setTempo(v){v=Math.max(60,Math.min(160,Math.round(v)));if(v===S.bpm)return;if(TR.on&&ctx){const now=ctx.currentTime,ph=(now-TR.t0)/st16();S.bpm=v;TR.t0=now-ph*st16()}else S.bpm=v;save();paintKnobs()}
 
-/* the picture: the camera, or a still (a held frame or a photo), drawn to fill 9:16 */
+/* the picture: the camera, or a still (a held frame or a photo), drawn to fill the stage (9:16 on a phone, 4:3 on a tablet or computer) */
 const vid=$('#vid'),still=$('#still'),stage=$('#stage'),paint=$('#paint'),pc=paint.getContext('2d');
 let stream=null,facing='environment',wanted=false,held=false,photo=false;
 const source=()=>(held||photo)?still:(stream&&vid.readyState>=2&&vid.videoWidth?vid:null);
+/* the part of the picture a stage of shape a shows, stretched into W x H (the sample grid is 8 by 16, whatever the stage's shape) */
+function coverInto(x,src,W,H,a,mirror){const pw=src.videoWidth||src.width,ph=src.videoHeight||src.height;if(!pw||!ph)return;let sw=pw,sh=pw/a;if(sh>ph){sh=ph;sw=ph*a}
+ x.save();if(mirror){x.translate(W,0);x.scale(-1,1)}x.drawImage(src,(pw-sw)/2,(ph-sh)/2,sw,sh,0,0,W,H);x.restore()}
 function drawCover(x,src,W,H,mirror){const pw=src.videoWidth||src.naturalWidth||src.width,ph=src.videoHeight||src.naturalHeight||src.height;if(!pw||!ph)return;
  const s=Math.max(W/pw,H/ph),dw=pw*s,dh=ph*s;x.save();if(mirror){x.translate(W,0);x.scale(-1,1)}x.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);x.restore()}
-function freeze(src,mirror){still.width=540;still.height=960;const x=still.getContext('2d');x.fillStyle='#16100c';x.fillRect(0,0,540,960);drawCover(x,src,540,960,mirror)}
+/* the stage's shape: tall on a phone, 4:3 on a tablet or computer. the colours are read from what the stage shows */
+const stageAsp=()=>{const st=$('#stage');return st&&st.clientWidth&&st.clientHeight?st.clientWidth/st.clientHeight:9/16};
+function freeze(src,mirror){const a=stageAsp(),h=960,w=Math.round(h*a);still.width=w;still.height=h;const x=still.getContext('2d');x.fillStyle='#16100c';x.fillRect(0,0,w,h);drawCover(x,src,w,h,mirror)}
 
 /* drawing the grid over the picture */
 function draw(x,W,H){const cw=W/NOTES,rh=H/STEPS,u=W/360;
@@ -325,7 +330,7 @@ function makeVideo(){if(vidRec){vidRec.finish();return}if(!wanted){toast('press 
  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
  let raf=0,ending=false,shown=-1;const t0=performance.now();
  const frame=()=>{const el=(performance.now()-t0)/1000;x.fillStyle='#16100c';x.fillRect(0,0,W,H);
-  if(held||photo)x.drawImage(still,0,0,W,H);else if(stream&&vid.videoWidth)drawCover(x,vid,W,H,facing==='user');
+  if(held||photo)drawCover(x,still,W,H,false);else if(stream&&vid.videoWidth)drawCover(x,vid,W,H,facing==='user');
   draw(x,W,H);
   const c2=Math.floor(el);if(c2!==shown){shown=c2;$('#coVid').textContent='■ '+c2+' / '+sec+' s'}
   if((el>=sec||!wanted)&&!ending)end();raf=requestAnimationFrame(frame)};

@@ -97,3 +97,14 @@ body .cr-keeprow .cr-keepwhy{flex-basis:100%;margin:2px 0 0;color:var(--cr-dim);
 .cr-dock .cr-primary{min-width:min(100%,320px);font:500 17px/1 var(--cr-font);padding:0 20px}
 html.cr-docked body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 html.cr-docked .cr-notice{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+
+/* camera tools (theremin, colours, facekit, beatbox: <body class="cr-cam">): on a tablet or a computer, one camera stage for all of them,
+   4:3 and as big as the screen allows, so two hands fit side by side. on a phone each keeps its own tall stage */
+@media (min-width:768px){
+ .cr-cam .stage{aspect-ratio:4/3!important;width:min(100%,calc((100svh - 190px)*4/3))!important;max-width:none!important;max-height:none!important;min-width:min(100%,420px)!important;margin-left:auto!important;margin-right:auto!important}
+ .cr-cam .under{width:min(100%,calc((100svh - 190px)*4/3))!important;margin-left:auto!important;margin-right:auto!important}
+}
+@media (min-width:980px){
+ .cr-cam .cols{grid-template-columns:minmax(0,3fr) minmax(0,2fr)!important}
+ .cr-cam .stage,.cr-cam .under{width:min(100%,calc((100svh - 150px)*4/3))!important}
+}

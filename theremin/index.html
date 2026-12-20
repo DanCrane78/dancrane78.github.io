@@ -101,7 +101,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--acc)
 .foot p{margin:0}
 </style>
 </head>
-<body>
+<body class="cr-cam">
 
 <a class="cr-skip" href="#crmain">skip to the tool</a>
 <header class="crh"><a class="crh-home" href="/crumbs/" aria-label="crumbs. all the tools"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect class="crh-box" width="512" height="512"/><path class="crh-c" d="M324 248 A92 92 0 1 0 324 372" fill="none" stroke-width="58"/><circle class="crh-dot" cx="398" cy="404" r="36"/></svg>crumbs.</a><span class="crh-sl" aria-hidden="true">/</span><h1 class="crh-tool">hand theremin.</h1><a class="crh-all" href="/crumbs/#tools">everything →</a></header>
@@ -239,7 +239,8 @@ function loadHands(){if(HL)return Promise.resolve(HL);if(hlLoading)return hlLoad
  hlLoading.catch(()=>{hlLoading=null});return hlLoading}
 
 /* where a point of the camera's picture lands on the stage, which shows the middle of it at 9:16 */
-function toStage(p){const vw=vid.videoWidth,vh=vid.videoHeight,W=9,H=16,s=Math.max(W/vw,H/vh);let x=(p.x*vw*s+(W-vw*s)/2)/W;const y=(p.y*vh*s+(H-vh*s)/2)/H;if(facing==='user')x=1-x;return{x,y}}
+/* camera point -> place on the stage (0..1), as the stage crops the picture: tall on a phone, 4:3 on a tablet or computer */
+function toStage(p){const vw=vid.videoWidth,vh=vid.videoHeight,W=stage.clientWidth||9,H=stage.clientHeight||16,s=Math.max(W/vw,H/vh);let x=(p.x*vw*s+(W-vw*s)/2)/W;const y=(p.y*vh*s+(H-vh*s)/2)/H;if(facing==='user')x=1-x;return{x,y}}
 const dist=(a,b)=>Math.hypot((a.x-b.x)*9,(a.y-b.y)*16);
 /* what the player is doing now. x and y are 0 to 1 across the stage */
 const P={on:false,x:.5,y:.5,vol:0,volHand:null,hold:false,wobble:0,m:null,shown:null,hands:[],trail:[],touch:false};
