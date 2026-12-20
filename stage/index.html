@@ -354,7 +354,8 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .trans #stStop:disabled{background:none;border-color:var(--edge);color:var(--dim);opacity:.6}
 .wsync{display:inline-flex;align-items:center;gap:0;margin-left:auto}
 .wsync[hidden]{display:none}
-.wsync button{min-width:44px;min-height:40px;padding:0 10px;font-size:20px;line-height:1}
+.wsync button{min-width:44px;min-height:44px;padding:0 10px;font-size:20px;line-height:1}
+.wsync #wsNow{margin-left:6px;font-size:16px}
 .wsync button+output+button{border-left:0}
 .wsync output{min-width:5.6em;text-align:center;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .wsync+.beats{margin-left:10px}
@@ -763,7 +764,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stRemote" hidden title="A phone remote">phone</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="cdBtn" aria-pressed="false" title="A big countdown to the end of this song, and what's next">countdown</button><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
   <div class="st-prog" id="stProg" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
-  <div class="st-state"><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="wsync" id="wsync" hidden role="group" aria-label="move the words to match the sound"><button id="wsDn" aria-label="words sooner">−</button><output id="wsOut">on time</output><button id="wsUp" aria-label="words later">+</button></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
+  <div class="st-state"><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="wsync" id="wsync" hidden role="group" aria-label="move the words to match the sound"><button id="wsDn" aria-label="words sooner">−</button><output id="wsOut" aria-live="polite">on time</output><button id="wsUp" aria-label="words later">+</button><button id="wsNow" title="Tap just as a line starts: the words line up with it, kept with the song">now</button></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
   <button class="st-stall" id="stStall" hidden>the sound isn't playing. tap here to start it.</button>
   <div class="lyr" id="stLyr"></div>
   <div class="parts" id="stParts" role="group" aria-label="Jump to a part"></div>
@@ -1733,6 +1734,13 @@ const wsOf=sg=>sg&&sg.wsync?sg.wsync/1000:0;
 function wsPaint(){const sg=curSong(),ms=sg&&sg.wsync||0,o=$('#wsOut');$('#wsync').hidden=!sg||!!sg.manual||!sg.lines.some(l=>l.t!=null);o.textContent=!ms?'on time':(Math.abs(ms)/1000).toFixed(2)+' '+(ms<0?'sooner':'later');o.setAttribute('aria-label',!ms?'words on time':'words '+(Math.abs(ms)/1000).toFixed(2)+' seconds '+(ms<0?'sooner':'later'))}
 function wsNudge(d){const sg=curSong();if(!sg)return;sg.wsync=Math.max(-2000,Math.min(2000,(sg.wsync||0)+d));if(Math.abs(sg.wsync)<1)sg.wsync=0;saveSong(sg);bcast('edit');wsPaint()}
 $('#wsDn').onclick=()=>wsNudge(-50);$('#wsUp').onclick=()=>wsNudge(50);
+/* a resync anchor: tap now just as a line starts. the nearest timed line (within 2 s) is taken to start there, and the words move to match. kept with the song */
+function wsAnchor(){const sg=curSong();if(!sg||sg.manual||at.id!==sg.id||!moving())return toast('play the song, then tap now just as a line starts.');
+ const t=heard();let best=null;for(const l of sg.lines)if(l.t!=null&&l.x!==''&&Math.abs(t-l.t)<=2&&(!best||Math.abs(t-l.t)<Math.abs(t-best.t)))best=l;
+ if(!best)return toast('no line starts near here. tap now just as a line starts.');
+ const ms=clamp(Math.round((t-best.t)*100)*10,-2000,2000);sg.wsync=ms;saveSong(sg);bcast('edit');wsPaint();
+ toast(!ms?'the words are on time.':'words '+(Math.abs(ms)/1000).toFixed(2)+' '+(ms<0?'sooner':'later')+'. kept with this song.')}
+$('#wsNow').onclick=wsAnchor;
 holdBtn($('#stNextB'),700,()=>at.play,()=>at.play?toSong(show.idx+1,false):nextSong(),'hold to skip to the next song.');
 holdBtn($('#stPrev'),700,()=>at.play,()=>prevSong(),'hold to start this song again.');
 holdBtn($('#lockBtn'),900,()=>document.documentElement.classList.contains('locked'),()=>lock(!document.documentElement.classList.contains('locked')),'hold to unlock.');
