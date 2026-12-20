@@ -260,6 +260,14 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .midimap{list-style:none;margin:6px 0 0;padding:0}
 .midimap li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--edge)}
 .midimap li span{flex:1}
+.desk input[type=range]{flex:1 1 10em;min-width:8em;min-height:44px}
+.desk output{min-width:4.2em;font-variant-numeric:tabular-nums;color:var(--dim)}
+.desk .seg output{color:var(--ink);text-align:center;min-width:4.4em;display:inline-flex;align-items:center;justify-content:center}
+#dkSong{font-size:16px;min-height:40px;margin-left:6px;max-width:60vw}
+.dkloud{list-style:none;margin:0;padding:0;border-top:1px solid var(--edge)}
+.dkloud li{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--edge);font-size:15px}
+.dkloud li b{font-weight:500;flex:1 1 9em}
+.dkloud li span{color:var(--dim);font-variant-numeric:tabular-nums}
 .midimap li code{font-family:inherit;color:var(--dim);font-size:14px;min-width:5em}
 .midimap li button{min-height:36px;padding:4px 10px}
 .midimap li button.learn{background:var(--acc);border-color:var(--acc);color:var(--onb)}
@@ -377,10 +385,13 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .st-next b{color:var(--ink);font-weight:500}
 .st-next .wait{color:var(--acc)}
 .st-foot{display:flex;align-items:center;gap:10px;min-height:44px}.st-foot .st-next{flex:1;min-width:0}
-.st-night{display:inline-flex;align-items:center;margin-left:auto}
-.st-night button{min-height:44px;min-width:44px;padding:0 12px;font-size:16px}
-.st-night output{min-width:3.4em;text-align:center;font-variant-numeric:tabular-nums;font-size:15px;color:var(--dim)}
-.st-night [hidden]{display:none}
+.st-night{display:inline-flex;align-items:center;margin-left:auto;flex:none}
+.st-lv{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0}.st-lv[hidden]{display:none}
+.st-lv .lvg{display:inline-flex;align-items:center}.st-lv .lvg[hidden]{display:none}
+.st-foot.lvopen .st-next{display:none}
+#lvlBtn[aria-expanded=true]{border-color:var(--ink)}
+.st-night button,.st-lv button{min-height:44px;min-width:44px;padding:0 10px;font-size:16px}
+.st-lv output{min-width:3.4em;text-align:center;font-variant-numeric:tabular-nums;font-size:15px;color:var(--dim)}
 #nightBtn{margin-left:8px}
 /* night stage: a lighting state for a dark room. true black, dim cream words, brick only for the line being sung and for stop now.
    the levels come from the dim setting (--n-*), set on this device */
@@ -691,6 +702,33 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <ul class="checks" id="handChecks" style="margin-top:14px"></ul>
  <div class="bar"><button id="riderBtn">send the venue your rider.</button><span class="dim" style="font-size:15px">your setup as a pdf to download or email: what you need on stage, the input list and a stage plot.</span></div>
  <div class="bar"><button id="chkRun">check again</button></div>
+ <h2 id="deskH">the little desk</h2>
+ <p class="note">set it at soundcheck. on stage only the master level is in reach (level, at the bottom), so a stray tap can't change the rest. none of it moves the words or the timing.</p>
+ <div class="opts desk">
+  <div class="opt"><span>track</span><input type="range" id="fdTrk" min="0" max="150" value="100" aria-label="Track level, every song"> <output id="fdTrkO">0 db</output>
+   <small>every backing track together.</small></div>
+  <div class="opt"><span>click</span><input type="range" id="fdClk" min="0" max="100" value="50" aria-label="Click and count-in level"> <output id="fdClkO"></output>
+   <small>the click and the count-in. where it goes: more settings, timing.</small></div>
+  <div class="opt"><span>pads and moves</span><input type="range" id="fdFx" min="0" max="150" value="100" aria-label="Drop pads and echo level"> <output id="fdFxO">0 db</output>
+   <small>the drop pads and the echo.</small></div>
+  <div class="opt"><span>master: how loud out of here</span><input type="range" id="mstr" min="0" max="100" value="100" aria-label="Output level"> <span class="meter" aria-hidden="true"><i id="meter"></i></span>
+   <small>keep it at the top and the device volume full, and let the desk do the rest. that's the cleanest signal.</small></div>
+ </div>
+ <h3 class="sh">this song <select id="dkSong" aria-label="Which song"></select></h3>
+ <div class="opts desk" id="dkSongBox">
+  <div class="opt"><span>level</span><span class="seg" role="group" aria-label="Song level"><button id="dkTrDn" aria-label="Quieter">−</button><output id="dkTrO">0 db</output><button id="dkTrUp" aria-label="Louder">+</button></span>
+   <small>on top of the loudness evening. the same as level on the song screen.</small></div>
+  <div class="opt"><span>low</span><span class="seg" role="group" aria-label="Low trim"><button id="dkLoDn" aria-label="Less low">−</button><output id="dkLoO">0 db</output><button id="dkLoUp" aria-label="More low">+</button></span>
+   <small>the bass end. take some off if a small room booms.</small></div>
+  <div class="opt"><span>high</span><span class="seg" role="group" aria-label="High trim"><button id="dkHiDn" aria-label="Less high">−</button><output id="dkHiO">0 db</output><button id="dkHiUp" aria-label="More high">+</button></span>
+   <small>the top end. take some off if it's harsh, add some if it's dull.</small></div>
+  <div class="opt"><span>mono or stereo</span><span class="seg" id="dkMono" role="group" aria-label="Mono or stereo for this song"><button data-v="set">as the set</button><button data-v="mono">mono</button><button data-v="stereo">stereo</button></span></div>
+  <div class="opt"><span>echo on pads</span><span class="seg" id="dkFxs" role="group" aria-label="Echo on the drop pads in this song"><button data-v="0">off</button><button data-v=".3">a little</button><button data-v=".6">more</button></span>
+   <small>the drop pads ring out on the song's beat.</small></div>
+ </div>
+ <h3 class="sh">loudness across the set</h3>
+ <p class="note" id="dkLoudN"></p>
+ <ul class="dkloud" id="dkLoud"></ul>
  <button class="more" id="moreBtn" aria-expanded="false" aria-controls="moreSet">more settings.</button>
  <div id="moreSet" hidden>
  <p class="note">sound, timing, the words on stage, moves and pedals, drop pads, midi, the phone remote and plugging in. none of it needs changing for a show: the defaults work.</p>
@@ -707,9 +745,8 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
    <small id="monoNote">many small pas and one-box speakers are mono. this sums left and right so nothing goes missing.</small></div>
   <div class="opt" id="outWrap" hidden><span>sound out to</span><select id="outDev" aria-label="Sound out to"></select>
    <small>chrome and edge on a computer can send it to any output, such as a usb interface.</small></div>
-  <div class="opt"><span>how loud out of here</span><input type="range" id="mstr" min="0" max="100" value="100" aria-label="Output level"> <span class="meter" aria-hidden="true"><i id="meter"></i></span>
-   <small>keep it at the top and the device volume full, and let the desk do the rest. that's the cleanest signal.</small></div>
  </div>
+
 
  <h2 id="timingH">timing</h2>
  <div class="opts">
@@ -816,7 +853,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
    <button id="stStop" title="Stop now, on one tap" disabled>stop<small>now</small></button>
    <button id="stNextB" class="hold" title="Next song (n)">skip<small id="nextHint">next song</small></button>
   </div>
-  <div class="st-foot"><div class="st-next" id="stNext"></div><span class="st-night" role="group" aria-label="Night stage"><button id="ndDn" aria-label="dimmer" hidden>−</button><output id="ndOut" hidden></output><button id="ndUp" aria-label="brighter" hidden>+</button><button id="nightBtn" aria-pressed="false" title="Night stage: true black and dim words, for a dark room. The music keeps playing">night</button></span></div>
+  <div class="st-foot"><div class="st-next" id="stNext"></div><span class="st-lv" id="stLv" role="group" aria-label="Level" hidden><span class="lvg"><button id="lvDn" aria-label="quieter">−</button><output id="lvOut"></output><button id="lvUp" aria-label="louder">+</button></span><span class="lvg" id="ndG"><button id="ndDn" aria-label="dimmer">◐−</button><output id="ndOut"></output><button id="ndUp" aria-label="brighter">◐+</button></span></span><span class="st-night"><button id="lvlBtn" aria-expanded="false" aria-controls="stLv" title="The master level, and how bright night stage is. Everything else on the desk is set at soundcheck">level</button><button id="nightBtn" aria-pressed="false" title="Night stage: true black and dim words, for a dark room. The music keeps playing">night</button></span></div>
  </div>
 </main>
 
@@ -972,7 +1009,7 @@ function audio(){unmuteIOS();
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
    node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){const o=at;at=m;posAt=performance.now();if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
-   send({t:'mix',mono:S.mono,master:S.master});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
+   send({t:'mix',mono:S.mono,master:S.master,trk:S.trk==null?1:+S.trk,fx:S.fx==null?1:+S.fx});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 const send=m=>{if(node)node.port.postMessage(m)};
 const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S.clickVol||.5});
@@ -998,7 +1035,9 @@ function pos(){let p=at.s;if(at.play&&!at.spin&&!at.pre&&ctx)p+=Math.max(0,ctx.c
 function delay(){if(S.lat!=null)return S.lat/1000;return ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0}
 function heard(){return pos()-(at.play?delay()*(at.rate||1):0)}
 function songGain(sg){const t=S.target==null||sg.lufs==null?0:clamp(S.target-sg.lufs,-24,12);return Math.pow(10,(t+(sg.trim||0))/20)}
-function pushMeta(sg){if(inWorklet.has(sg.id))send({t:'meta',id:sg.id,gain:songGain(sg),bpm:sg.bpm,off:sg.off,tempo:sg.tempo||1,pitch:sg.key||0,bed:!!sg.bed})}
+/* a song's own desk: low and high trim, mono or stereo (or as the set), and the echo on the pads */
+const deskMeta=sg=>({lo:+sg.lo||0,hi:+sg.hi||0,mono:sg.mono==='mono'?true:sg.mono==='stereo'?false:null,fxs:+sg.fxs||0});
+function pushMeta(sg){if(inWorklet.has(sg.id))send({t:'meta',id:sg.id,gain:songGain(sg),bpm:sg.bpm,off:sg.off,tempo:sg.tempo||1,pitch:sg.key||0,bed:!!sg.bed,...deskMeta(sg)})}
 async function decode(ab){await audio().catch(()=>{});if(!ctx)throw new Error('no audio');
  return new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}
 const to16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++){const v=a[i];o[i]=v>=1?32767:v<=-1?-32768:Math.round(v*32767)}return o};
@@ -1008,7 +1047,7 @@ function load(id){if(inWorklet.has(id))return inWorklet.get(id);
   const add=(b,beat,on)=>{const L=b?to16(b.getChannelData(0)):new Int16Array(1),R=b&&b.numberOfChannels>1?to16(b.getChannelData(1)):L.slice();tracks.push({L,R,beat,on});tx.push(L.buffer,R.buffer)};
   {const b=await decode(ab.slice(0));if(!sg.wave){sg.wave=waveOf(b);saveSong(sg)}add(b,false,true)}
   for(const ly of sg.layers||[]){let b=null;try{const la=await db.get('audio',ly.id);if(la)b=await decode(la.slice(0))}catch(e){}add(b,!!ly.beat,ly.on!==false)}
-  node.port.postMessage({t:'load',id,tracks,gain:songGain(sg),bpm:sg.bpm,off:sg.off,tempo:sg.tempo||1,pitch:sg.key||0,bed:!!sg.bed},tx);return true})();
+  node.port.postMessage({t:'load',id,tracks,gain:songGain(sg),bpm:sg.bpm,off:sg.off,tempo:sg.tempo||1,pitch:sg.key||0,bed:!!sg.bed},tx);node.port.postMessage({t:'meta',id,...deskMeta(sg)});return true})();
  inWorklet.set(id,p);p.catch(()=>inWorklet.delete(id));return p}
 /* after its layers change, a song is read again next time it's needed */
 function reload(id){if(!inWorklet.has(id))return;inWorklet.delete(id);send({t:'free',id});if(at.id===id)at={...at,id:null,play:false}}
@@ -1200,7 +1239,7 @@ function showTab(t){if(document.documentElement.classList.contains('locked')&&t!
  $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tLearn').hidden=t!=='learn';$('#tCheck').hidden=t!=='check';$('#tStage').hidden=t!=='stage';
  document.documentElement.classList.toggle('onstage',t==='stage');$('.top').classList.toggle('night',t==='stage');
  $$('meta[name=theme-color]').forEach(m=>m.setAttribute('content',t==='stage'?'#231a15':(m.media.includes('dark')?'#231a15':'#e8e2d8')));
- if(t!=='learn'){if(tr.on||rec.on)trStop();stopTake()}if(t==='song')paintSong();if(t==='learn')paintLearn();if(t==='check')runChecks();if(t==='set')paintSet();
+ if(t!=='learn'){if(tr.on||rec.on)trStop();stopTake()}if(t==='song')paintSong();if(t==='learn')paintLearn();if(t==='check'){runChecks();deskPaint()}if(t==='set')paintSet();
  if(t==='stage'){stageEnter()}else stageLeave();
  scrollTo(0,0)}
 $$('.tabs [role=tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
@@ -1788,13 +1827,20 @@ function nightPaint(){const on=!!S.night,L=clamp(S.nd==null?.6:+S.nd,ND_MIN,ND_M
  /* words dim with the level; the line being sung, stop now and the transport never go below a floor you can see from arm's length */
  h.style.setProperty('--n-ink',c(232,226,216,Math.max(.4,L*.85)));h.style.setProperty('--n-dim',c(232,226,216,Math.max(.3,L*.55)));h.style.setProperty('--n-edge',c(232,226,216,.1+L*.2));
  h.style.setProperty('--n-brick',c(211,154,131,Math.max(.62,L)));h.style.setProperty('--n-stop',c(211,154,131,Math.max(.78,L)));h.style.setProperty('--n-ctl',c(232,226,216,Math.max(.6,L*.85)));
- $('#nightBtn').setAttribute('aria-pressed',String(on));for(const id of ['ndDn','ndOut','ndUp'])$('#'+id).hidden=!on;
+ $('#nightBtn').setAttribute('aria-pressed',String(on));$('#ndG').hidden=!on;
  $('#ndOut').textContent=Math.round(L*100)+'%';$('#ndOut').setAttribute('aria-label','brightness '+Math.round(L*100)+' percent');
  $('#ndDn').disabled=L<=ND_MIN+.001;$('#ndUp').disabled=L>=ND_MAX-.001;
  if(tab==='stage')requestAnimationFrame(()=>drawProg())}
 $('#nightBtn').onclick=()=>{S.night=!S.night;save();nightPaint()};
+/* the level strip on stage: the master and the night dim, nothing else. it closes itself after a few seconds */
+let lvT=0;const lvClose=()=>{clearTimeout(lvT);$('#stLv').hidden=true;$('.st-foot').classList.remove('lvopen');$('#lvlBtn').setAttribute('aria-expanded','false')};
+const lvKeep=()=>{clearTimeout(lvT);lvT=setTimeout(lvClose,6000)};
+function lvPaint(){$('#lvOut').textContent='level '+Math.round(S.master*100);$('#lvOut').setAttribute('aria-label','master level '+Math.round(S.master*100)+' percent');$('#lvDn').disabled=S.master<=0;$('#lvUp').disabled=S.master>=1;const m=$('#mstr');if(m)m.value=Math.round(S.master*100);if(window.deskPaint)deskPaint()}
+$('#lvlBtn').onclick=()=>{if(!$('#stLv').hidden)return lvClose();$('#stLv').hidden=false;$('.st-foot').classList.add('lvopen');$('#lvlBtn').setAttribute('aria-expanded','true');lvPaint();lvKeep()};
+const lvStep=d=>{S.master=Math.round(clamp(S.master+d,0,1)*100)/100;save();send({t:'mix',master:S.master});lvPaint();lvKeep()};
+$('#lvDn').onclick=()=>lvStep(-.05);$('#lvUp').onclick=()=>lvStep(.05);
 const ndStep=d=>{S.nd=Math.round(clamp((S.nd==null?.6:+S.nd)+d,ND_MIN,ND_MAX)*100)/100;save();nightPaint()};
-$('#ndDn').onclick=()=>ndStep(-.05);$('#ndUp').onclick=()=>ndStep(.05);
+$('#ndDn').onclick=()=>{ndStep(-.05);lvKeep()};$('#ndUp').onclick=()=>{ndStep(.05);lvKeep()};
 nightPaint();
 holdBtn($('#stNextB'),700,()=>at.play,()=>at.play?toSong(show.idx+1,false):nextSong(),'hold to skip to the next song.');
 holdBtn($('#stPrev'),700,()=>at.play,()=>prevSong(),'hold to start this song again.');
@@ -2146,7 +2192,31 @@ function paintOpts(){segPick('#tgtSeg',S.target==null?'off':S.target,v=>{S.targe
  $('#latAuto').setAttribute('aria-pressed',S.lat==null);$('#latOut').textContent=(S.lat==null?Math.round(delay()*1000):S.lat)+' ms';paintMidi();paintMidiOpts();paintMoves()}
 $('#monoBtn').onclick=()=>{S.mono=!S.mono;save();send({t:'mix',mono:S.mono});paintOpts();paintTonight()};
 $('#clkBtn').onclick=()=>{S.click=!S.click;save();audio().catch(()=>{});sendClick();paintOpts();paintTonight()};
-$('#mstr').oninput=e=>{S.master=+e.target.value/100;save();send({t:'mix',master:S.master})};
+$('#mstr').oninput=e=>{S.master=+e.target.value/100;save();send({t:'mix',master:S.master});deskPaint()};
+/* the little desk: four faders, then the song's own settings, then what loudness evening did to each song */
+const dbTxt=g=>g<=0.001?'off':(g>=1?'+':'−')+Math.abs(20*Math.log10(g)).toFixed(1).replace(/\.0$/,'')+' db';
+const sdb=d=>(d>0?'+':d<0?'−':'')+Math.abs(Math.round(d*10)/10)+' db';
+let dkId=null;
+function deskSong(){const its=items(),ids=its.map(i=>i.id);if(!dkId||!ids.includes(dkId)){const c=curSong();dkId=c&&ids.includes(c.id)?c.id:ids[0]||null}return dkId?song(dkId):null}
+function deskPaint(){if(!$('#fdTrk'))return;const trk=S.trk==null?1:+S.trk,fx=S.fx==null?1:+S.fx,ck=+S.clickVol||.5;
+ $('#fdTrk').value=Math.round(trk*100);$('#fdTrkO').textContent=dbTxt(trk);$('#fdFx').value=Math.round(fx*100);$('#fdFxO').textContent=dbTxt(fx);
+ $('#fdClk').value=Math.round(ck*100);$('#fdClkO').textContent=Math.round(ck*100)+'%';$('#mstr').value=Math.round(S.master*100);
+ const its=items(),sel=$('#dkSong'),sg=deskSong();sel.innerHTML=its.map(it=>'<option value="'+it.id+'">'+esc(song(it.id).name)+'</option>').join('');sel.hidden=!its.length;$('#dkSongBox').hidden=!sg;
+ if(sg){sel.value=sg.id;$('#dkTrO').textContent=sdb(sg.trim||0);$('#dkLoO').textContent=sdb(+sg.lo||0);$('#dkHiO').textContent=sdb(+sg.hi||0);
+  segPick('#dkMono',sg.mono||'set',v=>{sg.mono=v==='set'?undefined:v;deskSave(sg)});segPick('#dkFxs',String(+sg.fxs||0),v=>{sg.fxs=+v;deskSave(sg)})}
+ /* what loudness evening changed, song by song, in plain numbers */
+ const on=S.target!=null;$('#dkLoudN').textContent=on?'every song is evened out to '+String(S.target).replace('-','−')+' lufs, then your level for the song goes on top. change the target in more settings, sound.':'loudness evening is off, so songs play as they are, plus your level for each song. turn it on in more settings, sound.';
+ $('#dkLoud').innerHTML=its.map(it=>{const x=song(it.id),ev=on&&x.lufs!=null?clamp(S.target-x.lufs,-24,12):0,tr=x.trim||0;
+  return '<li><b>'+esc(x.name)+'</b><span>'+(x.lufs==null?'not measured':'measured '+String(x.lufs).replace('-','−')+' lufs')+'</span><span>'+(on&&x.lufs!=null?'evened '+sdb(ev):'')+(tr?(on&&x.lufs!=null?', ':'')+'yours '+sdb(tr):'')+(!ev&&!tr?'unchanged':'')+'</span>'+(x.lufs!=null?'<span>plays at '+String(Math.round((x.lufs+ev+tr)*10)/10).replace('-','−')+' lufs</span>':'')+'</li>'}).join('')||'<li><span>no songs in this set yet.</span></li>'}
+function deskSave(sg){saveSong(sg);pushMeta(sg);deskPaint();if(edId===sg.id&&ed())paintTrim()}
+$('#dkSong').onchange=e=>{dkId=e.target.value;deskPaint()};
+const dkStep=(k,d,lo,hi)=>()=>{const sg=deskSong();if(!sg)return;sg[k]=clamp((+sg[k]||0)+d,lo,hi);deskSave(sg)};
+$('#dkTrDn').onclick=dkStep('trim',-1,-12,12);$('#dkTrUp').onclick=dkStep('trim',1,-12,12);
+$('#dkLoDn').onclick=dkStep('lo',-1,-6,6);$('#dkLoUp').onclick=dkStep('lo',1,-6,6);$('#dkHiDn').onclick=dkStep('hi',-1,-6,6);$('#dkHiUp').onclick=dkStep('hi',1,-6,6);
+$('#fdTrk').oninput=e=>{S.trk=+e.target.value/100;save();send({t:'mix',trk:S.trk});deskPaint()};
+$('#fdFx').oninput=e=>{S.fx=+e.target.value/100;save();send({t:'mix',fx:S.fx});deskPaint()};
+$('#fdClk').oninput=e=>{S.clickVol=+e.target.value/100;save();sendClick();paintOpts()};
+{const po=paintOpts;paintOpts=function(){po.apply(this,arguments);deskPaint()}}
 $('#mirBtn').onclick=()=>{S.mirror=!S.mirror;save();paintOpts();paintStage(true)};
 $('#latAuto').onclick=()=>{S.lat=S.lat==null?Math.round(delay()*1000):null;save();paintOpts()};
 $('#latDn').onclick=()=>{S.lat=Math.max(0,(S.lat==null?Math.round(delay()*1000):S.lat)-10);save();paintOpts()};
@@ -2353,10 +2423,17 @@ $('#bkOut').onclick=async()=>{const its=listed(),st=$('#bkStat');if(!its.length)
  const btn=$('#bkOut');btn.disabled=true;
  try{await saveSetFile(its,st)}catch(e){const m="couldn't save the set file"+(e&&e.name==='QuotaExceededError'?': this device is full.':'. try again, or free up some space.');toast(m);st.textContent=m}
  finally{btn.disabled=false}};
+/* the desk's set-wide settings travel with the set file (version 2). a version 1 file has none and opens as it always did */
+const deskOf=()=>({trk:S.trk==null?1:+S.trk,fx:S.fx==null?1:+S.fx,clickVol:+S.clickVol||.5,master:S.master,mono:!!S.mono,target:S.target,click:!!S.click,clickSide:S.clickSide||'both'});
+const deskSame=d=>{const o=deskOf();return Object.keys(o).every(k=>String(o[k])===String(d[k]))};
+function deskUse(d){if(!d||typeof d!=='object')return;const n=(v,a,b,f)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):f;
+ S.trk=n(d.trk,0,1.5,1);S.fx=n(d.fx,0,1.5,1);S.clickVol=n(d.clickVol,0,1,.5);S.master=n(d.master,0,1,1);S.mono=!!d.mono;S.target=d.target==null?null:n(d.target,-24,-6,-14);
+ if(typeof d.click==='boolean')S.click=d.click;if(['both','l','r'].includes(d.clickSide))S.clickSide=d.clickSide;
+ save();send({t:'mix',mono:S.mono,master:S.master,trk:S.trk,fx:S.fx});sendClick();for(const id of inWorklet.keys()){const x=song(id);if(x)pushMeta(x)}paintOpts()}
 async function saveSetFile(its,st){
  const sgs=its.map(it=>song(it.id)),blobs=[],meta=[];
  for(const sg of sgs)for(const k of [sg.id,...(sg.layers||[]).map(l=>l.id)]){const ab=await db.get('audio',k).catch(()=>null);if(ab){blobs.push(ab);meta.push({k,n:ab.byteLength})}}
- const json=new TextEncoder().encode(JSON.stringify({v:1,app:'backline',set:{name:set.name,items:its.map(i=>({...i}))},songs:sgs,blobs:meta}));
+ const json=new TextEncoder().encode(JSON.stringify({v:2,app:'backline',set:{name:set.name,items:its.map(i=>({...i}))},songs:sgs,blobs:meta,desk:deskOf()}));
  const head=new Uint8Array(12);head.set(new TextEncoder().encode(MAGIC));new DataView(head.buffer).setUint32(8,json.length,true);
  const name=(set.name.replace(/[\/\\:*?"<>|]/g,'').trim()||'set')+'.stage',file=new File([head,json,...blobs],name,{type:'application/octet-stream'});
  const mb=file.size<1e6?'under 1 mb':Math.round(file.size/1e6)+' mb',when=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}).toLowerCase();
@@ -2370,11 +2447,14 @@ async function openSetFile(f){const ab=await f.arrayBuffer(),u=new Uint8Array(ab
  for(const b of j.blobs||[]){bits[b.k]=ab.slice(o,o+b.n);o+=b.n}
  let added=0;for(const sg of j.songs||[]){if(!sg||!sg.id||songs.has(sg.id)||!bits[sg.id])continue;
   await db.put('audio',bits[sg.id],sg.id);for(const l of sg.layers||[])if(bits[l.id])await db.put('audio',bits[l.id],l.id);await saveSong(sg);added++}
- if(sets.length===1&&!sets[0].items.length){db.del('sets',sets[0].id).catch(()=>{});sets=[]}
+ const clean=sets.length===1&&!sets[0].items.length;
+ if(clean){db.del('sets',sets[0].id).catch(()=>{});sets=[]}
+ /* the desk: on a clean device it simply comes with the set. on a device with its own songs, only if you say so */
+ let deskMsg='';if(j.desk&&!deskSame(j.desk)){if(clean||confirm('this file has its own desk settings (levels, click, loudness). use them here? cancel keeps yours.')){deskUse(j.desk);deskMsg=' the desk settings came with it.'}else deskMsg=' your desk settings are kept.'}
  let name=String(j.set&&j.set.name||'opened set'),k=2;const base=name;while(sets.some(s=>s.name===name))name=base+' '+k++;
  const ns={id:uid(),name,items:(j.set&&j.set.items||[]).filter(i=>songs.has(i.id)).map(i=>({id:i.id,go:i.go||'wait',skip:!!i.skip}))};
  sets.push(ns);set=ns;S.set=ns.id;save();await saveSet();show.idx=0;show.started=null;paintSet();
- toast('opened "'+name+'": '+ns.items.length+' song'+(ns.items.length!==1?'s':'')+(added<ns.items.length?' ('+(ns.items.length-added)+' already here, kept as they were)':'')+'.')}
+ toast('opened "'+name+'": '+ns.items.length+' song'+(ns.items.length!==1?'s':'')+(added<ns.items.length?' ('+(ns.items.length-added)+' already here, kept as they were)':'')+'.'+deskMsg)}
 
 /* sound out to: chrome and edge on a computer */
 const OUTK='dc-stage-out',outSel=$('#outDev');let outPick=null;try{outPick=JSON.parse(localStorage.getItem(OUTK)||'null')}catch(e){}
