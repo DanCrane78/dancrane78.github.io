@@ -48,7 +48,7 @@ main{padding-top:16px;padding-bottom:110px}
 .screen .wait{position:absolute;inset:auto 0 10px 0;text-align:center;font-size:14px;color:var(--dim)}
 .trans{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:8px}
 .trans .tm{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim);min-width:7.5em;text-align:right}
-h2{font-weight:500;font-size:15px;letter-spacing:.12em;color:var(--acc);margin:26px 0 8px}
+h2{font-family:"Dan Crane Display",Jost,Futura,"Century Gothic",system-ui,sans-serif;font-weight:400;font-size:19px;letter-spacing:0;color:var(--acc);margin:26px 0 8px}
 h2:first-child{margin-top:4px}
 .note{color:var(--dim);font-size:15px;max-width:70ch;margin:6px 0 10px}.note b{color:var(--ink);font-weight:500}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
@@ -143,7 +143,7 @@ html body #song{min-width:44px}
     <div class="qstep"><span class="qn">3. look</span><div class="chips" id="qLook" role="group" aria-label="look"></div></div>
     <p class="note">then make the video. everything below is there if you want it.</p>
    </section>
-   <h2>the lines</h2>
+   <h2>the lines.</h2>
    <div class="f"><span>length</span><div class="seg" id="mode"><button data-v="story">story · 15 s</button><button data-v="reel">reel · 30–60 s</button><button data-v="full">full song</button><button data-v="lines">the lines i pick</button></div></div>
    <div id="reelRow" hidden><label class="f" style="margin-top:10px"><span>reel length <output id="reelV">30 s</output></span><input type="range" id="reelLen" min="30" max="60" step="5" value="30"></label></div>
    <div class="grid" id="lineRow" style="margin-top:10px">
@@ -159,20 +159,20 @@ html body #song{min-width:44px}
    <div id="nudgeRow" hidden><p class="note" id="origName"></p><div class="bar" style="margin-top:0"><button id="origAuto">line it up for me</button><button id="origPick">a different file…</button></div>
     <label class="f" style="margin-top:8px"><span>line it up with the words <output id="nudgeV">0.00 s</output></span><input type="range" id="nudge" min="-10" max="10" step="0.01" value="0"></label><p class="note">the words are timed to the instrumental. line it up finds the original against it; or play it and slide until the words land on the voice. later = the song starts later.</p></div>
 
-   <h2>looks</h2>
+   <h2>looks.</h2>
    <p class="note">a starting point. change anything below and it stays changed; <b>save this look</b> to keep it for next time.</p>
    <div class="looks" id="looks"></div>
    <div class="bar"><button id="saveLook">save this look</button></div>
 
-   <h2>how the words move</h2>
+   <h2>how the words move.</h2>
    <div class="styles" id="styles"></div>
 
-   <h2>font</h2>
+   <h2>font.</h2>
    <div class="fonts" id="fonts"></div>
    <div class="bar"><button id="addFont">add your own font (.ttf, .otf)</button><span class="note" style="margin:0">or drop a font file on the list. it stays on this device.</span></div>
    <input type="file" id="fontFile" multiple hidden>
 
-   <h2>words</h2>
+   <h2>words.</h2>
    <div class="grid">
     <label class="f"><span>size <output id="sizeV"></output></span><input type="range" data-k="size" min="0.5" max="1.8" step="0.05"></label>
     <label class="f"><span>spacing <output id="trackV"></output></span><input type="range" data-k="track" min="-0.06" max="0.3" step="0.01"></label>
@@ -187,7 +187,7 @@ html body #song{min-width:44px}
    <div class="f" style="margin-top:10px"><span>edge</span><div class="seg" data-k="edge"><button data-v="none">none</button><button data-v="outline">outline</button><button data-v="glow">glow</button><button data-v="drop">drop</button><button data-v="box">box</button></div></div>
    <div class="tgl" style="margin-top:10px"><button data-t="voices">colour each voice</button><button data-t="faceoff">face-off: voice 1 left, voice 2 right</button><button data-t="pulse">move with the beat</button></div>
 
-   <h2>colours</h2>
+   <h2>colours.</h2>
    <div class="cols3">
     <label class="col"><input type="color" data-k="bg">background</label>
     <label class="col"><input type="color" data-k="bg2">second</label>
@@ -199,9 +199,9 @@ html body #song{min-width:44px}
    </div>
    <div class="bar"><button id="swap">swap words and background</button><button id="shuffle">shuffle colours</button></div>
 
-   <h2>background</h2>
+   <h2>background.</h2>
    <div class="seg" data-k="bgType"><button data-v="visual">moving visuals</button><button data-v="colour">colour</button><button data-v="gradient">two colours</button><button data-v="wave">the waveform</button><button data-v="dot">the dot</button><button data-v="picture">your picture…</button><button data-v="video">your video…</button></div>
-   <div class="bar"><button id="pexBtn" class="ink">free videos…</button><span class="note" id="vidCredit" style="margin:0"></span></div>
+   <div class="bar"><!-- stock footage is off: ident. uses your own pictures and videos. a saved look that already has one keeps it --><button id="pexBtn" class="ink" hidden>free videos…</button><span class="note" id="vidCredit" style="margin:0"></span></div>
    <div class="vis" id="vis" hidden></div>
    <input type="file" id="picFile" accept="image/*" hidden><input type="file" id="vidFile" accept="video/*" hidden>
    <div class="grid" style="margin-top:10px">
@@ -209,7 +209,7 @@ html body #song{min-width:44px}
    </div>
    <div class="tgl" style="margin-top:10px"><button data-t="move">slow movement</button><button data-t="blur">blur the picture</button><button data-t="grain">film grain</button><button data-t="vignette">dark corners</button></div>
 
-   <h2>extras</h2>
+   <h2>extras.</h2>
    <div class="tgl"><button data-t="title" data-g="1">title at the start</button><button data-t="handle" data-g="1">name in the corner</button><button data-t="bar" data-g="1">progress line</button><button data-t="safe" data-g="1">keep clear of instagram's buttons</button><button data-t="guides" data-g="1">show the safe zones</button><button data-t="react" data-g="1">move with the music, gently</button><button data-t="end" data-g="1">end card</button><button data-t="series" data-g="1">number it as a series</button></div>
    <div class="grid" style="margin-top:10px">
     <label class="f"><span>title</span><input type="text" id="tTitle" maxlength="60" placeholder="the song's name"></label>
@@ -224,7 +224,7 @@ html body #song{min-width:44px}
 <div class="sticky g" id="sticky" hidden><div class="wrap"><span class="msg" id="msg"></span><button id="make" class="ink">make the video</button></div></div>
 
 <dialog id="exp"><form method="dialog">
- <h2 style="margin-top:0">make the video</h2>
+ <h2 style="margin-top:0">make the video.</h2>
  <div id="eSet">
   <div class="f"><span>for</span><div class="seg pres3" id="pre"><button type="button" data-v="story">story<small>9:16 · 15 s</small></button><button type="button" data-v="reel">reel<small>9:16 · 30 s</small></button><button type="button" data-v="full">full song<small>as it is now</small></button></div></div>
   <div class="f"><span>quality</span><div class="seg" id="q"><button type="button" data-v="1080">1080p, sharpest</button><button type="button" data-v="720">720p, smaller file</button></div></div>
@@ -252,7 +252,7 @@ html body #song{min-width:44px}
 </form></dialog>
 
 <dialog id="pex"><form method="dialog" id="pexForm">
- <h2 style="margin-top:0">free videos</h2>
+ <h2 style="margin-top:0">free videos.</h2>
  <div id="pKey" hidden>
   <p class="note">free videos come from <a href="https://www.pexels.com" target="_blank" rel="noopener">pexels</a>: free to use in your videos, even ones that make money, no credit needed. it needs a free pexels key, once: sign up at <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">pexels.com/api</a>, press <b>your api key</b>, copy it and paste it here. it stays on this device.</p>
   <div class="bar"><input type="text" id="pKeyIn" placeholder="pexels api key" autocomplete="off" spellcheck="false" style="flex:1"><button type="button" class="ink" id="pKeyGo">keep it</button></div>
@@ -266,7 +266,7 @@ html body #song{min-width:44px}
  <div class="bar"><span class="note" style="margin:0;margin-right:auto">videos from <a href="https://www.pexels.com" target="_blank" rel="noopener">pexels</a></span><button type="button" id="pMore" hidden>more</button><button value="cancel" formnovalidate>close</button></div>
 </form></dialog>
 <dialog id="own"><form method="dialog">
- <h2 style="margin-top:0">a track of your own</h2>
+ <h2 style="margin-top:0">a track of your own.</h2>
  <p class="note">an audio file (the finished song with vocals, or the instrumental) and its words as a timed <b>.lrc</b> file (from dep, musixmatch, or any lyric site that gives lrc). nothing leaves this device.</p>
  <div class="grid">
   <label class="f wide"><span>audio</span><input type="file" id="oAud" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg"></label>
@@ -445,7 +445,7 @@ function sizePreview(){[W,H]=FMT[C.fmt]||FMT['9:16'];const box=$('#screen').getB
    a story: the top 14% (the bars and your name) and the bottom 20% (the reply bar) */
 function igSafe(){if(C.fmt!=='9:16'||!SG)return null;return range().mode==='story'?{x0:W*.06,x1:W*.94,y0:H*.14,y1:H*.8,k:'story'}:{x0:W*.07,x1:W*.86,y0:H*.14,y1:H*.65,k:'reel'}}
 function area(){const tall=C.fmt==='9:16'||C.fmt==='4:5';
- if(C.x.safe&&C.fmt==='9:16')return igSafe();
+ if(C.x.safe&&C.fmt==='9:16'){const S=igSafe();if(S&&L().bgType==='rule')S.y0+=U()*.13;return S}
  if(C.x.safe&&C.fmt==='4:5')return{x0:W*.07,x1:W*.9,y0:H*.08,y1:H*.84};
  const m=Math.min(W,H)*(tall?.07:.08);return{x0:m,x1:W-m,y0:m,y1:H-m}}
 const U=()=>Math.min(W,H);
@@ -817,7 +817,9 @@ const SCENES={
  rule(t,l){const m=U()*.05,lw=Math.max(6,U()*.014),S=igSafe(),top=S?S.y0:m*1.6;g.fillStyle=l.bg;g.fillRect(0,0,W,H);
   g.strokeStyle=l.fg;g.lineWidth=lw;g.strokeRect(m,m,W-2*m,H-2*m);g.lineWidth=Math.max(2,lw*.3);g.strokeRect(m+lw*1.6,m+lw*1.6,W-2*(m+lw*1.6),H-2*(m+lw*1.6));
   const px=U()*.05;g.font='500 '+px+'px Jost,sans-serif';if('letterSpacing' in g)g.letterSpacing=(px*.18)+'px';g.fillStyle=l.hi;g.textBaseline='middle';const s='HOUSE RULE NO. '+seriesNo();const A=area();
-  g.fillText(s,A.x0,top-px*.2>m+lw*3?Math.max(m+lw*3+px,top-px*.9):m+lw*3+px);if('letterSpacing' in g)g.letterSpacing='0px';g.fillRect(A.x0,Math.max(m+lw*3+px*1.9,top-px*.1),Math.min(A.x1-A.x0,U()*.36),Math.max(3,U()*.006))},
+  /* inside instagram's safe area when it is on: the words start lower to make room */
+  const hy=S?top+px*.9:(top-px*.2>m+lw*3?Math.max(m+lw*3+px,top-px*.9):m+lw*3+px),ly=S?top+px*1.7:Math.max(m+lw*3+px*1.9,top-px*.1);
+  g.fillText(s,A.x0,hy);if('letterSpacing' in g)g.letterSpacing='0px';g.fillRect(A.x0,ly,Math.min(A.x1-A.x0,U()*.36),Math.max(3,U()*.006))},
  /* kettle on: a warm room, steam rising from the bottom, thicker when the music is */
  steam(t,l){vgrad(l.bg,l.bg2);const e=energy(t),cx=W/2,base=H*1.02;g.save();g.lineCap='round';
   for(let k=0;k<5;k++){const ph=t*.35+k*1.7,x0=cx+(k-2)*U()*.07;g.strokeStyle=l.fg;g.globalAlpha=.07+.05*e;g.lineWidth=U()*(.05+.02*Math.sin(ph));
