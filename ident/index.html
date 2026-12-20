@@ -102,7 +102,7 @@ dialog::backdrop{background:#231a15aa}
 .quick .chips button{min-height:40px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quick .chips button small{font-size:12px;color:var(--dim);margin-left:6px}
 .quick .chips button[aria-pressed=true] small{color:inherit;opacity:.8}
-.pres3 button{flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.pres3{flex-wrap:wrap}.pres3 button{flex:1 1 30%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
 .pres3 button small{font-size:12px;opacity:.75}
 .sz{min-height:40px}
 .tapbox{border:1px solid var(--ink);padding:12px;margin:10px 0;display:grid;gap:10px}
@@ -176,7 +176,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <h2>looks.</h2>
    <p class="note">a starting point. every part of it changes below, nothing is locked. save it to keep it as yours.</p>
    <div class="bar" id="lookGo"><button id="useMine">use mine</button><button id="startThis">start from this</button><button id="surprise">surprise me</button></div>
-   <div class="bar"><button id="coverBtn">your cover art…</button><button id="footBtn">your footage…</button><button id="palBtn">colours from the picture</button></div>
+   <div class="bar"><button id="coverBtn">your cover art…</button><button id="footBtn">use my video…</button><button id="palBtn">colours from the picture</button></div>
    <input type="file" id="coverFile" accept="image/*" hidden>
    <div class="looks" id="looks"></div>
    <div class="bar"><button id="saveOver" hidden>save changes</button><button id="saveLook">save as new</button><button id="dupLook">duplicate</button><button id="renLook" hidden>rename</button><button id="expLook">export file</button><button id="impLook">import file</button></div>
@@ -231,7 +231,21 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div class="seg" data-k="bgType"><button data-v="visual">moving visuals</button><button data-v="colour">colour</button><button data-v="gradient">two colours</button><button data-v="wave">the waveform</button><button data-v="dot">the dot</button><button data-v="picture">your picture…</button><button data-v="video">your video…</button></div>
    <div class="bar"><!-- stock footage is off: ident. uses your own pictures and videos. a saved look that already has one keeps it --><button id="pexBtn" class="ink" hidden>free videos…</button><span class="note" id="vidCredit" style="margin:0"></span></div>
    <div class="vis" id="vis" hidden></div>
-   <input type="file" id="picFile" accept="image/*" hidden><input type="file" id="vidFile" accept="video/*" hidden>
+   <div id="vidRow" hidden>
+    <p class="note" id="vidInfo"></p>
+    <label class="f"><span>start the video at <output id="vStartV">0:00.0</output></span><input type="range" id="vStart" min="0" max="10" step="0.1" value="0"></label>
+    <div class="grid" style="margin-top:10px">
+     <div class="f"><span>if the video is shorter than the clip</span><div class="seg" id="vEnd"><button data-v="loop">loop it</button><button data-v="hold">hold the last frame</button></div></div>
+     <div class="f"><span>frame</span><div class="seg" id="vFit"><button data-v="fill">fill the frame</button><button data-v="fit">fit it all in</button></div></div>
+    </div>
+    <label class="f" style="margin-top:10px"><span>zoom <output id="vZoomV">100%</output></span><input type="range" id="vZoom" min="1" max="3" step="0.05" value="1"></label>
+    <div class="bar"><button id="vReframe">drag to reframe</button><button id="vCentre">centre it</button></div>
+    <div class="f"><span>the video's own sound</span><div class="seg" id="vAud"><button data-v="off">off</button><button data-v="under">under the song</button><button data-v="full">full</button></div></div>
+    <label class="f" id="vVolRow" style="margin-top:10px" hidden><span>its level under the song <output id="vVolV">35%</output></span><input type="range" id="vVol" min="0.05" max="1" step="0.05" value="0.35"></label>
+    <div class="f" style="margin-top:10px"><span>make five</span><div class="seg" id="vStep"><button data-v="same">same start for each clip</button><button data-v="move">each clip starts further on</button></div></div>
+    <p class="note">your video stays on this device. nothing is uploaded.</p>
+   </div>
+   <input type="file" id="picFile" accept="image/*" hidden><input type="file" id="vidFile" accept="video/*,.mp4,.mov,.m4v,.webm" hidden>
    <div class="grid" style="margin-top:10px">
     <label class="f"><span>darken <output id="darkV"></output></span><input type="range" data-k="dark" min="0" max="0.85" step="0.05"></label>
    </div>
@@ -243,7 +257,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div class="grid" style="margin-top:10px">
     <label class="f"><span>title</span><input type="text" id="tTitle" maxlength="60" placeholder="the song's name"></label>
     <label class="f"><span>name / handle</span><input type="text" id="tArtist" maxlength="40" placeholder="@yourname"></label>
-    <label class="f"><span>end card line</span><input type="text" id="tEnd" maxlength="60" placeholder="out now. link in bio."></label>
+    <label class="f"><span>end card: one call to action</span><input type="text" id="tEnd" maxlength="40" placeholder="one thing to do: listen now"></label>
     <label class="f"><span>series name</span><input type="text" id="tSeries" maxlength="40" placeholder="the song's name"></label>
     <label class="f"><span>this one is number</span><input type="number" id="tNum" min="1" max="999" step="1" value="1" inputmode="numeric"></label>
    </div>
@@ -255,7 +269,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
 <dialog id="exp"><form method="dialog">
  <h2 style="margin-top:0">make the video.</h2>
  <div id="eSet">
-  <div class="f"><span>for</span><div class="seg pres3" id="pre"><button type="button" data-v="story">story<small>9:16 · 15 s</small></button><button type="button" data-v="reel">reel<small>9:16 · 30 s</small></button><button type="button" data-v="full">full song<small>as it is now</small></button></div></div>
+  <div class="f"><span>for</span><div class="seg pres3" id="pre"><button type="button" data-v="story">story<small>9:16 · 15 s</small></button><button type="button" data-v="reel">reel<small>9:16 · 30 s</small></button><button type="button" data-v="square">square feed<small>1:1 · 30 s</small></button><button type="button" data-v="youtube">youtube lyric video<small>16:9 · the whole song</small></button><button type="button" data-v="canvas">spotify canvas<small>9:16 · 8 s loop, silent</small></button><button type="button" data-v="asis">as it is now<small id="asisN"></small></button></div></div>
+  <div class="tgl" id="cvsRow" hidden><button type="button" data-t="cwords" data-g="1">words on the canvas</button><span class="note" style="margin:0">spotify asks for no lyrics or text on a canvas, so they're off unless you turn them on.</span></div>
   <div class="f"><span>quality</span><div class="seg" id="q"><button type="button" data-v="1080">1080p, sharpest</button><button type="button" data-v="720">720p, smaller file</button></div></div>
   <p class="note" id="eNote"></p>
   <p class="note" id="eFiveNote"></p>
@@ -271,7 +286,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
   <ul class="batch" id="eBatch" hidden></ul>
   <div class="post" id="ePost">
    <label>caption<textarea id="pCap"></textarea></label>
-   <label>hashtags<textarea id="pTags" style="min-height:44px"></textarea></label>
+   <label>hashtags <span class="note" id="tagN" style="margin:0">up to three.</span><textarea id="pTags" style="min-height:44px"></textarea></label>
    <label>alt text, for people who can't see it<textarea id="pAlt"></textarea></label>
    <div class="row"><button type="button" data-copy="pCap">copy the caption</button><button type="button" data-copy="pTags">copy the hashtags</button><button type="button" data-copy="pAlt">copy the alt text</button></div>
    <div class="row"><button type="button" id="eWorked" aria-pressed="false">this one worked</button><span class="note" id="eWorkedNote" style="margin:0"></span></div>
@@ -453,11 +468,11 @@ function linesOf(sg){const out=[],ls=sg.lines||[];let sec=0;
    (before, a new clip was the first four lines, about 19 s, and only the line pickers made it longer) */
 function range(){const r=C.ranges[SG.id]||{},n=LINES.length-1;const mode=r.mode||(r.whole?'full':r.a!=null?'lines':'reel');
  const a=clamp(r.a??0,0,n),b=clamp(r.b??Math.min(n,a+3),a,n),len=clamp(Math.round((+r.len||30)/5)*5,30,60);return{a,b,mode,len}}
-const target=()=>{const {mode,len}=range();return mode==='short'?7:mode==='story'?15:mode==='reel'?len:0};
+const target=()=>{const {mode,len}=range();return mode==='canvas'?8:mode==='short'?7:mode==='story'?15:mode==='reel'?len:0};
 const songEnd=()=>Math.max(SG.dur||0,LINES[LINES.length-1].t1+1);
 function clipTimes(){const {a,b,mode}=range();const pre=C.x.title?2.4:.8,end=songEnd();
  if(mode==='full')return{cs:0,ce:end,a:0,b:LINES.length-1};
- if(mode==='story'||mode==='reel'||mode==='short'){const T=target();
+ if(mode==='story'||mode==='reel'||mode==='short'||mode==='canvas'){const T=target();
   /* a clip starts on its first line, so the first frame (silent, mid-scroll) already shows those words, not the end of the line before */
   let cs=Math.max(0,LINES[a].t0-(C.x.title?pre:.05)),ce=cs+T,moved=false;
   // near the end of the song: start earlier, so it's still the full length
@@ -667,6 +682,13 @@ const VISD={
 function visual(t){const l=L();const E=energy(t),B=beat(t);g.save();try{(VISD[l.vis]||VISD.aurora)(t,l,E,B)}catch(e){console.error(e)}g.restore();g.textBaseline='middle';g.textAlign='left'}
 
 /* ---------- backgrounds ---------- */
+/* your video: where it starts, what happens when it runs out, how it sits in the frame, and its own sound. kept in the look */
+const VDEF={start:0,end:'loop',fit:'fill',x:0,y:0,zoom:1,aud:'off',vol:.35,step:'same'};
+const VS=()=>{const l=L();if(!l.vid||typeof l.vid!=='object')l.vid={};for(const k in VDEF)if(!(k in l.vid))l.vid[k]=VDEF[k];return l.vid};
+let VMETA=null,VIDBLOB=null,VNOAUD=false;/* {dur,w,h,size,name,audio} */
+/* clip time t -> the time in your video: from its start point, looping or holding its last frame */
+function vidT(t,dur){const V=VS(),D=dur||(VMETA&&VMETA.dur)||(VID&&VID.duration)||0;if(!D)return 0;const s0=clamp(V.start,0,Math.max(0,D-.1)),u=Math.max(0,t-CT.cs),span=Math.max(.1,D-s0);
+ return V.end==='hold'?Math.min(s0+u,D-.05):s0+(u%span)}
 let PIC=null,PICB=null,VID=null,VIDURL=null,ENV=null,GRAIN=null,vidFrame=null,VIDCREDIT=null;
 function makeGrain(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),d=x.createImageData(256,256);
  for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return c}
@@ -675,7 +697,7 @@ function cover(src,sw,sh,z=1,ox=0,oy=0){const s=Math.max(W/sw,H/sh)*z,w=sw*s,h=s
 function background(t){const l=L(),p=(t-CT.cs)/Math.max(1,CT.ce-CT.cs);g.fillStyle=l.bg;g.fillRect(0,0,W,H);
  if(l.bgType==='gradient'){const a=(l.move?t*.12:0)+Math.PI*.3,r=Math.hypot(W,H)/2,cx=W/2,cy=H/2;const gr=g.createLinearGradient(cx-Math.cos(a)*r,cy-Math.sin(a)*r,cx+Math.cos(a)*r,cy+Math.sin(a)*r);gr.addColorStop(0,l.bg);gr.addColorStop(1,l.bg2);g.fillStyle=gr;g.fillRect(0,0,W,H)}
  else if(l.bgType==='picture'&&PIC){const z=l.move?1.02+.08*p:1;g.imageSmoothingQuality='high';cover(l.blur?PICB:PIC,PIC.width,PIC.height,l.blur?z*1.08:z);dark()}
- else if(l.bgType==='video'&&(vidFrame||VID)){const src=vidFrame||VID;const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(sw){if(l.blur){g.filter='blur('+Math.round(U()*.02)+'px)'}cover(src,sw,sh,l.blur?1.08:1);g.filter='none'}dark()}
+ else if(l.bgType==='video'&&(vidFrame||VID)){const src=vidFrame||VID;const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(sw){if(l.blur){g.filter='blur('+Math.round(U()*.02)+'px)'}drawVid(src,sw,sh,l.blur?1.08:1);g.filter='none'}dark()}
  else if(l.bgType==='wave')waveBg(t);
  else if(l.bgType==='visual'){visual(t);dark()}
  else if(SCENES[l.bgType])SCENES[l.bgType](t,l,p);
@@ -685,6 +707,11 @@ let LOGO=null;
 function items(){const y=LY();
  if(y.cover&&y.cover.on&&PIC){const b=boxPx(y.cover),bw=b.x1-b.x0,bh=b.y1-b.y0,k=Math.max(bw/PIC.width,bh/PIC.height),w=PIC.width*k,h=PIC.height*k;g.save();g.beginPath();g.rect(b.x0,b.y0,bw,bh);g.clip();g.imageSmoothingQuality='high';g.drawImage(PIC,b.x0+(bw-w)/2,b.y0+(bh-h)/2,w,h);g.restore()}
  if(y.logo&&y.logo.on&&LOGO){const b=boxPx(y.logo),bw=b.x1-b.x0,bh=b.y1-b.y0,k=Math.min(bw/LOGO.width,bh/LOGO.height),w=LOGO.width*k,h=LOGO.height*k;g.imageSmoothingQuality='high';g.drawImage(LOGO,b.x0+(bw-w)/2,b.y0+(bh-h)/2,w,h)}}
+function vidRect(sw,sh,z=1){const V=VS(),k=(V.fit==='fit'?Math.min(W/sw,H/sh):Math.max(W/sw,H/sh))*V.zoom*z,w=sw*k,h=sh*k;
+ /* filling: it can't be moved so far that the edge shows */
+ const mx=Math.max(0,(w-W)/2),my=Math.max(0,(h-H)/2),ox=V.fit==='fit'&&w<=W?0:clamp(V.x*W,-mx,mx),oy=V.fit==='fit'&&h<=H?0:clamp(V.y*H,-my,my);
+ return{x:(W-w)/2+ox,y:(H-h)/2+oy,w,h,mx,my}}
+function drawVid(src,sw,sh,z){const r=vidRect(sw,sh,z);g.imageSmoothingQuality='high';g.drawImage(src,r.x,r.y,r.w,r.h)}
 function dark(){const d=L().dark;if(d>0){g.fillStyle='rgba(0,0,0,'+d+')';g.fillRect(0,0,W,H)}}
 function waveBg(t){const l=L();if(!ENV)return;const n=C.fmt==='16:9'?120:72,span=3,bw=W/n,mid=C.fmt==='9:16'?H*.86:H*.88,hmax=H*(C.fmt==='16:9'?.12:.07);
  for(let i=0;i<n;i++){const tt=t+(i/n-.5)*span,k=Math.floor((tt-CT.cs)*100);let v=0;if(k>=0&&k<ENV.length){for(let j=0;j<8;j++)v=Math.max(v,ENV[Math.min(ENV.length-1,k+j)]||0)}
@@ -720,23 +747,24 @@ let PREV=false;
 function frame(t,sc,ctx,forExport){g=ctx;PREV=!forExport;g.setTransform(sc,0,0,sc,0,0);g.textBaseline='middle';g.textAlign='left';
  {const rz=react(t);if(rz){g.save();g.translate(W/2,H/2);g.scale(1+rz*.018,1+rz*.018);g.translate(-W/2,-H/2);background(t);g.restore()}else background(t)}items();const A=area();let pu=pulse(t);if(!pu&&C.x.react)pu=beat(t)*.35;
  if(pu&&L().style!=='word'&&L().style!=='flash'){const s=1+.03*pu;g.translate(W/2,H/2);g.scale(s,s);g.translate(-W/2,-H/2)}
- WA=1-titleA(t);try{if(holdFirst(t))holdLine(LINES[CT.a],A);else (DRAW[L().style]||DRAW.karaoke)(t,A)}catch(e){console.error(e)}WA=1;
- g.setTransform(sc,0,0,sc,0,0);extras(t,A);overlays(t);endCard(t);if(!forExport){guides();edMarks()}
+ const cvs=range().mode==='canvas'&&!C.x.cwords;
+ WA=1-titleA(t);try{if(cvs){}else if(holdFirst(t))holdLine(LINES[CT.a],A);else (DRAW[L().style]||DRAW.karaoke)(t,A)}catch(e){console.error(e)}WA=1;
+ g.setTransform(sc,0,0,sc,0,0);if(!cvs)extras(t,A);overlays(t);if(!cvs)endCard(t);if(!forExport){guides();edMarks()}
  if('letterSpacing' in g)g.letterSpacing='0px'}
 
 /* ---------- preview: plays the clip's sound and draws in step ---------- */
 let ac=null,src=null,playing=false,t0ac=0,tPos=0,MIX=null,mixKey='',mixing=null,raf=0;
-function draw(){if(!SG||!LINES.length)return;frame(tPos,ps,cv.getContext('2d'),false);paintTime()}
+function draw(){if(!SG||!LINES.length)return;if(!playing&&VID&&L().bgType==='video'&&VID.duration&&!VID.seeking){const w=vidT(tPos);if(Math.abs(VID.currentTime-w)>.04)VID.currentTime=w}frame(tPos,ps,cv.getContext('2d'),false);paintTime()}
 function paintTime(){const d=CT.ce-CT.cs;$('#tm').textContent=fmtT(tPos-CT.cs)+' / '+fmtT(d);if(!scrubbing)$('#scrub').value=Math.round(clamp((tPos-CT.cs)/d,0,1)*1000)}
 let scrubbing=false,started=false;
 function loop(){if(!playing)return;tPos=CT.cs+(ac.currentTime-t0ac);if(tPos>=CT.ce){stop();tPos=CT.cs;draw();return}
- if(L().bgType==='video'&&VID&&VID.duration){const want=((tPos-CT.cs)%VID.duration);if(Math.abs(VID.currentTime-want)>.3)VID.currentTime=want}
+ if(L().bgType==='video'&&VID&&VID.duration){const want=vidT(tPos);if(VS().end==='hold'&&want>=VID.duration-.06){if(!VID.paused)VID.pause();if(Math.abs(VID.currentTime-want)>.1)VID.currentTime=want}else{if(VID.paused)VID.play().catch(()=>{});if(Math.abs(VID.currentTime-want)>.3)VID.currentTime=want}}
  draw();raf=requestAnimationFrame(loop)}
 async function play(){if(playing)return stop();if(!SG)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){return toast("this browser won't play sound here.")}
  $('#play').textContent='…';let buf;try{buf=await mix()}catch(e){$('#play').textContent='play';return toast(e.message||"couldn't read the sound.")}
  if(tPos>=CT.ce-.05||tPos<CT.cs||!started)tPos=CT.cs;started=true;src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);const off=tPos-CT.cs;src.start(0,off);t0ac=ac.currentTime-off;playing=true;
  src.onended=()=>{if(playing&&ac.currentTime-t0ac>=buf.duration-.05)stop()};
- if(L().bgType==='video'&&VID){VID.currentTime=off%(VID.duration||1e9);VID.play().catch(()=>{})}
+ if(L().bgType==='video'&&VID){VID.currentTime=vidT(tPos);VID.play().catch(()=>{})}
  $('#play').textContent='stop';loop()}
 function stop(){playing=false;cancelAnimationFrame(raf);try{src&&src.stop()}catch(e){}src=null;if(VID)VID.pause();$('#play').textContent='play'}
 
@@ -747,17 +775,23 @@ async function dec(key,getter){if(decoded.has(key))return decoded.get(key);const
  if(decoded.size>6)decoded.delete(decoded.keys().next().value);return p}
 function audMode(){const m=C.audio[SG.id]||'backing';if(m==='guide'&&!guideLayer())return 'backing';return m}
 const guideLayer=()=>SG&&(SG.layers||[]).find(l=>l.guide);
-async function mix(){const mode=audMode(),nudge=C.nudge[SG.id]||0;const key=[SG.id,CT.cs.toFixed(2),CT.ce.toFixed(2),mode,nudge].join('|');if(MIX&&mixKey===key)return MIX;if(mixing&&mixing.key===key)return mixing.p;
+const vidAud=()=>L().bgType==='video'&&VIDBLOB&&VS().aud!=='off'?VS():null;
+async function mix(){const mode=audMode(),nudge=C.nudge[SG.id]||0,va=vidAud();const key=[SG.id,CT.cs.toFixed(2),CT.ce.toFixed(2),mode,nudge,va?[va.aud,va.vol,va.start,va.end,VIDBLOB.size].join(','):'-'].join('|');if(MIX&&mixKey===key)return MIX;if(mixing&&mixing.key===key)return mixing.p;
  const p=(async()=>{const parts=[];
   if(mode==='own'){const rec=await media.get('mix:'+SG.id);if(!rec)throw new Error('pick the finished song first.');parts.push({b:await dec('mix:'+SG.id+rec.size,()=>rec.blob),off:nudge,gain:1,norm:true})}
   else{const base=await dec('a:'+SG.id,()=>own&&SG.id==='own'?own.audio:dget(dep,'audio',SG.id));const gdb=SG.lufs!=null?clamp(-14-SG.lufs,-12,12)+(SG.trim||0):0;parts.push({b:base,off:0,gain:Math.pow(10,gdb/20),norm:SG.lufs==null});
    for(const ly of SG.layers||[]){const on=ly.guide?mode==='guide':ly.on!==false;if(!on)continue;try{parts.push({b:await dec('a:'+ly.id,()=>dget(dep,'audio',ly.id)),off:0,gain:Math.pow(10,gdb/20)*(ly.guide?.9:1)})}catch(e){}}}
+  /* your video's own sound, under the song or at full level, following the same start, loop or hold as the picture */
+  if(va){try{parts.push({b:await dec('v:'+VIDBLOB.size+':'+(VIDBLOB.name||''),()=>VIDBLOB),vid:1,gain:va.aud==='full'?1:va.vol})}catch(e){VNOAUD=true}}
   const sr=48000,len=Math.max(1,Math.ceil((CT.ce-CT.cs)*sr)),oc=new OfflineAudioContext(2,len,sr);
   const lim=oc.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;
   const fade=oc.createGain();const d=CT.ce-CT.cs,fi=CT.cs>0.05?.25:0,fo=Math.min(1.2,d/4);fade.gain.setValueAtTime(fi?0:1,0);if(fi)fade.gain.linearRampToValueAtTime(1,fi);fade.gain.setValueAtTime(1,Math.max(fi,d-fo));fade.gain.linearRampToValueAtTime(0,d);
   fade.connect(lim);lim.connect(oc.destination);
   for(const pt of parts){let gain=pt.gain;if(pt.norm){const ch=pt.b.getChannelData(0);let pk=0;for(let i=0;i<ch.length;i+=7)pk=Math.max(pk,Math.abs(ch[i]));gain*=pk>0?Math.min(4,.89/pk):1}
-   const s=oc.createBufferSource();s.buffer=pt.b;const gn=oc.createGain();gn.gain.value=gain;s.connect(gn);gn.connect(fade);
+   const gn=oc.createGain();gn.gain.value=gain;gn.connect(fade);
+   if(pt.vid){const D=(VMETA&&VMETA.dur)||pt.b.duration,s0=clamp(va.start,0,Math.max(0,D-.1)),span=Math.max(.1,Math.min(D,pt.b.duration)-s0);
+    for(let k=0;k*span<d&&k<400;k++){const s=oc.createBufferSource();s.buffer=pt.b;s.connect(gn);s.start(k*span,s0,span);if(va.end==='hold')break}continue}
+   const s=oc.createBufferSource();s.buffer=pt.b;s.connect(gn);
    const at=CT.cs-pt.off;if(at>=0)s.start(0,at);else s.start(-at,0)}
   const buf=await oc.startRendering();
   const ch=buf.getChannelData(0),c2=buf.numberOfChannels>1?buf.getChannelData(1):ch,hop=sr/100,n=Math.floor(ch.length/hop),env=new Float32Array(n);let mx=0;
@@ -790,31 +824,36 @@ async function make(){const M=await encoder().catch(e=>{throw e});const q=C.q===
  const out=new M.Output({format:mp4?new M.Mp4OutputFormat({fastStart:'in-memory'}):new M.WebMOutputFormat(),target:new M.BufferTarget()});
  const oc=document.createElement('canvas');oc.width=OW;oc.height=OH;const ox=oc.getContext('2d',{alpha:false});
  const vs=new M.CanvasSource(oc,{codec:vcodec,bitrate:OW*OH>1.5e6?5e6:3e6,keyFrameInterval:2});out.addVideoTrack(vs,{frameRate:fps});
- const as=new M.AudioBufferSource({codec:acodec,bitrate:192e3});out.addAudioTrack(as);
+ /* a spotify canvas has no sound, and loops: its last moments fade into its first */
+ const isC=range().mode==='canvas',XF=.75;let as=null,oc2=null,ox2=null;if(isC){oc2=document.createElement('canvas');oc2.width=OW;oc2.height=OH;ox2=oc2.getContext('2d',{alpha:false})}
+ else{as=new M.AudioBufferSource({codec:acodec,bitrate:192e3});out.addAudioTrack(as)}
  busy={out,stop:false};await out.start();
  /* a video background is read frame by frame, looping */
  let vit=null,vtrack=null,vdur=0,vfirst=0;
  if(L().bgType==='video'){const rec=await media.get('video');if(rec){try{const input=new M.Input({source:new M.BlobSource(rec.blob),formats:M.ALL_FORMATS});vtrack=await input.getPrimaryVideoTrack();
-   if(vtrack){vfirst=await vtrack.getFirstTimestamp();vdur=(await vtrack.computeDuration())-vfirst;const sink=new M.CanvasSink(vtrack,{width:OW,height:OH,fit:'cover',poolSize:2});
-    const N=Math.ceil((CT.ce-CT.cs)*fps);const ts=function*(){for(let i=0;i<N;i++)yield vfirst+((i/fps)%Math.max(.1,vdur))};vit=sink.canvasesAtTimestamps(ts())[Symbol.asyncIterator]()}}catch(e){vit=null}}}
- const ap=as.add(buf);const N=Math.ceil((CT.ce-CT.cs)*fps);const keepV=vidFrame;
+   if(vtrack){if(!(await vtrack.canDecode()))throw new Error("this browser can't read your video to make the file (often an iphone hevc video). in the camera's settings choose most compatible, or try safari.");
+    vfirst=await vtrack.getFirstTimestamp();vdur=(await vtrack.computeDuration())-vfirst;
+    /* whole frames, scaled down only as far as the frame needs, so the framing is the preview's */
+    const dw=vtrack.displayWidth,dh=vtrack.displayHeight,kk=Math.min(1,Math.max(OW/dw,OH/dh)*Math.max(1,VS().zoom));const sink=new M.CanvasSink(vtrack,{width:Math.max(2,Math.round(dw*kk/2)*2),height:Math.max(2,Math.round(dh*kk/2)*2),fit:'fill',poolSize:2});
+    const N=Math.ceil((CT.ce-CT.cs)*fps);const ts=function*(){for(let i=0;i<N;i++)yield vfirst+vidT(CT.cs+i/fps,vdur)};vit=sink.canvasesAtTimestamps(ts())[Symbol.asyncIterator]()}}catch(e){if(/can't read your video/.test(e.message))throw e;throw new Error("couldn't read your video to make the file: "+(e.message||'unknown problem')+'.')}}}
+ const ap=as?as.add(buf):Promise.resolve();const N=Math.ceil((CT.ce-CT.cs)*fps);const keepV=vidFrame;
  try{for(let i=0;i<N;i++){if(busy.stop)throw new Error('stopped');const t=CT.cs+i/fps;
    if(vit){const r=await vit.next();vidFrame=r&&r.value?r.value.canvas:vidFrame}
-   frame(t,q,ox,true);await vs.add(i/fps,1/fps);
+   const u=i/fps;if(isC&&u<XF){frame(t+(CT.ce-CT.cs),q,ox2,true);frame(t,q,ox,true);ox.setTransform(1,0,0,1,0,0);ox.globalAlpha=1-u/XF;ox.drawImage(oc2,0,0);ox.globalAlpha=1}else frame(t,q,ox,true);await vs.add(i/fps,1/fps);
    if(i%15===0)prog(.02+.96*i/N,'making it: '+fmtT(i/fps)+' of '+fmtT(N/fps)+'.')}
   prog(.98,'finishing the sound…');await ap;prog(.99,'putting the file together…');await out.finalize();prog(1,'done.')}
  catch(e){vidFrame=keepV;try{await out.cancel()}catch(x){}throw e}
  vidFrame=keepV;g=cv.getContext('2d');
  return{blob:new Blob([out.target.buffer],{type:mp4?'video/mp4':'video/webm'}),ext:mp4?'mp4':'webm'}}
 /* browsers without the video encoder: record the canvas as it plays, in real time */
-async function realtime(OW,OH,fps,buf){if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error("this browser can't make video files. try chrome, edge or safari.");
+async function realtime(OW,OH,fps,buf){if(range().mode==='canvas')throw new Error("a spotify canvas needs a browser that makes video files directly: chrome, edge or safari.");if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error("this browser can't make video files. try chrome, edge or safari.");
  const type=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!type)throw new Error("this browser can't make video files. try chrome, edge or safari.");
  const oc=document.createElement('canvas');oc.width=OW;oc.height=OH;const ox=oc.getContext('2d');const q=OW/W;
  await ac.resume();const dest=ac.createMediaStreamDestination(),s=ac.createBufferSource();s.buffer=buf;s.connect(dest);
  const st=new MediaStream([...oc.captureStream(fps).getVideoTracks(),...dest.stream.getAudioTracks()]);const rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:5e6});const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
  busy={stop:false};prog(.02,'this browser makes it in real time: keep this page open.');
  return new Promise((res,rej)=>{rec.onstop=()=>{g=cv.getContext('2d');if(busy.stop)return rej(new Error('stopped'));res({blob:new Blob(chunks,{type:type.split(';')[0]}),ext:type.includes('mp4')?'mp4':'webm'})};
-  frame(CT.cs,q,ox,true);rec.start(500);const t0=ac.currentTime+.1;s.start(t0);if(VID&&L().bgType==='video'){VID.currentTime=0;VID.play().catch(()=>{})}
+  frame(CT.cs,q,ox,true);rec.start(500);const t0=ac.currentTime+.1;s.start(t0);if(VID&&L().bgType==='video'){VID.currentTime=vidT(CT.cs);VID.play().catch(()=>{})}
   const tick=()=>{const t=CT.cs+(ac.currentTime-t0);if(busy.stop||t>=CT.ce){try{s.stop()}catch(e){}if(VID)VID.pause();rec.stop();return}frame(Math.max(CT.cs,t),q,ox,true);if((tick.n=(tick.n||0)+1)%15===0)prog((t-CT.cs)/(CT.ce-CT.cs),'recording it in real time: '+fmtT(t-CT.cs)+' of '+fmtT(CT.ce-CT.cs)+'. keep this page open.');requestAnimationFrame(tick)};tick()})}
 
 /* ---------- the page ---------- */
@@ -830,9 +869,9 @@ function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES
  $('#part').innerHTML='<option value="mine">'+(mode==='lines'?'the lines i pick':'the line i pick')+'</option>'+secs.map((x,k)=>'<option value="p'+x.a+'-'+x.b+'">part '+(k+1)+': '+esc(LINES[x.a].x.slice(0,34))+'…</option>').join('');$('#part').value=hit?'p'+hit.a+'-'+hit.b:'mine';
  $$('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===mode));$('#reelRow').hidden=mode!=='reel';$('#lineRow').hidden=mode==='full';$('#toF').hidden=mode!=='lines';
  $('#fromL').textContent=mode==='lines'?'from':'starts at';$('#reelLen').value=len;$('#reelV').textContent=len+' s';
- CT=clipTimes();const d=CT.ce-CT.cs,T=target(),short=T&&d<T-.05;
+ CT=clipTimes();const d=Math.round((CT.ce-CT.cs)*100)/100,T=target(),short=T&&d<T-.05;
  $('#len').innerHTML='<b>'+fmtT(d)+'</b> long. '+(short?'the song is shorter than that, so it\'s all of it.':
-  mode==='short'?'a 7 second hook: a story, or the start of a reel.':mode==='story'?'one instagram story.':mode==='reel'?'a reel for instagram, tiktok or shorts.':
+  mode==='canvas'?'an 8 second spotify canvas: it loops, with no sound.':mode==='short'?'a 7 second hook: a story, or the start of a reel.':mode==='story'?'one instagram story.':mode==='reel'?'a reel for instagram, tiktok or shorts.':
   mode==='full'?(d<=180?'the whole song: fits a reel (they take up to 3 minutes) or youtube.':'the whole song: longer than a reel, so it\'s one for youtube. make reels from its parts.'):
   d<=60?'fits reels, tiktok and shorts.':d<=180?'fits reels (up to 3 minutes), tiktok and youtube.':'a full lyric video: youtube, or tiktok up to 10 min.');
  $('#msg').textContent=SG.name+' · '+fmtT(d);tPos=clamp(tPos,CT.cs,CT.ce);paintHooks()}
@@ -853,7 +892,7 @@ function paintLook(){const l=L();
  {const sv=C.saved.find(x=>x.id===C.base);$('#saveOver').hidden=!sv;$('#renLook').hidden=!sv;if(sv)$('#saveOver').textContent='save changes to "'+sv.n+'"';$('#lookNow').textContent=C.lookId?'now: '+lookName()+'.':'now: '+lookName()+', changed.'+(sv?' save changes to keep them.':' save as new to keep it.');}
  paintEd();
  $$('[data-t=safe],[data-t=guides]').forEach(b=>b.hidden=!(C.fmt==='9:16'||C.fmt==='4:5'));
- $('#vis').hidden=l.bgType!=='visual';$$('#vis button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===l.vis));
+ paintVid();$('#vis').hidden=l.bgType!=='visual';$$('#vis button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===l.vis));
  $('#vidCredit').innerHTML=l.bgType==='video'&&VIDCREDIT&&VIDCREDIT.by?'video by <a href="'+esc(VIDCREDIT.url||VIDCREDIT.byUrl||'https://www.pexels.com')+'" target="_blank" rel="noopener">'+esc(VIDCREDIT.by)+'</a> on pexels':''}
 function changed(redrawOnly){C.lookId=null;save();paintLook();thumbsSoon();if(!redrawOnly)lay.clear();loadFont(L().font).then(()=>{lay.clear();draw()}).catch(()=>{});draw()}
 
@@ -904,22 +943,23 @@ const edGet=k=>LY()[k]||edDef(k);
 const edShown=k=>k==='words'||(k==='title'?!!C.x.title:!!(LY()[k]&&LY()[k].on));
 const edList=()=>['title','words','logo','cover'].filter(edShown);
 const keepAspect=k=>k==='cover'||k==='logo';
-function edMarks(){if(!ED.on)return;g.save();const lw=Math.max(2,U()*.004),hs=U()*.05;g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';if('letterSpacing' in g)g.letterSpacing='0px';
+function edMarks(){if(!ED.on)return;if(ED.sel==='video'&&VID&&L().bgType==='video'){const r=vidRect(VID.videoWidth,VID.videoHeight);g.save();g.strokeStyle='#2b8cff';g.lineWidth=Math.max(2,U()*.004);g.setLineDash([U()*.02,U()*.012]);g.strokeRect(r.x,r.y,r.w,r.h);g.setLineDash([]);g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';const s2='drag to reframe your video';const tw=g.measureText(s2).width+U()*.02;g.fillStyle='#2b8cff';g.fillRect(W/2-tw/2,H*.5-U()*.021,tw,U()*.042);g.fillStyle='#fff';g.fillText(s2,W/2-tw/2+U()*.01,H*.5-U()*.015);g.restore()}g.save();const lw=Math.max(2,U()*.004),hs=U()*.05;g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';if('letterSpacing' in g)g.letterSpacing='0px';
  for(const k of edList()){const b=boxPx(edGet(k)),sel=k===ED.sel;g.strokeStyle=sel?'#2b8cff':'rgba(43,140,255,.7)';g.lineWidth=sel?lw*1.6:lw;g.setLineDash(sel?[]:[U()*.02,U()*.012]);g.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);g.setLineDash([]);
   const tw=g.measureText(EDN[k]).width+U()*.02;g.fillStyle=sel?'#2b8cff':'rgba(43,140,255,.75)';g.fillRect(b.x0,b.y0,tw,U()*.042);g.fillStyle='#ffffff';g.fillText(EDN[k],b.x0+U()*.01,b.y0+U()*.006);
   if(sel){g.fillStyle='#2b8cff';g.fillRect(b.x1-hs*.7,b.y1-hs*.7,hs*1.4,hs*1.4);g.fillStyle='#ffffff';g.fillRect(b.x1-hs*.25,b.y1-hs*.25,hs*.5,hs*.5)}}
  g.restore()}
 function edAt(e){const r=cv.getBoundingClientRect();return{fx:(e.clientX-r.left)/r.width,fy:(e.clientY-r.top)/r.height}}
 cv.addEventListener('pointerdown',e=>{if(!ED.on||!SG)return;e.preventDefault();const{fx,fy}=edAt(e),hx=U()*.07/W,hy=U()*.07/H;let k=null,mode='move';
- const sb=edGet(ED.sel);if(edShown(ED.sel)&&Math.abs(fx-(sb.x+sb.w))<hx&&Math.abs(fy-(sb.y+sb.h))<hy){k=ED.sel;mode='size'}
+ const sb=ED.sel==='video'?null:edGet(ED.sel);if(sb&&edShown(ED.sel)&&Math.abs(fx-(sb.x+sb.w))<hx&&Math.abs(fy-(sb.y+sb.h))<hy){k=ED.sel;mode='size'}
  else k=edList().find(q=>{const b=edGet(q);return fx>=b.x&&fx<=b.x+b.w&&fy>=b.y&&fy<=b.y+b.h})||null;
+ if((!k||ED.sel==='video')&&L().bgType==='video'&&VID){if(ED.sel==='video'||!k){ED.sel='video';ED.drag={k:'video',mode:'pan',fx,fy,v0:{x:VS().x,y:VS().y}};try{cv.setPointerCapture(e.pointerId)}catch(x){}paintEd();paintVid();draw();return}}
  if(!k)return;ED.sel=k;LY()[k]={...edGet(k)};ED.drag={k,mode,fx,fy,b0:{...LY()[k]}};try{cv.setPointerCapture(e.pointerId)}catch(x){}paintEd();draw()});
-cv.addEventListener('pointermove',e=>{const D=ED.drag;if(!D)return;e.preventDefault();const{fx,fy}=edAt(e),dx=fx-D.fx,dy=fy-D.fy,b=LY()[D.k],b0=D.b0;
+cv.addEventListener('pointermove',e=>{const D=ED.drag;if(!D)return;e.preventDefault();const{fx,fy}=edAt(e),dx=fx-D.fx,dy=fy-D.fy;if(D.mode==='pan'){const V=VS(),sw=VID.videoWidth,sh=VID.videoHeight,r=vidRect(sw,sh);V.x=clamp(D.v0.x+dx,-r.mx/W,r.mx/W);V.y=clamp(D.v0.y+dy,-r.my/H,r.my/H);draw();return}const b=LY()[D.k],b0=D.b0;
  if(D.mode==='move'){b.x=clamp(b0.x+dx,-b0.w*.4,1-b0.w*.6);b.y=clamp(b0.y+dy,-b0.h*.4,1-b0.h*.6)}
  else{b.w=clamp(b0.w+dx,.06,1.2);b.h=keepAspect(D.k)?b.w*(b0.h/b0.w):clamp(b0.h+dy,.03,1.2)}
  lay.clear();draw();paintEd()});
-const edUp=()=>{if(!ED.drag)return;ED.drag=null;changed(true)};cv.addEventListener('pointerup',edUp);cv.addEventListener('pointercancel',edUp);
-function paintEd(){const k=ED.sel,b=edGet(k);$('#edOn').setAttribute('aria-pressed',ED.on);$('#edOn').textContent=ED.on?'done moving':'move things on the preview';cv.classList.toggle('editing',ED.on);
+const edUp=()=>{if(!ED.drag)return;const pan=ED.drag.mode==='pan';ED.drag=null;if(pan){C.lookId=null;save();paintLook()}else changed(true)};cv.addEventListener('pointerup',edUp);cv.addEventListener('pointercancel',edUp);
+function paintEd(){if(ED.sel==='video'){$('#edOn').setAttribute('aria-pressed',ED.on);$('#edOn').textContent=ED.on?'done moving':'move things on the preview';cv.classList.toggle('editing',ED.on);$('#edName').textContent='· your video';$$('#layers [data-sel]').forEach(x=>x.setAttribute('aria-pressed','false'));return}const k=ED.sel,b=edGet(k);$('#edOn').setAttribute('aria-pressed',ED.on);$('#edOn').textContent=ED.on?'done moving':'move things on the preview';cv.classList.toggle('editing',ED.on);
  $('#edName').textContent='· '+EDN[k];$('#edSz').value=b.w.toFixed(2);$('#edSzV').textContent=Math.round(b.w*100)+'% wide';
  const al=k==='words'||k==='title'?L().align:(Math.abs(b.x+b.w/2-.5)<.02?'center':b.x+b.w/2<.5?'left':'right');$$('#edAl button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===al));
  $('#edAuto').disabled=!LY()[k]||((k==='cover'||k==='logo')&&!LY()[k].on);
@@ -935,11 +975,11 @@ $('#layers').onclick=e=>{const sel=e.target.closest('[data-sel]'),vis=e.target.c
   const b=edGet(k);LY()[k]={...b,on:!(LY()[k]&&LY()[k].on)};if(LY()[k].on)ED.sel=k;changed(true);return}
  if(sel){const k=sel.dataset.sel;if(k==='background'){const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('background'));if(h)h.scrollIntoView({behavior:'smooth'});return}
   if(!edShown(k))return toast('that layer is hidden. tap shown to bring it back.');ED.sel=k;if(!ED.on){ED.on=true}paintEd();draw()}};
-$('#edAl').onclick=e=>{const v=e.target.closest('button');if(!v)return;const k=ED.sel,A=safeA(),b=LY()[k]={...edGet(k)};
+$('#edAl').onclick=e=>{const v=e.target.closest('button');if(!v)return;if(ED.sel==='video')ED.sel='words';const k=ED.sel,A=safeA(),b=LY()[k]={...edGet(k)};
  b.x=v.dataset.v==='left'?A.x0/W:v.dataset.v==='right'?A.x1/W-b.w:(1-b.w)/2;if(k==='words'||k==='title')L().align=v.dataset.v;changed()};
-$('#edSz').oninput=e=>{const k=ED.sel,b=LY()[k]={...edGet(k)},w=+e.target.value,cx=b.x+b.w/2,cy=b.y+b.h/2,h=b.h*(w/b.w);b.w=w;b.h=h;b.x=cx-w/2;b.y=cy-h/2;lay.clear();draw();paintEd()};
+$('#edSz').oninput=e=>{if(ED.sel==='video')ED.sel='words';const k=ED.sel,b=LY()[k]={...edGet(k)},w=+e.target.value,cx=b.x+b.w/2,cy=b.y+b.h/2,h=b.h*(w/b.w);b.w=w;b.h=h;b.x=cx-w/2;b.y=cy-h/2;lay.clear();draw();paintEd()};
 $('#edSz').onchange=()=>changed(true);
-$('#edAuto').onclick=()=>{const k=ED.sel;if(k==='cover'||k==='logo')LY()[k]={...edDef(k),on:true};else delete LY()[k];changed()};
+$('#edAuto').onclick=()=>{if(ED.sel==='video')return vSet('x',0)||vSet('y',0);const k=ED.sel;if(k==='cover'||k==='logo')LY()[k]={...edDef(k),on:true};else delete LY()[k];changed()};
 $('#logoBtn').onclick=()=>$('#logoFile').click();
 $('#logoFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{LOGO=await createImageBitmap(f);await media.put('logo',{blob:f});LY().logo={...edGet('logo'),on:true};ED.sel='logo';changed(true);toast('your logo is in. drag it where you want it.')}catch(x){toast("couldn't read that picture.")}};
 async function setCover(f){await setPic(f);PAL=null;await media.put('picture',{blob:f})}
@@ -995,11 +1035,11 @@ function hookFeat(len,i,cnt,E){const L0=LINES[i],cs=L0.t0-.05,ce=cs+len;let j=i,
  let energy=0;if(E){let v=0,n=0;for(let k=Math.max(0,Math.floor(cs*10));k<Math.min(E.length,Math.ceil(ce*10));k++){v+=E[k];n++}energy=n?clamp(v/n-1,-1,1):0}
  const wps=words/len,pos=i/Math.max(1,LINES.length-1);
  return{rep,energy,dense:1-Math.min(1,Math.abs(wps-2.5)/2.5),mid:1-Math.min(1,Math.abs(pos-.45)*2),first:i===0?1:0,short:L0.words.length<=7?1:0,clean:LINES[j].t1<=ce+.1?1:0}}
-function hookCands(len){if(!SG||!LINES.length)return[];const E=songEnv(),cnt=new Map();for(const l of LINES){const k=normL(l.x);cnt.set(k,(cnt.get(k)||0)+1)}
+function hookCands(len,n=3){if(!SG||!LINES.length)return[];const E=songEnv(),cnt=new Map();for(const l of LINES){const k=normL(l.x);cnt.set(k,(cnt.get(k)||0)+1)}
  const w=hookW2(),M=hmarks(),end=songEnd(),all=[];
  for(let i=0;i<LINES.length;i++){if(LINES[i].t0-.05+len>end+.5)break;const f=hookFeat(len,i,cnt,E);let sc=0;for(const k in f)sc+=f[k]*(w[k]||0);const key=hkey(len,i);if(M.good.includes(key))sc+=5;all.push({i,len,f,sc,key})}
  all.sort((a,b)=>b.sc-a.sc);const out=[];
- for(const c of all){if(M.no.includes(c.key))continue;const t0=LINES[c.i].t0;if(out.some(o=>Math.abs(LINES[o.i].t0-t0)<len*.5||o.key===c.key))continue;out.push(c);if(out.length>=3)break}
+ for(const c of all){if(M.no.includes(c.key))continue;const t0=LINES[c.i].t0;if(out.some(o=>Math.abs(LINES[o.i].t0-t0)<len*.5||o.key===c.key))continue;out.push(c);if(out.length>=n)break}
  return out}
 function hookMark(c,good){const M=hmarks(),cs=hookCands(c.len),avg={};for(const k in c.f)avg[k]=cs.reduce((v,x)=>v+x.f[k],0)/Math.max(1,cs.length);
  const w=hookW2(),lr=.25*(good?1:-1);for(const k in c.f)w[k]=clamp((w[k]||0)+lr*(c.f[k]-(cs.length>1?avg[k]:.5)),-3,3);C.hookW2=w;
@@ -1020,6 +1060,24 @@ $('#hooks').onclick=e=>{const t=e.target.closest('button');if(!t||!SG)return;con
  if(t.dataset.hback!=null){hmarks().no=[];save();paintHooks()}};
 /* your own choice, kept per song: changing the lines yourself makes it yours */
 const keepPick=()=>{if(!SG)return;C.pick=C.pick||{};C.pick[tk(SG)]={...range()};save();paintHooks()};
+
+/* ---------- your video: start, loop or hold, framing, its sound ---------- */
+function paintVid(){const on=L().bgType==='video'&&!!VID;$('#vidRow').hidden=!on;if(!on)return;const V=VS(),D=(VMETA&&VMETA.dur)||VID.duration||0,d=CT.ce-CT.cs;
+ $('#vStart').max=Math.max(.1,D-.1).toFixed(1);$('#vStart').value=V.start;$('#vStartV').textContent=fmtT1(V.start);
+ const left=D-V.start;$('#vidInfo').textContent=(VMETA?VMETA.name+': ':'')+fmtT(D)+', '+(VMETA?VMETA.w+'×'+VMETA.h:'')+(VMETA&&VMETA.size?', '+mb1(VMETA.size):'')+'. from the start point there '+(left>=d?'is enough for this '+fmtT(d)+' clip.':'is '+fmtT(left)+' of it, so it will '+(V.end==='hold'?'hold its last frame':'loop')+' to fill the '+fmtT(d)+' clip.')+(VNOAUD&&V.aud!=='off'?' it has no sound of its own.':'')+(VMETA&&VMETA.size>300*1048576?' this is a big file: it works, but making each clip takes longer, and on a phone a shorter or 720p copy is quicker.':'');
+ $$('#vEnd button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V.end));$$('#vFit button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V.fit));$$('#vAud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V.aud));$$('#vStep button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V.step));
+ $('#vZoom').value=V.zoom;$('#vZoomV').textContent=Math.round(V.zoom*100)+'%';$('#vVolRow').hidden=V.aud!=='under';$('#vVol').value=V.vol;$('#vVolV').textContent=Math.round(V.vol*100)+'%';
+ $('#vReframe').setAttribute('aria-pressed',ED.on&&ED.sel==='video');$('#vReframe').textContent=ED.on&&ED.sel==='video'?'done reframing':'drag to reframe'}
+const vSet=(k,v,sound)=>{VS()[k]=v;C.lookId=null;save();paintVid();paintLook();if(sound){MIX=null;if(playing)stop();warm()}draw()};
+$('#vStart').oninput=e=>{VS().start=+e.target.value;stop();tPos=CT.cs;paintVid();draw()};$('#vStart').onchange=()=>vSet('start',VS().start,1);
+$('#vEnd').onclick=e=>{const b=e.target.closest('button');if(b)vSet('end',b.dataset.v,1)};
+$('#vFit').onclick=e=>{const b=e.target.closest('button');if(b)vSet('fit',b.dataset.v)};
+$('#vZoom').oninput=e=>vSet('zoom',+e.target.value);
+$('#vCentre').onclick=()=>{VS().x=0;VS().y=0;vSet('zoom',VS().zoom)};
+$('#vAud').onclick=e=>{const b=e.target.closest('button');if(b){vSet('aud',b.dataset.v,1);if(b.dataset.v!=='off')mix().then(()=>paintVid()).catch(()=>{})}};
+$('#vVol').oninput=e=>{VS().vol=+e.target.value;paintVid()};$('#vVol').onchange=()=>vSet('vol',VS().vol,1);
+$('#vStep').onclick=e=>{const b=e.target.closest('button');if(b){vSet('step',b.dataset.v);eFiveNote&&$('#exp').open&&eFiveNote()}};
+$('#vReframe').onclick=()=>{const on=ED.on&&ED.sel==='video';ED.on=!on;ED.sel=on?'words':'video';if(ED.on&&playing)stop();if(ED.on&&!C.x.guides&&C.fmt==='9:16'){C.x.guides=true;save()}paintEd();paintVid();paintLook();draw()};
 
 /* ---------- gentle motion with the music ---------- */
 function react(t){if(!C.x.react)return 0;return clamp(energy(t)*.8+beat(t)*.4,0,1)}
@@ -1065,11 +1123,13 @@ const SCENES={
 };
 
 /* ---------- the end card: the last few seconds, over the words ---------- */
-function endCard(t){if(!C.x.end||!SG)return;const d=CT.ce-CT.cs;if(d<8)return;const st=CT.ce-2.6,a=clamp((t-st)/.5,0,1);if(a<=0)return;const l=L(),A=safeA();
+/* the end card is the last 2 seconds: the title, and one thing to do */
+const ctaOf=()=>((C.endLine||'').split(/\n/)[0].trim()||'listen now');
+function endCard(t){if(!C.x.end||!SG)return;const d=CT.ce-CT.cs;if(d<8)return;const st=CT.ce-2,a=clamp((t-st)/.25,0,1);if(a<=0)return;const l=L(),A=safeA();
  g.save();g.globalAlpha=a*.94;g.fillStyle=l.bg;g.fillRect(0,0,W,H);g.globalAlpha=a;const cx=(A.x0+A.x1)/2;g.textAlign='center';g.textBaseline='middle';
  const tt=caseOf(C.titles[SG.id]||SG.name||''),px=Math.min(U()*.11,(A.x1-A.x0)/Math.max(4,tt.length*.55));g.font=fontDesc(l.font,px);g.fillStyle=l.fg;const my=(A.y0+A.y1)/2;g.fillText(tt,cx,my-px*.6);
  const sp=U()*.04;g.font=fontDesc(l.font,sp);if(C.artist){g.fillStyle=l.fg;g.globalAlpha=a*.8;g.fillText(caseOf(C.artist),cx,my+px*.35);g.globalAlpha=a}
- const el=(C.endLine||'').trim();if(el){g.fillStyle=l.hi;g.font=fontDesc(l.font,sp);g.fillText(caseOf(el),cx,my+px*.35+sp*1.6)}
+ const el=ctaOf();if(el){g.fillStyle=l.hi;g.font=fontDesc(l.font,sp);g.fillText(caseOf(el),cx,my+px*.35+sp*1.6)}
  g.restore();g.textAlign='left'}
 
 /* ---------- series: a small number in the corner, counting up after each video ---------- */
@@ -1110,18 +1170,20 @@ function lrcMatch(sg,lr){const out={},ls=sg.lines||[];let j=0;for(const q of lr)
 /* ---------- the words for the post: caption, hashtags, alt text ---------- */
 const STYLED={karaoke:'fill in as they\'re sung',word:'come one word at a time',build:'land word by word',stack:'stack up and fill the screen',type:'type out letter by letter',caps:'come up a few at a time, boxed',mark:'are highlighted as they\'re sung',scroll:'roll up the screen',flash:'flash word by word',bounce:'drop in word by word',drift:'drift together',fade:'fade in line by line'};
 const SCENED={rule:'a framed house rule notice',steam:'a warm room with steam rising',desk:'a studio desk with two speakers and a meter',snow:'falling snow and a snow globe',cover:'the cover turning in front of a record',visual:'moving colours',picture:'a still picture',video:'a video',gradient:'two colours blending',wave:'the sound\'s waveform',dot:'a dot that moves with the music',colour:'a plain colour'};
-function postText(){if(!SG)return{cap:'',tags:'',alt:''};const lines=LINES.filter(l=>l.t0>=CT.cs-.1&&l.t0<CT.ce).map(l=>l.x),hook=(lines[0]||'').toLowerCase(),nm=(SG.name||'').toLowerCase(),sr=C.x.series?' · no. '+seriesNo():'';
- const cap='"'+hook+'"\n\n'+nm+sr+'.'+(C.endLine?' '+C.endLine.toLowerCase():'');
- const tag=s=>'#'+s.toLowerCase().replace(/[^a-z0-9]+/g,'');const base=[nm&&tag(nm),C.artist&&tag(C.artist.replace(/^@/,'')),'#lyrics','#lyricvideo','#newmusic','#originalmusic','#singersongwriter'].filter(x=>x&&x.length>1);
- const extra=(C.tags||'').split(/[\s,]+/).filter(Boolean).map(x=>x[0]==='#'?x:'#'+x);const tags=[...new Set([...base,...extra])].join(' ');
- const d=Math.round(CT.ce-CT.cs),l=L(),said=lines.join(' / ');const alt='a '+d+'-second lyric video'+(nm?' for '+nm:'')+(C.artist?' by '+C.artist:'')+'. the words "'+(said.length>220?said.slice(0,217)+'…':said)+'" '+(STYLED[l.style]||'appear')+', over '+(SCENED[l.bgType]||'a background')+'.';
+/* the post: a plain caption as you wrote it, three hashtags at most, and alt text */
+function postText(){if(!SG)return{cap:'',tags:'',alt:''};const lines=LINES.filter(l=>l.t0>=CT.cs-.1&&l.t0<CT.ce).map(l=>l.x),hook=lines[0]||'',nm=SG.name||'',sr=C.x.series?' · no. '+seriesNo():'';
+ const cap=(hook?'"'+hook+'"\n\n':'')+nm+sr+(C.x.end?'\n'+ctaOf():'');
+ const tag=s=>'#'+s.toLowerCase().replace(/[^a-z0-9]+/g,'');const base=[nm&&tag(nm),C.artist&&tag(C.artist.replace(/^@/,'')),'#newmusic','#lyrics'].filter(x=>x&&x.length>1);
+ const extra=(C.tags||'').split(/[\s,]+/).filter(Boolean).map(x=>x[0]==='#'?x:'#'+x);const tags=[...new Set([...extra,...base])].slice(0,3).join(' ');
+ const d=Math.round(CT.ce-CT.cs),l=L(),said=lines.join(' / ');const alt='A '+d+'-second lyric video'+(nm?' for '+nm:'')+(C.artist?' by '+C.artist:'')+'. The words "'+(said.length>220?said.slice(0,217)+'…':said)+'" '+(STYLED[l.style]||'appear')+', over '+(SCENED[l.bgType]||'a background')+'.';
  return{cap,tags,alt}}
 function paintPost(){const p=postText();$('#pCap').value=p.cap;$('#pTags').value=p.tags;$('#pAlt').value=p.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent=''}
 
 /* ---------- five at once: five hooks, five templates, numbered ---------- */
 let BATCH=null,BOUT=[];
 /* five clips, five hooks, all in your layout */
-function fivePlan(){const secs=secsOf(),r=hookRank(secs);const hooks=r.length?r:secs;const out=[];for(let i=0;i<5;i++)out.push({a:(hooks[i%hooks.length]||{a:0}).a});return out}
+/* five different hooks from the hook finder (the ones you marked good first), then the song's parts if it runs short */
+function fivePlan(){const len=range().mode==='short'?7:15,hs=hookCands(len,5).map(c=>c.i);for(const x of [...hookRank(secsOf()),...secsOf()])if(hs.length<5&&!hs.includes(x.a))hs.push(x.a);if(!hs.length)hs.push(0);const out=[];for(let i=0;i<5;i++)out.push({a:hs[i%hs.length]});return out}
 
 /* ---------- three taps: song, hook, look ---------- */
 function secsOf(){const secs=[];LINES.forEach((l,i)=>{if(!secs.length||secs[secs.length-1].sec!==l.sec)secs.push({sec:l.sec,a:i,b:i});else secs[secs.length-1].b=i});return secs}
@@ -1189,10 +1251,17 @@ $('#swap').onclick=()=>{const l=L();[l.bg,l.fg]=[l.fg,l.bg];changed(true)};
 $('#shuffle').onclick=()=>{const l=L(),h=Math.random()*360,c=(hh,s,li)=>{const a=s*Math.min(li,1-li),f=n=>{const k=(n+hh/30)%12;return Math.round(255*(li-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)};
  const darkBg=Math.random()<.55;l.bg=c(h,.45,darkBg?.12:.9);l.bg2=c(h+40,.5,darkBg?.22:.8);l.fg=c(h+180,.2,darkBg?.93:.12);l.hi=c(h+150+Math.random()*60,.85,.58);l.acc=darkBg?'#000000':c(h,.4,.12);l.v1=l.hi;l.v2=c(h+90,.75,.6);changed(true)};
 $('#picFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await setPic(f);await media.put('picture',{blob:f});L().bgType='picture';if(L().dark<.2)L().dark=.35;changed(true)}catch(x){toast("couldn't read that picture.")}};
-$('#vidFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await setVid(f);await media.put('video',{blob:f});VIDCREDIT=null;L().bgType='video';if(L().dark<.2)L().dark=.35;changed(true)}catch(x){toast("couldn't play that video here.")}};
+const mb=n=>n>=1073741824?(n/1073741824).toFixed(1)+' gb':Math.round(n/1048576)+' mb';
+const mb1=n=>n<104858?Math.max(1,Math.round(n/1024))+' kb':(n/1048576).toFixed(1)+' mb';
+$('#vidFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const big=f.size>300*1048576;
+ $('#wait').hidden=false;$('#wait').textContent='opening your video ('+mb(f.size)+')…';if(big)toast('a big video ('+mb(f.size)+'). it stays on this device. it opens fine, but making the file takes longer, and 720p is quicker.');
+ try{await setVid(f)}catch(x){$('#wait').hidden=true;return toast("this browser can't play that video. iphone videos in hevc often need safari, or 'most compatible' in the camera's settings.")}
+ $('#wait').textContent='keeping it on this device for next time…';let kept=true;try{await media.put('video',{blob:f})}catch(x){kept=false}$('#wait').hidden=true;
+ VIDCREDIT=null;L().bgType='video';VS().start=0;if(L().dark<.2)L().dark=.2;changed(true);paintVid();
+ toast(kept?'your video is in: '+fmtT(VMETA.dur)+', '+VMETA.w+'×'+VMETA.h+'.'+(big?' it is big ('+mb(f.size)+'), so making the file will take longer.':''):"your video is in, but it's too big to keep on this device for next time: it works until you close the page.")};
 async function setPic(blob){const img=await createImageBitmap(blob);PIC=img;PICB=blurOf(img);PAL=null}
-function setVid(blob){return new Promise((res,rej)=>{if(VIDURL)URL.revokeObjectURL(VIDURL);const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';VIDURL=URL.createObjectURL(blob);v.src=VIDURL;
- v.onloadeddata=()=>{VID=v;v.onseeked=()=>{if(!playing)draw()};res()};v.onerror=()=>rej(new Error('video'))})}
+function setVid(blob){VIDBLOB=blob;VNOAUD=false;return new Promise((res,rej)=>{if(VIDURL)URL.revokeObjectURL(VIDURL);const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';VIDURL=URL.createObjectURL(blob);v.src=VIDURL;
+ v.onloadeddata=()=>{VID=v;VMETA={dur:v.duration,w:v.videoWidth,h:v.videoHeight,size:blob.size,name:blob.name||'your video'};v.onseeked=()=>{if(!playing)draw()};res()};v.onerror=()=>rej(new Error('video'))})}
 
 $('#song').onchange=e=>openSong(e.target.value);
 $('#part').onchange=e=>{const m=e.target.value.match(/p(\d+)-(\d+)/);if(!m)return;if(range().mode==='lines')setRange({a:+m[1],b:+m[2]});else setRange({a:+m[1]});keepPick()};
@@ -1232,7 +1301,7 @@ $('#nudge').oninput=e=>{C.nudge[SG.id]=+e.target.value;save();$('#nudgeV').textC
 $('#tTitle').oninput=e=>{C.titles[SG.id]=e.target.value.trim();save();draw()};
 $('#tArtist').oninput=e=>{C.artist=e.target.value.trim();save();draw()};
 $('#play').onclick=play;
-$('#scrub').oninput=e=>{scrubbing=true;const was=playing;if(was)stop();tPos=CT.cs+(+e.target.value/1000)*(CT.ce-CT.cs);if(VID&&L().bgType==='video'&&VID.duration)VID.currentTime=(tPos-CT.cs)%VID.duration;draw();scrubbing=false};
+$('#scrub').oninput=e=>{scrubbing=true;const was=playing;if(was)stop();tPos=CT.cs+(+e.target.value/1000)*(CT.ce-CT.cs);if(VID&&L().bgType==='video'&&VID.duration)VID.currentTime=vidT(tPos);draw();scrubbing=false};
 addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||document.querySelector('dialog[open]'))return;if(e.code==='Space'){e.preventDefault();play()}});
 addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(sizePreview,120)});
 
@@ -1279,7 +1348,7 @@ $('#ownBtn').onclick=$('#ownBtn2').onclick=()=>$('#own').showModal();
 $('#oGo').onclick=async()=>{const a=$('#oAud').files[0],w=$('#oLrc').files[0];if(!a||!w)return toast('pick both: the audio and the .lrc.');
  const lines=fromLrc(await w.text());if(!lines||!lines.length)return toast("that .lrc has no timed lines.");
  let dur=0;try{const b=await decodeAB(await a.arrayBuffer());dur=b.duration}catch(e){return toast("couldn't read that audio.")}
- const name=(w.name.replace(/\.[a-z0-9]+$/i,'')||a.name).toLowerCase().replace(/[_-]+/g,' ').slice(0,40);decoded.delete('a:own');
+ const name=(w.name.replace(/\.[a-z0-9]+$/i,'')||a.name).replace(/[_-]+/g,' ').trim().slice(0,40);decoded.delete('a:own');
  own={audio:a,song:{id:'own',name,dur,lines,layers:[]}};$('#own').close();paintSongs();openSong('own')};
 
 /* the export dialog */
@@ -1287,17 +1356,24 @@ $('#oGo').onclick=async()=>{const a=$('#oAud').files[0],w=$('#oLrc').files[0];if
 const SPK='ident-speed';const spKey=()=>(typeof VideoEncoder!=='undefined'?'wc':'rt')+C.q;
 const spGet=()=>{try{return (JSON.parse(localStorage.getItem(SPK))||{})[spKey()]||0}catch(e){return 0}};
 const spSet=v=>{try{const o=JSON.parse(localStorage.getItem(SPK))||{};o[spKey()]=v;localStorage.setItem(SPK,JSON.stringify(o))}catch(e){}};
-function eNote(){CT=clipTimes();const d=CT.ce-CT.cs,sp=spGet(),rt=typeof VideoEncoder==='undefined';
+function eNote(){CT=clipTimes();const d=Math.round((CT.ce-CT.cs)*100)/100,sp=spGet(),rt=typeof VideoEncoder==='undefined';
  $('#eNote').textContent=fmtT(d)+' of '+(SG.name||'the song')+', '+C.fmt+'. '+(rt?'this browser makes it in real time, so it takes about '+fmtT(d+2)+'.':sp?'last time, this device took '+sp.toFixed(2)+' s for each second of video, so about '+fmtT(Math.max(2,d*sp))+'. the bar gives a closer number once it\'s going.':'it\'s made on this device, usually faster than it plays. this is the first one here, so the bar gives the number once it\'s going.')+(d>120&&C.q==='1080'?' long ones are big at 1080p: 720p is lighter for a phone.':'');
- const {mode}=range();$$('#pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode))}
-$('#pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;if(v!=='full'&&C.fmt!=='9:16'){C.fmt='9:16';save();paintLook();sizePreview()}setRange(v==='reel'?{mode:'reel',len:30}:{mode:v});eNote()};
+ const pn=presetNow();$$('#pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===pn));$('#asisN').textContent=C.fmt+' · '+fmtT(d);$('#cvsRow').hidden=range().mode!=='canvas'}
+const PRE={story:['9:16',{mode:'story'}],reel:['9:16',{mode:'reel',len:30}],square:['1:1',{mode:'reel',len:30}],youtube:['16:9',{mode:'full'}],canvas:['9:16',{mode:'canvas'}]};
+function presetNow(){const {mode,len}=range(),f=C.fmt;for(const k in PRE){const [pf,pr]=PRE[k];if(pf===f&&pr.mode===mode&&(!pr.len||pr.len===len))return k}return 'asis'}
+$('#pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;if(v==='asis'){eNote();return}const [f,r]=PRE[v];if(C.fmt!==f){C.fmt=f;save();paintLook();sizePreview()}setRange(r);eNote();eFiveNote()};
+/* file names say what each one is for */
+function kindOf(){const {mode,len}=range(),f=C.fmt,fx=' '+f.replace(':','x');
+ if(mode==='canvas')return 'spotify canvas 8s'+(f!=='9:16'?fx:'');if(mode==='full')return f==='16:9'?'youtube lyric video 16x9':'lyric video'+fx;
+ if(mode==='reel'&&f==='1:1')return 'square '+len+'s';const k=mode==='short'?'hook 7s':mode==='story'?'story 15s':mode==='reel'?'reel '+len+'s':'lyric clip';return k+(f!=='9:16'?fx:'')}
+const safeName=x=>String(x||'').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim();
 $('#make').onclick=()=>{$('#eSet').hidden=false;$('#eRun').hidden=true;$('#eDone').hidden=true;$$('#q button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===C.q));
  eNote();eFiveNote();$('#exp').showModal()};
 $('#q').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.q=b.dataset.v;save();$$('#q button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===C.q));eNote()};
 $('#eGo').onclick=async()=>{stop();$('#eSet').hidden=true;$('#eRun').hidden=false;progT0=performance.now();prog(0,'getting ready…');awake(true);const t0=performance.now();
- try{await loadFont(L().font).catch(()=>{});const r=await make();outBlob=r.blob;const rr=range();outName=(SG.name||'clip').replace(/[\\/:*?"<>|]+/g,'')+' - '+(rr.mode==='short'?'hook 7s':rr.mode==='story'?'story 15s':rr.mode==='reel'?'reel '+rr.len+'s':rr.mode==='full'?'lyric video':'lyric clip')+(C.fmt!=='9:16'?' '+C.fmt.replace(':','x'):'')+'.'+r.ext;
+ try{await loadFont(L().font).catch(()=>{});const r=await make();outBlob=r.blob;const rr=range();outName=safeName(SG.name||'clip')+' - '+kindOf()+'.'+r.ext;
   const u=URL.createObjectURL(outBlob);const v=$('#eVid');if(v.src)URL.revokeObjectURL(v.src);v.src=u;$('#eRun').hidden=true;$('#eDone').hidden=false;
-  {const took=(performance.now()-t0)/1000,d=CT.ce-CT.cs;if(d>1)spSet(took/d)}$('#eInfo').textContent=(outBlob.size/1048576).toFixed(1)+' mb · '+r.ext+' · made in '+Math.round((performance.now()-t0)/1000)+' s';
+  {const took=(performance.now()-t0)/1000,d=CT.ce-CT.cs;if(d>1)spSet(took/d)}$('#eInfo').textContent=mb1(outBlob.size)+' · '+r.ext+' · made in '+Math.round((performance.now()-t0)/1000)+' s';
   const file=new File([outBlob],outName,{type:outBlob.type});$('#eShare').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
   $('#eBatch').hidden=true;LASTMADE={look:C.lookId,a:CT.a};paintPost();if(C.x.series){const n=seriesNo();setSeries({n:n+1});$('#eInfo').textContent+=' · that was no. '+n+'; the next one will be no. '+(n+1)+'.'}}
  catch(e){$('#exp').close();if(e.message!=='stopped')toast(e.message||"couldn't make the video.");console.error(e)}finally{busy=null;progDone();g=cv.getContext('2d');draw()}};
@@ -1325,22 +1401,26 @@ $('#tEnd').value=C.endLine||'';$('#tEnd').oninput=e=>{C.endLine=e.target.value;s
 function paintSeries(){const s=seriesOf();$('#tSeries').value=s.name||'';$('#tSeries').placeholder=SG&&SG.name||'the song\'s name';$('#tNum').value=seriesNo()}
 const setSeries=o=>{if(!SG)return;C.series=C.series||{};C.series[SG.id]={...seriesOf(),...o};save();draw()};
 $('#tSeries').oninput=e=>setSeries({name:e.target.value});$('#tNum').oninput=e=>setSeries({n:Math.max(1,Math.min(999,parseInt(e.target.value,10)||1))});
-document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const v=$('#'+b.dataset.copy).value;try{await navigator.clipboard.writeText(v);const o=b.textContent;b.textContent='copied.';setTimeout(()=>b.textContent=o,1400)}catch(e){$('#'+b.dataset.copy).select()}});
-$('#pTags').onchange=e=>{const p=postText(),base=new Set(p.tags.split(' '));C.tags=e.target.value.split(/\s+/).filter(x=>x&&!base.has(x)).join(' ');save()};
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let v=$('#'+b.dataset.copy).value;if(b.dataset.copy==='pTags')v=v.split(/[\s,]+/).filter(Boolean).slice(0,3).join(' ');try{await navigator.clipboard.writeText(v);const o=b.textContent;b.textContent='copied.';setTimeout(()=>b.textContent=o,1400)}catch(e){$('#'+b.dataset.copy).select()}});
+$('#pTags').onchange=e=>{C.tags=e.target.value.split(/[\s,]+/).filter(Boolean).join(' ');save();tagNote()};$('#pTags').oninput=tagNote;
+function tagNote(){const n=$('#pTags').value.split(/[\s,]+/).filter(Boolean).length;$('#tagN').textContent=n>3?n+' hashtags: only the first three are copied.':'up to three.'}
 let LASTMADE=null;
 $('#eWorked').onclick=()=>{if(!LASTMADE)return;const b=$('#eWorked');if(b.getAttribute('aria-pressed')==='true')return;b.setAttribute('aria-pressed','true');
  C.worked=C.worked||{};C.worked[LASTMADE.look]=(C.worked[LASTMADE.look]||0)+1;const s=secsOf().find(x=>x.a<=LASTMADE.a&&x.b>=LASTMADE.a);if(s)hookLearn(s,true,2);else save();
  $('#eWorkedNote').textContent='noted. that look comes first next time, and the hook guess learns from it.';paintQuick()};
-function eFiveNote(){const n=secsOf().length;$('#eFiveNote').textContent='make five: five clips at this length, each from a different part'+(n<5?' (this song has '+n+' part'+(n>1?'s':'')+', so some come round again)':'')+', all in your layout ("'+lookName()+'"), numbered on from no. '+seriesNo()+'.'}
+const fmtT1=x=>{const d=Math.round(x*10);return fmtT(Math.floor(d/10))+'.'+(d%10)};
+/* make five with "a new start each": long videos give each clip fresh footage, short ones spread the five starts across the video */
+function vStarts(lk){const D=VMETA&&VMETA.dur||0,s0=(lk&&lk.vid&&lk.vid.start)||0,T=target()||15;if(!D)return[0,0,0,0,0].map(()=>s0);const st=D-s0>=5*T?T:D/5;return[0,1,2,3,4].map(i=>Math.round(((s0+i*st)%D)*10)/10)}
+function eFiveNote(){const m=range().mode,n=new Set(fivePlan().map(x=>x.a)).size;$('#eFiveNote').textContent='make five: five clips '+(['full','lines','canvas'].includes(m)?'as 30 s reels':'at this length')+', each from a different hook it found'+(n<5?' (this song gives '+n+', so some come round again)':'')+', all in your layout ("'+lookName()+'"), numbered on from no. '+seriesNo()+'.'+(C.x.end?' each ends on your end card.':'')+(L().bgType==='video'&&VMETA?(VS().step==='move'?' your video starts at '+vStarts(L()).map(fmtT1).join(', ')+'.':' your video starts at '+fmtT1(VS().start)+' in every one.'):'')}
 $('#eFive').onclick=async()=>{if(!SG)return;stop();const keep={look:C.look,lookId:C.lookId,base:C.base,range:{...range()},x:{...C.x},series:{...seriesOf()}};
- const plan=fivePlan();if(range().mode==='full'||range().mode==='lines')setRange({mode:'reel',len:30});
+ if(['full','lines','canvas'].includes(range().mode))setRange({mode:'reel',len:30});const plan=fivePlan();
  C.x.series=true;const n0=seriesNo();$('#eSet').hidden=true;$('#eRun').hidden=false;progT0=performance.now();awake(true);BOUT.forEach(o=>URL.revokeObjectURL(o.url));BOUT=[];const t0=performance.now();
- try{for(let i=0;i<5;i++){BATCH={i,n:5};const pl=plan[i];C.look=mk(keep.look);lay.clear();setSeries({n:n0+i});C.ranges[SG.id]={...range(),a:pl.a};CT=clipTimes();MIX=null;
+ try{for(let i=0;i<5;i++){BATCH={i,n:5};const pl=plan[i];C.look=mk(keep.look);lay.clear();if(C.look.bgType==='video'&&VMETA&&VS().step==='move')VS().start=vStarts(keep.look)[i];setSeries({n:n0+i});C.ranges[SG.id]={...range(),a:pl.a};CT=clipTimes();MIX=null;
    await loadFont(L().font).catch(()=>{});prog(0,'getting ready…');const r=await make();
-   const nm=(SG.name||'clip').replace(/[\\/:*?"<>|]+/g,'')+' - no. '+(n0+i)+' - '+lookName().replace(/[\\/:*?"<>|]+/g,'')+'.'+r.ext;BOUT.push({blob:r.blob,name:nm,url:URL.createObjectURL(r.blob),post:postText(),look:keep.lookId||keep.base,a:pl.a})}
+   const nm=safeName(SG.name||'clip')+' - no. '+(n0+i)+' - '+kindOf()+' - '+safeName(LINES[pl.a].x.split(/\s+/).slice(0,4).join(' '))+'.'+r.ext;BOUT.push({blob:r.blob,name:nm,url:URL.createObjectURL(r.blob),post:postText(),look:keep.lookId||keep.base,a:pl.a})}
   {const took=(performance.now()-t0)/1000,d=(CT.ce-CT.cs)*5;if(d>1)spSet(took/d)}
   setSeries({n:n0+5});
-  $('#eBatch').innerHTML=BOUT.map((o,i)=>'<li><span>'+esc(o.name)+' · '+(o.blob.size/1048576).toFixed(1)+' mb</span><button type="button" data-bdl="'+i+'">download</button><button type="button" data-bcap="'+i+'">copy its caption</button></li>').join('');$('#eBatch').hidden=false;
+  $('#eBatch').innerHTML=BOUT.map((o,i)=>'<li><span>'+esc(o.name)+' · '+mb1(o.blob.size)+'</span><button type="button" data-bdl="'+i+'">download</button><button type="button" data-bcap="'+i+'">copy its caption</button></li>').join('');$('#eBatch').hidden=false;
   const v=$('#eVid');if(v.src&&!BOUT.some(o=>o.url===v.src))URL.revokeObjectURL(v.src);v.src=BOUT[0].url;outBlob=BOUT[0].blob;outName=BOUT[0].name;LASTMADE={look:BOUT[0].look,a:BOUT[0].a};
   $('#eRun').hidden=true;$('#eDone').hidden=false;$('#eInfo').textContent='five clips made in '+Math.round((performance.now()-t0)/1000)+' s. the next one will be no. '+(n0+5)+'.';
   const p=BOUT[0].post;$('#pCap').value=p.cap;$('#pTags').value=p.tags;$('#pAlt').value=p.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent='';}
