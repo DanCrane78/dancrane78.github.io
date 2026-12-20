@@ -270,12 +270,15 @@ html.onstage,html.onstage body{background:#231a15}
 .stage{display:grid;grid-template-rows:auto auto auto auto minmax(140px,1fr) auto auto auto auto;gap:10px;height:calc(100svh - var(--toph,64px));padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 html.locked .stage{height:100svh;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
 html.locked .top{display:none}
+/* on air: a song is playing on stage. the tabs, settings and editing are out of reach until it stops */
+html.onair .top,html.onair .pb,html.onair .padmore{display:none!important}
+html.onair .stage{height:100svh;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
 .st-top{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums}
 .st-top .set{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stClock.over{color:var(--acc)}
 .slotbar input{width:4.5em;min-height:38px;padding:4px 6px;font-size:16px}
 #slotFit.over{color:var(--acc)}
-.st-top button{min-height:40px;padding:6px 12px}
+.st-top button{min-height:44px;padding:6px 12px}
 .st-top #stMidi,.st-top #stRemote{font-size:13px;border:1px solid var(--edge);padding:2px 6px;letter-spacing:.02em}.st-top #stMidi.on,.st-top #stRemote.on{border-color:var(--acc);color:var(--acc)}
 .qr{width:220px;max-width:100%;margin:10px 0;background:#fff;padding:0}.qr svg{display:block;width:100%;height:auto}
 .st-top #stCount{font-variant-numeric:tabular-nums;min-width:72px}
@@ -348,6 +351,7 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .moves button.on small{color:inherit}
 .moves button.on{box-shadow:inset 0 0 0 3px var(--onb)}
 .moves button.wait{border-color:var(--acc);border-style:dashed}
+.moves button.hold{position:relative;overflow:hidden}
 .trans{display:grid;grid-template-columns:1fr 1.6fr 1.15fr 1fr;gap:8px}
 .trans #stStop{background:var(--acc);border-color:var(--acc);color:var(--onb);font-size:22px}
 .trans #stStop small{color:inherit;opacity:.9}
@@ -388,6 +392,8 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 }
 @media (max-height:640px) and (orientation:landscape){.trans button{min-height:64px}.moves button,.padgrid button{min-height:48px}}
 @media (max-width:420px){.moves button{font-size:16px;min-height:60px}.trans button{min-height:84px}}
+/* a phone upright: the moves in one row, so the words get the room */
+@media (max-width:560px) and (orientation:portrait){.moves{display:flex;gap:6px}.moves button{flex:1 1 0;min-width:0;min-height:56px;font-size:15px;padding:4px 2px}.moves button small{font-size:11px}}
 @media (orientation:portrait) and (max-height:900px){.moves button{min-height:52px}.padgrid button{min-height:52px}.trans button{min-height:72px}.stage{gap:8px}}
 /* a short phone (an se, or a big phone with the bars showing): everything still on one screen */
 @media (orientation:portrait) and (max-height:700px){.moves button{min-height:46px;gap:0}.moves button small{font-size:12px}.padgrid button{min-height:46px}.trans button{min-height:64px}.st-prog{height:36px}.stage{gap:6px;grid-template-rows:auto auto auto auto minmax(96px,1fr) auto auto auto auto}.st-song b{font-size:20px}}
@@ -958,6 +964,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;instCan=t
 addEventListener('appinstalled',()=>{instEv=null;instCan=false;S.instHide=true;save();paintInstall();toast('dep. is installed. open it from its icon.')});
 async function doInstall(){if(!instEv)return;const e=instEv;instEv=null;instCan=false;try{await e.prompt();const c=await e.userChoice;if(c&&c.outcome!=='accepted')toast('not installed. you can install it any time from the check screen.')}catch(x){}paintInstall()}
 const playing=()=>at.play;
+const onAir=()=>tab==='stage'&&!!at.play;
 const moving=()=>!!(at.play&&!at.spin&&!at.pre&&ctx&&ctx.state==='running');
 /* where the engine is now, and where the crowd is (the sound delay later) */
 function pos(){let p=at.s;if(at.play&&!at.spin&&!at.pre&&ctx)p+=Math.max(0,ctx.currentTime-at.at)*(at.rate||1);return p}
@@ -1161,7 +1168,7 @@ if(PROMPTER){
 
 /* ---------- tabs ---------- */
 let tab=S.tab||'set';
-function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;if(t!==tab)toastOff();tab=t;S.tab=t;save();if(t!=='stage'&&show.cd){show.cd=false;$('#cdView').hidden=true;$('#cdBtn').setAttribute('aria-pressed',false)}
+function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;if(t!=='stage'&&onAir())return toast('the song is playing. stop it first.');if(t!==tab)toastOff();tab=t;S.tab=t;save();if(t!=='stage'&&show.cd){show.cd=false;$('#cdView').hidden=true;$('#cdBtn').setAttribute('aria-pressed',false)}
  for(const b of $$('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
  $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tLearn').hidden=t!=='learn';$('#tCheck').hidden=t!=='check';$('#tStage').hidden=t!=='stage';
  document.documentElement.classList.toggle('onstage',t==='stage');$('.top').classList.toggle('night',t==='stage');
@@ -1319,7 +1326,7 @@ $('#addBtn').onclick=()=>{audio().catch(()=>{});$('#file').click()};
 $('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 
 $('#libQ').oninput=paintLib;
-$('#home').onclick=e=>{e.preventDefault();if(document.documentElement.classList.contains('locked'))return;showTab('set');scrollTo(0,0)};
+$('#home').onclick=e=>{e.preventDefault();if(document.documentElement.classList.contains('locked')||onAir())return;showTab('set');scrollTo(0,0)};
 $('#pcBtn').onclick=()=>{S.pcSong=!S.pcSong;save();paintMidiOpts()};$('#runBtn').onclick=()=>{S.midiRun=!S.midiRun;save();paintMidiOpts()};
 function paintMidiOpts(){$('#pcBtn').setAttribute('aria-pressed',!!S.pcSong);$('#runBtn').setAttribute('aria-pressed',!!S.midiRun)}
 $('#goStage').onclick=()=>showTab('stage');$('#toCheck').onclick=()=>showTab('check');
@@ -1692,7 +1699,7 @@ function loopOff(){send({t:'loop',on:false});at.loop=null;paintMoves()}
 function rewind(){const sg=curSong();if(!at.play||!sg)return;let to=0;if(S.rewTo==='part'){const p=pos();for(const s of sg.sections)if(s.t<=p-.5)to=s.t}send({t:'spin',s:to});at.spin=true;paintMoves()}
 function echoOut(){if(!at.play)return;send({t:'echo'});at.echo=true;paintMoves()}
 function jumpTo(s){if(!at.play){send({t:'seek',s});at.s=s;at.at=ctx?ctx.currentTime:0;paintStage(true);return}send({t:'jump',s});at.jump=true;show.going=s;paintParts()}
-const ACTS={go:'play, or the next song when stopped',stop:'stop (fade out)',cut:'cut the beat',loop:'loop',sweep:'sweep',rewind:'rewind',echo:'echo out',next:'next song',prev:'last song (when stopped)',line:'next line (words on tap)',lineBack:'back a line',click:'click on or off',keyDn:'key down a semitone',keyUp:'key up a semitone',none:'nothing'};
+const ACTS={go:'play, or the next song when stopped',nextPart:'the next part (lands on the next bar)',stop:'stop (fade out)',cut:'cut the beat',loop:'loop',sweep:'sweep',rewind:'rewind',echo:'echo out',next:'next song',prev:'last song (when stopped)',line:'next line (words on tap)',lineBack:'back a line',click:'click on or off',keyDn:'key down a semitone',keyUp:'key up a semitone',none:'nothing'};
 function toggleClick(){S.click=!S.click;save();audio().catch(()=>{});sendClick();paintOpts();paintTonight();toast(S.click?'click on'+(S.clickSide==='l'?', left only.':S.clickSide==='r'?', right only.':'.'):'click off.')}
 function keyStep(sg,d){if(!sg)return;const k=clamp((sg.key|0)+d,-6,6);if(k===(sg.key|0))return toast('key '+(k>0?'+':'')+k+' is as far as it goes.');sg.key=k;saveSong(sg);pushMeta(sg);if(sg===ed())paintSpeed();paintStage(true);toast(k?'key '+(k>0?'+':'−')+Math.abs(k)+'.':'back in the original key.')}
 const HOLDS={cut:[cutOn,cutOff],loop:[loopOn,loopOff],sweep:[swOn,swOff]};
@@ -1700,7 +1707,7 @@ const pressed={};
 function press(a){if(a==='go'){if(at.play)return;if(show.ended||!curSong())return;goPlay()}
  else if(a==='stop'){const now=performance.now();if(at.play&&now-show.stopAt<2500)stopFade(.01);else stopFade(fo())}
  else if(a==='rewind')rewind();else if(a==='echo')echoOut();else if(a==='next'){if(!at.play)nextSong()}else if(a==='prev'){if(!at.play)prevSong()}
- else if(a==='line')nextLine(1);else if(a==='lineBack')nextLine(-1);
+ else if(a==='nextPart')nextPart();else if(a==='line')nextLine(1);else if(a==='lineBack')nextLine(-1);
  else if(a==='click')toggleClick();else if(a==='keyDn'||a==='keyUp')keyStep(curSong(),a==='keyUp'?1:-1);
  else if(/^pad\d$/.test(a))padPress(+a[3]);
  else if(HOLDS[a]){const on=moveOn(a);
@@ -1714,7 +1721,7 @@ function release(a){if(/^pad\d$/.test(a)){padRelease(+a[3]);return}if(HOLDS[a]&&
 function padBtn(el,a){el.addEventListener('pointerdown',e=>{e.preventDefault();cap(el,e);press(a)});
  const up=()=>release(a);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
  el.addEventListener('click',e=>{if(e.detail===0){press(a);setTimeout(()=>release(a),150)}});el.addEventListener('contextmenu',e=>e.preventDefault())}
-padBtn($('#mvCut'),'cut');padBtn($('#mvLoop'),'loop');padBtn($('#mvSweep'),'sweep');padBtn($('#mvRew'),'rewind');padBtn($('#mvEcho'),'echo');padBtn($('#mvLine'),'line');
+padBtn($('#mvCut'),'cut');padBtn($('#mvLoop'),'loop');padBtn($('#mvSweep'),'sweep');padBtn($('#mvLine'),'line');
 function paintPadGrid(){const g=$('#stPads');g.innerHTML='';S.pads.forEach((p,i)=>{const b=document.createElement('button');b.innerHTML=esc(padName(i))+'<small>'+PAD_KEYS[i]+(p.mode==='hold'?' · hold':'')+(p.q?' · on the beat':'')+'</small>';g.append(b);padBtn(b,'pad'+i);
   dropOn(b,async fs=>{const m=await addMine(fs);if(m){S.pads[i].src='snd:'+m.id;save();loadPad(i);paintPadGrid();toast('pad '+(i+1)+' is now '+m.name+'.')}})});
  if(!document.documentElement.classList.contains('locked')){const c=document.createElement('button');c.className='padmore';c.textContent='change the sounds →';c.onclick=()=>{showTab('check');setTimeout(()=>$('#padSet').scrollIntoView({block:'start'}),50)};g.append(c)}}
@@ -1741,6 +1748,12 @@ function wsAnchor(){const sg=curSong();if(!sg||sg.manual||at.id!==sg.id||!moving
  const ms=clamp(Math.round((t-best.t)*100)*10,-2000,2000);sg.wsync=ms;saveSong(sg);bcast('edit');wsPaint();
  toast(!ms?'the words are on time.':'words '+(Math.abs(ms)/1000).toFixed(2)+' '+(ms<0?'sooner':'later')+'. kept with this song.')}
 $('#wsNow').onclick=wsAnchor;
+/* rewind and echo out change the song for good: while it plays they need a hold, so a stray tap can't do it. a pedal or key is still instant */
+$('#mvRew').classList.add('hold');$('#mvEcho').classList.add('hold');
+holdBtn($('#mvRew'),500,()=>at.play,()=>press('rewind'),'hold rewind to go back.');
+holdBtn($('#mvEcho'),500,()=>at.play,()=>press('echo'),'hold echo out to end the song.');
+/* the next part: for a pedal or key, so one foot can move the song on */
+function nextPart(){const sg=curSong();if(!sg||!sg.sections||!sg.sections.length)return toast('this song has no parts marked.');const p=heard()+.05,nx=sg.sections.find(x=>x.t>p);if(!nx)return toast('this is the last part.');jumpTo(nx.t)}
 holdBtn($('#stNextB'),700,()=>at.play,()=>at.play?toSong(show.idx+1,false):nextSong(),'hold to skip to the next song.');
 holdBtn($('#stPrev'),700,()=>at.play,()=>prevSong(),'hold to start this song again.');
 holdBtn($('#lockBtn'),900,()=>document.documentElement.classList.contains('locked'),()=>lock(!document.documentElement.classList.contains('locked')),'hold to unlock.');
@@ -2041,6 +2054,10 @@ async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const i
   res.push(offOK?['ok','saved for offline','everything dep. needs is on this device. no signal needed.']:['bad','not saved for offline yet','open dep. once more with signal, wait a few seconds, then check again.','check again',()=>{checkOff();runChecks()}]);
   const home=isHome(),fix=instCan?'install dep. and it opens full screen from its own icon.':isIOS?'tap the share button, then add to home screen. from then on, open dep. from that icon.':'your browser\'s menu has install, or add to home screen.';
   res.push(home?['ok','on the home screen','it opens full screen, and your songs are kept.'+used]:['bad','not on the home screen',(kept?'':'until it is, this browser can delete your songs if you don\'t open dep. for 7 days. ')+fix,instCan?'install dep.':null,instCan?doInstall:null])}
+ /* the click: on both sides it goes out with the music, so the room hears it too */
+ if(S.click&&S.clickSide!=='l'&&S.clickSide!=='r')res.push(['bad','the click goes out with the music','on both sides, the room hears it too. send it to one side and take that side to your ears only.','send it to one side',()=>openMore('#clickOpt')]);
+ /* the battery, where the browser says (chrome on android and laptops. iphones don't, so it stays a tick below) */
+ if(navigator.getBattery){try{const b=await navigator.getBattery();const pc=Math.round(b.level*100);res.push(b.charging||pc>=50?['ok','battery '+pc+'%'+(b.charging?', charging':''),'']:['bad','battery '+pc+'%, not charging','plug the charger in before the set.'])}catch(e){}}
  res.push('wakeLock' in navigator?['ok','the screen stays on','while you\'re on stage.']:['bad',"this browser can't keep the screen on",'turn off auto-lock: settings, display, auto-lock, never.']);
  res.push(S.lat!=null?['ok','sound delay measured: '+S.lat+' ms','']:['ok','sound delay on auto ('+Math.round(delay()*1000)+' ms)','right for a cable. on bluetooth or airplay, measure it.','measure it',()=>openMore('#timingH')]);
  put()}
@@ -2353,7 +2370,7 @@ let lastPaint=0,lastResume=0;
 /* if the page closes mid-song (a crash, a phone call, a flat battery), it opens again on the same song, at the same place */
 const RK='dc-stage-resume';
 function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.id,idx:show.idx,s:at.play?pos():0,play:at.play,started:show.started,at:Date.now()}))}catch(e){}}
-(function loop(){requestAnimationFrame(loop);const now=performance.now();
+(function loop(){requestAnimationFrame(loop);const now=performance.now();{const oa=onAir(),h=document.documentElement;if(oa!==h.classList.contains('onair')){h.classList.toggle('onair',oa);paintPath();setTimeout(()=>{sizeCv();lv.refit()},60)}}
  if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t-wsOf(sg),60/sg.bpm);drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
   {const m=$('#stMidi');m.hidden=!(window.dcMidi&&dcMidi.on);m.classList.toggle('on',now-midiLit<200)}
   if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock();if(show.cd)cdPaint(cdModel())}
@@ -2436,7 +2453,7 @@ setInterval(()=>{if(!(PG.on&&PG.step==='try'&&tab==='stage'))return;const t=TIPS
 
 /* ---------- the bar ---------- */
 function paintPath(){const bar=$('#pathBar');if(!bar)return;const h=document.documentElement,wel=!$('#welcome').hidden,locked=h.classList.contains('locked');
- const vis=!!PG.on&&!wel&&!locked&&!show.cd;bar.hidden=!vis;h.classList.toggle('pathon',vis);
+ const vis=!!PG.on&&!wel&&!locked&&!show.cd&&!h.classList.contains('onair');bar.hidden=!vis;h.classList.toggle('pathon',vis);
  /* on stage, past the demo, the bar slims down to the count and the steps, and the stage shrinks to sit above it */
  bar.classList.toggle('min',tab==='stage'&&PG.step!=='try');bar.classList.toggle('tight',tab==='stage'&&PG.step==='try');
  const g=!!PG.on&&PG.step==='songs'&&tab==='song'&&!pgFull;h.classList.toggle('pg-song',g);h.dataset.pgsub=PG.sub;$('#pgSong').hidden=!g;if(g)paintPg();
@@ -2483,7 +2500,7 @@ async function pathGo(k){if(PG.step==='try'&&k!=='try')leaveTry();PG.on=true;PG.
  showTab(k)}
 /* the top tabs still work: the bar follows them */
 const _showTab=showTab;
-showTab=function(t){_showTab(t);if(PG.on){const m={set:'set',song:'songs',check:'check',stage:PG.step==='try'?'try':'stage'}[t];if(m&&m!==PG.step){if(PG.step==='try')leaveTry();PG.step=m;pgFull=false;save()}}paintPath()};
+showTab=function(t){if(t!=='stage'&&(onAir()||document.documentElement.classList.contains('locked')))return _showTab(t);_showTab(t);if(PG.on){const m={set:'set',song:'songs',check:'check',stage:PG.step==='try'?'try':'stage'}[t];if(m&&m!==PG.step){if(PG.step==='try')leaveTry();PG.step=m;pgFull=false;save()}}paintPath()};
 const _fitText=paintFitText;paintFitText=function(){_fitText();paintPath()};
 
 /* ---------- step 1: the demo, on the stage, playing ---------- */
