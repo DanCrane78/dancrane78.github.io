@@ -219,6 +219,7 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .checks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;flex-wrap:nowrap}
 .checks input[type=checkbox]{width:26px;height:26px;margin:0;flex:none;accent-color:var(--ink)}
 .tonight{border:1px solid var(--ink);margin:0 0 22px}
+.tierask{position:fixed;inset:auto 0 0 0;z-index:60;background:var(--bg);color:var(--ink);border-top:1px solid var(--edge);padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px))}.tierask p{margin:0 0 12px;font-size:18px}
 .tonight .now{padding:14px 16px;font-size:21px;font-weight:500;border-bottom:1px solid var(--edge)}
 .tonight .now.go{background:var(--ink);color:var(--bg)}
 .tonight .now.no{background:var(--acc);color:var(--onb)}
@@ -1133,12 +1134,52 @@ function waveOf(b){const N=1600,L=b.getChannelData(0),R=b.numberOfChannels>1?b.g
 function peaksOf(b){const W=900,L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,st=L.length/W,o=[];let m=0;
  for(let x=0;x<W;x++){let p=0;for(let i=Math.floor(x*st),j=Math.floor((x+1)*st);i<j;i+=3)p=Math.max(p,Math.abs(L[i]),Math.abs(R[i]));o.push(p);m=Math.max(m,p)}
  return o.map(v=>Math.round(v/(m||1)*255))}
+/* ---------- tiers: built, dormant. NOT ACTIVE ----------
+   tiersActive is the one switch. while it is false nothing below limits, asks, shows or stores anything:
+   unlimited songs and sets, as always. the lines between the markers are pure (no page state), so they are unit-tested on their own.
+   never gated at any tier: playback, timed words, stage and night stage, stop, the words nudge, skip and reload, backup and restore. */
+/*@tiers-begin*/
+const tiersActive=false;
+const TIERS=(()=>{
+ const FREE={songs:15,sets:2};
+ // the library: each song once, however many sets hold it. the demo song never counts
+ const songCount=songs=>{const ids=new Set();for(const sg of songs)if(sg&&sg.id&&!sg.demo)ids.add(sg.id);return ids.size};
+ // sets you made. a set opened from a backup file, and any system set, carries a kind and never counts
+ const setCount=sets=>sets.filter(st=>st&&!st.kind).length;
+ // how many more can be added now. Infinity: not gated (tiers off, unlocked, or the show is on: stage, playing, a gig)
+ function room(what,st){if(!st.active||st.tier==='unlocked'||st.live)return Infinity;
+  const used=what==='song'?songCount(st.songs):setCount(st.sets),cap=what==='song'?FREE.songs:FREE.sets;return Math.max(0,cap-used)}
+ // asking to add n: how many go ahead, and whether to show the prompt
+ function gate(what,n,st){const k=room(what,st);return k>=n?{allow:n,ask:false}:{allow:k,ask:true}}
+ const COPY={song:"that's 15 songs. dep. free covers a whole first gig. unlock once for your whole repertoire. no subscription.",
+  set:"that's 2 sets. dep. free covers a whole first gig. unlock once for every set you play. no subscription.",yes:'unlock.',no:'not now.'};
+ // entitlement: free or unlocked, kept on this device only. no account, no network
+ const ENT_KEY='dep-entitlement';
+ function readEnt(store){try{const o=JSON.parse(store.getItem(ENT_KEY)||'null');if(o&&o.v===1&&(o.tier==='free'||o.tier==='unlocked'))return o}catch(e){}return{v:1,tier:'free'}}
+ function writeEnt(store,o){try{store.setItem(ENT_KEY,JSON.stringify({v:1,tier:o.tier==='unlocked'?'unlocked':'free',at:o.at||Date.now()}))}catch(e){}}
+ // offline licence check, for later. STUB: no key format, no secret, no network. a verifier (key => Promise<{ok:boolean}>) is plugged in when tiers go live
+ let verifier=null;
+ const setVerifier=f=>{verifier=typeof f==='function'?f:null};
+ async function verifyLicence(key,store){if(!verifier)return{ok:false,reason:'no verifier yet'};let r;try{r=await verifier(String(key||''))}catch(e){return{ok:false,reason:'verifier failed'}}
+  if(r&&r.ok===true){writeEnt(store,{tier:'unlocked'});return{ok:true}}return{ok:false,reason:'not valid'}}
+ // PLACEHOLDER: no price and no checkout. set this when tiers go live; until then unlock. only says so
+ const UNLOCK_URL=null;
+ return{FREE,songCount,setCount,room,gate,COPY,ENT_KEY,readEnt,writeEnt,setVerifier,verifyLicence,UNLOCK_URL}})();
+/*@tiers-end*/
+/* the page side: only ever reached when tiersActive is true */
+const tierState=()=>({active:tiersActive,tier:TIERS.readEnt(localStorage).tier,songs:[...songs.values()],sets,live:tab==='stage'||!!at.play||document.documentElement.classList.contains('onair')});
+function tierAsk(what){if(!tiersActive||$('#tierAsk'))return;const d=document.createElement('div');d.id='tierAsk';d.className='tierask night g';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML='<p></p><div class="bar"><button class="ink" data-a="y"></button><button data-a="n"></button></div>';d.querySelector('p').textContent=TIERS.COPY[what];d.querySelector('[data-a=y]').textContent=TIERS.COPY.yes;d.querySelector('[data-a=n]').textContent=TIERS.COPY.no;
+ d.querySelector('[data-a=n]').onclick=()=>d.remove();
+ d.querySelector('[data-a=y]').onclick=()=>{/* PLACEHOLDER: checkout goes here when tiers go live */if(TIERS.UNLOCK_URL)open(TIERS.UNLOCK_URL,'_blank','noopener');d.remove()};
+ document.body.append(d);d.querySelector('[data-a=n]').focus()}
+function tierTake(what,list){const g=TIERS.gate(what,list.length,tierState());if(g.ask)tierAsk(what);return list.slice(0,g.allow)}
 async function addFile(name,ab,extra){const copy=ab.slice(0);let b;
  try{b=await decode(ab)}catch(e){toast("couldn't open "+name+". try an mp3 or a wav.");return null}
  const t=findTempo(b);let lufs=null;try{lufs=loudness(b)}catch(e){}
  const sg=Object.assign({id:uid(),name,dur:b.length/b.sampleRate,bpm:t.bpm,off:t.off,lufs,trim:0,peaks:peaksOf(b),wave:waveOf(b),sections:[],lines:[],added:Date.now()},extra||{});
  await db.put('audio',copy,sg.id);await saveSong(sg);return sg}
-async function addFiles(files){files=[...files].filter(Boolean);if(!files.length)return;await audio().catch(()=>{});let n=0;
+async function addFiles(files){files=[...files].filter(Boolean);if(!files.length)return;if(tiersActive){files=tierTake('song',files);if(!files.length)return}await audio().catch(()=>{});let n=0;
  for(const f of files){toast('reading '+f.name+(files.length>1?' ('+(n+1)+' of '+files.length+')':'')+'…');
   const sg=await addFile(f.name.replace(/\.[a-z0-9]+$/i,''),await f.arrayBuffer());if(sg){addToSet(sg.id);n++}}
  if(n)toast(n===1?'added. open the song screen to add the words.':'added '+n+' songs.');paintSet()}
@@ -1498,8 +1539,8 @@ function move(it,d){const cur=curItem(),a=set.items,i=a.indexOf(it),j=i+d;if(j<0
 /* after the set changes, the stage stays on the song it was on */
 function refollow(cur){if(!cur)return;const k=items().indexOf(cur);if(k>=0)show.idx=k;else show.idx=clamp(show.idx,0,Math.max(0,items().length-1));paintSig=''}
 $('#setSel').onchange=e=>pickSet(sets.find(s=>s.id===e.target.value));
-$('#setNew').onclick=()=>{const n=prompt('name the new set','set '+(sets.length+1));if(!n)return;newSet(n.trim().toLowerCase()||'my set');show.idx=0;paintSet()};
-$('#setCopy').onclick=()=>{if(!set)return;const n=prompt('name the copy',set.name+' copy');if(!n)return;
+$('#setNew').onclick=()=>{if(tiersActive&&!tierTake('set',[1]).length)return;const n=prompt('name the new set','set '+(sets.length+1));if(!n)return;newSet(n.trim().toLowerCase()||'my set');show.idx=0;paintSet()};
+$('#setCopy').onclick=()=>{if(!set)return;if(tiersActive&&!tierTake('set',[1]).length)return;const n=prompt('name the copy',set.name+' copy');if(!n)return;
  const c={id:uid(),name:n.trim().toLowerCase()||set.name+' copy',items:set.items.map(i=>({...i}))};sets.push(c);set=c;S.set=c.id;save();saveSet();show.idx=0;show.started=null;paintSet();toast('copied. change this one; the other stays as it was.')};
 $('#setRen').onclick=()=>{if(!set)return;const n=prompt('rename this set',set.name);if(!n)return;set.name=n.trim().toLowerCase()||set.name;saveSet();paintSet()};
 $('#setDel').onclick=()=>{if(!set||sets.length<2)return;if(!confirm('delete the set "'+set.name+'"? the songs stay on this device.'))return;db.del('sets',set.id).catch(()=>{});sets=sets.filter(s=>s!==set);set=sets[0];S.set=set.id;save();show.idx=0;paintSet()};
@@ -2645,7 +2686,7 @@ async function openSetFile(f){const ab=await f.arrayBuffer(),u=new Uint8Array(ab
  /* the desk: on a clean device it simply comes with the set. on a device with its own songs, only if you say so */
  let deskMsg='';if(j.desk&&!deskSame(j.desk)){if(clean||confirm('this file has its own desk settings (levels, click, loudness). use them here? cancel keeps yours.')){deskUse(j.desk);deskMsg=' the desk settings came with it.'}else deskMsg=' your desk settings are kept.'}
  let name=String(j.set&&j.set.name||'opened set'),k=2;const base=name;while(sets.some(s=>s.name===name))name=base+' '+k++;
- const ns={id:uid(),name,items:(j.set&&j.set.items||[]).filter(i=>songs.has(i.id)).map(i=>({id:i.id,go:i.go||'wait',skip:!!i.skip}))};
+ const ns={id:uid(),name,kind:'opened',items:(j.set&&j.set.items||[]).filter(i=>songs.has(i.id)).map(i=>({id:i.id,go:i.go||'wait',skip:!!i.skip}))};
  sets.push(ns);set=ns;S.set=ns.id;save();await saveSet();show.idx=0;show.started=null;show.ended=false;paintSet();
  if(!at.play&&ns.items.length){showTab('stage');prepare().catch(()=>{})}
  toast('opened "'+name+'": '+ns.items.length+' song'+(ns.items.length!==1?'s':'')+(added<ns.items.length?' ('+(ns.items.length-added)+' already here, kept as they were)':'')+'.'+deskMsg)}
@@ -2874,7 +2915,7 @@ $('#learnGo').onclick=()=>showTab('learn');
 $('#pgFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)loadTrack(fs)};
 addEventListener('drop',e=>{if(!(tab==='song'&&document.documentElement.classList.contains('pg-song')&&PG.sub==='track'))return;e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length)loadTrack([...e.dataTransfer.files])});
 addEventListener('dragover',e=>{if(tab==='song'&&document.documentElement.classList.contains('pg-song')&&PG.sub==='track')e.preventDefault()});
-async function loadTrack(fs){await audio().catch(()=>{});const L=$('#pgLoad');fs=fs.slice().sort((a,b)=>b.size-a.size);const main=fs[0];
+async function loadTrack(fs){if(tiersActive&&!tierTake('song',[1]).length)return;await audio().catch(()=>{});const L=$('#pgLoad');fs=fs.slice().sort((a,b)=>b.size-a.size);const main=fs[0];
  if(L){L.disabled=true;L.textContent='reading '+main.name+'…'}
  let sg=null;try{sg=await addFile(main.name.replace(/\.[a-z0-9]+$/i,'').toLowerCase(),await main.arrayBuffer())}catch(x){sg=null}
  if(!sg){pgErr="couldn't open "+main.name+". dep. plays mp3, wav, m4a, aiff and flac. try another file?";paintPg();return}
