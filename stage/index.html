@@ -1508,6 +1508,9 @@ function paintSecs(){const sg=ed(),ul=$('#secList');ul.innerHTML='';const n={};
  sg.sections.forEach((s,i)=>{n[s.n]=(n[s.n]||0)+1;const li=document.createElement('li');li.innerHTML='<span class="t">'+fmtT(s.t)+'</span><span class="nm">'+esc(s.n)+'</span><button data-a="go">▶ from here</button><button data-a="rm" aria-label="Remove '+esc(s.n)+'">×</button>';
   li.querySelector('[data-a=go]').onclick=()=>playEd(s.t);li.querySelector('[data-a=rm]').onclick=()=>{sg.sections.splice(i,1);saveSong(sg);paintSecs();drawWave()};ul.append(li)})}
 /* words */
+/* your timings win: anything that would replace timed lines asks first */
+const timedN=sg=>sg.lines.filter(l=>l.t!=null&&l.x!=='').length;
+const keepAsk=(sg,what)=>{const n=timedN(sg);return !n||confirm(what+' this song has '+n+' timed line'+(n>1?'s':'')+'. replace them? cancel keeps yours.')};
 $('#lyrUse').onclick=()=>{const sg=ed(),nl=parseWords($('#lyrText').value),old=sg.lines;
  // keep the times of lines that haven't changed
  const pool=old.slice();for(const l of nl){const k=pool.findIndex(o=>o.x===l.x);if(k>=0){l.t=pool[k].t;l.wt=pool[k].wt&&pool[k].wt.length===nWords(l.x)?pool[k].wt:null;pool.splice(k,1)}}
@@ -1621,7 +1624,7 @@ $('#aiGuideBtn').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)retur
   aiSay('keeping the vocal…',.5);await keepGuide(sg,r.v,lag,sr,n);aiSay('done: the vocal is a layer called guide vocal. switch it on with the button by play.',null)}
  catch(err){aiSay("that didn't work: "+err.message,null)}finally{AI.busy=false;aiPaint()}};
 $('#aiStop').onclick=()=>{if(AI.w){AI.w.terminate();AI.w=null}AI.busy=false;aiSay('stopped.');aiPaint()};
-$('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
+$('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;if(!keepAsk(sg,'pulling the words writes new words and times, a rough guess for you to fix.'))return;const sig0=JSON.stringify(sg.lines.map(l=>[l.x,l.t]));
  if(sg.lines.some(l=>l.x)&&!confirm('this replaces the words this song has now. go on?'))return;
  AI.busy=true;aiPaint();try{
   const {lag,sr,orig,r,n}=await aiPrep(sg);let v=orig,took=false;if(AI.strip&&r.kept<.6){v=r.v;took=true}
@@ -1635,13 +1638,14 @@ $('#aiGo').onclick=async()=>{const sg=ed();if(!sg||!AI.file||AI.busy)return;
    const segs=piecesOf(a16,took);w.postMessage({audio:a16,segs,quiet:took,model:AI.model,lang:$('#aiLang').value},[a16.buffer])});
   const lines=linesOf(words.map(w=>({...w,s:toInst(lag,w.s),e:toInst(lag,w.e)})),sg.dur);
   if(!lines.some(l=>l.x)){aiSay("didn't hear any words. if the original is very busy, try \"better\".");return}
+  if(JSON.stringify(sg.lines.map(l=>[l.x,l.t]))!==sig0&&!keepAsk(sg,'the words are ready, but you changed this song while it listened.')){aiSay('kept your words and timings. nothing changed.');return}
   sg.lines=lines;sg.manual=false;saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();drawWave();bcast('edit');
   aiSay('done: '+lines.filter(l=>l.x).length+' lines, every word timed. it will have got some words wrong: fix them in the box above and press use these words. the timings stay.'+(r.kept<.6?' the vocal is kept as a guide vocal: switch it on by play to learn the words.':''),null);
   $('#lyrText').focus()}
  catch(err){aiSay(/fetch|network/i.test(err.message)?"couldn't download the listening model. it needs a connection the first time.":"that didn't work: "+err.message,null)}
  finally{AI.busy=false;aiPaint()}};
 $('#lrcIn').onclick=()=>$('#lrcFile').click();
-$('#lrcFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const text=await f.text(),sg=ed();const lr=text.includes('-->')?fromSrt(text):fromLrc(text);
+$('#lrcFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const text=await f.text(),sg=ed();if(!keepAsk(sg,'the file brings its own words and times.'))return toast('kept your words and timings.');const lr=text.includes('-->')?fromSrt(text):fromLrc(text);
 
  if(lr){sg.lines=lr;toast('opened '+lr.length+' timed lines'+(lr.some(l=>l.wt)?', with word timings.':'.'))}else{sg.lines=parseWords(text);toast('opened the words. time them below.')}
  saveSong(sg);$('#lyrText').value=wordsText(sg.lines);paintLines();drawWave();bcast('edit')};
@@ -1682,7 +1686,7 @@ function paintSync(){const sg=ed();$('#syncBox').classList.toggle('on',sync.on);
 async function startSync(i){const sg=ed();if(!sg||!sg.lines.length)return toast('add the words first.');
  sync.on=true;sync.i=i;sync.j=0;const prev=i>0?sg.lines[i-1].t:null;const from=i===0?0:Math.max(0,(prev!=null?prev:(sg.lines[i].t||0))-2);
  await playEd(from);paintSync();paintLineNow();$('#syncBox').scrollIntoView({block:'nearest',behavior:'smooth'})}
-$('#syncGo').onclick=()=>sync.on?(stopEd(),paintSync()):startSync(0);
+$('#syncGo').onclick=()=>sync.on?(stopEd(),paintSync()):(keepAsk(ed(),'timing from the top replaces each line\'s time as you tap.')&&startSync(0));
 $('#smL').onclick=()=>{sync.mode='lines';sync.j=0;paintSync()};$('#smW').onclick=()=>{sync.mode='words';sync.j=0;paintSync()};
 function tapSync(who){const sg=ed();if(!sync.on||!sg)return;const l=sg.lines[sync.i];if(!l)return;const t=Math.round(Math.max(0,heard())*1000)/1000;
  if(who!=null&&l.x!==''&&(sync.mode!=='words'||sync.j===0)){l.w=who;$('#lyrText').value=wordsText(sg.lines)}
