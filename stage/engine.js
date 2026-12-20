@@ -117,7 +117,8 @@ class StageEngine extends Base {
         w.h = (m.s || 0) * sr; w.g = 0; w.on = true; w.st = null; w.tempoT = null; this.cur = w; this.reset(); this.fadeTo(w, 1, m.len, false); break
       }
       // mix: the next song starts on the next bar line, at the same tempo, and glides to its own once the old one has gone
-      case 'segue': if (v && v.on && this.V.get(m.to)) this.seg = { to: m.to, bars: m.bars || 4 }; break;
+      // own: a skip to another song on the bar line, at its own tempo, with a short crossfade (len s), from s or back to where it was
+      case 'segue': if (v && v.on && this.V.get(m.to)) this.seg = { to: m.to, bars: m.bars || 4, own: !!m.own, len: m.len, s: m.s, back: m.back, tag: m.tag }; else if (m.cancel) this.seg = null; break;
       case 'cut':
         if (m.on) { this.cut.on = true; this.cut.back = false; if (m.mode) this.cut.mode = m.mode }
         else if (this.cut.on) { if (m.now || !(v && v.on)) { this.cut.on = false; this.cut.back = false } else this.cut.back = true }
@@ -134,7 +135,14 @@ class StageEngine extends Base {
           if (b - a > XF * 4) this.loop = { a, b };
         } else this.loop = null;
         break;
-      case 'jump': if (v) { if (m.now || !v.on) { v.h = Math.max(0, Math.min(v.N - 1, m.s * sr)); this.loop = null; this.lastBar = this.lastBeat = null } else this.jump = m.s * sr } break;
+      // a jump: to a place (s), or back to where a jump came from (back: the same bars on from where it left). on the next bar line,
+      // or at once (now) with a short crossfade (xf seconds) for a song with no steady beat. cancel takes back one still waiting
+      case 'jump': if (v) {
+        if (m.cancel) { this.jump = null; break }
+        const j = m.back ? { from: m.back.from * sr, to: m.back.to * sr } : { s: m.s * sr };
+        if (m.now || !v.on) { const to = this.clampH(v, j.s != null ? j.s : j.from + (v.h - j.to)), fr = v.h; if (v.on) this.xf = { p: v.h, k: 0, n: Math.max(XF, Math.round((m.xf || 0) * sr)) }; v.h = to; this.jump = null; this.loop = null; this.lastBar = this.lastBeat = null; if (m.tag != null) this.ev.push({ t: 'jumped', id: v.id, from: fr / sr, to: to / sr, tag: m.tag }) }
+        else { j.tag = m.tag; this.jump = j }
+      } break;
       case 'spin': if (v && v.on) { this.spin = { p: v.h, t: 0, to: Math.max(0, m.s * sr) }; this.loop = this.jump = this.xf = this.seg = null; this.cut.on = this.cut.back = false; this.sw.on = this.sw.back = false } break;
       case 'echo': if (v && v.on && !this.echo) { this.echo = { dry: 1, step: 1 / (this.spb(v) / v.tempo * 2) }; this.dt = .75 * this.spb(v) / v.tempo; this.loop = null } break;
       case 'rate': this.rate = Math.max(.25, Math.min(2, m.r || 1)); break;
@@ -207,7 +215,7 @@ class StageEngine extends Base {
     if (v.st || this.needSt(v)) { if (!v.st) v.st = this.mkSt(); this.stretch(v, bc) }
     else {
       this.mix(v, v.h, bc);
-      if (cur && this.xf) { const k = this.xf.k / XF, a = this.ml, b = this.mr; this.mix(v, this.xf.p, bc); this.ml = a * k + this.ml * (1 - k); this.mr = b * k + this.mr * (1 - k); this.xf.p += adv; if (++this.xf.k >= XF) this.xf = null }
+      if (cur && this.xf) { const k = this.xf.k / (this.xf.n || XF), a = this.ml, b = this.mr; this.mix(v, this.xf.p, bc); this.ml = a * k + this.ml * (1 - k); this.mr = b * k + this.mr * (1 - k); this.xf.p += adv; if (++this.xf.k >= (this.xf.n || XF)) this.xf = null }
     }
     v.h += adv;
     if (v.h >= v.N) {
@@ -221,8 +229,20 @@ class StageEngine extends Base {
     v.g = v.g < v.gt ? Math.min(v.gt, v.g + v.step) : Math.max(v.gt, v.g - v.step);
     if (v.g === 0 && v.stop) { v.on = false; v.stop = false; if (v === this.cur) this.ev.push({ t: 'stopped', id: v.id }) }
   }
-  startSeg(v) {
-    const w = this.V.get(this.seg.to), bars = this.seg.bars; this.seg = null; if (!w) return;
+  clampH(v, h) { return Math.max(0, Math.min(v.N - 1, h)) }
+  startSeg(v, L) {
+    const sg = this.seg, w = this.V.get(sg.to), bars = sg.bars; this.seg = null; if (!w) return;
+    if (sg.own) {
+      // a skip: the other song comes in on this bar line at its own tempo. back: the bars played since are added on, so it is where it would have been
+      const bw = 4 * this.spb(w), bv = 4 * this.spb(v), fl = ((w.off % (4 * 60 / w.bpm)) || 0) * this.sr;
+      let h = sg.back ? sg.back.from * this.sr + Math.round((L - sg.back.to * this.sr) / bv) * bw : sg.s != null ? sg.s * this.sr : fl;
+      h = this.clampH(w, h + (v.h - L) * bw / bv); const len = Math.max(.01, sg.len || .05);
+      w.tempoT = null; w.h = h; w.g = 0; w.on = true; w.st = null;
+      this.fadeTo(v, 0, len, true); this.old = v; this.cur = w; this.reset(); this.fadeTo(w, 1, len, false);
+      if (!this.echo) this.dt = .75 * this.spb(w) / (w.tempo || 1);
+      this.ev.push({ t: 'segued', id: w.id, from: v.id, own: true, fromS: L / this.sr, toS: h / this.sr, tag: sg.tag });
+      return;
+    }
     const len = bars * 4 * this.spb(v) / v.tempo / this.sr; // seconds, as the old song plays
     const own = w.tempo; w.tempo = Math.max(.75, Math.min(1.33, v.bpm * v.tempo / w.bpm)); w.tempoT = Math.abs(w.tempo - own) > 1e-4 ? own : null;
     w.h = ((w.off % (4 * 60 / w.bpm)) || 0) * this.sr; w.g = 0; w.on = true; w.st = null;
@@ -247,8 +267,12 @@ class StageEngine extends Base {
         if (this.lastBar !== null && bi > this.lastBar) {
           if (cut.back) { cut.on = false; cut.back = false }
           if (sw.back) { sw.on = false; sw.back = false }
-          if (this.jump !== null) { v.h = Math.max(0, Math.min(v.N - 1, this.jump + (v.h - (b0 + bi * bar)))); this.jump = null; this.loop = null; this.xf = null; bi = Math.floor((v.h - b0) / bar) }
-          if (this.seg) { this.startSeg(v); v = this.cur; bi = null }
+          if (this.jump !== null) {
+            const L = b0 + bi * bar, j = this.jump, base = j.s != null ? j.s : j.from + (L - j.to), fr = v.h;
+            v.h = this.clampH(v, base + (v.h - L)); this.xf = { p: fr, k: 0, n: XF }; this.jump = null; this.loop = null; bi = Math.floor((v.h - b0) / bar)
+            if (j.tag != null) this.ev.push({ t: 'jumped', id: v.id, from: L / this.sr, to: base / this.sr, tag: j.tag })
+          }
+          if (this.seg) { this.startSeg(v, b0 + bi * bar); v = this.cur; bi = null }
         }
         this.lastBar = bi;
         if (v === this.cur) {

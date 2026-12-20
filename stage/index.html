@@ -308,6 +308,10 @@ html.onair .stage{height:100svh;padding-top:calc(env(safe-area-inset-top,0px) + 
 .st-state{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:22px;font-size:15px;color:var(--dim)}
 .st-state .beats{margin-left:auto}
 .st-state .pa{text-transform:none;flex-basis:100%;display:flex;align-items:baseline;gap:10px;font-size:15px;color:var(--dim);min-height:1.6em}.st-state .pa[hidden]{display:none}
+.st-state .sec{display:inline-flex;align-items:baseline;gap:10px;color:var(--dim);margin-right:4px}.st-state .sec[hidden]{display:none}
+.st-state .sec b{font-weight:500;color:var(--ink);font-size:17px}.st-state .sec i{font-style:normal}
+.parts button.jmp{font-size:15px;padding-left:10px;padding-right:10px}.parts button.jmp.none{opacity:.45}
+@media (max-width:480px){.parts button.jmp{font-size:13px;line-height:1.1;padding:2px 7px;white-space:normal;max-width:58px;min-width:44px}.parts{gap:5px}}
 .st-state .pa b{font-size:clamp(22px,4.6vw,32px);line-height:1.1;font-weight:500;color:var(--ink);letter-spacing:.01em}
 .st-state .pa i{font-style:normal;font-size:clamp(18px,3.6vw,24px)}
 .pa-ed input,.pa-ch textarea{text-transform:none}
@@ -440,6 +444,9 @@ html.nightstage #nightBtn,html.nightstage #nightBtn[aria-pressed=true]{backgroun
 @media (max-width:560px) and (orientation:portrait){.moves{display:flex;gap:6px}.moves button{flex:1 1 0;min-width:0;min-height:56px;font-size:15px;padding:4px 2px}.moves button small{font-size:11px}}
 @media (orientation:portrait) and (max-height:900px){.moves button{min-height:52px}.padgrid button{min-height:52px}.trans button{min-height:72px}.stage{gap:8px}}
 /* a short phone (an se, or a big phone with the bars showing): everything still on one screen */
+/* short phones: the part line and the beat dots share a line, so the words keep their room */
+@media (orientation:portrait) and (max-height:700px){.st-state .sec{order:0}.st-state .beats{order:1}.st-state>*{order:2}.st-state .pa b{font-size:22px}.st-state .pa{min-height:0}}
+@media (orientation:portrait) and (max-height:620px){html.onair .stage,html.locked .stage{grid-template-rows:auto auto auto auto minmax(48px,1fr) auto auto auto auto;gap:5px}html.onair .st-state,html.locked .st-state{row-gap:4px}html.onair .st-prog,html.locked .st-prog{height:28px}html.onair .trans button,html.locked .trans button{min-height:56px}html.onair .moves button,html.locked .moves button{min-height:44px}}
 @media (orientation:portrait) and (max-height:700px){.moves button{min-height:46px;gap:0}.moves button small{font-size:12px}.padgrid button{min-height:46px}.trans button{min-height:64px}.st-prog{height:36px}.stage{gap:6px;grid-template-rows:auto auto auto auto minmax(96px,1fr) auto auto auto auto}.st-song b{font-size:20px}}
 @media (max-width:340px){.st-top{gap:4px;font-size:13px}.st-top button{padding:6px 6px;font-size:13px}.st-top #stCount{min-width:50px}.st-top #lockBtn{min-width:56px}.trans button{font-size:16px}.trans #stPlay{font-size:24px}.trans #stStop{font-size:18px}.trans button small{font-size:11px}.moves button{font-size:15px}}
 
@@ -630,9 +637,10 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <p class="note">the tempo is found when a song is added. if the lights don't land on the beat, tap along or use <b>−</b> and <b>+</b>, and press <b>this is the one</b> on the first beat of a bar. cuts, loops and jumps on stage all land on bar lines, so this matters.</p>
 
   <h2>parts</h2>
-  <p class="note">play the song and press a part's name as it starts. it snaps to the nearest bar. on stage you can jump to any part, and the jump lands on the next bar.</p>
+  <p class="note">play the song and press a part's name as it starts. it snaps to the nearest bar. on stage you can jump to any part, skip the one you're in, or play it again, and the jump lands on the next bar. a guest who isn't there tonight: mark their verse as <b>guest verse</b>, and one tap of <b>skip part</b> goes on to what comes after it.</p>
   <div class="chips" id="secMark"></div>
   <ul class="secs" id="secList"></ul>
+  <label class="opt" id="secFreeL"><span><input type="checkbox" id="secFree"> no steady beat</span><small>for a song that drifts or has no click to it: on stage, skips and reloads land at once, at the part's start, with a short crossfade, not on the next bar.</small></label>
 
   <h2 id="paH">play along</h2>
   <p class="note">for a keys player joining the track. fill in only what you know: anything left blank doesn't show. dep doesn't guess chords or keys. the chords move with the key above, and follow the same clock and words nudge as the words. the tempo and the first beat are the ones above.</p>
@@ -819,7 +827,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="opt"><span>left pedal (← or page up)</span><select id="pedL" aria-label="Left pedal"></select></div>
   <div class="opt"><span>right pedal (→ or page down)</span><select id="pedR" aria-label="Right pedal"></select>
    <small>most bluetooth page-turner pedals send these keys, so they just work.</small></div>
-  <div class="opt" id="keysOpt"><span>keyboard keys</span><small>on stage: <b>space</b> play, and stop with a fade · <b>→</b> or <b>page down</b> the right pedal · <b>←</b> or <b>page up</b> the left pedal · <b>c</b> cut · <b>l</b> loop · <b>w</b> sweep · <b>r</b> rewind · <b>e</b> echo out · <b>n</b> next song · <b>1</b>–<b>9</b> jump to that part · <b>enter</b> next line, <b>backspace</b> back a line · <b>a s d f g h j k</b> the pads · <b>t</b> click on or off · <b>[</b> and <b>]</b> key down or up · <b>esc</b> stop.<br>song screen: <b>space</b> play, <b>[</b> and <b>]</b> the key. learn: <b>space</b> start. the pedals and midi can do the click and the key too.</small></div>
+  <div class="opt" id="keysOpt"><span>keyboard keys</span><small>on stage: <b>space</b> play, and stop with a fade · <b>→</b> or <b>page down</b> the right pedal · <b>←</b> or <b>page up</b> the left pedal · <b>c</b> cut · <b>l</b> loop · <b>w</b> sweep · <b>r</b> rewind · <b>e</b> echo out · <b>n</b> next song · <b>1</b>–<b>9</b> jump to that part · <b>x</b> skip this part · <b>z</b> this part again · <b>0</b> the song from the top · <b>m</b> the next song now, on the bar · <b>u</b> undo the last jump · <b>enter</b> next line, <b>backspace</b> back a line · <b>a s d f g h j k</b> the pads · <b>t</b> click on or off · <b>[</b> and <b>]</b> key down or up · <b>esc</b> stop.<br>song screen: <b>space</b> play, <b>[</b> and <b>]</b> the key. learn: <b>space</b> start. the pedals and midi can do the click and the key too.</small></div>
  </div>
  <div class="opt"><span>headphone and lock-screen buttons</span><span class="seg" id="mediaSeg" role="group" aria-label="Headphone buttons"><button data-v="off">off</button><button data-v="play">play and stop</button><button data-v="all">and next, back</button></span>
   <small>off is safest: a bluetooth speaker can send play or pause when it connects. stop always fades. next and back only work while stopped.</small></div>
@@ -852,7 +860,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <p><b>bluetooth</b> is fine for rehearsals and small rooms, but it's late and can drop out. set the sound delay.</p>
   <p><b>airplay</b> works too, but it's about 2 seconds late, so set the sound delay before you start.</p>
   <p><b>on an iphone or ipad,</b> keep this screen open: the sound stops if you switch apps or lock it. this page keeps the screen awake while you're on stage. turn on do not disturb or airplane mode, since a call cuts the sound. add it to your home screen for the full screen.</p>
-  <p><b>keys:</b> space plays and stops (with a fade), escape stops (twice cuts it dead), c cut, l loop, w sweep, r rewind, e echo out, n next song, 1 to 9 jump to a part, a s d f g h j k the drop pads, enter the next line (for words that move when you tap).</p>
+  <p><b>keys:</b> space plays and stops (with a fade), escape stops (twice cuts it dead), c cut, l loop, w sweep, r rewind, e echo out, n next song, 1 to 9 jump to a part, x skip this part, z this part again, 0 from the top, m the next song now, u undo the last jump, a s d f g h j k the drop pads, enter the next line (for words that move when you tap).</p>
  </div>
  </div>
 </div></main>
@@ -863,7 +871,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stRemote" hidden title="A phone remote">phone</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="cdBtn" aria-pressed="false" title="A big countdown to the end of this song, and what's next">countdown</button><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
   <div class="st-prog" id="stProg" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
-  <div class="st-state"><span class="pa" id="stPa" hidden aria-live="off"></span><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="wsync" id="wsync" hidden role="group" aria-label="move the words to match the sound"><button id="wsDn" aria-label="words sooner">−</button><output id="wsOut" aria-live="polite">on time</output><button id="wsUp" aria-label="words later">+</button><button id="wsNow" title="Tap just as a line starts: the words line up with it, kept with the song">now</button></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
+  <div class="st-state"><span class="sec" id="stSec" hidden aria-live="off"></span><span class="pa" id="stPa" hidden aria-live="off"></span><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="wsync" id="wsync" hidden role="group" aria-label="move the words to match the sound"><button id="wsDn" aria-label="words sooner">−</button><output id="wsOut" aria-live="polite">on time</output><button id="wsUp" aria-label="words later">+</button><button id="wsNow" title="Tap just as a line starts: the words line up with it, kept with the song">now</button></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
   <button class="st-stall" id="stStall" hidden>the sound isn't playing. tap here to start it.</button>
   <div class="lyr" id="stLyr"></div>
   <div class="parts" id="stParts" role="group" aria-label="Jump to a part"></div>
@@ -1062,7 +1070,10 @@ const moving=()=>!!(at.play&&!at.spin&&!at.pre&&ctx&&ctx.state==='running');
 /* where the engine is now, and where the crowd is (the sound delay later) */
 function pos(){let p=at.s;if(at.play&&!at.spin&&!at.pre&&ctx)p+=Math.max(0,ctx.currentTime-at.at)*(at.rate||1);return p}
 function delay(){if(S.lat!=null)return S.lat/1000;return ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0}
-function heard(){return pos()-(at.play?delay()*(at.rate||1):0)}
+/* after a jump the engine is already in the new place, but what is heard is still the old one for the output delay: the words stay with the sound */
+let JX=null;
+function heard(){const P=pos(),d=at.play?delay()*(at.rate||1):0,h=P-d;
+ if(JX&&at.play&&at.id===JX.id){const a=P-JX.to;if(a>=-.002&&a<d){const o=JX.from+(h-JX.to);return o<JX.from-.004?o:JX.to}if(performance.now()-JX.at>2000)JX=null}return h}
 function songGain(sg){const t=S.target==null||sg.lufs==null?0:clamp(S.target-sg.lufs,-24,12);return Math.pow(10,(t+(sg.trim||0))/20)}
 /* a song's own desk: low and high trim, mono or stereo (or as the set), and the echo on the pads */
 const deskMeta=sg=>({lo:+sg.lo||0,hi:+sg.hi||0,mono:sg.mono==='mono'?true:sg.mono==='stereo'?false:null,fxs:+sg.fxs||0});
@@ -1283,11 +1294,11 @@ $('#paPc').onchange=()=>{const sg=ed();if(!sg)return;const v=Math.round(+$('#paP
 $('#paChords').oninput=()=>{const sg=ed();if(!sg)return;sg.chords=$('#paChords').value;paChk()};$('#paChords').onchange=()=>{const sg=ed();if(sg){sg.chords=$('#paChords').value;saveSong(sg)}};
 {const ps=paintSong;paintSong=function(){ps.apply(this,arguments);paPaint()}}
 /* on stage: the chord now, the chord next, the next part. dim in night stage like everything else */
-function paStage(sg,t){const el=$('#stPa');const want=!!S.pa&&sg&&!sg.manual&&((sg.chords&&sg.chords.trim())||sg.sections.length);
+function paStage(sg,t){const el=$('#stPa');const want=!!S.pa&&sg&&!sg.manual&&((sg.chords&&sg.chords.trim())||sg.pkey||sg.ts);
  if(!want){if(!el.hidden)el.hidden=true;return}el.hidden=false;const bars=parseChords(sg.chords).bars,bar=beatsPerBar(sg)*60/sg.bpm,b=Math.floor((t-(sg.off||0))/bar),st=sg.key|0,fl=keyFlat(sg);
  let h='';if(bars.length){const now=b>=0&&b<bars.length?bars[b]:null;let nx=null;for(let k=Math.max(0,b+1);k<bars.length;k++)if(bars[k]!==now){nx=bars[k];break}
   h+=now?'<b>'+esc(trChord(now,st,fl))+'</b>':b<0?'<b>·</b>':'';if(nx)h+='<i>→ '+esc(trChord(nx,st,fl))+'</i>'}
- const ns=sg.sections.find(x=>x.t>t+.05);if(ns)h+='<span>next: '+esc(ns.n)+'</span>';if(sg.pkey)h+='<span>key '+esc(trChord(sg.pkey,st,fl))+'</span>';if(sg.ts)h+='<span>'+esc(sg.ts)+'</span>';
+ if(sg.pkey)h+='<span>key '+esc(trChord(sg.pkey,st,fl))+'</span>';if(sg.ts)h+='<span>'+esc(sg.ts)+'</span>';
  if(el._h!==h){el._h=h;el.innerHTML=h}}
 $('#paBtn').onclick=()=>{S.pa=!S.pa;save();paintOpts();toast(S.pa?'chords and cues on stage: on.':'chords and cues on stage: off.')};
 {const po=paintOpts;paintOpts=function(){po.apply(this,arguments);$('#paBtn').setAttribute('aria-pressed',String(!!S.pa));$('#paBtn').textContent=S.pa?'chords and cues on stage: on':'chords and cues on stage'}}
@@ -1597,12 +1608,13 @@ const seekAt=e=>{const r=wv.getBoundingClientRect(),sg=ed();const s=clamp((e.cli
 wv.addEventListener('pointerdown',e=>{if(!ed())return;seekAt(e)});
 wv.addEventListener('keydown',e=>{const sg=ed();if(!sg)return;const bar=4*60/sg.bpm;let s=null;if(e.key==='ArrowRight')s=pos()+bar;else if(e.key==='ArrowLeft')s=pos()-bar;else if(e.key==='Home')s=0;if(s==null)return;e.preventDefault();s=clamp(s,0,sg.dur-.1);if(edPlaying&&at.play)playEd(s);else cueEd(s).then(drawWave)});
 /* parts */
-const PARTS=['intro','verse','hook','bridge','break','outro'];
+const PARTS=['intro','verse','guest verse','chorus','hook','bridge','break','outro'];
 $('#secMark').innerHTML=PARTS.map(p=>'<button data-p="'+p+'">'+p+'</button>').join('')+'<button data-p="?">other…</button>';
 $$('#secMark button').forEach(b=>b.onclick=()=>{const sg=ed();if(!sg)return;let n=b.dataset.p;if(n==='?'){n=prompt('what is this part called?','');if(!n)return;n=n.trim().toLowerCase().slice(0,20)}
  const bar=4*60/sg.bpm,t0=at.id===sg.id?heard():0,t=Math.max(0,Math.round((t0-sg.off)/bar)*bar+sg.off);const tt=t<bar/2&&t0<bar?0:Math.round(t*1000)/1000;
  sg.sections=sg.sections.filter(s=>Math.abs(s.t-tt)>.05);sg.sections.push({t:tt,n});sg.sections.sort((a,b)=>a.t-b.t);saveSong(sg);paintSecs();drawWave();toast(n+' starts at '+fmtT(tt)+(at.id===sg.id&&at.play?'':'. play the song to mark where it is.'))});
-function paintSecs(){const sg=ed(),ul=$('#secList');ul.innerHTML='';const n={};
+$('#secFree').onchange=e=>{const sg=ed();if(!sg)return;sg.free=e.target.checked||undefined;saveSong(sg);toast(e.target.checked?'skips in this song land at once, with a short crossfade.':'skips in this song land on the next bar.')};
+function paintSecs(){const sg=ed(),ul=$('#secList');ul.innerHTML='';const n={};$('#secFree').checked=!!(sg&&sg.free);
  sg.sections.forEach((s,i)=>{n[s.n]=(n[s.n]||0)+1;const li=document.createElement('li');li.innerHTML='<span class="t">'+fmtT(s.t)+'</span><span class="nm">'+esc(s.n)+'</span><button data-a="go">▶ from here</button><button data-a="rm" aria-label="Remove '+esc(s.n)+'">×</button>';
   li.querySelector('[data-a=go]').onclick=()=>playEd(s.t);li.querySelector('[data-a=rm]').onclick=()=>{sg.sections.splice(i,1);saveSong(sg);paintSecs();drawWave()};ul.append(li)})}
 /* words */
@@ -1808,7 +1820,7 @@ const parseGo=g=>{const[k,v]=String(g||'wait').split(':');return{k,v:+v||0}};
 async function prepare(){const its=items();if(!its.length)return;show.idx=clamp(show.idx,0,its.length-1);const a=its[show.idx].id,b=its[show.idx+1]&&its[show.idx+1].id;
  try{await load(a)}catch(e){toast("couldn't open "+song(a).name+'. add it again in the set list.');return false}
  if(at.id!==a&&!at.play){const s0=show.resume||0;show.resume=null;send({t:'cue',id:a,s:s0});resetLayers(song(a));at={...at,id:a,s:s0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx?ctx.currentTime:0}}
- keep([a,b].filter(Boolean));if(b)load(b).catch(()=>{});return true}
+ keep([a,b,undoOk()&&JB.last.fromId].filter(Boolean));if(b)load(b).catch(()=>{});return true}
 async function stageEnter(){edPlaying=false;sync.on=false;if(at.play&&(!curSong()||at.id!==curSong().id)){send({t:'stop',fade:.05});await new Promise(r=>setTimeout(r,80));at.play=false}
  if(edTouched&&!at.play&&at.id){edTouched=false;send({t:'cue',id:at.id,s:0});at={...at,s:0,at:ctx?ctx.currentTime:0}}
  send({t:'rate',r:1});rate=1;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='1'));
@@ -1822,7 +1834,7 @@ async function goPlay(){let sg=curSong();if(!sg)return toast('add songs to the s
  sg=curSong()||sg;if(again||at.id!==sg.id){send({t:'cue',id:sg.id,s:0});at.s=0}
  const ci=sg.bed?0:(sg.countin|0);send({t:'play',fade:sg.fadeIn||0,count:ci});at.play=true;at.at=ctx.currentTime;if(ci)at.pre=1;show.fadeFired=false;if(!show.started)show.started=Date.now();wake(true);paintStage(true)}
 function stopFade(sec){if(!at.play)return;send({t:'stop',fade:sec});show.stopAt=performance.now();toast(sec>.1?'fading out…':'stopped.')}
-async function toSong(i,play){const its=items();if(!its.length)return;clearWait();i=clamp(i,0,its.length-1);
+async function toSong(i,play){const its=items();if(!its.length)return;clearWait();JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
  if(at.play)send({t:'stop',fade:.03});show.idx=i;show.fadeFired=false;show.ended=false;await new Promise(r=>setTimeout(r,40));at.play=false;
  const id=its[i].id;try{await load(id)}catch(e){toast("couldn't open that song.");return}
  send({t:'cue',id,s:0});resetLayers(song(id));at={...at,id,s:0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx.currentTime};await prepare();
@@ -1839,7 +1851,9 @@ listeners.ended.push(m=>{const sg=curSong();if(tab!=='stage'||!sg||m.id!==sg.id)
  if(go.k==='mix'){toSong(show.idx+1,true);return}
  show.idx++;prepare().then(()=>paintStage(true))});
 /* a mix has started on the bar line: the next song is now the one playing */
-listeners.segued.push(m=>{if(tab!=='stage')return;const its=items(),k=its.findIndex((it,i)=>i>show.idx&&it.id===m.id);if(k<0)return;
+listeners.segued.push(m=>{if(tab!=='stage')return;
+ if(m.own){const p=JB.pend;if(!p||p.tag!==m.tag)return;JB.pend=null;JB.last=p.undo?null:{kind:'song',fromIdx:p.fromIdx,fromId:m.from,fromS:m.fromS,toS:m.toS,at:Date.now()};onSong(p.to,m.id,.05);return}
+ const its=items(),k=its.findIndex((it,i)=>i>show.idx&&it.id===m.id);if(k<0)return;
  const from=curSong(),go=parseGo(curItem().go),len=from?go.v*barOf(from):4;
  show.idx=k;show.fadeFired=false;show.fading=true;at={...at,id:m.id,s:0,play:true,at:ctx.currentTime};
  const nn=its[k+1];if(nn)load(nn.id).catch(()=>{});setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000);paintStage(true)});
@@ -1872,8 +1886,50 @@ const padLit=[];
 function loopOff(){send({t:'loop',on:false});at.loop=null;paintMoves()}
 function rewind(){const sg=curSong();if(!at.play||!sg)return;let to=0;if(S.rewTo==='part'){const p=pos();for(const s of sg.sections)if(s.t<=p-.5)to=s.t}send({t:'spin',s:to});at.spin=true;paintMoves()}
 function echoOut(){if(!at.play)return;send({t:'echo'});at.echo=true;paintMoves()}
-function jumpTo(s){if(!at.play){send({t:'seek',s});at.s=s;at.at=ctx?ctx.currentTime:0;paintStage(true);return}send({t:'jump',s});at.jump=true;show.going=s;paintParts()}
-const ACTS={go:'play, or the next song when stopped',nextPart:'the next part (lands on the next bar)',stop:'stop (fade out)',cut:'cut the beat',loop:'loop',sweep:'sweep',rewind:'rewind',echo:'echo out',next:'next song',prev:'last song (when stopped)',line:'next line (words on tap)',lineBack:'back a line',click:'click on or off',keyDn:'key down a semitone',keyUp:'key up a semitone',none:'nothing'};
+function jumpTo(s){const sg=curSong();if(sg)jumpGo(sg,s)}
+/* skip and reload, live. each one tap: skip this part, this part again, the whole song again, the next song, and undo.
+   on a song with a steady beat they land on the next bar line, so the words, chords, click and midi clock carry on in time;
+   with no steady beat (marked on the song screen) at once, with a short crossfade. the last jump can be taken back for 30 s */
+const JB={n:0,pend:null,last:null};
+const freeOf=sg=>!!(sg&&(sg.free||sg.bed));
+const barLen=sg=>4*60/(sg.bpm||120);
+const landAt=sg=>{const b=barLen(sg),o=sg.off||0;return o+(Math.floor((pos()-o)/b)+1)*b};
+const bar0=sg=>{if(freeOf(sg))return 0;const b=barLen(sg),o=sg.off||0;return((o%b)+b)%b};
+const secAt=(sg,t)=>{let k=-1;sg.sections.forEach((x,i)=>{if(x.t<=t+.05)k=i});return k};
+const undoOk=()=>!!(JB.last&&Date.now()-JB.last.at<30000);
+function jumpGo(sg,s){
+ if(!at.play||at.id!==sg.id){const was=at.id===sg.id?pos():0;send({t:'seek',s});at.s=s;at.at=ctx?ctx.currentTime:0;JB.pend=null;JB.last={kind:'seek',id:sg.id,s:was,at:Date.now()};paintStage(true);return}
+ if(at.pre>0)return toast('counting in. it can jump once the song starts.');if(at.echo||at.spin||show.fading)return;
+ const tag=++JB.n;JB.pend={tag,kind:'part',id:sg.id,s};
+ if(freeOf(sg)){send({t:'jump',s,now:true,xf:.04,tag})}else{send({t:'jump',s,tag});at.jump=true;show.going=s}
+ paintParts()}
+function skipPart(){const sg=curSong();if(!sg)return;const sc=sg.sections;if(!sc.length)return toast('mark the parts on the song screen to skip them.');
+ // where it will be when the jump lands: a skip already waiting, the next bar line, or now. that part is the one skipped, so a tap just before a guest verse skips the guest verse
+ const t=JB.pend&&JB.pend.kind==='part'&&JB.pend.s!=null&&at.jump?JB.pend.s:at.play?(freeOf(sg)?pos():landAt(sg)):pos();
+ const nx=sc[secAt(sg,t)+1];if(!nx)return toast('this is the last part. next song moves on.');jumpGo(sg,nx.t)}
+function againPart(){const sg=curSong();if(!sg)return;const sc=sg.sections;if(!sc.length)return toast('mark the parts on the song screen to go back to one.');
+ const i=secAt(sg,at.play?heard():pos());jumpGo(sg,i>=0?sc[i].t:bar0(sg))}
+function againSong(){const sg=curSong();if(!sg)return;jumpGo(sg,bar0(sg))}
+const onSong=(k,id,len)=>{show.idx=k;show.fadeFired=false;show.ended=false;show.fading=true;at={...at,id,s:0,play:true,at:ctx.currentTime};
+ const nn=items()[k+1];if(nn)load(nn.id).catch(()=>{});setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000);paintStage(true)};
+async function skipSong(){const its=items(),sg=curSong();if(!sg)return;const k=show.idx+1,nx=its[k];if(!nx)return toast('this is the last song.');
+ if(!at.play)return nextSong();if(at.pre>0||show.fading||at.echo)return;
+ try{await load(nx.id)}catch(e){return toast("couldn't open the next song.")}
+ const ns=song(nx.id);clearWait();JB.pend=null;
+ if(freeOf(sg)||freeOf(ns)){const fs=pos();send({t:'xfade',to:nx.id,len:.05,s:0});JB.last={kind:'song',free:true,fromIdx:show.idx,fromId:sg.id,fromS:fs,toS:0,at:Date.now()};onSong(k,nx.id,.05);return}
+ const tag=++JB.n;JB.pend={tag,kind:'song',to:k,fromIdx:show.idx};send({t:'segue',to:nx.id,own:true,len:.05,tag});toast('next song on the next bar: '+ns.name+'.')}
+async function undoJump(){
+ if(JB.pend&&(at.jump||at.seg)){send(JB.pend.kind==='song'?{t:'segue',cancel:true}:{t:'jump',cancel:true});show.going=null;JB.pend=null;paintParts();return toast('jump taken back. it carries on.')}
+ if(!undoOk())return toast('nothing to undo.');const L=JB.last,sg=curSong();JB.last=null;
+ if(L.kind==='seek'){if(at.play||!sg||sg.id!==L.id)return;send({t:'seek',s:L.s});at.s=L.s;at.at=ctx?ctx.currentTime:0;paintStage(true);return toast('back where it was.')}
+ if(L.kind==='part'){if(!at.play||!sg||sg.id!==L.id)return toast('nothing to undo.');const tag=++JB.n;JB.pend={tag,kind:'part',id:sg.id,undo:true,s:null};
+  if(freeOf(sg))send({t:'jump',back:{from:L.from,to:L.to},now:true,xf:.04,tag});else{send({t:'jump',back:{from:L.from,to:L.to},tag});at.jump=true}
+  paintParts();return toast(freeOf(sg)?'back where it was.':'back where it was, on the next bar.')}
+ if(L.kind==='song'){if(!at.play)return toast('nothing to undo.');try{await load(L.fromId)}catch(e){return toast("couldn't open that song again.")}
+  if(L.free){const s=L.fromS+Math.max(0,pos()-L.toS);send({t:'xfade',to:L.fromId,len:.05,s});onSong(L.fromIdx,L.fromId,.05);return toast('back to the last song.')}
+  const tag=++JB.n;JB.pend={tag,kind:'song',to:L.fromIdx,undo:true};send({t:'segue',to:L.fromId,own:true,len:.05,back:{from:L.fromS,to:L.toS},tag});toast('back to the last song, on the next bar.')}}
+listeners.jumped=[m=>{JX={id:m.id,from:m.from,to:m.to,at:performance.now()}},m=>{const p=JB.pend;if(!p||p.tag!==m.tag)return;JB.pend=null;JB.last=p.undo?null:{kind:'part',id:m.id,from:m.from,to:m.to,at:Date.now()};paintParts()}];
+const ACTS={go:'play, or the next song when stopped',nextPart:'skip this part (lands on the next bar)',againPart:'this part again',againSong:'this song again from the top',skipSong:'the next song, now (on the next bar)',undo:'undo the last jump',stop:'stop (fade out)',cut:'cut the beat',loop:'loop',sweep:'sweep',rewind:'rewind',echo:'echo out',next:'next song',prev:'last song (when stopped)',line:'next line (words on tap)',lineBack:'back a line',click:'click on or off',keyDn:'key down a semitone',keyUp:'key up a semitone',none:'nothing'};
 function toggleClick(){S.click=!S.click;save();audio().catch(()=>{});sendClick();paintOpts();paintTonight();toast(S.click?'click on'+(S.clickSide==='l'?', left only.':S.clickSide==='r'?', right only.':'.'):'click off.')}
 function keyStep(sg,d){if(!sg)return;const k=clamp((sg.key|0)+d,-6,6);if(k===(sg.key|0))return toast('key '+(k>0?'+':'')+k+' is as far as it goes.');sg.key=k;saveSong(sg);pushMeta(sg);if(sg===ed())paintSpeed();paintStage(true);toast(k?'key '+(k>0?'+':'−')+Math.abs(k)+'.':'back in the original key.')}
 const HOLDS={cut:[cutOn,cutOff],loop:[loopOn,loopOff],sweep:[swOn,swOff]};
@@ -1881,7 +1937,7 @@ const pressed={};
 function press(a){if(a==='go'){if(at.play)return;if(show.ended||!curSong())return;goPlay()}
  else if(a==='stop'){if(holdNext())return;const now=performance.now();if(at.play&&now-show.stopAt<2500)stopFade(.01);else stopFade(fo())}
  else if(a==='rewind')rewind();else if(a==='echo')echoOut();else if(a==='next'){if(!at.play)nextSong()}else if(a==='prev'){if(!at.play)prevSong()}
- else if(a==='nextPart')nextPart();else if(a==='line')nextLine(1);else if(a==='lineBack')nextLine(-1);
+ else if(a==='nextPart')skipPart();else if(a==='againPart')againPart();else if(a==='againSong')againSong();else if(a==='skipSong')skipSong();else if(a==='undo')undoJump();else if(a==='line')nextLine(1);else if(a==='lineBack')nextLine(-1);
  else if(a==='click')toggleClick();else if(a==='keyDn'||a==='keyUp')keyStep(curSong(),a==='keyUp'?1:-1);
  else if(/^pad\d$/.test(a))padPress(+a[3]);
  else if(HOLDS[a]){const on=moveOn(a);
@@ -1929,7 +1985,7 @@ $('#mvRew').classList.add('hold');$('#mvEcho').classList.add('hold');
 holdBtn($('#mvRew'),500,()=>at.play,()=>press('rewind'),'hold rewind to go back.');
 holdBtn($('#mvEcho'),500,()=>at.play,()=>press('echo'),'hold echo out to end the song.');
 /* the next part: for a pedal or key, so one foot can move the song on */
-function nextPart(){const sg=curSong();if(!sg||!sg.sections||!sg.sections.length)return toast('this song has no parts marked.');const p=heard()+.05,nx=sg.sections.find(x=>x.t>p);if(!nx)return toast('this is the last part.');jumpTo(nx.t)}
+const nextPart=()=>skipPart();
 /* night stage: one tap in and out. only colours change: the music, the clock and the words' timing carry on. the dim level is kept on this device */
 const ND_MIN=.25,ND_MAX=1;
 function nightPaint(){const on=!!S.night,L=clamp(S.nd==null?.6:+S.nd,ND_MIN,ND_MAX),h=document.documentElement,c=(r,g,b,k)=>'rgb('+Math.round(r*k)+','+Math.round(g*k)+','+Math.round(b*k)+')';
@@ -1970,12 +2026,27 @@ $('#stProg').addEventListener('pointerdown',e=>{const sg=curSong();if(!sg)return
 /* the parts to jump to, then the song's layers to switch on and off */
 const layerOn=(sg,j)=>at.id===sg.id&&at.layers&&at.layers.length>j+1?!!at.layers[j+1]:sg.layers[j].on!==false;
 function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JSON.stringify(sg.sections)+JSON.stringify((sg.layers||[]).map(l=>l.name)):'';
- if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML='';if(sg){sg.sections.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i<9?(i+1)+' ':'')+s.n;b.title='Jump to '+s.n+' on the next bar';b.onclick=()=>jumpTo(s.t);box.append(b)});
+ if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML='';if(sg){
+  for(const[k,txt,ti,f]of [['skip','skip part','Skip this part (x). Lands on the next bar',skipPart],['again','again','This part again (z)',againPart],['top','top','This song again from the top (0)',againSong],['song','next song','The next song now, on the next bar (m)',skipSong],['undo','undo','Undo the last jump (u)',undoJump]]){
+   const b=document.createElement('button');b.className='jmp';b.dataset.k=k;b.textContent=txt;b.title=ti;b.onclick=()=>f();box.append(b)}
+  if(sg.sections.length){const d=document.createElement('span');d.className='sep';box.append(d)}
+  sg.sections.forEach((s,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=(i<9?(i+1)+' ':'')+s.n;b.title='Jump to '+s.n+' on the next bar';b.onclick=()=>jumpTo(s.t);box.append(b)});
   if(sg.layers&&sg.layers.length){if(sg.sections.length){const d=document.createElement('span');d.className='sep';box.append(d)}
    sg.layers.forEach((ly,j)=>{const b=document.createElement('button');b.className='layer';b.dataset.j=j;b.textContent=ly.name;b.title='Switch '+ly.name+' on or off';
     b.onclick=()=>{const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()};box.append(b)})}}}
  if(!sg)return;const p=pos();let here=-1;sg.sections.forEach((s,i)=>{if(s.t<=p+.05)here=i});if(!at.jump)show.going=null;
- [...box.children].forEach((b,i)=>{if(b.dataset.j!=null){b.setAttribute('aria-pressed',layerOn(sg,+b.dataset.j));return}const s=sg.sections[i];if(!s)return;b.classList.toggle('here',i===here&&show.going==null);b.classList.toggle('going',show.going!=null&&Math.abs(s.t-show.going)<.01)})}
+ const noSec=!sg.sections.length,uo=!!(JB.pend&&(at.jump||at.seg))||undoOk();
+ [...box.children].forEach(b=>{if(b.dataset.j!=null){b.setAttribute('aria-pressed',layerOn(sg,+b.dataset.j));return}
+  if(b.dataset.k){const k=b.dataset.k;if(k==='undo'){if(b.disabled===uo)b.disabled=!uo}else if(k==='song'){const d=show.idx>=items().length-1;if(b.disabled!==d)b.disabled=d}else b.classList.toggle('none',noSec&&k!=='top');return}
+  if(b.dataset.i==null)return;const i=+b.dataset.i,s=sg.sections[i];if(!s)return;b.classList.toggle('here',i===here&&show.going==null);b.classList.toggle('going',show.going!=null&&Math.abs(s.t-show.going)<.01)});
+ secLine(sg)}
+/* the part now and the part next, plainly. while a jump waits: where it lands */
+function secLine(sg){const el=$('#stSec');if(!sg||!sg.sections.length||sg.manual){if(!el.hidden)el.hidden=true;return}el.hidden=false;
+ const sc=sg.sections,t=at.id===sg.id?(at.play?heard():pos()):0,i=secAt(sg,t),now=i>=0?sc[i].n:'start';let h;
+ if(JB.pend&&at.jump&&JB.pend.kind==='part'&&JB.pend.s!=null){const j=secAt(sg,JB.pend.s);h='<b>'+esc(now)+'</b><i>next bar → '+esc(j>=0?sc[j].n:'the top')+'</i>'}
+ else if(JB.pend&&at.seg&&JB.pend.kind==='song')h='<b>'+esc(now)+'</b><i>next bar → '+esc((song((items()[JB.pend.to]||{}).id)||{name:'the next song'}).name)+'</i>';
+ else{const nx=sc[i+1];h='<b>'+esc(now)+'</b>'+(nx?'<i>next: '+esc(nx.n)+'</i>':'<i>last part</i>')}
+ if(el._h!==h){el._h=h;el.innerHTML=h}}
 function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of ['mvCut','mvLoop','mvSweep','mvRew','mvEcho'])$('#'+id).disabled=!live;
  $('#mvLine').hidden=!(sg&&sg.manual);
  $('#mvCut').classList.toggle('on',at.cut&&!at.back);$('#mvCut').classList.toggle('wait',at.cut&&at.back);$('#mvLoop').classList.toggle('on',!!at.loop);
@@ -1991,7 +2062,7 @@ function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of 
  $('#cutLen').textContent=cOn?'cut · '+end('cut'):at.cut&&at.back?'coming back…':'tap on, off';
  if(sOn)$('#swLen').textContent='sweeping · '+end('sweep');else if(at.sweep&&at.swBack)$('#swLen').textContent='opening…';
  if(at.spin)$('#rewTo').textContent='rewinding…';$('#echoLen').textContent=at.echo?'ending…':'ends it';
- const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: coming back':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opening':'sweep');if(at.loop)tags.push('looping');if(at.jump)tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
+ const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: coming back':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opening':'sweep');if(at.loop)tags.push('looping');if(at.jump&&!(sg&&sg.sections&&sg.sections.length))tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
  if(sg&&sg.manual)tags.push('words move when you tap');if(sg&&((sg.tempo||1)!==1||sg.key))tags.push((sg.tempo&&sg.tempo!==1?Math.round(sg.tempo*100)+'%':'')+(sg.key?' key '+(sg.key>0?'+':'−')+Math.abs(sg.key):''));
  $('#stTags').innerHTML=tags.map(t=>'<span class="tag">'+t+'</span>').join(' ')}
 let paintSig='',lineSig='';
@@ -2160,7 +2231,7 @@ window.__dep={startTake,finishTake,rec,takes,paintTakes,get takeSrc(){return tak
 /* ---------- keys, pedals and midi ---------- */
 const keyAct=e=>{if(e.key===' ')return'space';if(e.key==='Escape')return'esc';if(e.key==='ArrowRight'||e.key==='PageDown'||e.key==='ArrowDown')return S.pedR;if(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp')return S.pedL;
  if(e.key==='Enter')return'line';if(e.key==='Backspace')return'lineBack';const k=e.key.toLowerCase(),pi=PAD_KEYS.indexOf(k);if(pi>=0&&k.length===1)return'pad'+pi;
- return{c:'cut',l:'loop',w:'sweep',r:'rewind',e:'echo',n:'next',t:'click','[':'keyDn','-':'keyDn',']':'keyUp','=':'keyUp'}[k]||null};
+ return{c:'cut',l:'loop',w:'sweep',r:'rewind',e:'echo',n:'next',t:'click',x:'nextPart',z:'againPart','0':'againSong',m:'skipSong',u:'undo','[':'keyDn','-':'keyDn',']':'keyUp','=':'keyUp'}[k]||null};
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type!=='range'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;
  if(tab==='learn'){if(e.key===' '&&!(t&&t.tagName==='BUTTON')){e.preventDefault();if(!e.repeat)$('#lGo').click();return}
   if(tr.on&&(e.key==='Enter'||e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown')){e.preventDefault();if(!e.repeat)trSlip()}return}
@@ -2548,7 +2619,7 @@ function deskUse(d){if(!d||typeof d!=='object')return;const n=(v,a,b,f)=>typeof 
 async function saveSetFile(its,st){
  const sgs=its.map(it=>song(it.id)),blobs=[],meta=[];
  for(const sg of sgs)for(const k of [sg.id,...(sg.layers||[]).map(l=>l.id)]){const ab=await db.get('audio',k).catch(()=>null);if(ab){blobs.push(ab);meta.push({k,n:ab.byteLength})}}
- const json=new TextEncoder().encode(JSON.stringify({v:2,app:'backline',set:{name:set.name,items:its.map(i=>({...i}))},songs:sgs,blobs:meta,desk:deskOf()}));
+ const json=new TextEncoder().encode(JSON.stringify({v:3,app:'backline',set:{name:set.name,items:its.map(i=>({...i}))},songs:sgs,blobs:meta,desk:deskOf()}));
  const head=new Uint8Array(12);head.set(new TextEncoder().encode(MAGIC));new DataView(head.buffer).setUint32(8,json.length,true);
  const name=(set.name.replace(/[\/\\:*?"<>|]/g,'').trim()||'set')+'.stage',file=new File([head,json,...blobs],name,{type:'application/octet-stream'});
  const mb=file.size<1e6?'under 1 mb':Math.round(file.size/1e6)+' mb',when=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}).toLowerCase();
@@ -2566,6 +2637,8 @@ async function openSetFile(f){const ab=await f.arrayBuffer(),u=new Uint8Array(ab
  const n=new DataView(ab).getUint32(8,true),j=JSON.parse(new TextDecoder().decode(u.subarray(12,12+n)));let o=12+n;const bits={};
  for(const b of j.blobs||[]){bits[b.k]=ab.slice(o,o+b.n);o+=b.n}
  let added=0;for(const sg of j.songs||[]){if(!sg||!sg.id||songs.has(sg.id)||!bits[sg.id])continue;
+  // any copy, old or new: parts are a list of {t, n}; anything else is left out
+  sg.sections=(Array.isArray(sg.sections)?sg.sections:[]).filter(x=>x&&isFinite(x.t)&&x.n).map(x=>({t:+x.t,n:String(x.n).slice(0,20)})).sort((a,b)=>a.t-b.t);
   await db.put('audio',bits[sg.id],sg.id);for(const l of sg.layers||[])if(bits[l.id])await db.put('audio',bits[l.id],l.id);await saveSong(sg);added++}
  const clean=sets.length===1&&!sets[0].items.length;
  if(clean){db.del('sets',sets[0].id).catch(()=>{});sets=[]}
