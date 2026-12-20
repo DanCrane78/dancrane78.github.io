@@ -1,8 +1,8 @@
 # Sample pack credits
 
-The drum machine's free sample packs come from these openly licensed libraries. Every sound was trimmed, faded, mixed to mono and level-matched. Each pack folder has its own `LICENSE.txt`.
+The drum machine's free sample packs come from these public domain libraries. Every sound was trimmed, faded, mixed to mono and level-matched. Each pack folder has its own `LICENSE.txt`.
 
-CC0 and Unlicense packs are public domain. CC BY packs need a credit if you release music or redistribute the samples. CC BY-SA packs also need any edited versions of the samples themselves to stay under CC BY-SA (music you make with them is yours).
+every pack here is public domain (CC0 or the Unlicense): no credit is needed, and anything made with them is yours. the DrumGizmo kits (CC BY 4.0), the AVL kits (CC BY-SA 3.0) and Sam's Sonor kit (CC BY-SA 4.0) were taken out on 18 december 2026, and their files deleted from the site on 20 december 2026.
 
 | Pack | Folder | Licence | Credit | Source |
 |---|---|---|---|---|
@@ -12,11 +12,6 @@ CC0 and Unlicense packs are public domain. CC BY packs need a credit if you rele
 | Big Rusty Drums · Karoryfer (CC0) | `bigrusty/` | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.big-rusty-drums |
 | Swirly Drums · Karoryfer (CC0) | `swirly/` | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.swirly-drums |
 | Unruly Drums · Karoryfer (CC0) | `unruly/` | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.unruly-drums |
-| DRS Kit · DrumGizmo (CC BY 4.0) | `drskit/` | CC BY 4.0 (credit required) | DrumGizmo / DRS Kit (drumgizmo.org) | https://github.com/sfzinstruments/DrumGizmo.DRSKit |
-| Muldjord Kit · DrumGizmo (CC BY 4.0) | `muldjord/` | CC BY 4.0 (credit required) | Lars Muldjord / DrumGizmo (drumgizmo.org) | https://github.com/sfzinstruments/DrumGizmo.MuldjordKit |
-| AVL Black Pearl kit (CC BY-SA 3.0) | `blackpearl/` | CC BY-SA 3.0 (credit required, share-alike) | Glen MacArthur, AVL Drumkits (Black Pearl) | https://github.com/studiorack/avl-drumkits |
-| AVL Red Zeppelin kit (CC BY-SA 3.0) | `redzep/` | CC BY-SA 3.0 (credit required, share-alike) | Glen MacArthur, AVL Drumkits (Red Zeppelin) | https://github.com/studiorack/avl-drumkits |
-| Sam's Sonor kit (CC BY-SA 4.0) | `sonor/` | CC BY-SA 4.0 (credit required, share-alike) | Sam Greene (Sonor Force 3001), SFZ mapping by kinwie | https://github.com/sfzinstruments/SamsSonor |
 | Uzu drum kit (public domain) | `uzu/` | Unlicense (public domain) | Switch Angel and mot4i, via TidalCycles | https://github.com/tidalcycles/uzu-drumkit |
 | Synthesizer percussion · FreePats (CC0) | `synthperc/` | CC0 1.0 (public domain) | FreePats project | https://github.com/freepats/synthesizer-percussion |
 | Sonic Pi acoustic drums (CC0) | `spacoustic/` | CC0 1.0 (public domain) | Sonic Pi (menegass, Zajo, Neotone on freesound.org) | https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples |

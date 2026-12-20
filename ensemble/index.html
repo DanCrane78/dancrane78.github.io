@@ -14,7 +14,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/make/ensemble.jpg">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ensemble.">
 <link rel="manifest" href="/crumbs/crumbs.webmanifest">
-<link rel="stylesheet" href="/crumbs.css"><link rel="preload" href="/fonts/dan-crane-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/display.css"><script src="/crumbs-share.js"></script><script src="/studio-sounds.js"></script>
+<link rel="stylesheet" href="/crumbs.css"><link rel="preload" href="/fonts/dan-crane-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/display.css"><script src="/crumbs-share.js"></script><script src="/sounds/lib.js"></script><script src="/crumbs-samples.js"></script><script src="/studio-sounds.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
@@ -309,8 +309,17 @@ const PRESETS={
  tune:[['climb',(()=>{const a=new Array(16).fill(0);[1,2,3,4,5,4,3,2].forEach((n,i)=>a[i*2]=n);return a})()],['call',(()=>{const a=new Array(16).fill(0);a[0]=3;a[2]=3;a[4]=5;a[8]=4;a[10]=3;a[12]=1;return a})()],['bells',(()=>{const a=new Array(16).fill(0);a[0]=6;a[3]=5;a[6]=3;a[8]=6;a[11]=4;a[14]=2;return a})()],['empty',new Array(16).fill(0)]],
  sounds:[['two and four',g16([4,12])],['off-beats',g16([2,6,10,14])],['every beat',g16([0,4,8,12])],['now and then',g16([7,15])],['empty',new Array(16).fill(0)]],
  chords:[]};
-const VOICES={drums:[],bass:[['analog','warm'],['sub','deep'],['pluck','pluck'],['b808','boom']],tune:[['musicbox','music box'],['flute','flute'],['marimba','marimba'],['synth','synth'],['whistle','whistle']],
- chords:[['soft','soft pad'],['bright','bright pad'],['box','music box']],sounds:[['cp','clap'],['cb','cowbell'],['rs','rim'],['cy','crash'],['ht','tom'],['rd','ride'],['mine','your sound']]};
+const VOICES={drums:[],bass:[['analog','warm'],['sub','deep'],['pluck','pluck'],['b808','boom']],tune:[['musicbox','music box'],['flute','flute'],['marimba','marimba'],['synth','synth'],['whistle','whistle'],['rpiano','piano']],
+ chords:[['soft','soft pad'],['bright','bright pad'],['box','music box'],['piano','piano'],['strings','strings']],sounds:[['cp','clap'],['cb','cowbell'],['rs','rim'],['cy','crash'],['ht','tom'],['rd','ride'],['mine','your sound']]};
+/* the real piano and strings are recordings (/sounds/upright/, /sounds/strings/, public domain), loaded the first time they play.
+   until they're in, the music box and the soft pad stand in, so a chord is never silent */
+/* each sits on a lift of its own (one per output), so it plays as loud as the synth beside it */
+const LIFT=new WeakMap();
+function lift(c,out,k,v){let m=LIFT.get(out);if(!m)LIFT.set(out,m={});if(!m[k]){m[k]=c.createGain();m[k].gain.value=v;m[k].connect(out)}return m[k]}
+function strChord(c,out,t,end,ms,vel){const X=window.crSamples;if(!X||!X.has('strings')){SND.pad(c,out,t,end,ms,vel,.4);return}
+ if(!X.ready('strings')){X.load('strings').catch(()=>{});SND.pad(c,out,t,end,ms,vel,.4);return}
+ const g=lift(c,out,'str',1.4);for(const m of ms)X.voice(c,g,'strings',t,m,vel/Math.sqrt(ms.length)*1.6,{even:true,attack:Math.min(.25,(end-t)*.3),release:.5,end})}
+const piano=(c,out,t,end,m,vel,up)=>SND.lead(c,lift(c,out,'pno'+up,up),'rpiano',t,end,m,vel);
 const STYLES=[['long','long'],['pulse','pulse'],['stab','stab'],['arp','ripple']];
 const ROWS={drums:4,bass:3,tune:6,sounds:1};
 const RNAME={drums:DROWS.map(r=>r[0]),bass:['root','fifth','high'],tune:['1','2','3','4','5','6'],sounds:['hit']};
@@ -325,15 +334,15 @@ function playStep(c,out,part,pat,st,bar,i,t,s){const p=pat.p||[],v=pat.v|0;
  if(part==='drums'){const x=p[i]|0;for(let b=0;b<4;b++)if(x&(1<<b))SND.drum(c,out,DROWS[b][1],t,b===2?(i%4?.5:.7):.85);return x>0}
  if(part==='bass'){const x=p[i]|0;if(!x)return false;const d=chordAt(st,bar),r=lowRoot(st,d);let m=x===1?r:x===2?r+(deg(st,d+4)-deg(st,d)):r+12;if(m>52)m-=12;
   const B=BASSV[(VOICES.bass[v]||VOICES.bass[0])[0]];SND.bass(c,out,B,t,t+noteLen(p,i,4)*s-.012,m,i===0?.95:.78,null,false);return true}
- if(part==='tune'){const x=p[i]|0;if(!x)return false;SND.lead(c,out,(VOICES.tune[v]||VOICES.tune[0])[0],t,t+noteLen(p,i,4)*s-.03,tuneMidi(st,x-1),.8);return true}
+ if(part==='tune'){const x=p[i]|0;if(!x)return false;const tv=(VOICES.tune[v]||VOICES.tune[0])[0];if(tv==='rpiano')piano(c,out,t,t+noteLen(p,i,4)*s-.03,tuneMidi(st,x-1),.8,1.3);else SND.lead(c,out,tv,t,t+noteLen(p,i,4)*s-.03,tuneMidi(st,x-1),.8);return true}
  if(part==='sounds'){if(!p[i])return false;const k=(VOICES.sounds[v]||VOICES.sounds[0])[0];
   if(k==='mine'&&MYSND){const src=c.createBufferSource(),g=c.createGain();src.buffer=MYSND;g.gain.value=.9;src.connect(g).connect(out);src.start(t);return true}
   SND.drum(c,out,k==='mine'?'cp':k,t,.85);return true}
  if(part==='chords'){const style=(STYLES[p[0]|0]||STYLES[0])[0],snd=(VOICES.chords[v]||VOICES.chords[0])[0],ms=chordNotes(st,chordAt(st,bar));
   const hit=style==='long'?i===0:style==='pulse'?i%4===0:style==='stab'?i%4===2:i%2===0;if(!hit)return false;
-  if(style==='arp'){const m=ms[(i/2)%3|0]+(i>=8?12:0);SND.lead(c,out,snd==='box'?'musicbox':'marimba',t,t+1.8*s,m,.7);return true}
+  if(style==='arp'){const m=ms[(i/2)%3|0]+(i>=8?12:0);if(snd==='strings'){strChord(c,out,t,t+1.6*s,[m],.7);return true}if(snd==='piano'){piano(c,out,t,t+1.8*s,m,.7,1.3);return true}SND.lead(c,out,snd==='box'?'musicbox':'marimba',t,t+1.8*s,m,.7);return true}
   const len=style==='long'?16*s-.05:style==='pulse'?3*s:1.2*s;
-  if(snd==='box'){for(const m of ms)SND.lead(c,out,'musicbox',t,t+len,m+12,.5)}else SND.pad(c,out,t,t+len,ms,style==='long'?.75:.85,snd==='bright'?.85:.4);return true}
+  if(snd==='box'){for(const m of ms)SND.lead(c,out,'musicbox',t,t+len,m+12,.5)}else if(snd==='piano'){for(const m of ms)piano(c,out,t,t+len,m,.55,1.6)}else if(snd==='strings')strChord(c,out,t,t+len,ms,style==='long'?.6:.75);else SND.pad(c,out,t,t+len,ms,style==='long'?.75:.85,snd==='bright'?.85:.4);return true}
  return false}
 
 /* ---------- the shared clock: everyone measures how far their clock is from the relay's ---------- */
