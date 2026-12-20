@@ -376,19 +376,43 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .st-next{font-size:16px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;min-height:1.5em}
 .st-next b{color:var(--ink);font-weight:500}
 .st-next .wait{color:var(--acc)}
+.st-foot{display:flex;align-items:center;gap:10px;min-height:44px}.st-foot .st-next{flex:1;min-width:0}
+.st-night{display:inline-flex;align-items:center;margin-left:auto}
+.st-night button{min-height:44px;min-width:44px;padding:0 12px;font-size:16px}
+.st-night output{min-width:3.4em;text-align:center;font-variant-numeric:tabular-nums;font-size:15px;color:var(--dim)}
+.st-night [hidden]{display:none}
+#nightBtn{margin-left:8px}
+/* night stage: a lighting state for a dark room. true black, dim cream words, brick only for the line being sung and for stop now.
+   the levels come from the dim setting (--n-*), set on this device */
+html.nightstage.onstage,html.nightstage.onstage body{background:#000}
+html.nightstage .night{--bg:#000;--face:#000;--face2:#0c0a09;--ink:var(--n-ink);--dim:var(--n-dim);--edge:var(--n-edge);--acc:var(--n-ink);--onb:#000;--va:var(--n-ink);--vb:var(--n-ink);--vab:var(--n-ink)}
+html.nightstage .lyr .ln{opacity:.6}html.nightstage .lyr .ln.past{opacity:.35}
+html.nightstage .lyr .ln.cur{opacity:1;color:var(--n-brick)!important}
+html.nightstage .lyr .ln.cur .w{opacity:.72}html.nightstage .lyr .ln.cur .w.sung{opacity:1}
+html.nightstage .lyr .ln.cur+.ln{opacity:.95}
+html.nightstage .lyr .ln.cur .who,html.nightstage .lyr .who{background:transparent!important;color:inherit!important;border:1px solid currentColor}
+html.nightstage .trans button{color:var(--n-ctl);border-color:var(--n-ctl)}
+html.nightstage .trans button small{color:inherit;opacity:.8}
+html.nightstage .trans #stPlay,html.nightstage .trans #stPlay.playing{background:#000;color:var(--n-ctl);border-color:var(--n-ctl);border-width:2px}
+html.nightstage .trans #stStop{background:var(--n-stop);border-color:var(--n-stop);color:#000}
+html.nightstage .trans #stStop:disabled{background:#000;border-color:var(--n-edge);color:var(--n-dim);opacity:1}
+html.nightstage .moves button.on,html.nightstage .padgrid button.on,html.nightstage .parts button.going{background:#000;color:var(--n-ink);border-color:var(--n-ink);box-shadow:inset 0 0 0 3px var(--n-ink)}
+html.nightstage .toast{background:#000;color:var(--n-dim);border:1px solid var(--n-edge)}
+html.nightstage.onair .toast{display:none}
+html.nightstage #nightBtn,html.nightstage #nightBtn[aria-pressed=true]{background:#000;color:var(--n-ink);border-color:var(--n-ink);box-shadow:inset 0 0 0 2px var(--n-ink)}
 .meter{width:60px;height:8px;border:1px solid var(--edge);position:relative;display:inline-block}
 .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);width:0}
 .meter i.hot{background:var(--acc)}
 /* a wide screen in landscape: the words on the left, the buttons on the right */
 @media (min-width:900px) and (orientation:landscape){
  .stage{grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto auto;column-gap:22px}
- .st-top,.st-song,.st-prog,.st-state,.st-next{grid-column:1 / -1}
+ .st-top,.st-song,.st-prog,.st-state,.st-foot{grid-column:1 / -1}
  .lyr{grid-column:1;grid-row:5 / span 3}
  .parts{grid-column:2;grid-row:5;flex-wrap:wrap;align-content:flex-start;overflow:visible}
  .moves{grid-column:2;grid-row:6;grid-template-columns:repeat(3,minmax(0,1fr))}
  .padgrid{grid-column:2;grid-row:6}
  .trans{grid-column:2;grid-row:7}
- .st-next{grid-row:8}
+ .st-foot{grid-row:8}
 }
 @media (max-height:640px) and (orientation:landscape){.trans button{min-height:64px}.moves button,.padgrid button{min-height:48px}}
 @media (max-width:420px){.moves button{font-size:16px;min-height:60px}.trans button{min-height:84px}}
@@ -792,7 +816,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
    <button id="stStop" title="Stop now, on one tap" disabled>stop<small>now</small></button>
    <button id="stNextB" class="hold" title="Next song (n)">skip<small id="nextHint">next song</small></button>
   </div>
-  <div class="st-next" id="stNext"></div>
+  <div class="st-foot"><div class="st-next" id="stNext"></div><span class="st-night" role="group" aria-label="Night stage"><button id="ndDn" aria-label="dimmer" hidden>−</button><output id="ndOut" hidden></output><button id="ndUp" aria-label="brighter" hidden>+</button><button id="nightBtn" aria-pressed="false" title="Night stage: true black and dim words, for a dark room. The music keeps playing">night</button></span></div>
  </div>
 </main>
 
@@ -1757,6 +1781,21 @@ holdBtn($('#mvRew'),500,()=>at.play,()=>press('rewind'),'hold rewind to go back.
 holdBtn($('#mvEcho'),500,()=>at.play,()=>press('echo'),'hold echo out to end the song.');
 /* the next part: for a pedal or key, so one foot can move the song on */
 function nextPart(){const sg=curSong();if(!sg||!sg.sections||!sg.sections.length)return toast('this song has no parts marked.');const p=heard()+.05,nx=sg.sections.find(x=>x.t>p);if(!nx)return toast('this is the last part.');jumpTo(nx.t)}
+/* night stage: one tap in and out. only colours change: the music, the clock and the words' timing carry on. the dim level is kept on this device */
+const ND_MIN=.25,ND_MAX=1;
+function nightPaint(){const on=!!S.night,L=clamp(S.nd==null?.6:+S.nd,ND_MIN,ND_MAX),h=document.documentElement,c=(r,g,b,k)=>'rgb('+Math.round(r*k)+','+Math.round(g*k)+','+Math.round(b*k)+')';
+ h.classList.toggle('nightstage',on);
+ /* words dim with the level; the line being sung, stop now and the transport never go below a floor you can see from arm's length */
+ h.style.setProperty('--n-ink',c(232,226,216,Math.max(.4,L*.85)));h.style.setProperty('--n-dim',c(232,226,216,Math.max(.3,L*.55)));h.style.setProperty('--n-edge',c(232,226,216,.1+L*.2));
+ h.style.setProperty('--n-brick',c(211,154,131,Math.max(.62,L)));h.style.setProperty('--n-stop',c(211,154,131,Math.max(.78,L)));h.style.setProperty('--n-ctl',c(232,226,216,Math.max(.6,L*.85)));
+ $('#nightBtn').setAttribute('aria-pressed',String(on));for(const id of ['ndDn','ndOut','ndUp'])$('#'+id).hidden=!on;
+ $('#ndOut').textContent=Math.round(L*100)+'%';$('#ndOut').setAttribute('aria-label','brightness '+Math.round(L*100)+' percent');
+ $('#ndDn').disabled=L<=ND_MIN+.001;$('#ndUp').disabled=L>=ND_MAX-.001;
+ if(tab==='stage')requestAnimationFrame(()=>drawProg())}
+$('#nightBtn').onclick=()=>{S.night=!S.night;save();nightPaint()};
+const ndStep=d=>{S.nd=Math.round(clamp((S.nd==null?.6:+S.nd)+d,ND_MIN,ND_MAX)*100)/100;save();nightPaint()};
+$('#ndDn').onclick=()=>ndStep(-.05);$('#ndUp').onclick=()=>ndStep(.05);
+nightPaint();
 holdBtn($('#stNextB'),700,()=>at.play,()=>at.play?toSong(show.idx+1,false):nextSong(),'hold to skip to the next song.');
 holdBtn($('#stPrev'),700,()=>at.play,()=>prevSong(),'hold to start this song again.');
 holdBtn($('#lockBtn'),900,()=>document.documentElement.classList.contains('locked'),()=>lock(!document.documentElement.classList.contains('locked')),'hold to unlock.');
