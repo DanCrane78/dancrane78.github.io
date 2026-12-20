@@ -417,6 +417,9 @@ html.prompter.clean #tPrompt .bar:hover>*{opacity:1}
 .welcome h1{font-size:30px;font-weight:500;line-height:1.2;margin:0 0 12px}
 .welcome .huge{display:block;width:100%;min-height:72px;font-size:24px;font-weight:500;margin:12px 0 0;text-align:left;padding:14px 18px}
 .welcome .huge small{display:block;font-size:15px;font-weight:400;opacity:.8}
+.welcome .wl-alt{display:flex;flex-wrap:wrap;column-gap:22px}
+.welcome .wl-alt .quiet{margin-top:6px}
+@media (max-height:620px){.welcome .wl-b{font-size:44px;margin-bottom:10px}.welcome h1{font-size:24px}.welcome .huge{min-height:64px;padding:10px 16px}}
 .welcome .quiet{border:0;background:transparent;color:var(--dim);text-decoration:underline;text-underline-offset:3px;padding:12px 0;margin-top:14px;min-height:44px}
 .pb{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);color:var(--ink);border-top:1px solid var(--edge);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
 .pb .wrap{max-width:1180px;margin:0 auto}
@@ -824,7 +827,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <button class="huge ink" id="wDemo">try the demo.<small>it plays straight away. turn it up.</small></button>
  <button class="huge" id="wOwn">add my first song.<small>your backing track, from this device.</small></button>
  <p class="note">no account, no sign-up. everything stays on this device and works with no signal.</p>
- <button class="quiet" id="wSkip">i know my way round</button>
+ <div class="wl-alt"><button class="quiet" id="wFile">open a saved set</button><button class="quiet" id="wSkip">i know my way round</button></div>
 </div></div>
 <nav class="pb night" id="pathBar" hidden aria-label="Getting ready"><div class="wrap">
  <div class="pb-r1"><button class="pb-ready" id="pbReady" aria-expanded="false" aria-controls="pbList"></button><button class="pb-x" id="pbX" title="Hide the guide. Getting ready, in the set list, brings it back">hide the guide</button></div>
@@ -2328,6 +2331,7 @@ async function openSetFile(f){const ab=await f.arrayBuffer(),u=new Uint8Array(ab
  for(const b of j.blobs||[]){bits[b.k]=ab.slice(o,o+b.n);o+=b.n}
  let added=0;for(const sg of j.songs||[]){if(!sg||!sg.id||songs.has(sg.id)||!bits[sg.id])continue;
   await db.put('audio',bits[sg.id],sg.id);for(const l of sg.layers||[])if(bits[l.id])await db.put('audio',bits[l.id],l.id);await saveSong(sg);added++}
+ if(sets.length===1&&!sets[0].items.length){db.del('sets',sets[0].id).catch(()=>{});sets=[]}
  let name=String(j.set&&j.set.name||'opened set'),k=2;const base=name;while(sets.some(s=>s.name===name))name=base+' '+k++;
  const ns={id:uid(),name,items:(j.set&&j.set.items||[]).filter(i=>songs.has(i.id)).map(i=>({id:i.id,go:i.go||'wait',skip:!!i.skip}))};
  sets.push(ns);set=ns;S.set=ns.id;save();await saveSet();show.idx=0;show.started=null;paintSet();
@@ -2595,6 +2599,7 @@ $('#moreBtn').onclick=()=>{const m=$('#moreSet'),o=m.hidden;m.hidden=!o;$('#more
 function welcome(on){$('#welcome').hidden=!on;paintPath();if(on)setTimeout(()=>$('#wDemo').focus(),50)}
 $('#wDemo').onclick=()=>{audio().catch(()=>{});S.welcomed=true;PG.on=true;PG.done={};PG.tip=0;save();welcome(false);tryDemo(true)};
 $('#wOwn').onclick=()=>{audio().catch(()=>{});S.welcomed=true;PG.on=true;PG.done={};save();welcome(false);pathSong(null,'track');$('#pgFile').click()};
+$('#wFile').onclick=()=>{S.welcomed=true;save();welcome(false);_showTab('set');paintPath();$('#bkFile').click()};
 $('#wSkip').onclick=()=>{S.welcomed=true;save();welcome(false);_showTab('set');paintPath()};
 setInterval(()=>{if(PG.on)paintPath()},2000);
 function pathBoot(){keepSongs().then(()=>{if(PG.on)paintPath()});
