@@ -152,8 +152,8 @@ html body #song{min-width:44px}
     <label class="f" id="toF"><span>to</span><select id="to"></select></label>
    </div>
    <p class="note" id="len"></p>
-   <div class="f"><span>words timing <output id="wnV">as dep has it</output></span><div class="bar" style="margin-top:0"><button id="wnDn">sooner</button><button id="wnUp">later</button><button id="tapGo">time them by tapping…</button><button id="wnReset" hidden>back to dep's timing</button></div></div>
-   <div class="tapbox" id="tapBox" hidden><p class="note" style="margin:0">it plays the clip. tap the big button (or the space bar) as each line starts.</p><p class="now" id="tapNow" aria-live="polite"></p><button id="tapBtn" class="ink">tap as this line starts</button><div class="bar" style="margin:0"><button id="tapX">stop, keep what's tapped</button></div></div>
+   <div class="f"><span>words timing <output id="wnV">as dep has it</output></span><div class="bar" style="margin-top:0"><button id="wnDn">sooner</button><button id="wnUp">later</button><button id="tapGo">time them by tapping…</button><button id="wnLrc">timing from a .lrc…</button><button id="wnReset" hidden>back to dep's timing</button></div></div>
+   <div class="tapbox" id="tapBox" hidden><p class="note" style="margin:0">it plays the clip. tap the big button (or the space bar) as each line starts.</p><p class="now" id="tapNow" aria-live="polite"></p><button id="tapBtn" class="ink">tap as this line starts</button><div class="bar" style="margin:0" id="tapRun"><button id="tapX">stop here</button></div><div id="tapAsk" hidden><p class="note" style="margin:0" id="tapAskN"></p><div class="bar" style="margin:0"><button class="ink" id="tapYes">keep the tapped timing</button><button id="tapNo">throw it away</button></div></div></div><input type="file" id="wnLrcIn" accept=".lrc,.txt,text/plain" hidden>
    <div class="bar"><button id="ownBtn">a track of your own…</button></div>
    <div class="f"><span>sound</span><div class="seg" id="aud"><button data-v="backing">instrumental</button><button data-v="guide" id="audGuide">with the guide vocal</button><button data-v="own">the original, with vocals…</button></div></div>
    <div id="nudgeRow" hidden><p class="note" id="origName"></p><div class="bar" style="margin-top:0"><button id="origAuto">line it up for me</button><button id="origPick">a different file…</button></div>
@@ -867,18 +867,32 @@ function seriesMark(){if(!C.x.series||!SG)return;const A=area(),px=U()*.03,s=cas
  g.save();g.font='500 '+px+'px Jost,sans-serif';g.textBaseline='middle';g.fillStyle=l.fg;g.globalAlpha=.75;const w=g.measureText(s).width;g.fillText(s,A.x1-w,A.y0+px*.2);g.restore()}
 
 /* ---------- words timing for this song, here only: dep's timing is left as it is ---------- */
-function retimed(sg){if(!sg)return sg;const n=(C.wnudge||{})[sg.id]||0,rt=(C.retime||{})[sg.id]||{};if(!n&&!Object.keys(rt).length)return sg;
- return{...sg,lines:(sg.lines||[]).map((l,i)=>{if(l.t==null)return l;const d=(rt[i]!=null?rt[i]-l.t:0)+n;if(!d)return l;return{...l,t:l.t+d,wt:l.wt?l.wt.map(x=>x==null?x:x+d):l.wt}})}}
+/* timing is kept per song. a track of your own is keyed by its name and length, so one track's taps never land on another */
+const tk=sg=>!sg?'':sg.id==='own'?'own:'+(sg.name||'')+':'+Math.round(sg.dur||0):sg.id;
+const srcName=()=>SG&&SG.id==='own'?'the .lrc':'dep';
+function retimed(sg){if(!sg)return sg;const n=(C.wnudge||{})[tk(sg)]||0,rt=(C.retime||{})[tk(sg)]||{};if(!n&&!Object.keys(rt).length)return sg;
+ return{...sg,lines:(sg.lines||[]).map((l,i)=>{if(l.t==null)return rt[i]!=null&&l.x?{...l,t:rt[i]+n}:l;const d=(rt[i]!=null?rt[i]-l.t:0)+n;if(!d)return l;return{...l,t:l.t+d,wt:l.wt?l.wt.map(x=>x==null?x:x+d):l.wt}})}}
 function relines(){if(!SG)return;stop();LINES=linesOf(retimed(SG));lay.clear();paintRange();tPos=still();MIX=null;draw();paintTiming()}
-function paintTiming(){if(!SG)return;const n=(C.wnudge||{})[SG.id]||0,rt=Object.keys((C.retime||{})[SG.id]||{}).length;
- $('#wnV').textContent=(n?(Math.abs(n).toFixed(2)+' s '+(n<0?'sooner':'later')):'as dep has it')+(rt?', '+rt+' line'+(rt>1?'s':'')+' tapped':'');$('#wnReset').hidden=!n&&!rt}
-function wnudge(d){if(!SG)return;C.wnudge=C.wnudge||{};const v=Math.round(((C.wnudge[SG.id]||0)+d)*100)/100;C.wnudge[SG.id]=Math.max(-3,Math.min(3,v));if(!C.wnudge[SG.id])delete C.wnudge[SG.id];save();relines()}
+function paintTiming(){if(!SG)return;const n=(C.wnudge||{})[tk(SG)]||0,rt=Object.keys((C.retime||{})[tk(SG)]||{}).length;
+ $('#wnV').textContent=(n?(Math.abs(n).toFixed(2)+' s '+(n<0?'sooner':'later')):'as '+srcName()+' has it')+(rt?', '+rt+' line'+(rt>1?'s':'')+' timed here':'');$('#wnReset').hidden=!n&&!rt;$('#wnReset').textContent='back to '+srcName()+'\'s timing'}
+function wnudge(d){if(!SG)return;C.wnudge=C.wnudge||{};const k=tk(SG),v=Math.round(((C.wnudge[k]||0)+d)*100)/100;C.wnudge[k]=Math.max(-3,Math.min(3,v));if(!C.wnudge[k])delete C.wnudge[k];save();relines()}
 let TAP=null;
 function tapStart(){if(!SG)return;CT=clipTimes();const idx=[];for(let k=0;k<LINES.length;k++)if(LINES[k].t0>=CT.cs-.05&&LINES[k].t0<CT.ce)idx.push(k);if(!idx.length)return toast('no lines in this clip to time.');
- TAP={idx,k:0,got:{},n:(C.wnudge||{})[SG.id]||0};$('#tapBox').hidden=false;tapPaint();tPos=CT.cs;play();$('#tapBtn').focus()}
+ TAP={idx,k:0,got:{},n:(C.wnudge||{})[tk(SG)]||0};$('#tapBox').hidden=false;$('#tapRun').hidden=false;$('#tapAsk').hidden=true;$('#tapBtn').hidden=false;tapPaint();tPos=CT.cs;play();$('#tapBtn').focus()}
 function tapPaint(){if(!TAP)return;const L0=LINES[TAP.idx[TAP.k]];$('#tapNow').textContent=L0?L0.x:'that\'s every line in the clip.';$('#tapBtn').disabled=!L0}
 function tapHit(){if(!TAP||!playing)return;const L0=LINES[TAP.idx[TAP.k]];if(!L0)return;TAP.got[L0.i]=Math.round((tPos-TAP.n)*100)/100;TAP.k++;tapPaint();if(TAP.k>=TAP.idx.length)setTimeout(tapEnd,300)}
-function tapEnd(){if(!TAP)return;const got=TAP.got,c=Object.keys(got).length;TAP=null;$('#tapBox').hidden=true;stop();if(c){C.retime=C.retime||{};C.retime[SG.id]={...(C.retime[SG.id]||{}),...got};save();relines();toast(c+' line'+(c>1?'s':'')+' timed, here in ident. dep keeps its own timing.')}}
+/* tapping never saves by itself: it asks first, and says how many lines already had timing from here */
+let TAPGOT=null;
+function tapEnd(){if(!TAP)return;const got=TAP.got,c=Object.keys(got).length;TAP=null;stop();if(!c){$('#tapBox').hidden=true;return}
+ TAPGOT={k:tk(SG),got};const had=(C.retime||{})[TAPGOT.k]||{},over=Object.keys(got).filter(i=>had[i]!=null).length;
+ $('#tapAskN').textContent=c+' line'+(c>1?'s':'')+' tapped.'+(over?' '+over+' of them already had timing you set here, and this replaces it.':'')+' '+srcName()+'\'s own timing stays as it is.';
+ $('#tapRun').hidden=true;$('#tapBtn').hidden=true;$('#tapNow').textContent='';$('#tapAsk').hidden=false;$('#tapYes').focus()}
+function tapKeep(yes){const T=TAPGOT;TAPGOT=null;$('#tapBox').hidden=true;$('#tapAsk').hidden=true;if(!T)return;
+ if(!yes)return toast('thrown away. the timing is as it was.');C.retime=C.retime||{};C.retime[T.k]={...(C.retime[T.k]||{}),...T.got};save();relines();toast(Object.keys(T.got).length+' line'+(Object.keys(T.got).length>1?'s':'')+' timed, here in ident.')}
+/* a .lrc for the song that's open: lines are matched by their words, in order, and nothing is kept until you say so */
+const normL=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+function lrcMatch(sg,lr){const out={},ls=sg.lines||[];let j=0;for(const q of lr){const w=normL(q.x);if(!w||q.t==null)continue;
+  for(let i=j;i<ls.length&&i<j+12;i++)if(normL(ls[i].x)===w){out[i]=Math.round(q.t*100)/100;j=i+1;break}}return out}
 
 /* ---------- the words for the post: caption, hashtags, alt text ---------- */
 const STYLED={karaoke:'fill in as they\'re sung',word:'come one word at a time',build:'land word by word',stack:'stack up and fill the screen',type:'type out letter by letter',caps:'come up a few at a time, boxed',mark:'are highlighted as they\'re sung',scroll:'roll up the screen',flash:'flash word by word',bounce:'drop in word by word',drift:'drift together',fade:'fade in line by line'};
@@ -1083,7 +1097,16 @@ $('#eShare').onclick=async()=>{try{await navigator.share({files:[new File([outBl
 
 /* words timing, end card, series, post, five */
 $('#wnDn').onclick=()=>wnudge(-.05);$('#wnUp').onclick=()=>wnudge(.05);
-$('#wnReset').onclick=()=>{if(!SG)return;delete (C.wnudge||{})[SG.id];delete (C.retime||{})[SG.id];save();relines();toast('back to dep\'s timing.')};
+$('#wnReset').onclick=()=>{if(!SG)return;const k=tk(SG),n=(C.wnudge||{})[k],rt=Object.keys((C.retime||{})[k]||{}).length;
+ if(!confirm('go back to '+srcName()+'\'s timing? '+[n?'the '+Math.abs(n).toFixed(2)+' s nudge':'',rt?rt+' line'+(rt>1?'s':'')+' timed here':''].filter(Boolean).join(' and ')+' will go.'))return;
+ delete (C.wnudge||{})[k];delete (C.retime||{})[k];save();relines();toast('back to '+srcName()+'\'s timing.')};
+$('#tapYes').onclick=()=>tapKeep(true);$('#tapNo').onclick=()=>tapKeep(false);
+$('#wnLrc').onclick=()=>{if(SG)$('#wnLrcIn').click()};
+$('#wnLrcIn').onchange=async()=>{const f=$('#wnLrcIn').files[0];$('#wnLrcIn').value='';if(!f||!SG)return;const lr=fromLrc(await f.text());if(!lr||!lr.length)return toast('that .lrc has no timed lines.');
+ const k=tk(SG),got=lrcMatch(SG,lr),c=Object.keys(got).length,tot=(SG.lines||[]).filter(l=>l.x).length;if(!c)return toast('none of its lines match the words of '+(SG.name||'this song')+'.');
+ const had=(C.retime||{})[k]||{},over=Object.keys(got).filter(i=>had[i]!=null).length,moved=Object.keys(got).filter(i=>{const l=SG.lines[i];return l.t==null||Math.abs(l.t-got[i])>=.05}).length;
+ if(!confirm(f.name+': '+c+' of '+tot+' lines match, '+moved+' with different timing'+(over?' ('+over+' replace timing you set here)':'')+'. use its timing for those lines? '+srcName()+'\'s own timing stays as it is, and "back to '+srcName()+'\'s timing" undoes it.'))return toast('kept the timing as it was.');
+ C.retime=C.retime||{};C.retime[k]={...had,...got};save();relines();toast(c+' lines timed from '+f.name+'.')};
 $('#tapGo').onclick=tapStart;$('#tapX').onclick=tapEnd;
 $('#tapBtn').addEventListener('pointerdown',e=>{e.preventDefault();tapHit()});$('#tapBtn').addEventListener('click',e=>{if(e.detail===0)tapHit()});
 addEventListener('keydown',e=>{if(TAP&&e.code==='Space'&&!e.target.closest('input,textarea')){e.preventDefault();tapHit()}});
