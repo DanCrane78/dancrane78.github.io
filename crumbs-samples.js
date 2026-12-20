@@ -2,6 +2,7 @@
    the instruments and their files are listed in /sounds/lib.js (made by sounds/make_sounds.py); where each file came from,
    and its licence, is in /sounds/MANIFEST.csv. every one is CC0 (public domain).
    window.crSamples = {
+     (voice's opt: gain, attack, release, end, and even: true to even out recordings that sit louder or quieter than their neighbours)
      list()                         [[id, name], ...]
      has(id) ready(id)              is it an instrument; are its files loaded
      load(id,ctx)                   fetches and decodes it once (a promise). the offline cache keeps it after that
@@ -29,18 +30,22 @@ function load(id,c){const I=LIB[id];if(!I)return Promise.reject(new Error('no su
  PEND.set(id,p);return p}
 function ready(id){const I=LIB[id];return !!I&&files(id).every(f=>BUF.has(id+'/'+f))}
 function pick(I,m,vel){let best=I.z[0];for(const z of I.z)if(Math.abs(z[0]-m)<Math.abs(best[0]-m)||(Math.abs(z[0]-m)===Math.abs(best[0]-m)&&z[0]<best[0]))best=z;
- const L=best[1].length,v=vel==null?.8:vel,li=Math.min(L-1,L===1?0:L===2?(v<.7?0:1):(v<.45?0:v<.82?1:2));return [best[0],best[1][li],(I.lg&&I.lg[li])||1]}
+ const L=best[1].length,v=vel==null?.8:vel,li=Math.min(L-1,L===1?0:L===2?(v<.7?0:1):(v<.45?0:v<.82?1:2));return [best[0],best[1][li],(I.lg&&I.lg[li])||1,li]}
 function voice(c,out,id,t,m,vel,opt){const I=LIB[id];if(!I||!ready(id)){if(I)load(id).catch(()=>{});return null}opt=opt||{};
- const [root,f,lg]=pick(I,m,vel),k=id+'/'+f,b=BUF.get(k),lead=LEAD.get(k)||0,s=c.createBufferSource(),g=c.createGain();
+ const [root,f,lg,li]=pick(I,m,vel),ev=opt.even&&EVEN[id]&&EVEN[id][root],k=id+'/'+f,b=BUF.get(k),lead=LEAD.get(k)||0,s=c.createBufferSource(),g=c.createGain();
  s.buffer=b;s.playbackRate.value=Math.pow(2,(m-root)/12);
  const lp=I.loops&&I.loops[f];if(lp){s.loop=true;s.loopStart=lp[0]+lead;s.loopEnd=lp[1]+lead}
- const v=vel==null?.8:vel,amp=(opt.gain==null?1:opt.gain)*I.gain*lg*(.55+.45*v),atk=opt.attack||.003;
+ const v=vel==null?.8:vel,amp=(opt.gain==null?1:opt.gain)*I.gain*lg*(ev?ev[li]:1)*(.55+.45*v),atk=opt.attack||.003;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+atk);s.connect(g).connect(out);s.start(t,lead);
  let done=false;const rel=opt.release==null?I.rel:opt.release;
  const h={id,t,src:s,done:false,stop(at){if(done)return;done=h.done=true;at=Math.max(at==null?c.currentTime:at,t+atk);const p=g.gain;
   if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(at);else{p.cancelScheduledValues(at);p.setValueAtTime(amp,at)}p.setTargetAtTime(0,at,rel/3);try{s.stop(at+rel*3+.05)}catch(e){}}};
  if(!lp)s.onended=()=>{done=h.done=true};
  if(opt.end!=null)h.stop(opt.end);return h}
+/* opt.even: some recordings sit much louder or quieter than their neighbours (the string section's soft layer jumps about five times
+   between g3 and f#4). measured once in the browser, these even it out: [soft, loud] per recording, so the soft layer plays near a
+   steady level and the loud one near another. only the tools that ask for it get it, so songs already made sound as they did */
+const EVEN={strings:{"36":[0.99,0.99],"40":[1.87,0.99],"43":[0.86,1.03],"47":[0.94,1.04],"50":[1.74,1.22],"55":[2.54,1.4],"59":[2.26,1.05],"62":[2.49,0.94],"66":[0.44,0.96],"69":[0.44,0.78],"72":[0.44,0.8],"76":[0.66,0.93],"79":[0.52,0.71],"83":[0.91,0.8],"86":[0.38,0.54]}};
 function credits(ids){const out=[];for(const id of ids||[]){const c=LIB[id]&&LIB[id].credit;if(c&&!out.includes(c))out.push(c)}return out}
 window.crSamples={list:()=>Object.entries(LIB).map(([k,v])=>[k,v.n]),has:id=>!!LIB[id],ready,load,voice,credits,name:id=>LIB[id]&&LIB[id].n};
 })();

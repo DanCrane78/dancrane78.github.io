@@ -318,7 +318,7 @@ const LIFT=new WeakMap();
 function lift(c,out,k,v){let m=LIFT.get(out);if(!m)LIFT.set(out,m={});if(!m[k]){m[k]=c.createGain();m[k].gain.value=v;m[k].connect(out)}return m[k]}
 function strChord(c,out,t,end,ms,vel){const X=window.crSamples;if(!X||!X.has('strings')){SND.pad(c,out,t,end,ms,vel,.4);return}
  if(!X.ready('strings')){X.load('strings').catch(()=>{});SND.pad(c,out,t,end,ms,vel,.4);return}
- const g=lift(c,out,'str',4);for(const m of ms)X.voice(c,g,'strings',t,m,vel/Math.sqrt(ms.length)*1.6,{attack:Math.min(.25,(end-t)*.3),release:.5,end})}
+ const g=lift(c,out,'str',1.4);for(const m of ms)X.voice(c,g,'strings',t,m,vel/Math.sqrt(ms.length)*1.6,{even:true,attack:Math.min(.25,(end-t)*.3),release:.5,end})}
 const piano=(c,out,t,end,m,vel,up)=>SND.lead(c,lift(c,out,'pno'+up,up),'rpiano',t,end,m,vel);
 const STYLES=[['long','long'],['pulse','pulse'],['stab','stab'],['arp','ripple']];
 const ROWS={drums:4,bass:3,tune:6,sounds:1};
