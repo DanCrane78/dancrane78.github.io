@@ -10,13 +10,13 @@ nothing here needs a credit, but every one is credited on [/crumbs/about/](/crum
 |---|---|---|---|---|
 | `ebass/` | electric bass, 3 velocity layers, every minor third | bass maker, tiny song, make a song's bass (and wherever your bass maker sound goes: the band, melody doodle) | Karoryfer Samples, *Black And Blue Basses* | `ebass/LICENSE.txt` |
 | `hollow/` | hollowbody guitar, 3 layers, every minor third | bass maker (an octave up), tiny song, make a song's rhythm ("guitar") | Karoryfer Samples, *Black And Green Guitars* | `hollow/LICENSE.txt` |
-| `upright/` | upright piano, 2 layers | soft chords, tiny song, make a song's lead and rhythm ("piano") | Versilian Community Sample Library (sampled by Simon Dalzell, Ivy Audio) | `upright/LICENSE.txt` |
+| `upright/` | upright piano, 2 layers | soft chords, tiny song, make a song's lead and rhythm ("piano"), ensemble's tune and chords ("piano"), the schools activities' tunes | Versilian Community Sample Library (sampled by Simon Dalzell, Ivy Audio) | `upright/LICENSE.txt` |
 | `vibes/` | vibraphone, 3 layers | soft chords, make a song's tune | VCSL | `vibes/LICENSE.txt` |
 | `marimba/` | marimba, 3 layers | soft chords, make a song's tune ("real marimba") | VCSL | `marimba/LICENSE.txt` |
 | `harp/` | folk harp, 2 layers | soft chords, make a song's tune | VCSL | `harp/LICENSE.txt` |
-| `strings/` | string section (cellos, violas, violins), looped | soft chords, tiny song, make a song's pads ("strings", "pad and strings") | VSCO 2 Community Edition | `strings/LICENSE.txt` |
+| `strings/` | string section (cellos, violas, violins), looped | soft chords, tiny song, make a song's pads ("strings", "pad and strings"), ensemble's chords ("strings"), the schools activities' chords | VSCO 2 Community Edition | `strings/LICENSE.txt` |
 | `horns/` | french horns, 3 layers, looped | soft chords, tiny song | VSCO 2 Community Edition | `horns/LICENSE.txt` |
-| `vdrums/` | a jazz drum kit: kick, snare, cross-stick, closed and open hi-hat, two toms, crash, ride. 3 layers, 2 takes of each | drum machine ("recorded jazz kit", beside the synth kits) | Virtuosity Drums, Versilian Studios and Karoryfer Samples (drummer Austin McMahon) | `vdrums/LICENSE.txt` |
+| `vdrums/` | a jazz drum kit: kick, snare, cross-stick, closed and open hi-hat, two toms, crash, ride. 3 layers, 2 takes of each | drum machine ("recorded jazz kit", beside the synth kits), facekit ("jazz kit", its first choice) | Virtuosity Drums, Versilian Studios and Karoryfer Samples (drummer Austin McMahon) | `vdrums/LICENSE.txt` |
 | `grey/kitchen/` `grey/street/` `grey/office/` | grey sunday's recorded kits, 8 sounds each, up to 3 takes of each | grey sunday, the band | BigSoundBank.com (Joseph Sardin and contributors) | `grey/LICENSE-bigsoundbank.txt` |
 | `grey/dan/` | the slot for dan's own recordings | | dan crane | see `grey/dan/README.md` |
 
@@ -30,6 +30,7 @@ the synth sounds are all still there, by the same names. the recordings sit besi
   layer nearest the touch, and loops the sustained ones so chords can be held. until the files are in, the nearest synth plays.
 - the drum machine plays `vdrums/` from `vdrums/kit.js`: the loudness layer nearest the hit, taking turns between the takes. the mid tom is the low tom
   played higher, and the clap and cowbell, which the library doesn't have, stay synth. until the files are in, the synth jazz kit plays.
+- facekit plays its real kits through `/crumbs-kits.js` (`window.crKits`): the jazz kit from `vdrums/` (the loudness layer nearest how hard the face moved), and big room, garage, dry and studio from the packs in `/drums/packs/` (bigrusty, unruly, swirly, spacoustic). the jazz kit's clap and cowbell come from the virtuosity pack. until a kit is in, the synth kit plays.
 - `/greysunday/kit.js` plays the kits from `grey/kits.js`, taking turns between the takes of each sound.
 - the offline cache (`/studio-sw.js`) keeps every file after its first play, so they work with no signal.
 - nothing here needs an account, and nothing is uploaded.
@@ -83,6 +84,8 @@ they are listed here so this page covers every sound the tools can load.
 | Body percussion · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/body_percussion |
 | Sonic Pi tabla (CC0) | CC0 1.0 (public domain) | Sonic Pi (tabla samples on freesound.org) | https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples |
 | The Hat With The Phat · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/Karoryfer.TheHatWithThePhat |
+
+facekit plays four of them as its real kits, from the same copies: big room (big rusty drums), garage (unruly), dry (swirly) and studio (sonic pi acoustic).
 
 make a song. plays four of these packs as its drum kits, from the copies in `/drums/packs/`: big room (big rusty drums), 808 (tr-808, with its long kick), club (sonic pi club) and punchy (uzu).
 
