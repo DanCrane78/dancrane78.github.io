@@ -95,6 +95,8 @@ dialog::backdrop{background:#231a15aa}
 .empty{border:1px dashed var(--edge);padding:18px;color:var(--dim)}
 .quick{border:1px solid var(--edge);padding:12px 14px 4px;margin:0 0 8px}
 .quick h2{margin:0 0 6px}
+.hkrow{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;border-top:1px solid var(--edge)}.hkrow .qn{padding-top:8px;white-space:nowrap}
+.hg{display:inline-flex;gap:0;margin:0 6px 6px 0;max-width:100%}.hg button{min-height:44px;padding:4px 10px;font-size:14px}.hg button+button{border-left:0}.hg .hw{max-width:15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 .qstep{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--edge)}
 .qstep .qn{font-weight:500;padding-top:6px;white-space:nowrap}
 .quick .chips button{min-height:40px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -155,7 +157,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
     <p class="note">then make the video. everything below is there if you want it.</p>
    </section>
    <h2>the lines.</h2>
-   <div class="f"><span>length</span><div class="seg" id="mode"><button data-v="story">story · 15 s</button><button data-v="reel">reel · 30–60 s</button><button data-v="full">full song</button><button data-v="lines">the lines i pick</button></div></div>
+   <div class="f"><span>length</span><div class="seg" id="mode"><button data-v="short">hook · 7 s</button><button data-v="story">story · 15 s</button><button data-v="reel">reel · 30–60 s</button><button data-v="full">full song</button><button data-v="lines">the lines i pick</button></div></div>
+   <div class="f" style="margin-top:10px"><span>hooks</span><div id="hooks"></div></div>
    <div id="reelRow" hidden><label class="f" style="margin-top:10px"><span>reel length <output id="reelV">30 s</output></span><input type="range" id="reelLen" min="30" max="60" step="5" value="30"></label></div>
    <div class="grid" id="lineRow" style="margin-top:10px">
     <label class="f wide"><span>jump to a part</span><select id="part"></select></label>
@@ -450,14 +453,16 @@ function linesOf(sg){const out=[],ls=sg.lines||[];let sec=0;
    (before, a new clip was the first four lines, about 19 s, and only the line pickers made it longer) */
 function range(){const r=C.ranges[SG.id]||{},n=LINES.length-1;const mode=r.mode||(r.whole?'full':r.a!=null?'lines':'reel');
  const a=clamp(r.a??0,0,n),b=clamp(r.b??Math.min(n,a+3),a,n),len=clamp(Math.round((+r.len||30)/5)*5,30,60);return{a,b,mode,len}}
-const target=()=>{const {mode,len}=range();return mode==='story'?15:mode==='reel'?len:0};
+const target=()=>{const {mode,len}=range();return mode==='short'?7:mode==='story'?15:mode==='reel'?len:0};
 const songEnd=()=>Math.max(SG.dur||0,LINES[LINES.length-1].t1+1);
 function clipTimes(){const {a,b,mode}=range();const pre=C.x.title?2.4:.8,end=songEnd();
  if(mode==='full')return{cs:0,ce:end,a:0,b:LINES.length-1};
- if(mode==='story'||mode==='reel'){const T=target();let cs=Math.max(0,LINES[a].t0-pre),ce=cs+T;
+ if(mode==='story'||mode==='reel'||mode==='short'){const T=target();
+  /* a clip starts on its first line, so the first frame (silent, mid-scroll) already shows those words, not the end of the line before */
+  let cs=Math.max(0,LINES[a].t0-(C.x.title?pre:.05)),ce=cs+T,moved=false;
   // near the end of the song: start earlier, so it's still the full length
-  if(ce>end){ce=end;cs=Math.max(0,end-T)}
-  let a2=LINES.findIndex(l=>l.t1>cs);if(a2<0)a2=LINES.length-1;let b2=a2;for(let k=a2;k<LINES.length;k++)if(LINES[k].t0<ce-.3)b2=k;
+  if(ce>end){ce=end;cs=Math.max(0,end-T);moved=true}
+  let a2=LINES.findIndex(l=>l.t1>cs);if(a2<0)a2=LINES.length-1;if(!moved&&a2<a)a2=a;let b2=a2;for(let k=a2;k<LINES.length;k++)if(LINES[k].t0<ce-.3)b2=k;
   return{cs,ce,a:a2,b:b2}}
  const cs=Math.max(0,LINES[a].t0-pre),ce=Math.min(SG.dur||1e9,LINES[b].t1+.9);return{cs,ce:Math.max(ce,cs+1),a,b}}
 let CT={cs:0,ce:10,a:0,b:0};
@@ -705,11 +710,17 @@ function guides(){if(!C.x.guides)return;const A=area(),S=igSafe();g.save();
  g.strokeStyle='#ff2bd6';g.lineWidth=Math.max(2,U()*.003);g.setLineDash([U()*.02,U()*.015]);g.strokeRect(A.x0,A.y0,A.x1-A.x0,A.y1-A.y0);g.restore()}
 
 /* the whole frame at song time t, at scale sc. preview and export both draw with this */
+/* the first frame of a clip is what people see mid-scroll, often with no sound. styles that bring words in one at a time
+   would show nothing there, so until the first word starts the whole first line is held, plainly */
+const REVEAL=new Set(['word','build','stack','type','caps','flash','bounce']);
+function holdFirst(t){const l=LINES[CT.a];return range().mode!=='full'&&REVEAL.has(L().style)&&l&&t<l.t0+.02&&t>=CT.cs-.001&&!(C.x.title&&titleA(t)>.5)}
+function holdLine(line,A){const l=L(),o=layout('h'+lineIdx(line),line.words.map(w=>w.s),U()*.115*l.size,A.x1-A.x0,(A.y1-A.y0)*.62);setFont(o.px);
+ for(const p of place(o,A,line))for(const w of p.r.ws)paint(w.s,p.x+w.x,p.y,colOf(line),o.px,1)}
 let PREV=false;
 function frame(t,sc,ctx,forExport){g=ctx;PREV=!forExport;g.setTransform(sc,0,0,sc,0,0);g.textBaseline='middle';g.textAlign='left';
  {const rz=react(t);if(rz){g.save();g.translate(W/2,H/2);g.scale(1+rz*.018,1+rz*.018);g.translate(-W/2,-H/2);background(t);g.restore()}else background(t)}items();const A=area();let pu=pulse(t);if(!pu&&C.x.react)pu=beat(t)*.35;
  if(pu&&L().style!=='word'&&L().style!=='flash'){const s=1+.03*pu;g.translate(W/2,H/2);g.scale(s,s);g.translate(-W/2,-H/2)}
- WA=1-titleA(t);try{(DRAW[L().style]||DRAW.karaoke)(t,A)}catch(e){console.error(e)}WA=1;
+ WA=1-titleA(t);try{if(holdFirst(t))holdLine(LINES[CT.a],A);else (DRAW[L().style]||DRAW.karaoke)(t,A)}catch(e){console.error(e)}WA=1;
  g.setTransform(sc,0,0,sc,0,0);extras(t,A);overlays(t);endCard(t);if(!forExport){guides();edMarks()}
  if('letterSpacing' in g)g.letterSpacing='0px'}
 
@@ -821,10 +832,10 @@ function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES
  $('#fromL').textContent=mode==='lines'?'from':'starts at';$('#reelLen').value=len;$('#reelV').textContent=len+' s';
  CT=clipTimes();const d=CT.ce-CT.cs,T=target(),short=T&&d<T-.05;
  $('#len').innerHTML='<b>'+fmtT(d)+'</b> long. '+(short?'the song is shorter than that, so it\'s all of it.':
-  mode==='story'?'one instagram story.':mode==='reel'?'a reel for instagram, tiktok or shorts.':
+  mode==='short'?'a 7 second hook: a story, or the start of a reel.':mode==='story'?'one instagram story.':mode==='reel'?'a reel for instagram, tiktok or shorts.':
   mode==='full'?(d<=180?'the whole song: fits a reel (they take up to 3 minutes) or youtube.':'the whole song: longer than a reel, so it\'s one for youtube. make reels from its parts.'):
   d<=60?'fits reels, tiktok and shorts.':d<=180?'fits reels (up to 3 minutes), tiktok and youtube.':'a full lyric video: youtube, or tiktok up to 10 min.');
- $('#msg').textContent=SG.name+' · '+fmtT(d);tPos=clamp(tPos,CT.cs,CT.ce)}
+ $('#msg').textContent=SG.name+' · '+fmtT(d);tPos=clamp(tPos,CT.cs,CT.ce);paintHooks()}
 const still=()=>{const l=LINES[CT.a];return l?clamp(l.words[Math.min(l.words.length-1,Math.floor(l.words.length*.6))].t0+.05,CT.cs,CT.ce):CT.cs};
 function setRange(p){const r=range();C.ranges[SG.id]={a:r.a,b:r.b,mode:r.mode,len:r.len,...p};save();stop();paintRange();tPos=still();MIX=null;draw();warm();paintQuick()}
 function paintAud(){const m=audMode();$$('#aud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));$('#audGuide').hidden=!guideLayer();$('#nudgeRow').hidden=m!=='own';
@@ -964,6 +975,51 @@ $('#impFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';
  if(f.logo&&f.logo.data&&(!LOGO||confirm('use the logo from this file? it replaces your logo on this device.'))){const bl=new Blob([unb64(f.logo.data)],{type:f.logo.type});try{LOGO=await createImageBitmap(bl);await media.put('logo',{blob:bl})}catch(x){}}
  if(l.bgType==='picture'&&!PIC)l.bgType=VID?'video':'colour';if(l.bgType==='video'&&!VID)l.bgType=PIC?'picture':'colour';
  let n=String(f.n||'their layout').slice(0,32);if(C.saved.some(x=>x.n===n))n+=' (imported)';const id=newId();C.saved.push({id,n,l});useLook({id,n,l,mine:true});toast('imported: '+n)};
+
+/* ---------- the hook finder: the strongest 7 s and 15 s stretches. scaffolding: your own pick is always one tap away ---------- */
+/* each start line is scored on plain things: do its words come back, is it loud against the rest of the song, is the pace
+   readable, near the middle, is it the very start, is the first line short, does it end on a line's end. good and not this
+   move the weights, kept on this device, so the suggestions learn what you call a hook */
+const HW2={rep:1.2,energy:.8,dense:.4,mid:.3,first:-.6,short:.2,clean:.3};
+const hookW2=()=>Object.assign({},HW2,C.hookW2||{});
+const hmarks=()=>{C.hookM=C.hookM||{};return C.hookM[tk(SG)]||(C.hookM[tk(SG)]={good:[],no:[]})};
+const hkey=(len,i)=>len+'|'+normL(LINES[i].x);
+let SENV=null,senvBusy=null;
+function songEnv(){const id=tk(SG);if(SENV&&SENV.id===id)return SENV.e;if(senvBusy===id)return null;senvBusy=id;
+ dec('a:'+SG.id,()=>own&&SG.id==='own'?own.audio:dget(dep,'audio',SG.id)).then(b=>{const n=Math.ceil(b.duration*10),e=new Float32Array(n),ch=b.getChannelData(0),step=Math.floor(b.sampleRate/10);let tot=0;
+  for(let k=0;k<n;k++){let v=0;const o=k*step;for(let i=0;i<step&&o+i<ch.length;i+=4)v+=ch[o+i]*ch[o+i];e[k]=Math.sqrt(v/(step/4));tot+=e[k]}const m=tot/n||1;for(let k=0;k<n;k++)e[k]/=m;
+  SENV={id,e};senvBusy=null;if(SG&&tk(SG)===id)paintHooks()}).catch(()=>{senvBusy=null})
+ return null}
+function hookFeat(len,i,cnt,E){const L0=LINES[i],cs=L0.t0-.05,ce=cs+len;let j=i,words=0;while(j<LINES.length&&LINES[j].t0<ce-.3){words+=LINES[j].words.length;j++}j--;
+ let rep=0;for(let k=i;k<=j;k++)rep+=Math.min(cnt.get(normL(LINES[k].x))-1,3)/3;rep/=Math.max(1,j-i+1);
+ let energy=0;if(E){let v=0,n=0;for(let k=Math.max(0,Math.floor(cs*10));k<Math.min(E.length,Math.ceil(ce*10));k++){v+=E[k];n++}energy=n?clamp(v/n-1,-1,1):0}
+ const wps=words/len,pos=i/Math.max(1,LINES.length-1);
+ return{rep,energy,dense:1-Math.min(1,Math.abs(wps-2.5)/2.5),mid:1-Math.min(1,Math.abs(pos-.45)*2),first:i===0?1:0,short:L0.words.length<=7?1:0,clean:LINES[j].t1<=ce+.1?1:0}}
+function hookCands(len){if(!SG||!LINES.length)return[];const E=songEnv(),cnt=new Map();for(const l of LINES){const k=normL(l.x);cnt.set(k,(cnt.get(k)||0)+1)}
+ const w=hookW2(),M=hmarks(),end=songEnd(),all=[];
+ for(let i=0;i<LINES.length;i++){if(LINES[i].t0-.05+len>end+.5)break;const f=hookFeat(len,i,cnt,E);let sc=0;for(const k in f)sc+=f[k]*(w[k]||0);const key=hkey(len,i);if(M.good.includes(key))sc+=5;all.push({i,len,f,sc,key})}
+ all.sort((a,b)=>b.sc-a.sc);const out=[];
+ for(const c of all){if(M.no.includes(c.key))continue;const t0=LINES[c.i].t0;if(out.some(o=>Math.abs(LINES[o.i].t0-t0)<len*.5||o.key===c.key))continue;out.push(c);if(out.length>=3)break}
+ return out}
+function hookMark(c,good){const M=hmarks(),cs=hookCands(c.len),avg={};for(const k in c.f)avg[k]=cs.reduce((v,x)=>v+x.f[k],0)/Math.max(1,cs.length);
+ const w=hookW2(),lr=.25*(good?1:-1);for(const k in c.f)w[k]=clamp((w[k]||0)+lr*(c.f[k]-(cs.length>1?avg[k]:.5)),-3,3);C.hookW2=w;
+ if(good){if(!M.good.includes(c.key))M.good.push(c.key);M.no=M.no.filter(x=>x!==c.key)}else{if(!M.no.includes(c.key))M.no.push(c.key);M.good=M.good.filter(x=>x!==c.key)}save()}
+const pickOf=()=>(C.pick||{})[tk(SG)]||null;
+function hkLabel(i){const w=LINES[i].x.split(/\s+/);return fmtT(LINES[i].t0)+' '+w.slice(0,5).join(' ')+(w.length>5?'…':'')}
+function paintHooks(){const box=$('#hooks');if(!box||!SG||!LINES.length)return;const r=range(),M=hmarks(),pk=pickOf();
+ const mine=pk&&LINES[pk.a]?'<button data-mine aria-pressed="'+(r.a===pk.a&&r.mode===pk.mode&&(pk.mode!=='lines'||r.b===pk.b))+'">'+esc(hkLabel(pk.a))+(pk.mode==='lines'&&pk.b>pk.a?' → '+fmtT(LINES[pk.b].t1):'')+'</button>':'<button data-mine>pick your own lines</button>';
+ const row=len=>{const cs=hookCands(len);CANDS[len]=cs;return '<div class="hkrow"><span class="qn">'+len+' s</span><div>'+(cs.length?cs.map((c,k)=>'<span class="hg"><button class="hw" data-hc="'+len+':'+k+'" aria-pressed="'+(r.a===c.i&&r.mode===(len===7?'short':'story'))+'">'+esc(hkLabel(c.i))+'</button><button data-hg="'+len+':'+k+'" aria-pressed="'+M.good.includes(c.key)+'">good</button><button data-hn="'+len+':'+k+'">not this</button></span>').join(''):'<span class="note" style="margin:0">nothing left: you said not this to them all.</span>')+'</div></div>'};
+ box.innerHTML='<div class="hkrow"><span class="qn">yours</span><div>'+mine+'</div></div>'+row(7)+row(15)+(M.no.length?'<button data-hback style="margin-top:4px">bring back the ones i said not this to ('+M.no.length+')</button>':'')+
+  '<p class="note" style="margin:6px 0 0">suggestions, scored on your song'+(SENV&&SENV.id===tk(SG)?'':' (loudness still being read)')+'. good and not this teach it, on this device.</p>'}
+const CANDS={};
+$('#hooks').onclick=e=>{const t=e.target.closest('button');if(!t||!SG)return;const at=v=>{const [l,k]=v.split(':');return (CANDS[+l]||[])[+k]};
+ if(t.dataset.mine!=null){const pk=pickOf();if(pk&&LINES[pk.a])return setRange({...pk});setRange({mode:'lines'});$('#from').focus();return toast('pick where your lines start and end, just under here.')}
+ if(t.dataset.hc){const c=at(t.dataset.hc);if(c)setRange({mode:c.len===7?'short':'story',a:c.i});return}
+ if(t.dataset.hg){const c=at(t.dataset.hg);if(c){hookMark(c,true);paintHooks();toast('noted: good.')}return}
+ if(t.dataset.hn){const c=at(t.dataset.hn);if(c){hookMark(c,false);paintHooks();toast('noted. it won\'t suggest that one again.')}return}
+ if(t.dataset.hback!=null){hmarks().no=[];save();paintHooks()}};
+/* your own choice, kept per song: changing the lines yourself makes it yours */
+const keepPick=()=>{if(!SG)return;C.pick=C.pick||{};C.pick[tk(SG)]={...range()};save();paintHooks()};
 
 /* ---------- gentle motion with the music ---------- */
 function react(t){if(!C.x.react)return 0;return clamp(energy(t)*.8+beat(t)*.4,0,1)}
@@ -1139,9 +1195,9 @@ function setVid(blob){return new Promise((res,rej)=>{if(VIDURL)URL.revokeObjectU
  v.onloadeddata=()=>{VID=v;v.onseeked=()=>{if(!playing)draw()};res()};v.onerror=()=>rej(new Error('video'))})}
 
 $('#song').onchange=e=>openSong(e.target.value);
-$('#part').onchange=e=>{const m=e.target.value.match(/p(\d+)-(\d+)/);if(!m)return;if(range().mode==='lines')setRange({a:+m[1],b:+m[2]});else setRange({a:+m[1]})};
-$('#from').onchange=e=>{const a=+e.target.value,r=range();setRange({a,b:Math.max(a,r.b)})};
-$('#to').onchange=e=>{const b=+e.target.value,r=range();setRange({a:Math.min(r.a,b),b})};
+$('#part').onchange=e=>{const m=e.target.value.match(/p(\d+)-(\d+)/);if(!m)return;if(range().mode==='lines')setRange({a:+m[1],b:+m[2]});else setRange({a:+m[1]});keepPick()};
+$('#from').onchange=e=>{const a=+e.target.value,r=range();setRange({a,b:Math.max(a,r.b)});keepPick()};
+$('#to').onchange=e=>{const b=+e.target.value,r=range();setRange({a:Math.min(r.a,b),b});keepPick()};
 $('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;setRange({mode:b.dataset.v})};
 $('#reelLen').oninput=e=>{$('#reelV').textContent=e.target.value+' s'};$('#reelLen').onchange=e=>setRange({len:+e.target.value});
 /* the original, with vocals: a file of the finished song, lined up with the instrumental the words are timed to */
@@ -1239,7 +1295,7 @@ $('#make').onclick=()=>{$('#eSet').hidden=false;$('#eRun').hidden=true;$('#eDone
  eNote();eFiveNote();$('#exp').showModal()};
 $('#q').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.q=b.dataset.v;save();$$('#q button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===C.q));eNote()};
 $('#eGo').onclick=async()=>{stop();$('#eSet').hidden=true;$('#eRun').hidden=false;progT0=performance.now();prog(0,'getting ready…');awake(true);const t0=performance.now();
- try{await loadFont(L().font).catch(()=>{});const r=await make();outBlob=r.blob;const rr=range();outName=(SG.name||'clip').replace(/[\\/:*?"<>|]+/g,'')+' - '+(rr.mode==='story'?'story 15s':rr.mode==='reel'?'reel '+rr.len+'s':rr.mode==='full'?'lyric video':'lyric clip')+(C.fmt!=='9:16'?' '+C.fmt.replace(':','x'):'')+'.'+r.ext;
+ try{await loadFont(L().font).catch(()=>{});const r=await make();outBlob=r.blob;const rr=range();outName=(SG.name||'clip').replace(/[\\/:*?"<>|]+/g,'')+' - '+(rr.mode==='short'?'hook 7s':rr.mode==='story'?'story 15s':rr.mode==='reel'?'reel '+rr.len+'s':rr.mode==='full'?'lyric video':'lyric clip')+(C.fmt!=='9:16'?' '+C.fmt.replace(':','x'):'')+'.'+r.ext;
   const u=URL.createObjectURL(outBlob);const v=$('#eVid');if(v.src)URL.revokeObjectURL(v.src);v.src=u;$('#eRun').hidden=true;$('#eDone').hidden=false;
   {const took=(performance.now()-t0)/1000,d=CT.ce-CT.cs;if(d>1)spSet(took/d)}$('#eInfo').textContent=(outBlob.size/1048576).toFixed(1)+' mb · '+r.ext+' · made in '+Math.round((performance.now()-t0)/1000)+' s';
   const file=new File([outBlob],outName,{type:outBlob.type});$('#eShare').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
