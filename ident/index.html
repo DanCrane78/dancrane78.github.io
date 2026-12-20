@@ -102,7 +102,7 @@ dialog::backdrop{background:#231a15aa}
 .quick .chips button{min-height:40px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quick .chips button small{font-size:12px;color:var(--dim);margin-left:6px}
 .quick .chips button[aria-pressed=true] small{color:inherit;opacity:.8}
-.pres3 button{flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.pres3{flex-wrap:wrap}.pres3 button{flex:1 1 30%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
 .pres3 button small{font-size:12px;opacity:.75}
 .sz{min-height:40px}
 .tapbox{border:1px solid var(--ink);padding:12px;margin:10px 0;display:grid;gap:10px}
@@ -243,7 +243,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div class="grid" style="margin-top:10px">
     <label class="f"><span>title</span><input type="text" id="tTitle" maxlength="60" placeholder="the song's name"></label>
     <label class="f"><span>name / handle</span><input type="text" id="tArtist" maxlength="40" placeholder="@yourname"></label>
-    <label class="f"><span>end card line</span><input type="text" id="tEnd" maxlength="60" placeholder="out now. link in bio."></label>
+    <label class="f"><span>end card: one call to action</span><input type="text" id="tEnd" maxlength="40" placeholder="one thing to do: listen now"></label>
     <label class="f"><span>series name</span><input type="text" id="tSeries" maxlength="40" placeholder="the song's name"></label>
     <label class="f"><span>this one is number</span><input type="number" id="tNum" min="1" max="999" step="1" value="1" inputmode="numeric"></label>
    </div>
@@ -255,7 +255,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
 <dialog id="exp"><form method="dialog">
  <h2 style="margin-top:0">make the video.</h2>
  <div id="eSet">
-  <div class="f"><span>for</span><div class="seg pres3" id="pre"><button type="button" data-v="story">story<small>9:16 · 15 s</small></button><button type="button" data-v="reel">reel<small>9:16 · 30 s</small></button><button type="button" data-v="full">full song<small>as it is now</small></button></div></div>
+  <div class="f"><span>for</span><div class="seg pres3" id="pre"><button type="button" data-v="story">story<small>9:16 · 15 s</small></button><button type="button" data-v="reel">reel<small>9:16 · 30 s</small></button><button type="button" data-v="square">square feed<small>1:1 · 30 s</small></button><button type="button" data-v="youtube">youtube lyric video<small>16:9 · the whole song</small></button><button type="button" data-v="canvas">spotify canvas<small>9:16 · 8 s loop, silent</small></button><button type="button" data-v="asis">as it is now<small id="asisN"></small></button></div></div>
+  <div class="tgl" id="cvsRow" hidden><button type="button" data-t="cwords" data-g="1">words on the canvas</button><span class="note" style="margin:0">spotify asks for no lyrics or text on a canvas, so they're off unless you turn them on.</span></div>
   <div class="f"><span>quality</span><div class="seg" id="q"><button type="button" data-v="1080">1080p, sharpest</button><button type="button" data-v="720">720p, smaller file</button></div></div>
   <p class="note" id="eNote"></p>
   <p class="note" id="eFiveNote"></p>
@@ -271,7 +272,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
   <ul class="batch" id="eBatch" hidden></ul>
   <div class="post" id="ePost">
    <label>caption<textarea id="pCap"></textarea></label>
-   <label>hashtags<textarea id="pTags" style="min-height:44px"></textarea></label>
+   <label>hashtags <span class="note" id="tagN" style="margin:0">up to three.</span><textarea id="pTags" style="min-height:44px"></textarea></label>
    <label>alt text, for people who can't see it<textarea id="pAlt"></textarea></label>
    <div class="row"><button type="button" data-copy="pCap">copy the caption</button><button type="button" data-copy="pTags">copy the hashtags</button><button type="button" data-copy="pAlt">copy the alt text</button></div>
    <div class="row"><button type="button" id="eWorked" aria-pressed="false">this one worked</button><span class="note" id="eWorkedNote" style="margin:0"></span></div>
@@ -453,11 +454,11 @@ function linesOf(sg){const out=[],ls=sg.lines||[];let sec=0;
    (before, a new clip was the first four lines, about 19 s, and only the line pickers made it longer) */
 function range(){const r=C.ranges[SG.id]||{},n=LINES.length-1;const mode=r.mode||(r.whole?'full':r.a!=null?'lines':'reel');
  const a=clamp(r.a??0,0,n),b=clamp(r.b??Math.min(n,a+3),a,n),len=clamp(Math.round((+r.len||30)/5)*5,30,60);return{a,b,mode,len}}
-const target=()=>{const {mode,len}=range();return mode==='short'?7:mode==='story'?15:mode==='reel'?len:0};
+const target=()=>{const {mode,len}=range();return mode==='canvas'?8:mode==='short'?7:mode==='story'?15:mode==='reel'?len:0};
 const songEnd=()=>Math.max(SG.dur||0,LINES[LINES.length-1].t1+1);
 function clipTimes(){const {a,b,mode}=range();const pre=C.x.title?2.4:.8,end=songEnd();
  if(mode==='full')return{cs:0,ce:end,a:0,b:LINES.length-1};
- if(mode==='story'||mode==='reel'||mode==='short'){const T=target();
+ if(mode==='story'||mode==='reel'||mode==='short'||mode==='canvas'){const T=target();
   /* a clip starts on its first line, so the first frame (silent, mid-scroll) already shows those words, not the end of the line before */
   let cs=Math.max(0,LINES[a].t0-(C.x.title?pre:.05)),ce=cs+T,moved=false;
   // near the end of the song: start earlier, so it's still the full length
@@ -720,8 +721,9 @@ let PREV=false;
 function frame(t,sc,ctx,forExport){g=ctx;PREV=!forExport;g.setTransform(sc,0,0,sc,0,0);g.textBaseline='middle';g.textAlign='left';
  {const rz=react(t);if(rz){g.save();g.translate(W/2,H/2);g.scale(1+rz*.018,1+rz*.018);g.translate(-W/2,-H/2);background(t);g.restore()}else background(t)}items();const A=area();let pu=pulse(t);if(!pu&&C.x.react)pu=beat(t)*.35;
  if(pu&&L().style!=='word'&&L().style!=='flash'){const s=1+.03*pu;g.translate(W/2,H/2);g.scale(s,s);g.translate(-W/2,-H/2)}
- WA=1-titleA(t);try{if(holdFirst(t))holdLine(LINES[CT.a],A);else (DRAW[L().style]||DRAW.karaoke)(t,A)}catch(e){console.error(e)}WA=1;
- g.setTransform(sc,0,0,sc,0,0);extras(t,A);overlays(t);endCard(t);if(!forExport){guides();edMarks()}
+ const cvs=range().mode==='canvas'&&!C.x.cwords;
+ WA=1-titleA(t);try{if(cvs){}else if(holdFirst(t))holdLine(LINES[CT.a],A);else (DRAW[L().style]||DRAW.karaoke)(t,A)}catch(e){console.error(e)}WA=1;
+ g.setTransform(sc,0,0,sc,0,0);if(!cvs)extras(t,A);overlays(t);if(!cvs)endCard(t);if(!forExport){guides();edMarks()}
  if('letterSpacing' in g)g.letterSpacing='0px'}
 
 /* ---------- preview: plays the clip's sound and draws in step ---------- */
@@ -790,24 +792,26 @@ async function make(){const M=await encoder().catch(e=>{throw e});const q=C.q===
  const out=new M.Output({format:mp4?new M.Mp4OutputFormat({fastStart:'in-memory'}):new M.WebMOutputFormat(),target:new M.BufferTarget()});
  const oc=document.createElement('canvas');oc.width=OW;oc.height=OH;const ox=oc.getContext('2d',{alpha:false});
  const vs=new M.CanvasSource(oc,{codec:vcodec,bitrate:OW*OH>1.5e6?5e6:3e6,keyFrameInterval:2});out.addVideoTrack(vs,{frameRate:fps});
- const as=new M.AudioBufferSource({codec:acodec,bitrate:192e3});out.addAudioTrack(as);
+ /* a spotify canvas has no sound, and loops: its last moments fade into its first */
+ const isC=range().mode==='canvas',XF=.75;let as=null,oc2=null,ox2=null;if(isC){oc2=document.createElement('canvas');oc2.width=OW;oc2.height=OH;ox2=oc2.getContext('2d',{alpha:false})}
+ else{as=new M.AudioBufferSource({codec:acodec,bitrate:192e3});out.addAudioTrack(as)}
  busy={out,stop:false};await out.start();
  /* a video background is read frame by frame, looping */
  let vit=null,vtrack=null,vdur=0,vfirst=0;
  if(L().bgType==='video'){const rec=await media.get('video');if(rec){try{const input=new M.Input({source:new M.BlobSource(rec.blob),formats:M.ALL_FORMATS});vtrack=await input.getPrimaryVideoTrack();
    if(vtrack){vfirst=await vtrack.getFirstTimestamp();vdur=(await vtrack.computeDuration())-vfirst;const sink=new M.CanvasSink(vtrack,{width:OW,height:OH,fit:'cover',poolSize:2});
     const N=Math.ceil((CT.ce-CT.cs)*fps);const ts=function*(){for(let i=0;i<N;i++)yield vfirst+((i/fps)%Math.max(.1,vdur))};vit=sink.canvasesAtTimestamps(ts())[Symbol.asyncIterator]()}}catch(e){vit=null}}}
- const ap=as.add(buf);const N=Math.ceil((CT.ce-CT.cs)*fps);const keepV=vidFrame;
+ const ap=as?as.add(buf):Promise.resolve();const N=Math.ceil((CT.ce-CT.cs)*fps);const keepV=vidFrame;
  try{for(let i=0;i<N;i++){if(busy.stop)throw new Error('stopped');const t=CT.cs+i/fps;
    if(vit){const r=await vit.next();vidFrame=r&&r.value?r.value.canvas:vidFrame}
-   frame(t,q,ox,true);await vs.add(i/fps,1/fps);
+   const u=i/fps;if(isC&&u<XF){frame(t+(CT.ce-CT.cs),q,ox2,true);frame(t,q,ox,true);ox.setTransform(1,0,0,1,0,0);ox.globalAlpha=1-u/XF;ox.drawImage(oc2,0,0);ox.globalAlpha=1}else frame(t,q,ox,true);await vs.add(i/fps,1/fps);
    if(i%15===0)prog(.02+.96*i/N,'making it: '+fmtT(i/fps)+' of '+fmtT(N/fps)+'.')}
   prog(.98,'finishing the sound…');await ap;prog(.99,'putting the file together…');await out.finalize();prog(1,'done.')}
  catch(e){vidFrame=keepV;try{await out.cancel()}catch(x){}throw e}
  vidFrame=keepV;g=cv.getContext('2d');
  return{blob:new Blob([out.target.buffer],{type:mp4?'video/mp4':'video/webm'}),ext:mp4?'mp4':'webm'}}
 /* browsers without the video encoder: record the canvas as it plays, in real time */
-async function realtime(OW,OH,fps,buf){if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error("this browser can't make video files. try chrome, edge or safari.");
+async function realtime(OW,OH,fps,buf){if(range().mode==='canvas')throw new Error("a spotify canvas needs a browser that makes video files directly: chrome, edge or safari.");if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error("this browser can't make video files. try chrome, edge or safari.");
  const type=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!type)throw new Error("this browser can't make video files. try chrome, edge or safari.");
  const oc=document.createElement('canvas');oc.width=OW;oc.height=OH;const ox=oc.getContext('2d');const q=OW/W;
  await ac.resume();const dest=ac.createMediaStreamDestination(),s=ac.createBufferSource();s.buffer=buf;s.connect(dest);
@@ -830,9 +834,9 @@ function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES
  $('#part').innerHTML='<option value="mine">'+(mode==='lines'?'the lines i pick':'the line i pick')+'</option>'+secs.map((x,k)=>'<option value="p'+x.a+'-'+x.b+'">part '+(k+1)+': '+esc(LINES[x.a].x.slice(0,34))+'…</option>').join('');$('#part').value=hit?'p'+hit.a+'-'+hit.b:'mine';
  $$('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===mode));$('#reelRow').hidden=mode!=='reel';$('#lineRow').hidden=mode==='full';$('#toF').hidden=mode!=='lines';
  $('#fromL').textContent=mode==='lines'?'from':'starts at';$('#reelLen').value=len;$('#reelV').textContent=len+' s';
- CT=clipTimes();const d=CT.ce-CT.cs,T=target(),short=T&&d<T-.05;
+ CT=clipTimes();const d=Math.round((CT.ce-CT.cs)*100)/100,T=target(),short=T&&d<T-.05;
  $('#len').innerHTML='<b>'+fmtT(d)+'</b> long. '+(short?'the song is shorter than that, so it\'s all of it.':
-  mode==='short'?'a 7 second hook: a story, or the start of a reel.':mode==='story'?'one instagram story.':mode==='reel'?'a reel for instagram, tiktok or shorts.':
+  mode==='canvas'?'an 8 second spotify canvas: it loops, with no sound.':mode==='short'?'a 7 second hook: a story, or the start of a reel.':mode==='story'?'one instagram story.':mode==='reel'?'a reel for instagram, tiktok or shorts.':
   mode==='full'?(d<=180?'the whole song: fits a reel (they take up to 3 minutes) or youtube.':'the whole song: longer than a reel, so it\'s one for youtube. make reels from its parts.'):
   d<=60?'fits reels, tiktok and shorts.':d<=180?'fits reels (up to 3 minutes), tiktok and youtube.':'a full lyric video: youtube, or tiktok up to 10 min.');
  $('#msg').textContent=SG.name+' · '+fmtT(d);tPos=clamp(tPos,CT.cs,CT.ce);paintHooks()}
@@ -995,11 +999,11 @@ function hookFeat(len,i,cnt,E){const L0=LINES[i],cs=L0.t0-.05,ce=cs+len;let j=i,
  let energy=0;if(E){let v=0,n=0;for(let k=Math.max(0,Math.floor(cs*10));k<Math.min(E.length,Math.ceil(ce*10));k++){v+=E[k];n++}energy=n?clamp(v/n-1,-1,1):0}
  const wps=words/len,pos=i/Math.max(1,LINES.length-1);
  return{rep,energy,dense:1-Math.min(1,Math.abs(wps-2.5)/2.5),mid:1-Math.min(1,Math.abs(pos-.45)*2),first:i===0?1:0,short:L0.words.length<=7?1:0,clean:LINES[j].t1<=ce+.1?1:0}}
-function hookCands(len){if(!SG||!LINES.length)return[];const E=songEnv(),cnt=new Map();for(const l of LINES){const k=normL(l.x);cnt.set(k,(cnt.get(k)||0)+1)}
+function hookCands(len,n=3){if(!SG||!LINES.length)return[];const E=songEnv(),cnt=new Map();for(const l of LINES){const k=normL(l.x);cnt.set(k,(cnt.get(k)||0)+1)}
  const w=hookW2(),M=hmarks(),end=songEnd(),all=[];
  for(let i=0;i<LINES.length;i++){if(LINES[i].t0-.05+len>end+.5)break;const f=hookFeat(len,i,cnt,E);let sc=0;for(const k in f)sc+=f[k]*(w[k]||0);const key=hkey(len,i);if(M.good.includes(key))sc+=5;all.push({i,len,f,sc,key})}
  all.sort((a,b)=>b.sc-a.sc);const out=[];
- for(const c of all){if(M.no.includes(c.key))continue;const t0=LINES[c.i].t0;if(out.some(o=>Math.abs(LINES[o.i].t0-t0)<len*.5||o.key===c.key))continue;out.push(c);if(out.length>=3)break}
+ for(const c of all){if(M.no.includes(c.key))continue;const t0=LINES[c.i].t0;if(out.some(o=>Math.abs(LINES[o.i].t0-t0)<len*.5||o.key===c.key))continue;out.push(c);if(out.length>=n)break}
  return out}
 function hookMark(c,good){const M=hmarks(),cs=hookCands(c.len),avg={};for(const k in c.f)avg[k]=cs.reduce((v,x)=>v+x.f[k],0)/Math.max(1,cs.length);
  const w=hookW2(),lr=.25*(good?1:-1);for(const k in c.f)w[k]=clamp((w[k]||0)+lr*(c.f[k]-(cs.length>1?avg[k]:.5)),-3,3);C.hookW2=w;
@@ -1065,11 +1069,13 @@ const SCENES={
 };
 
 /* ---------- the end card: the last few seconds, over the words ---------- */
-function endCard(t){if(!C.x.end||!SG)return;const d=CT.ce-CT.cs;if(d<8)return;const st=CT.ce-2.6,a=clamp((t-st)/.5,0,1);if(a<=0)return;const l=L(),A=safeA();
+/* the end card is the last 2 seconds: the title, and one thing to do */
+const ctaOf=()=>((C.endLine||'').split(/\n/)[0].trim()||'listen now');
+function endCard(t){if(!C.x.end||!SG)return;const d=CT.ce-CT.cs;if(d<8)return;const st=CT.ce-2,a=clamp((t-st)/.25,0,1);if(a<=0)return;const l=L(),A=safeA();
  g.save();g.globalAlpha=a*.94;g.fillStyle=l.bg;g.fillRect(0,0,W,H);g.globalAlpha=a;const cx=(A.x0+A.x1)/2;g.textAlign='center';g.textBaseline='middle';
  const tt=caseOf(C.titles[SG.id]||SG.name||''),px=Math.min(U()*.11,(A.x1-A.x0)/Math.max(4,tt.length*.55));g.font=fontDesc(l.font,px);g.fillStyle=l.fg;const my=(A.y0+A.y1)/2;g.fillText(tt,cx,my-px*.6);
  const sp=U()*.04;g.font=fontDesc(l.font,sp);if(C.artist){g.fillStyle=l.fg;g.globalAlpha=a*.8;g.fillText(caseOf(C.artist),cx,my+px*.35);g.globalAlpha=a}
- const el=(C.endLine||'').trim();if(el){g.fillStyle=l.hi;g.font=fontDesc(l.font,sp);g.fillText(caseOf(el),cx,my+px*.35+sp*1.6)}
+ const el=ctaOf();if(el){g.fillStyle=l.hi;g.font=fontDesc(l.font,sp);g.fillText(caseOf(el),cx,my+px*.35+sp*1.6)}
  g.restore();g.textAlign='left'}
 
 /* ---------- series: a small number in the corner, counting up after each video ---------- */
@@ -1110,18 +1116,20 @@ function lrcMatch(sg,lr){const out={},ls=sg.lines||[];let j=0;for(const q of lr)
 /* ---------- the words for the post: caption, hashtags, alt text ---------- */
 const STYLED={karaoke:'fill in as they\'re sung',word:'come one word at a time',build:'land word by word',stack:'stack up and fill the screen',type:'type out letter by letter',caps:'come up a few at a time, boxed',mark:'are highlighted as they\'re sung',scroll:'roll up the screen',flash:'flash word by word',bounce:'drop in word by word',drift:'drift together',fade:'fade in line by line'};
 const SCENED={rule:'a framed house rule notice',steam:'a warm room with steam rising',desk:'a studio desk with two speakers and a meter',snow:'falling snow and a snow globe',cover:'the cover turning in front of a record',visual:'moving colours',picture:'a still picture',video:'a video',gradient:'two colours blending',wave:'the sound\'s waveform',dot:'a dot that moves with the music',colour:'a plain colour'};
-function postText(){if(!SG)return{cap:'',tags:'',alt:''};const lines=LINES.filter(l=>l.t0>=CT.cs-.1&&l.t0<CT.ce).map(l=>l.x),hook=(lines[0]||'').toLowerCase(),nm=(SG.name||'').toLowerCase(),sr=C.x.series?' · no. '+seriesNo():'';
- const cap='"'+hook+'"\n\n'+nm+sr+'.'+(C.endLine?' '+C.endLine.toLowerCase():'');
- const tag=s=>'#'+s.toLowerCase().replace(/[^a-z0-9]+/g,'');const base=[nm&&tag(nm),C.artist&&tag(C.artist.replace(/^@/,'')),'#lyrics','#lyricvideo','#newmusic','#originalmusic','#singersongwriter'].filter(x=>x&&x.length>1);
- const extra=(C.tags||'').split(/[\s,]+/).filter(Boolean).map(x=>x[0]==='#'?x:'#'+x);const tags=[...new Set([...base,...extra])].join(' ');
- const d=Math.round(CT.ce-CT.cs),l=L(),said=lines.join(' / ');const alt='a '+d+'-second lyric video'+(nm?' for '+nm:'')+(C.artist?' by '+C.artist:'')+'. the words "'+(said.length>220?said.slice(0,217)+'…':said)+'" '+(STYLED[l.style]||'appear')+', over '+(SCENED[l.bgType]||'a background')+'.';
+/* the post: a plain caption as you wrote it, three hashtags at most, and alt text */
+function postText(){if(!SG)return{cap:'',tags:'',alt:''};const lines=LINES.filter(l=>l.t0>=CT.cs-.1&&l.t0<CT.ce).map(l=>l.x),hook=lines[0]||'',nm=SG.name||'',sr=C.x.series?' · no. '+seriesNo():'';
+ const cap=(hook?'"'+hook+'"\n\n':'')+nm+sr+(C.x.end?'\n'+ctaOf():'');
+ const tag=s=>'#'+s.toLowerCase().replace(/[^a-z0-9]+/g,'');const base=[nm&&tag(nm),C.artist&&tag(C.artist.replace(/^@/,'')),'#newmusic','#lyrics'].filter(x=>x&&x.length>1);
+ const extra=(C.tags||'').split(/[\s,]+/).filter(Boolean).map(x=>x[0]==='#'?x:'#'+x);const tags=[...new Set([...extra,...base])].slice(0,3).join(' ');
+ const d=Math.round(CT.ce-CT.cs),l=L(),said=lines.join(' / ');const alt='A '+d+'-second lyric video'+(nm?' for '+nm:'')+(C.artist?' by '+C.artist:'')+'. The words "'+(said.length>220?said.slice(0,217)+'…':said)+'" '+(STYLED[l.style]||'appear')+', over '+(SCENED[l.bgType]||'a background')+'.';
  return{cap,tags,alt}}
 function paintPost(){const p=postText();$('#pCap').value=p.cap;$('#pTags').value=p.tags;$('#pAlt').value=p.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent=''}
 
 /* ---------- five at once: five hooks, five templates, numbered ---------- */
 let BATCH=null,BOUT=[];
 /* five clips, five hooks, all in your layout */
-function fivePlan(){const secs=secsOf(),r=hookRank(secs);const hooks=r.length?r:secs;const out=[];for(let i=0;i<5;i++)out.push({a:(hooks[i%hooks.length]||{a:0}).a});return out}
+/* five different hooks from the hook finder (the ones you marked good first), then the song's parts if it runs short */
+function fivePlan(){const len=range().mode==='short'?7:15,hs=hookCands(len,5).map(c=>c.i);for(const x of [...hookRank(secsOf()),...secsOf()])if(hs.length<5&&!hs.includes(x.a))hs.push(x.a);if(!hs.length)hs.push(0);const out=[];for(let i=0;i<5;i++)out.push({a:hs[i%hs.length]});return out}
 
 /* ---------- three taps: song, hook, look ---------- */
 function secsOf(){const secs=[];LINES.forEach((l,i)=>{if(!secs.length||secs[secs.length-1].sec!==l.sec)secs.push({sec:l.sec,a:i,b:i});else secs[secs.length-1].b=i});return secs}
@@ -1279,7 +1287,7 @@ $('#ownBtn').onclick=$('#ownBtn2').onclick=()=>$('#own').showModal();
 $('#oGo').onclick=async()=>{const a=$('#oAud').files[0],w=$('#oLrc').files[0];if(!a||!w)return toast('pick both: the audio and the .lrc.');
  const lines=fromLrc(await w.text());if(!lines||!lines.length)return toast("that .lrc has no timed lines.");
  let dur=0;try{const b=await decodeAB(await a.arrayBuffer());dur=b.duration}catch(e){return toast("couldn't read that audio.")}
- const name=(w.name.replace(/\.[a-z0-9]+$/i,'')||a.name).toLowerCase().replace(/[_-]+/g,' ').slice(0,40);decoded.delete('a:own');
+ const name=(w.name.replace(/\.[a-z0-9]+$/i,'')||a.name).replace(/[_-]+/g,' ').trim().slice(0,40);decoded.delete('a:own');
  own={audio:a,song:{id:'own',name,dur,lines,layers:[]}};$('#own').close();paintSongs();openSong('own')};
 
 /* the export dialog */
@@ -1287,15 +1295,22 @@ $('#oGo').onclick=async()=>{const a=$('#oAud').files[0],w=$('#oLrc').files[0];if
 const SPK='ident-speed';const spKey=()=>(typeof VideoEncoder!=='undefined'?'wc':'rt')+C.q;
 const spGet=()=>{try{return (JSON.parse(localStorage.getItem(SPK))||{})[spKey()]||0}catch(e){return 0}};
 const spSet=v=>{try{const o=JSON.parse(localStorage.getItem(SPK))||{};o[spKey()]=v;localStorage.setItem(SPK,JSON.stringify(o))}catch(e){}};
-function eNote(){CT=clipTimes();const d=CT.ce-CT.cs,sp=spGet(),rt=typeof VideoEncoder==='undefined';
+function eNote(){CT=clipTimes();const d=Math.round((CT.ce-CT.cs)*100)/100,sp=spGet(),rt=typeof VideoEncoder==='undefined';
  $('#eNote').textContent=fmtT(d)+' of '+(SG.name||'the song')+', '+C.fmt+'. '+(rt?'this browser makes it in real time, so it takes about '+fmtT(d+2)+'.':sp?'last time, this device took '+sp.toFixed(2)+' s for each second of video, so about '+fmtT(Math.max(2,d*sp))+'. the bar gives a closer number once it\'s going.':'it\'s made on this device, usually faster than it plays. this is the first one here, so the bar gives the number once it\'s going.')+(d>120&&C.q==='1080'?' long ones are big at 1080p: 720p is lighter for a phone.':'');
- const {mode}=range();$$('#pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode))}
-$('#pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;if(v!=='full'&&C.fmt!=='9:16'){C.fmt='9:16';save();paintLook();sizePreview()}setRange(v==='reel'?{mode:'reel',len:30}:{mode:v});eNote()};
+ const pn=presetNow();$$('#pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===pn));$('#asisN').textContent=C.fmt+' · '+fmtT(d);$('#cvsRow').hidden=range().mode!=='canvas'}
+const PRE={story:['9:16',{mode:'story'}],reel:['9:16',{mode:'reel',len:30}],square:['1:1',{mode:'reel',len:30}],youtube:['16:9',{mode:'full'}],canvas:['9:16',{mode:'canvas'}]};
+function presetNow(){const {mode,len}=range(),f=C.fmt;for(const k in PRE){const [pf,pr]=PRE[k];if(pf===f&&pr.mode===mode&&(!pr.len||pr.len===len))return k}return 'asis'}
+$('#pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;if(v==='asis'){eNote();return}const [f,r]=PRE[v];if(C.fmt!==f){C.fmt=f;save();paintLook();sizePreview()}setRange(r);eNote();eFiveNote()};
+/* file names say what each one is for */
+function kindOf(){const {mode,len}=range(),f=C.fmt,fx=' '+f.replace(':','x');
+ if(mode==='canvas')return 'spotify canvas 8s'+(f!=='9:16'?fx:'');if(mode==='full')return f==='16:9'?'youtube lyric video 16x9':'lyric video'+fx;
+ if(mode==='reel'&&f==='1:1')return 'square '+len+'s';const k=mode==='short'?'hook 7s':mode==='story'?'story 15s':mode==='reel'?'reel '+len+'s':'lyric clip';return k+(f!=='9:16'?fx:'')}
+const safeName=x=>String(x||'').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim();
 $('#make').onclick=()=>{$('#eSet').hidden=false;$('#eRun').hidden=true;$('#eDone').hidden=true;$$('#q button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===C.q));
  eNote();eFiveNote();$('#exp').showModal()};
 $('#q').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.q=b.dataset.v;save();$$('#q button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===C.q));eNote()};
 $('#eGo').onclick=async()=>{stop();$('#eSet').hidden=true;$('#eRun').hidden=false;progT0=performance.now();prog(0,'getting ready…');awake(true);const t0=performance.now();
- try{await loadFont(L().font).catch(()=>{});const r=await make();outBlob=r.blob;const rr=range();outName=(SG.name||'clip').replace(/[\\/:*?"<>|]+/g,'')+' - '+(rr.mode==='short'?'hook 7s':rr.mode==='story'?'story 15s':rr.mode==='reel'?'reel '+rr.len+'s':rr.mode==='full'?'lyric video':'lyric clip')+(C.fmt!=='9:16'?' '+C.fmt.replace(':','x'):'')+'.'+r.ext;
+ try{await loadFont(L().font).catch(()=>{});const r=await make();outBlob=r.blob;const rr=range();outName=safeName(SG.name||'clip')+' - '+kindOf()+'.'+r.ext;
   const u=URL.createObjectURL(outBlob);const v=$('#eVid');if(v.src)URL.revokeObjectURL(v.src);v.src=u;$('#eRun').hidden=true;$('#eDone').hidden=false;
   {const took=(performance.now()-t0)/1000,d=CT.ce-CT.cs;if(d>1)spSet(took/d)}$('#eInfo').textContent=(outBlob.size/1048576).toFixed(1)+' mb · '+r.ext+' · made in '+Math.round((performance.now()-t0)/1000)+' s';
   const file=new File([outBlob],outName,{type:outBlob.type});$('#eShare').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
@@ -1325,19 +1340,20 @@ $('#tEnd').value=C.endLine||'';$('#tEnd').oninput=e=>{C.endLine=e.target.value;s
 function paintSeries(){const s=seriesOf();$('#tSeries').value=s.name||'';$('#tSeries').placeholder=SG&&SG.name||'the song\'s name';$('#tNum').value=seriesNo()}
 const setSeries=o=>{if(!SG)return;C.series=C.series||{};C.series[SG.id]={...seriesOf(),...o};save();draw()};
 $('#tSeries').oninput=e=>setSeries({name:e.target.value});$('#tNum').oninput=e=>setSeries({n:Math.max(1,Math.min(999,parseInt(e.target.value,10)||1))});
-document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const v=$('#'+b.dataset.copy).value;try{await navigator.clipboard.writeText(v);const o=b.textContent;b.textContent='copied.';setTimeout(()=>b.textContent=o,1400)}catch(e){$('#'+b.dataset.copy).select()}});
-$('#pTags').onchange=e=>{const p=postText(),base=new Set(p.tags.split(' '));C.tags=e.target.value.split(/\s+/).filter(x=>x&&!base.has(x)).join(' ');save()};
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let v=$('#'+b.dataset.copy).value;if(b.dataset.copy==='pTags')v=v.split(/[\s,]+/).filter(Boolean).slice(0,3).join(' ');try{await navigator.clipboard.writeText(v);const o=b.textContent;b.textContent='copied.';setTimeout(()=>b.textContent=o,1400)}catch(e){$('#'+b.dataset.copy).select()}});
+$('#pTags').onchange=e=>{C.tags=e.target.value.split(/[\s,]+/).filter(Boolean).join(' ');save();tagNote()};$('#pTags').oninput=tagNote;
+function tagNote(){const n=$('#pTags').value.split(/[\s,]+/).filter(Boolean).length;$('#tagN').textContent=n>3?n+' hashtags: only the first three are copied.':'up to three.'}
 let LASTMADE=null;
 $('#eWorked').onclick=()=>{if(!LASTMADE)return;const b=$('#eWorked');if(b.getAttribute('aria-pressed')==='true')return;b.setAttribute('aria-pressed','true');
  C.worked=C.worked||{};C.worked[LASTMADE.look]=(C.worked[LASTMADE.look]||0)+1;const s=secsOf().find(x=>x.a<=LASTMADE.a&&x.b>=LASTMADE.a);if(s)hookLearn(s,true,2);else save();
  $('#eWorkedNote').textContent='noted. that look comes first next time, and the hook guess learns from it.';paintQuick()};
-function eFiveNote(){const n=secsOf().length;$('#eFiveNote').textContent='make five: five clips at this length, each from a different part'+(n<5?' (this song has '+n+' part'+(n>1?'s':'')+', so some come round again)':'')+', all in your layout ("'+lookName()+'"), numbered on from no. '+seriesNo()+'.'}
+function eFiveNote(){const m=range().mode,n=new Set(fivePlan().map(x=>x.a)).size;$('#eFiveNote').textContent='make five: five clips '+(['full','lines','canvas'].includes(m)?'as 30 s reels':'at this length')+', each from a different hook it found'+(n<5?' (this song gives '+n+', so some come round again)':'')+', all in your layout ("'+lookName()+'"), numbered on from no. '+seriesNo()+'.'+(C.x.end?' each ends on your end card.':'')}
 $('#eFive').onclick=async()=>{if(!SG)return;stop();const keep={look:C.look,lookId:C.lookId,base:C.base,range:{...range()},x:{...C.x},series:{...seriesOf()}};
- const plan=fivePlan();if(range().mode==='full'||range().mode==='lines')setRange({mode:'reel',len:30});
+ if(['full','lines','canvas'].includes(range().mode))setRange({mode:'reel',len:30});const plan=fivePlan();
  C.x.series=true;const n0=seriesNo();$('#eSet').hidden=true;$('#eRun').hidden=false;progT0=performance.now();awake(true);BOUT.forEach(o=>URL.revokeObjectURL(o.url));BOUT=[];const t0=performance.now();
  try{for(let i=0;i<5;i++){BATCH={i,n:5};const pl=plan[i];C.look=mk(keep.look);lay.clear();setSeries({n:n0+i});C.ranges[SG.id]={...range(),a:pl.a};CT=clipTimes();MIX=null;
    await loadFont(L().font).catch(()=>{});prog(0,'getting ready…');const r=await make();
-   const nm=(SG.name||'clip').replace(/[\\/:*?"<>|]+/g,'')+' - no. '+(n0+i)+' - '+lookName().replace(/[\\/:*?"<>|]+/g,'')+'.'+r.ext;BOUT.push({blob:r.blob,name:nm,url:URL.createObjectURL(r.blob),post:postText(),look:keep.lookId||keep.base,a:pl.a})}
+   const nm=safeName(SG.name||'clip')+' - no. '+(n0+i)+' - '+kindOf()+' - '+safeName(LINES[pl.a].x.split(/\s+/).slice(0,4).join(' '))+'.'+r.ext;BOUT.push({blob:r.blob,name:nm,url:URL.createObjectURL(r.blob),post:postText(),look:keep.lookId||keep.base,a:pl.a})}
   {const took=(performance.now()-t0)/1000,d=(CT.ce-CT.cs)*5;if(d>1)spSet(took/d)}
   setSeries({n:n0+5});
   $('#eBatch').innerHTML=BOUT.map((o,i)=>'<li><span>'+esc(o.name)+' · '+(o.blob.size/1048576).toFixed(1)+' mb</span><button type="button" data-bdl="'+i+'">download</button><button type="button" data-bcap="'+i+'">copy its caption</button></li>').join('');$('#eBatch').hidden=false;
