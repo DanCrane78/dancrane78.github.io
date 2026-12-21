@@ -116,7 +116,7 @@ dialog::backdrop{background:#231a15aa}
 .post .row{display:flex;gap:8px;flex-wrap:wrap}
 .batch{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
 .batch li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--edge);padding:8px}
-.batch li span{margin-right:auto;font-size:14px}.batch li.all{border-style:dashed}
+.batch li span{margin-right:auto;font-size:14px}.batch li.all{border-style:dashed}.batch li.on{outline:2px solid currentColor;outline-offset:-2px}
 .fiveplan{list-style:none;padding:0;margin:6px 0}.fiveplan li{margin:8px 0}.fiveplan label{display:flex;flex-direction:column;gap:3px;font-size:14px}.fiveplan select{max-width:100%}.fiveplan .note{display:block;font-size:13px;margin:2px 0 0;word-break:break-word}
 .made{margin-top:18px}.made summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 @media (max-width:860px){.stagecol{position:sticky;top:var(--toph,58px);z-index:12;background:var(--bg);padding-bottom:6px;border-bottom:1px solid var(--edge)}.screen{height:min(36svh,340px)}}
@@ -241,13 +241,14 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div id="vidRow" hidden>
     <p class="note" id="vidInfo"></p>
     <label class="f"><span>start the video at <output id="vStartV">0:00.0</output></span><input type="range" id="vStart" min="0" max="10" step="0.1" value="0"></label>
+    <label class="f"><span>use <output id="vLenV">all of it</output></span><input type="range" id="vLen" min="0" max="10" step="0.1" value="0" aria-label="How much of the video to use from the start point: all the way left uses it to the end"></label>
     <div class="grid" style="margin-top:10px">
-     <div class="f"><span>if the video is shorter than the clip</span><div class="seg" id="vEnd"><button data-v="loop">loop it</button><button data-v="hold">hold the last frame</button></div></div>
+     <div class="f"><span>if what you use is shorter than the clip</span><div class="seg" id="vEnd"><button data-v="loop">loop it</button><button data-v="hold">hold the last frame</button></div></div>
      <div class="f"><span>frame</span><div class="seg" id="vFit"><button data-v="fill">fill the frame</button><button data-v="fit">fit it all in</button></div></div>
     </div>
     <label class="f" style="margin-top:10px"><span>zoom <output id="vZoomV">100%</output></span><input type="range" id="vZoom" min="1" max="3" step="0.05" value="1"></label>
     <div class="bar"><button id="vReframe">drag to reframe</button><button id="vCentre">centre it</button></div>
-    <div class="f"><span>the video's own sound</span><div class="seg" id="vAud"><button data-v="off">off</button><button data-v="under">under the song</button><button data-v="full">full</button></div></div>
+    <div class="f"><span>the video's own sound</span><div class="seg" id="vAud"><button data-v="off">mute it</button><button data-v="under">blend it under the song</button><button data-v="full">keep it full</button></div></div>
     <label class="f" id="vVolRow" style="margin-top:10px" hidden><span>its level under the song <output id="vVolV">35%</output></span><input type="range" id="vVol" min="0.05" max="1" step="0.05" value="0.35"></label>
     <div class="f" style="margin-top:10px"><span>make five</span><div class="seg" id="vStep"><button data-v="same">same start for each clip</button><button data-v="move">each clip starts further on</button></div></div>
     <p class="note">your video stays on this device. nothing is uploaded.</p>
@@ -298,6 +299,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
   <p class="note" id="eInfo"></p>
   <ul class="batch" id="eBatch" hidden></ul>
   <div class="post" id="ePost">
+   <p class="note" id="ePostFor" style="margin:0"></p>
+   <p class="note" style="margin:0">these words are a starting point, made from your lyrics: change them to sound like you before you post.</p>
    <label>caption<textarea id="pCap"></textarea></label>
    <label>hashtags <span class="note" id="tagN" style="margin:0">up to three.</span><textarea id="pTags" style="min-height:44px"></textarea></label>
    <label>alt text, for people who can't see it<textarea id="pAlt"></textarea></label>
@@ -698,12 +701,14 @@ function visual(t){const l=L();const E=energy(t),B=beat(t);g.save();try{(VISD[l.
 
 /* ---------- backgrounds ---------- */
 /* your video: where it starts, what happens when it runs out, how it sits in the frame, and its own sound. kept in the look */
-const VDEF={start:0,end:'loop',fit:'fill',x:0,y:0,zoom:1,aud:'off',vol:.35,step:'same'};
+const VDEF={start:0,len:0,end:'loop',fit:'fill',x:0,y:0,zoom:1,aud:'off',vol:.35,step:'same'};
 const VS=()=>{const l=L();if(!l.vid||typeof l.vid!=='object')l.vid={};for(const k in VDEF)if(!(k in l.vid))l.vid[k]=VDEF[k];return l.vid};
 let VMETA=null,VIDBLOB=null,VNOAUD=false;/* {dur,w,h,size,name,audio} */
 /* clip time t -> the time in your video: from its start point, looping or holding its last frame */
-function vidT(t,dur){const V=VS(),D=dur||(VMETA&&VMETA.dur)||(VID&&VID.duration)||0;if(!D)return 0;const s0=clamp(V.start,0,Math.max(0,D-.1)),u=Math.max(0,t-CT.cs),span=Math.max(.1,D-s0);
- return V.end==='hold'?Math.min(s0+u,D-.05):s0+(u%span)}
+function vidT(t,dur){const V=VS(),D=dur||(VMETA&&VMETA.dur)||(VID&&VID.duration)||0;if(!D)return 0;const s0=clamp(V.start,0,Math.max(0,D-.1)),u=Math.max(0,t-CT.cs),span=vSpan(V,D);
+ return V.end==='hold'?Math.min(s0+u,s0+span-.05):s0+(u%span)}
+/* how much of your video is used from its start point: to its end, or trimmed to len seconds */
+function vSpan(V,D){const s0=clamp(V.start,0,Math.max(0,D-.1)),all=Math.max(.1,D-s0);return V.len>0?Math.max(.1,Math.min(all,V.len)):all}
 let PIC=null,PICB=null,VID=null,VIDURL=null,ENV=null,GRAIN=null,vidFrame=null,VIDCREDIT=null;
 function makeGrain(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),d=x.createImageData(256,256);
  for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return c}
@@ -813,7 +818,7 @@ function setLoud(buf,T){const before=lufsOf(buf);if(T==null||!isFinite(before))r
  for(let c=0;c<buf.numberOfChannels;c++){const x=buf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]*=k}
  return{before,after:before+gdb,T,capped:room<want-.05,g:gdb}}
 const fmtLU=v=>isFinite(v)?(v<0?'−':'')+Math.abs(v).toFixed(1):'silent';
-async function mix(){const mode=audMode(),nudge=C.nudge[SG.id]||0,va=vidAud(),LT=loudTarget();const key=[SG.id,CT.cs.toFixed(2),CT.ce.toFixed(2),mode,nudge,va?[va.aud,va.vol,va.start,va.end,VIDBLOB.size].join(','):'-',LT==null?'as':LT].join('|');if(MIX&&mixKey===key)return MIX;if(mixing&&mixing.key===key)return mixing.p;
+async function mix(){const mode=audMode(),nudge=C.nudge[SG.id]||0,va=vidAud(),LT=loudTarget();const key=[SG.id,CT.cs.toFixed(2),CT.ce.toFixed(2),mode,nudge,va?[va.aud,va.vol,va.start,va.len,va.end,VIDBLOB.size].join(','):'-',LT==null?'as':LT].join('|');if(MIX&&mixKey===key)return MIX;if(mixing&&mixing.key===key)return mixing.p;
  const p=(async()=>{const parts=[];
   if(mode==='own'){const rec=await media.get('mix:'+SG.id);if(!rec)throw new Error('pick the finished song first.');parts.push({b:await dec('mix:'+SG.id+rec.size,()=>rec.blob),off:nudge,gain:1,norm:true})}
   else{const base=await dec('a:'+SG.id,()=>own&&SG.id==='own'?own.audio:dget(dep,'audio',SG.id));const gdb=SG.lufs!=null?clamp(-14-SG.lufs,-12,12)+(SG.trim||0):0;parts.push({b:base,off:0,gain:Math.pow(10,gdb/20),norm:SG.lufs==null});
@@ -826,7 +831,7 @@ async function mix(){const mode=audMode(),nudge=C.nudge[SG.id]||0,va=vidAud(),LT
   fade.connect(lim);lim.connect(oc.destination);
   for(const pt of parts){let gain=pt.gain;if(pt.norm){const ch=pt.b.getChannelData(0);let pk=0;for(let i=0;i<ch.length;i+=7)pk=Math.max(pk,Math.abs(ch[i]));gain*=pk>0?Math.min(4,.89/pk):1}
    const gn=oc.createGain();gn.gain.value=gain;gn.connect(fade);
-   if(pt.vid){const D=(VMETA&&VMETA.dur)||pt.b.duration,s0=clamp(va.start,0,Math.max(0,D-.1)),span=Math.max(.1,Math.min(D,pt.b.duration)-s0);
+   if(pt.vid){const D=(VMETA&&VMETA.dur)||pt.b.duration,s0=clamp(va.start,0,Math.max(0,D-.1)),span=Math.max(.1,Math.min(vSpan(va,D),Math.min(D,pt.b.duration)-s0));
     for(let k=0;k*span<d&&k<400;k++){const s=oc.createBufferSource();s.buffer=pt.b;s.connect(gn);s.start(k*span,s0,span);if(va.end==='hold')break}continue}
    const s=oc.createBufferSource();s.buffer=pt.b;s.connect(gn);
    const at=CT.cs-pt.off;if(at>=0)s.start(0,at);else s.start(-at,0)}
@@ -1103,11 +1108,12 @@ const keepPick=()=>{if(!SG)return;C.pick=C.pick||{};C.pick[tk(SG)]={...range()};
 /* ---------- your video: start, loop or hold, framing, its sound ---------- */
 function paintVid(){const on=L().bgType==='video'&&!!VID;$('#vidRow').hidden=!on;if(!on)return;const V=VS(),D=(VMETA&&VMETA.dur)||VID.duration||0,d=CT.ce-CT.cs;
  $('#vStart').max=Math.max(.1,D-.1).toFixed(1);$('#vStart').value=V.start;$('#vStartV').textContent=fmtT1(V.start);
- const left=D-V.start;$('#vidInfo').textContent=(VMETA?VMETA.name+': ':'')+fmtT(D)+', '+(VMETA?VMETA.w+'×'+VMETA.h:'')+(VMETA&&VMETA.size?', '+mb1(VMETA.size):'')+'. from the start point there '+(left>=d?'is enough for this '+fmtT(d)+' clip.':'is '+fmtT(left)+' of it, so it will '+(V.end==='hold'?'hold its last frame':'loop')+' to fill the '+fmtT(d)+' clip.')+(VNOAUD&&V.aud!=='off'?' it has no sound of its own.':'')+(VMETA&&VMETA.size>300*1048576?' this is a big file: it works, but making each clip takes longer, and on a phone a shorter or 720p copy is quicker.':'');
+ const left=vSpan(V,D);$('#vLen').max=Math.max(.2,D-V.start).toFixed(1);$('#vLen').value=V.len||0;$('#vLenV').textContent=V.len>0?fmtT1(vSpan(V,D))+' from the start point':'all of it, to the end';$('#vidInfo').textContent=(VMETA?VMETA.name+': ':'')+fmtT(D)+', '+(VMETA?VMETA.w+'×'+VMETA.h:'')+(VMETA&&VMETA.size?', '+mb1(VMETA.size):'')+(V.len>0?'. you use '+fmtT1(left)+' of it, from '+fmtT1(V.start)+(left>=d?', enough for this '+fmtT(d)+' clip.':', so it will '+(V.end==='hold'?'hold its last frame':'loop')+' to fill the '+fmtT(d)+' clip.'):'. from the start point there '+(left>=d?'is enough for this '+fmtT(d)+' clip.':'is '+fmtT(left)+' of it, so it will '+(V.end==='hold'?'hold its last frame':'loop')+' to fill the '+fmtT(d)+' clip.'))+(VNOAUD&&V.aud!=='off'?' it has no sound of its own.':'')+(VMETA&&VMETA.size>300*1048576?' this is a big file: it works, but making each clip takes longer, and on a phone a shorter or 720p copy is quicker.':'');
  $$('#vEnd button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V.end));$$('#vFit button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V.fit));$$('#vAud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V.aud));$$('#vStep button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V.step));
  $('#vZoom').value=V.zoom;$('#vZoomV').textContent=Math.round(V.zoom*100)+'%';$('#vVolRow').hidden=V.aud!=='under';$('#vVol').value=V.vol;$('#vVolV').textContent=Math.round(V.vol*100)+'%';
  $('#vReframe').setAttribute('aria-pressed',ED.on&&ED.sel==='video');$('#vReframe').textContent=ED.on&&ED.sel==='video'?'done reframing':'drag to reframe'}
 const vSet=(k,v,sound)=>{VS()[k]=v;C.lookId=null;save();paintVid();paintLook();if(sound){MIX=null;if(playing)stop();warm()}draw()};
+$('#vLen').oninput=e=>{VS().len=+e.target.value<.15?0:+e.target.value;stop();tPos=CT.cs;paintVid();draw()};$('#vLen').onchange=()=>vSet('len',VS().len,1);
 $('#vStart').oninput=e=>{VS().start=+e.target.value;stop();tPos=CT.cs;paintVid();draw()};$('#vStart').onchange=()=>vSet('start',VS().start,1);
 $('#vEnd').onclick=e=>{const b=e.target.closest('button');if(b)vSet('end',b.dataset.v,1)};
 $('#vFit').onclick=e=>{const b=e.target.closest('button');if(b)vSet('fit',b.dataset.v)};
@@ -1221,7 +1227,12 @@ function postText(){if(!SG)return{cap:'',tags:'',alt:''};const lines=LINES.filte
 function paintPost(){const p=postText();$('#pCap').value=p.cap;$('#pTags').value=p.tags;$('#pAlt').value=p.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent=''}
 
 /* ---------- five at once: five hooks, five templates, numbered ---------- */
-let BATCH=null,BOUT=[];
+let BATCH=null,BOUT=[],BCUR=-1;
+/* show one clip of a batch: its video, and its own caption, hashtags and alt text in the boxes. what you type there stays with that clip */
+function bPick(i){const o=BOUT[i];if(!o)return;BCUR=i;$('#eVid').src=o.url;outBlob=o.blob;outName=o.name;LASTMADE={look:o.look,a:o.a,id:o.id};$('#pCap').value=o.post.cap;$('#pTags').value=o.post.tags;$('#pAlt').value=o.post.alt;tagNote();
+ const m=(C.made||[]).find(x=>x.id===o.id);$('#eWorked').setAttribute('aria-pressed',String(!!(m&&m.w)));$('#eWorkedNote').textContent='';$('#ePostFor').textContent='the words for '+o.name+'.';
+ $$('#eBatch li[data-i]').forEach(li=>li.classList.toggle('on',+li.dataset.i===i))}
+for(const k of ['pCap','pTags','pAlt'])document.getElementById(k).addEventListener('input',e=>{const o=BOUT[BCUR];if(o&&!$('#eBatch').hidden)o.post[{pCap:'cap',pTags:'tags',pAlt:'alt'}[k]]=e.target.value});
 /* five clips, five hooks, all in your layout */
 /* five different hooks from the hook finder (the ones you marked good first), then the song's parts if it runs short */
 /* make five: the song in five parts. each is a suggestion you can change before anything is made */
@@ -1287,14 +1298,14 @@ $('#qHook').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dat
 $('#qLook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=document.querySelector('#looks button[data-look="'+b.dataset.look+'"]');if(t)t.click();paintQuick()};
 /* the preview stays in view on a phone: under the header */
 function topH(){const h=document.querySelector('.top');if(h)document.documentElement.style.setProperty('--toph',h.offsetHeight+'px');pinPreview()}
-/* on a phone the pinned preview must never sit over a control: the shape buttons slide up out of the way, and anything the page
-   scrolls to (a jump, a field taking focus) stops below the pinned part */
+/* on a phone the pinned preview must never sit over a control, and the shape buttons stay whole above it, never clipped under the
+   header: anything the page scrolls to (a jump, a field taking focus) stops below the pinned part */
 function pinPreview(){const col=document.querySelector('.stagecol'),f=$('#fmt'),de=document.documentElement;if(!col||!f)return;
  if(innerWidth>860){col.style.top='';de.style.scrollPaddingTop='';return}
- const hide=f.offsetHeight+parseFloat(getComputedStyle(f).marginBottom||0),top=innerWidth<=600?0:(document.querySelector('.top')||{offsetHeight:0}).offsetHeight;
- col.style.top=(top-hide)+'px';const pinned=col.offsetHeight-hide+top;
- /* a pinned part taller than half the screen stops pinning, so the controls always have room */
- if(pinned>innerHeight*.5){col.style.position='static';de.style.scrollPaddingTop=''}else{col.style.position='';de.style.scrollPaddingTop=(pinned+12)+'px'}}
+ const hd=document.querySelector('.top'),top=hd&&getComputedStyle(hd).position==='sticky'||hd&&getComputedStyle(hd).position==='fixed'?hd.offsetHeight:0;
+ col.style.top=top+'px';const pinned=col.offsetHeight+top;
+ /* a pinned part taller than a little over half the screen stops pinning, so the controls always have room */
+ if(pinned>innerHeight*.56){col.style.position='static';de.style.scrollPaddingTop=''}else{col.style.position='';de.style.scrollPaddingTop=(pinned+12)+'px'}}
 addEventListener('resize',()=>pinPreview());
 addEventListener('resize',topH);topH();if(window.ResizeObserver&&document.querySelector('.top'))new ResizeObserver(topH).observe(document.querySelector('.top'));
 
@@ -1342,7 +1353,7 @@ $('#vidFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
  $('#wait').hidden=false;$('#wait').textContent='opening your video ('+mb(f.size)+')…';if(big)toast('a big video ('+mb(f.size)+'). it stays on this device. it opens fine, but making the file takes longer, and 720p is quicker.');
  try{await setVid(f)}catch(x){$('#wait').hidden=true;return toast("this browser can't play that video. iphone videos in hevc often need safari, or 'most compatible' in the camera's settings.")}
  $('#wait').textContent='keeping it on this device for next time…';let kept=true;try{await media.put('video',{blob:f})}catch(x){kept=false}$('#wait').hidden=true;
- VIDCREDIT=null;L().bgType='video';VS().start=0;if(L().dark<.2)L().dark=.2;changed(true);paintVid();
+ VIDCREDIT=null;L().bgType='video';VS().start=0;VS().len=0;if(L().dark<.2)L().dark=.2;changed(true);paintVid();
  toast(kept?'your video is in: '+fmtT(VMETA.dur)+', '+VMETA.w+'×'+VMETA.h+'.'+(big?' it is big ('+mb(f.size)+'), so making the file will take longer.':''):"your video is in, but it's too big to keep on this device for next time: it works until you close the page.")};
 async function setPic(blob){const img=await createImageBitmap(blob);PIC=img;PICB=blurOf(img);PAL=null}
 function setVid(blob){VIDBLOB=blob;VNOAUD=false;return new Promise((res,rej)=>{if(VIDURL)URL.revokeObjectURL(VIDURL);const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';VIDURL=URL.createObjectURL(blob);v.src=VIDURL;
@@ -1465,7 +1476,7 @@ $('#eGo').onclick=async()=>{stop();$('#eSet').hidden=true;$('#eRun').hidden=fals
   const u=URL.createObjectURL(outBlob);const v=$('#eVid');if(v.src)URL.revokeObjectURL(v.src);v.src=u;$('#eRun').hidden=true;$('#eDone').hidden=false;
   {const took=(performance.now()-t0)/1000,d=CT.ce-CT.cs;if(d>1)spSet(took/d)}$('#eInfo').textContent=mb1(outBlob.size)+' · '+r.ext+' · made in '+Math.round((performance.now()-t0)/1000)+' s';
   const file=new File([outBlob],outName,{type:outBlob.type});$('#eShare').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
-  $('#eBatch').hidden=true;LASTMADE=addMade({name:outName,look:C.lookId,a:CT.a});$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent='';paintPost();if(C.x.series){const n=seriesNo();setSeries({n:n+1});$('#eInfo').textContent+=' · that was no. '+n+'; the next one will be no. '+(n+1)+'.'}}
+  $('#eBatch').hidden=true;BCUR=-1;$('#ePostFor').textContent='';LASTMADE=addMade({name:outName,look:C.lookId,a:CT.a});$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent='';paintPost();if(C.x.series){const n=seriesNo();setSeries({n:n+1});$('#eInfo').textContent+=' · that was no. '+n+'; the next one will be no. '+(n+1)+'.'}}
  catch(e){$('#exp').close();if(e.message!=='stopped')toast(e.message||"couldn't make the video.");console.error(e)}finally{busy=null;progDone();g=cv.getContext('2d');draw()}};
 $('#eStop').onclick=()=>{if(busy)busy.stop=true};
 $('#exp').addEventListener('close',()=>{if(busy)busy.stop=true});
@@ -1511,7 +1522,7 @@ function setWorked(id,on){const e=(C.made||[]).find(x=>x.id===id);if(!e||e.w===o
 function paintMade(){const box=$('#madeBox');if(!box)return;const m=(C.made||[]).slice(-20).reverse();box.hidden=!m.length;
  $('#madeList').innerHTML=m.map(e=>'<li><span>'+esc(e.d)+' · '+esc(e.n)+'</span><button type="button" data-wk="'+esc(e.id)+'" aria-pressed="'+!!e.w+'">this one worked</button></li>').join('')}
 $('#madeList').onclick=e=>{const b=e.target.closest('[data-wk]');if(b)setWorked(b.dataset.wk,b.getAttribute('aria-pressed')!=='true')};
-$('#eWorked').onclick=()=>{if(!LASTMADE||!LASTMADE.id)return;const b=$('#eWorked'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);setWorked(LASTMADE.id,on);
+$('#eWorked').onclick=()=>{if(!LASTMADE||!LASTMADE.id)return;const b=$('#eWorked'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);setWorked(LASTMADE.id,on);{const lb=document.querySelector('#eBatch [data-bwk="'+BCUR+'"]');if(lb&&!$('#eBatch').hidden)lb.setAttribute('aria-pressed',String(on))}
  $('#eWorkedNote').textContent=on?'noted, on this device. that look comes first next time, and the hook guesses learn from it. you can also tap it later under "clips you\'ve made".':''};
 const fmtT1=x=>{const d=Math.round(x*10);return fmtT(Math.floor(d/10))+'.'+(d%10)};
 /* make five with "a new start each": long videos give each clip fresh footage, short ones spread the five starts across the video */
@@ -1530,16 +1541,16 @@ $('#eFive').onclick=async()=>{if(!SG)return;stop();const keep={look:C.look,lookI
  finally{BATCH=null;busy=null;progDone();C.look=keep.look;C.lookId=keep.lookId;C.base=keep.base;C.ranges[SG.id]=keep.range;C.x=keep.x;if(BOUT.length)setSeries({n:n0+BOUT.length});else setSeries(keep.series);save();lay.clear();paintRange();paintLook();g=cv.getContext('2d');draw()}};
 /* the batch, made or stopped part way: each clip with its own download, caption and "this one worked", and one download for all */
 function showBatch(n0,t0,stopped){const k=BOUT.length;
- $('#eBatch').innerHTML=BOUT.map((o,i)=>'<li><span>'+esc(o.name)+' · '+mb1(o.blob.size)+'</span><button type="button" data-bdl="'+i+'">download</button><button type="button" data-bcap="'+i+'">copy its caption</button><button type="button" data-bwk="'+i+'" aria-pressed="false">this one worked</button></li>').join('')+(k>1?'<li class="all"><span>'+k+' clips, '+mb1(BOUT.reduce((a,o)=>a+o.blob.size,0))+' in all</span><button type="button" class="ink" data-ball="1">download all '+k+'</button></li>':'');$('#eBatch').hidden=false;
+ $('#eBatch').innerHTML=BOUT.map((o,i)=>'<li data-i="'+i+'"><span>'+esc(o.name)+' · '+mb1(o.blob.size)+'</span><button type="button" data-bpost="'+i+'">its words</button><button type="button" data-bdl="'+i+'">download</button><button type="button" data-bcap="'+i+'">copy its caption</button><button type="button" data-bwk="'+i+'" aria-pressed="false">this one worked</button></li>').join('')+(k>1?'<li class="all"><span>'+k+' clips, '+mb1(BOUT.reduce((a,o)=>a+o.blob.size,0))+' in all</span><button type="button" class="ink" data-ball="1">download all '+k+'</button></li>':'');$('#eBatch').hidden=false;
  const v=$('#eVid');if(v.src&&!BOUT.some(o=>o.url===v.src))URL.revokeObjectURL(v.src);v.src=BOUT[0].url;outBlob=BOUT[0].blob;outName=BOUT[0].name;LASTMADE={look:BOUT[0].look,a:BOUT[0].a,id:BOUT[0].id};
  $('#eSet').hidden=true;$('#eRun').hidden=true;$('#eDone').hidden=false;if(!$('#exp').open)$('#exp').showModal();
  $('#eInfo').textContent=(stopped?'stopped after '+k+' of 5. the '+(k===1?'one':k)+' already made '+(k===1?'is':'are')+' here; the rest weren\'t made.':'five clips made in '+Math.round((performance.now()-t0)/1000)+' s.')+' the next one will be no. '+(n0+k)+'.';
- const p=BOUT[0].post;$('#pCap').value=p.cap;$('#pTags').value=p.tags;$('#pAlt').value=p.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent=''}
-$('#eBatch').onclick=e=>{const d=e.target.closest('[data-bdl]'),c=e.target.closest('[data-bcap]'),wb=e.target.closest('[data-bwk]'),all=e.target.closest('[data-ball]');
+ bPick(0)}
+$('#eBatch').onclick=e=>{const bp=e.target.closest('[data-bpost]');if(bp){bPick(+bp.dataset.bpost);return}const d=e.target.closest('[data-bdl]'),c=e.target.closest('[data-bcap]'),wb=e.target.closest('[data-bwk]'),all=e.target.closest('[data-ball]');
  if(all){all.disabled=true;let i=0;const next=()=>{if(i>=BOUT.length){all.disabled=false;all.textContent='saved all '+BOUT.length+'.';return}const o=BOUT[i++];const a=document.createElement('a');a.href=o.url;a.download=o.name;document.body.append(a);a.click();a.remove();setTimeout(next,700)};next();return}
- if(wb){const o=BOUT[+wb.dataset.bwk],on=wb.getAttribute('aria-pressed')!=='true';wb.setAttribute('aria-pressed',on);setWorked(o.id,on);return}
- if(d){const o=BOUT[+d.dataset.bdl];const a=document.createElement('a');a.href=o.url;a.download=o.name;document.body.append(a);a.click();a.remove();$('#eVid').src=o.url;outBlob=o.blob;outName=o.name;LASTMADE={look:o.look,a:o.a,id:o.id};$('#pCap').value=o.post.cap;$('#pTags').value=o.post.tags;$('#pAlt').value=o.post.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent=''}
- if(c){const o=BOUT[+c.dataset.bcap];navigator.clipboard.writeText(o.post.cap+'\n\n'+o.post.tags).then(()=>{c.textContent='copied.'}).catch(()=>{})}};
+ if(wb){const i=+wb.dataset.bwk,o=BOUT[i],on=wb.getAttribute('aria-pressed')!=='true';wb.setAttribute('aria-pressed',on);setWorked(o.id,on);if(i===BCUR)$('#eWorked').setAttribute('aria-pressed',String(on));return}
+ if(d){const o=BOUT[+d.dataset.bdl];const a=document.createElement('a');a.href=o.url;a.download=o.name;document.body.append(a);a.click();a.remove();bPick(+d.dataset.bdl)}
+ if(c){const o=BOUT[+c.dataset.bcap];navigator.clipboard.writeText(o.post.cap+'\n\n'+o.post.tags.split(/[\s,]+/).filter(Boolean).slice(0,3).join(' ')).then(()=>{c.textContent='copied.'}).catch(()=>{})}};
 
 /* ---------- start: dep's songs with timed words, then the song named in the link or the last one ---------- */
 /* the page style, kept with everything else */
