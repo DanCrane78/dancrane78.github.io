@@ -108,7 +108,14 @@ class StageEngine extends Base {
         if (bars) { const bar = 4 * this.spb(v), step = this.rate * v.tempo, d0 = (((v.off * sr - v.h) % bar) + bar) % bar, d = d0 > bar / 2 ? d0 - bar : d0; this.pre = Math.max(1, Math.round((bars * bar - d) / step)); this.preBeat = null; v.on = true; v.g = 0; v.gt = 0; this.preFade = m.fade || .006 }
         else { v.on = true; this.fadeTo(v, 1, m.fade || .006, false) }
       } break;
-      case 'stop': if (v && v.on) { if (this.pre > 0) { this.pre = 0; v.on = false; this.ev.push({ t: 'stopped', id: v.id }) } else this.fadeTo(v, 0, m.fade || .01, true) } break;
+      // stop always wins: a skip, jump or rewind still waiting for its bar line is dropped, so nothing starts again after it.
+      // stopped during a count-in, or already silent (a fade that hadn't begun): stopped at once, not left waiting for a fade that can't move
+      case 'stop': if (v && v.on) {
+        this.seg = this.jump = this.spin = null; this.loop = null;
+        if (this.old && this.old !== v && this.old.on) this.fadeTo(this.old, 0, Math.min(m.fade || .01, .05), true);
+        if (this.pre > 0 || v.g === 0) { this.pre = 0; v.on = false; v.stop = false; v.g = v.gt = 0; this.ev.push({ t: 'stopped', id: v.id }) }
+        else this.fadeTo(v, 0, m.fade || .01, true)
+      } else if (v) { this.pre = 0; this.seg = this.jump = this.spin = null } break;
       case 'click': for (const k of ['on', 'side', 'vol']) if (m[k] != null) this.clk[k] = m[k]; break;
       case 'seek': if (v) { v.h = Math.max(0, Math.min(v.N - 1, m.s * sr)); v.st = null; this.loop = this.jump = this.xf = this.spin = null; this.lastBar = this.lastBeat = null } break;
       case 'xfade': {
