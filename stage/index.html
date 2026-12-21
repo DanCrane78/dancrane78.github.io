@@ -334,6 +334,8 @@ html.onair .stage{height:auto;min-height:100svh;padding-top:calc(env(safe-area-i
 .lyr .ln.cur .w{opacity:.55}
 .lyr .ln.cur .w.sung{opacity:1}
 .lyr .ln.cur.nowords .w{opacity:1}
+.lyr .ln.soon{opacity:.9;color:var(--ink);font-size:calc(var(--ls,1) * clamp(28px,6.6vw,60px));font-weight:500;line-height:1.15}
+#lineList li.soon{box-shadow:inset 3px 0 0 var(--dim)}
 .lyr .ln.cur .who{font-size:.42em;vertical-align:.5em}
 .lyr .cue{display:inline-block;font-size:.5em;vertical-align:.35em;border:1px solid currentColor;padding:0 .4em;margin:0 .3em 0 0;text-transform:lowercase;font-weight:400;opacity:.9}
 .lyr .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ink);padding:16px;font-size:19px}
@@ -415,8 +417,8 @@ html.nightstage.onstage,html.nightstage.onstage body{background:#000}
 html.nightstage .night{--bg:#000;--face:#000;--face2:#0c0a09;--ink:var(--n-ink);--dim:var(--n-dim);--edge:var(--n-edge);--acc:var(--n-ink);--onb:#000;--va:var(--n-ink);--vb:var(--n-ink);--vab:var(--n-ink)}
 html.nightstage .lyr .ln{opacity:.6}html.nightstage .lyr .ln.past{opacity:.35}
 html.nightstage .lyr .ln.cur{opacity:1;color:var(--n-brick)!important}
-html.nightstage .lyr .ln.cur .w{opacity:.72}html.nightstage .lyr .ln.cur .w.sung{opacity:1}
-html.nightstage .lyr .ln.cur+.ln{opacity:.95}
+html.nightstage .lyr .ln.cur .w{opacity:.8}html.nightstage .lyr .ln.cur .w.sung,html.nightstage .lyr .ln.cur.nowords .w{opacity:1}
+html.nightstage .lyr .ln.cur+.ln{opacity:1;color:var(--n-ink)}html.nightstage .lyr .ln.soon{opacity:1;color:var(--n-ink)!important}
 html.nightstage .lyr .ln.cur .who,html.nightstage .lyr .who{background:transparent!important;color:inherit!important;border:1px solid currentColor}
 html.nightstage .trans button{color:var(--n-ctl);border-color:var(--n-ctl)}
 html.nightstage .trans button small{color:inherit;opacity:.8}
@@ -521,6 +523,9 @@ html.pathon.onstage.nightstage .trans{background:#000}
  .trans{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:0 -2px;padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--edge)}
  html.locked .stage{height:auto;min-height:100svh}}
 html.pathon.onstage .toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
+/* a phone in portrait, on stage with the guide's bar showing and nothing playing: the bar loses its five steps (the tabs at the top do the same)
+   and the moves, which only work while a song plays, wait until it does. the jump row then sits clear of play and stop */
+@media (orientation:portrait) and (max-width:600px){html.pathon.onstage .pb-steps{display:none}html.pathon.onstage:not(.onair) .stage>.moves{display:none}html.pathon.onstage:not(.onair) .stage{grid-template-rows:auto auto auto auto minmax(128px,1fr) auto auto auto auto}}
 html.locked .pb{display:none}
 .pg{background:var(--bg);color:var(--ink);border:1px solid var(--edge);padding:14px 16px;margin:0 0 16px}
 .pg h2{margin:0 0 6px;font-size:24px;letter-spacing:0;color:var(--ink);text-transform:none}
@@ -1268,7 +1273,7 @@ const demoSong=()=>[...songs.values()].find(s=>s.demo);
 /* ---------- the words, drawn in time (on stage and in the words window) ---------- */
 function LyricView(box,cnt){const roll=document.createElement('div');roll.className='roll';cnt.innerHTML='coming in <i></i><i></i><i></i><i></i>';cnt.hidden=true;
  const empty=document.createElement('div');empty.className='empty';box.append(roll,empty);
- let sg=null,lines=[],els=[],cur=-2,show='all',sig='',lastW=-1,manual=false;
+ let sg=null,lines=[],els=[],cur=-2,show='all',sig='',lastW=-1,manual=false,soon=-1;
  function build(){roll.innerHTML='';els=[];manual=!!(sg&&sg.manual);lines=sg?(manual?sg.lines.slice():sg.lines.filter(l=>l.t!=null)):[];box.classList.toggle('manual',manual&&!!lines.length);
   empty.hidden=!!lines.length;empty.textContent=sg?(sg.lines.length?'the words aren\'t timed yet. time them on the song screen.':'no words for this one. add them on the song screen.'):'';
   for(const l of lines){const d=document.createElement('div');d.className='ln'+(l.x===''?' gap':'')+(l.w?' w'+l.w:'');
@@ -1276,7 +1281,9 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
     for(const t of tokens(l.x)){h+=t.cue!==undefined?'<span class="cue">'+esc(t.cue)+'</span> ':'<span class="w" data-i="'+(wi++)+'">'+esc(t.w)+'</span> ';said.push(t.cue!==undefined?t.cue:t.w)}
     // a screen reader gets the line as plain words, with the voice first; the lit-up spans are for the eyes
     d.innerHTML='<span class="sr">'+(l.w?'voice '+WL[l.w]+': ':'')+esc(said.join(' '))+'</span><span aria-hidden="true">'+h+'</span>';if(!l.wt||manual)d.classList.add('nowords')}
-   roll.append(d);els.push(d)}cur=-2;lastW=-1;paintMine()}
+   roll.append(d);els.push(d)}cur=-2;lastW=-1;soon=-1;paintMine()}
+ function upNext(i){let n=-1;if(lines.length){if(i<0)n=0;else if(lines[i]&&lines[i].x===''&&i+1<lines.length)n=i+1}
+  if(n!==soon){if(els[soon])els[soon].classList.remove('soon');soon=n;if(els[n])els[n].classList.add('soon')}}
  function paintMine(){lines.forEach((l,i)=>els[i].classList.toggle('notmine',show!=='all'&&l.x!==''&&l.w!==''&&!l.w.includes(show)))}
  function place(){const e=els[Math.max(0,cur)];if(!e){roll.style.transform='';return}const room=box.clientHeight-e.offsetHeight,y=e.offsetTop-Math.max(box.clientHeight*.06,Math.min(box.clientHeight*.32,room*.4));roll.style.transform='translateY('+(-Math.max(0,cur<0?0:y))+'px)'}
  // a new line: the sizes change at once, so hold the new line where it was on screen, then glide it into place (no jump)
@@ -1287,9 +1294,9 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
  return{set(s,opts){const nsig=s?s.id+':'+!!s.manual+':'+JSON.stringify(s.lines):'';show=opts&&opts.show||'all';if(nsig!==sig||s!==sg){sg=s;sig=nsig;build()}else paintMine()},
   refit(){place()},
   // words that move when you tap: the line is chosen, not the time
-  line(i){if(!sg)return;go(Math.min(i,lines.length-1));cnt.hidden=true},
+  line(i){if(!sg)return;i=Math.min(i,lines.length-1);go(i);upNext(i);cnt.hidden=true},
   draw(t,beat){if(!sg)return;let i=-1;for(let k=0;k<lines.length;k++)if(lines[k].t<=t)i=k;
-   go(i);
+   go(i);upNext(i);
    const l=lines[i];
    if(l&&l.wt){let w=-1;for(let k=0;k<l.wt.length;k++)if(l.wt[k]<=t)w=k;if(w!==lastW){lastW=w;els[i].querySelectorAll('.w').forEach((e,k)=>e.classList.toggle('sung',k<=w))}}
    // count in: four beats before someone comes in after a gap (or at the start)
@@ -1433,7 +1440,7 @@ function goRow(it){const g=parseGo(it.go),d=document.createElement('div');d.clas
 function paintTotal(){const its=items(),all=listed(),sk=all.length-its.length;let tot=0,gaps=0;
  its.forEach((it,i)=>{const sg=song(it.id);tot+=rdur(sg);if(i<its.length-1){const g=parseGo(it.go);if(g.k==='next')gaps+=g.v;else if(g.k==='fade')gaps-=g.v;else if(g.k==='mix')gaps-=g.v*barOf(sg)}});
  paintFit();
- $('#setTotal').textContent=all.length?its.length+' song'+(its.length!==1?'s':'')+(sk?' ('+sk+' skipped tonight)':'')+', '+fmtT(tot)+' of music'+(gaps?', '+fmtT(tot+gaps)+' with the gaps and crossfades':'')+'. songs set to wait add however long you talk.':''}
+ $('#setTotal').textContent=all.length?its.length+' song'+(its.length!==1?'s':'')+(sk?' ('+sk+' skipped tonight)':'')+', '+fmtT(tot)+' of music'+(gaps?', '+fmtT(tot+gaps)+' with the gaps and crossfades':'')+'. '+(()=>{const w=its.slice(0,-1).filter(it=>parseGo(it.go).k==='wait').length;return w?w+' song'+(w>1?'s wait':' waits')+' for you after it, so your talking goes on top: see the plan below.':its.length>1?'no song waits for you between songs, so talking isn\'t added.':'one song, so there\'s no talking between songs to add.'})():''}
 /* how long the rest of the set will take from song i (with r seconds of song i still to go): songs, gaps and crossfades, and the talking where a song waits */
 function planLeft(i,r){const its=items();if(i>=its.length)return 0;let t=r,talk=set.talk!=null?set.talk:20;
  for(let k=i;k<its.length;k++){const sg=song(its[k].id);if(k>i)t+=rdur(sg);if(k<its.length-1){const g=parseGo(its[k].go);t+=g.k==='next'?g.v:g.k==='fade'?-g.v:g.k==='mix'?-g.v*barOf(sg):talk}}return Math.max(0,t)}
@@ -1445,10 +1452,12 @@ function paintFitText(){const its=items(),el=$('#slotFit');
  const plan=planLeft(0,rdur(song(its[0].id))),slot=(set.slot||0)*60,talk=set.talk!=null?set.talk:20;
  const stops=its.slice(0,-1).filter(it=>parseGo(it.go).k==='wait').length;
  let x='the plan: '+fmtT(plan)+(stops&&talk?', with '+talk+' s of talking at '+(stops===1?'the one stop':'each of the '+stops+' stops'):'')+'.';
- if(!stops&&its.length>1)x+=talk?' no song waits for you, so the talking adds nothing yet: set a song to wait in the set list and the '+talk+' s goes in there.':'';
+ if(its.length===1)x+=talk?' the '+talk+' s of talking isn\'t counted: there\'s one song, so no stop between songs to talk at. add another song, leave this one set to wait, and the talking goes in there.':'';
+ else if(!stops&&its.length>1)x+=talk?' no song waits for you, so the talking adds nothing yet: set a song to wait in the set list and the '+talk+' s goes in there.':'';
  else if(stops&&!talk)x+=' no talking counted: put in about how long you talk at each stop.';
  if(slot){const d=slot-plan;x+=d>=0?' fits your '+set.slot+' minute'+(set.slot===1?'':'s')+' with '+fmtT(d)+' to spare.':' that runs '+fmtT(-d)+' over your '+set.slot+' minute'+(set.slot===1?'':'s')+': press skip on a song for tonight, or talk less.'}
  else x+=' put in your slot to see if it fits, and the stage clock counts down.';
+ {const dm=its.find(it=>song(it.id).demo);if(dm)x+=' the demo song is in this set, so its '+fmtT(rdur(song(dm.id)))+' is counted. it\'s for trying dep. out: swap in your own songs for your real plan.'}
  el.textContent=x;el.classList.toggle('over',!!slot&&plan>slot)}
 function putSlot(fin){if(!set)return;const v=Math.round(+$('#slotMin').value||0);set.slot=v>0?Math.min(300,v):0;S.slots=S.slots||{};S.slots[set.id]=set.slot;save();saveSet();if(fin)paintTotal();else paintFitText()}
 $('#slotMin').oninput=()=>putSlot(false);$('#slotMin').onchange=()=>putSlot(true);$('#slotMin').onblur=()=>putSlot(true);
@@ -1596,14 +1605,17 @@ function stopEd(){if(edPlaying&&at.id===edId)send({t:'stop',fade:.05});edPlaying
 function paintEdPlay(){const p=edPlaying&&at.id===edId&&at.play;$('#sPlay').textContent=p?'■ stop':'▶ play';$('#sPlay').setAttribute('aria-pressed',p)}
 $('#sPlay').onclick=()=>edPlaying&&at.play?stopEd():playEd(at.id===edId?pos():0);
 $$('[data-r]').forEach(b=>b.onclick=()=>{rate=+b.dataset.r;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));send({t:'rate',r:rate})});
-function setTempo(b,o){const sg=ed();sg.bpm=clamp(Math.round(b*10)/10,40,240);if(o!==undefined)sg.off=o;saveSong(sg);pushMeta(sg);paintTempo();drawWave()}
+function setTempo(b,o,quiet){const sg=ed(),ob=sg.bpm,oo=sg.off;sg.bpm=clamp(Math.round(b*10)/10,40,240);if(o!==undefined)sg.off=o;let moved=0;
+ if(sg.bpm!==ob||sg.off!==oo){const bar=4*60/sg.bpm;for(const x of sg.sections){if(x.r==null)continue;const t=Math.max(0,Math.round((x.r-sg.off)/bar)*bar+sg.off),tt=t<bar/2&&x.r<bar?0:Math.round(t*1000)/1000;if(Math.abs(tt-x.t)>.01){x.t=tt;moved++}}
+  if(moved){sg.sections.sort((a,b)=>a.t-b.t);paintSecs()}}
+ saveSong(sg);pushMeta(sg);paintTempo();drawWave();if(moved&&!quiet)toast(moved+' part'+(moved>1?'s':'')+' you marked moved to the new bar lines.');return moved}
 function paintTempo(){const b=ed().bpm;$('#bpmOut').textContent=(b%1?b.toFixed(1):b)+' bpm'}
 $('#bpmDn').onclick=()=>{const b=ed().bpm;setTempo(b-(b%1?b%1:1))};$('#bpmUp').onclick=()=>setTempo(Math.floor(ed().bpm)+1);
 $('#half').onclick=()=>setTempo(ed().bpm/2);$('#dbl').onclick=()=>{const b=ed().bpm*2;setTempo(b,ed().off%(4*60/b))};
 let taps=[];$('#tapT').onclick=()=>{const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);if(taps.length>8)taps.shift();
  if(taps.length<3){toast('keep tapping on the beat');return}let s=0;for(let i=1;i<taps.length;i++)s+=taps[i]-taps[i-1];
  const b=60000/(s/(taps.length-1)),spb=60/b,bar=4*spb,p=edT(),off=ed().off,o=p-spb*Math.round((p-off)/spb);setTempo(b,((o%bar)+bar)%bar)};
-$('#theOne').onclick=()=>{if(!(edPlaying&&at.play))return toast('play the song, then press this on the first beat of a bar.');const bar=4*60/ed().bpm;setTempo(ed().bpm,edT()%bar);toast('got it. that beat is the one.')};
+$('#theOne').onclick=()=>{if(!(edPlaying&&at.play))return toast('play the song, then press this on the first beat of a bar.');const sg=ed(),bar=4*60/sg.bpm,m=setTempo(sg.bpm,edT()%bar,true);sg.beatOk=true;saveSong(sg);paintPg();toast('got it. that beat is the one.'+(m?' '+m+' part'+(m>1?'s':'')+' you marked moved to line up with it.':''))};
 const edT=()=>at.id===edId?heard():0;
 function paintTrim(){const sg=ed();$('#trOut').textContent=(sg.trim>0?'+':'')+sg.trim+' db';$('#sLoud').textContent=sg.lufs==null?'not measured':sg.lufs+' lufs'+(S.target!=null?' → '+(Math.round((sg.lufs+clamp(S.target-sg.lufs,-24,12)+sg.trim)*10)/10):'')}
 /* count-in on stage: 0, 1 or 2 bars of click before the song starts */
@@ -1674,7 +1686,7 @@ const PARTS=['intro','verse','guest verse','chorus','hook','bridge','break','out
 $('#secMark').innerHTML=PARTS.map(p=>'<button data-p="'+p+'">'+p+'</button>').join('')+'<button data-p="?">other…</button>';
 $$('#secMark button').forEach(b=>b.onclick=()=>{const sg=ed();if(!sg)return;let n=b.dataset.p;if(n==='?'){n=prompt('what is this part called?','');if(!n)return;n=n.trim().toLowerCase().slice(0,20)}
  const bar=4*60/sg.bpm,t0=at.id===sg.id?heard():0,t=Math.max(0,Math.round((t0-sg.off)/bar)*bar+sg.off);const tt=t<bar/2&&t0<bar?0:Math.round(t*1000)/1000;
- sg.sections=sg.sections.filter(s=>Math.abs(s.t-tt)>.05);sg.sections.push({t:tt,n});sg.sections.sort((a,b)=>a.t-b.t);saveSong(sg);paintSecs();drawWave();toast(n+' starts at '+fmtT(tt)+(at.id===sg.id&&at.play?'':'. play the song to mark where it is.'))});
+ const sx={t:tt,n};if(at.id===sg.id&&at.play)sx.r=Math.round(t0*1000)/1000;sg.sections=sg.sections.filter(s=>Math.abs(s.t-tt)>.05);sg.sections.push(sx);sg.sections.sort((a,b)=>a.t-b.t);saveSong(sg);paintSecs();drawWave();toast(n+' starts at '+fmtT(tt)+(at.id===sg.id&&at.play?'':'. play the song to mark where it is.'))});
 $('#secFree').onchange=e=>{const sg=ed();if(!sg)return;sg.free=e.target.checked||undefined;saveSong(sg);toast(e.target.checked?'skips in this song land at once, with a short crossfade.':'skips in this song land on the next bar.')};
 function paintSecs(){const sg=ed(),ul=$('#secList');ul.innerHTML='';const n={};$('#secFree').checked=!!(sg&&sg.free);
  sg.sections.forEach((s,i)=>{n[s.n]=(n[s.n]||0)+1;const li=document.createElement('li');li.innerHTML='<span class="t">'+fmtT(s.t)+'</span><span class="nm">'+esc(s.n)+'</span><button data-a="go">▶ from here</button><button data-a="rm" aria-label="Remove '+esc(s.n)+'">×</button>';
@@ -1840,7 +1852,7 @@ $('#idBtn').onclick=()=>{const sg=ed();if(!sg)return;
 $('#riderBtn').onclick=()=>{location.href='/stage/rider.html'};$('#ppBtn').onclick=()=>{const sg=ed();if(sg)location.href='/stage/passport.html#song='+encodeURIComponent(sg.name)};$('#allDn').onclick=()=>shiftAll(-.1);$('#allUp').onclick=()=>shiftAll(.1);
 function shiftAll(d){const sg=ed();for(const l of sg.lines){if(l.t!=null)l.t=Math.max(0,Math.round((l.t+d)*1000)/1000);if(l.wt)l.wt=l.wt.map(x=>Math.max(0,Math.round((x+d)*1000)/1000))}saveSong(sg);paintLines();drawWave();bcast('edit')}
 let lineNow=-2;function paintLineNow(){const sg=ed();if(!sg)return;const t=at.id===sg.id?heard():-1;let i=-1;sg.lines.forEach((l,k)=>{if(l.t!=null&&l.t<=t)i=k});
- const pl=at.id===sg.id&&!!(at.play||edPlaying);if(i===lineNow&&!sync.on&&pl===paintLineNow.pl)return;lineNow=i;paintLineNow.pl=pl;$$('#lineList li').forEach((li,k)=>{li.classList.toggle('now',k===i);li.classList.toggle('next',sync.on&&k===sync.i)});if(!sync.on)paintSync()}
+ const pl=at.id===sg.id&&!!(at.play||edPlaying);if(i===lineNow&&!sync.on&&pl===paintLineNow.pl)return;lineNow=i;paintLineNow.pl=pl;const up=i<0?sg.lines.findIndex(l=>l.t!=null&&said(l.x)):sg.lines[i]&&!said(sg.lines[i].x)?sg.lines.findIndex((l,k)=>k>i&&l.t!=null&&said(l.x)):-1;$$('#lineList li').forEach((li,k)=>{li.classList.toggle('now',k===i);li.classList.toggle('soon',!sync.on&&k===up);li.classList.toggle('next',sync.on&&k===sync.i)});if(!sync.on)paintSync()}
 /* timing: tap on each line (or word) as it goes by */
 const sync={on:false,mode:'lines',i:0,j:0};
 function paintSync(){const sg=ed();$('#syncBox').classList.toggle('on',sync.on);$$('.taps .tapbtn').forEach(b=>b.disabled=!sync.on);$('#syncBack').disabled=!sync.on;
@@ -1874,7 +1886,7 @@ $$('.taps .tapbtn').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDe
 $('#syncBack').onclick=backSync;
 
 /* ---------- on stage ---------- */
-const show={idx:0,started:null,wait:null,fadeFired:false,going:null,stopAt:0,lastEsc:0,ended:false,line:-1,resume:null,pads:false};
+const show={idx:0,started:null,wait:null,fadeFired:false,going:null,stopAt:0,lastEsc:0,ended:false,line:-1,resume:null,pads:false,tok:0,starting:false,boot:null,panicAt:0,panicN:0};
 const fo=()=>{const sg=curSong();return sg&&sg.fadeOut||2};
 const lv=LyricView($('#stLyr'),$('#stCnt'));
 const curItem=()=>items()[show.idx];
@@ -1890,20 +1902,59 @@ async function stageEnter(){edPlaying=false;sync.on=false;if(at.play&&(!curSong(
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');paintStage(true);wake(true);
  if(items().length){await audio().catch(()=>{});await prepare();paintStage(true)}}
 function stageLeave(){if(!at.play)wake(false);clearTimeout(show.wait&&show.wait.t);show.wait=null}
-async function goPlay(){let sg=curSong();if(!sg)return toast('add songs to the set first.');clearWait();show.restAt=null;
+async function goPlay(){let sg=curSong();if(!sg)return toast('add songs to the set first.');if(show.starting)return;clearWait();show.restAt=null;
  // again, after the set ended: the first song, from 0:00, whatever the last one stopped on (an echo out leaves it part way)
  const again=show.ended;if(again){show.ended=false;show.idx=0}toastOff(true);
- if(!(await prepare()))return;
+ // opening a song can take a moment: stop now works all through it, and cancels the start
+ const tk=++show.tok;show.starting=true;show.panicAt=0;show.panicN=0;{const b=$('#stStall');b.hidden=true;delete b.dataset.retry}paintStage(true);let ok=false;
+ try{ok=await prepare()}catch(e){}finally{if(tk===show.tok)show.starting=false}
+ if(tk!==show.tok||!ok||!ctx){paintStage(true);return}
  sg=curSong()||sg;if(again||at.id!==sg.id){send({t:'cue',id:sg.id,s:0});at.s=0}
- const ci=sg.bed?0:(sg.countin|0);send({t:'play',fade:sg.fadeIn||0,count:ci});at.play=true;at.at=ctx.currentTime;if(ci)at.pre=1;show.fadeFired=false;if(!show.started)show.started=Date.now();wake(true);paintStage(true)}
-function stopFade(sec){if(!at.play&&!at.fading)return;send({t:'stop',fade:sec});show.stopAt=performance.now();toast(sec>.1?'fading out… stop now cuts it.':'stopped.');stopGuard(sec);paintStage(true)}
+ const ci=sg.bed?0:(sg.countin|0);send({t:'play',fade:sg.fadeIn||0,count:ci});at.play=true;at.at=ctx.currentTime;if(ci)at.pre=1;show.fadeFired=false;
+ // the set clock starts when the sound is heard to move, not on the tap (see stallWatch)
+ show.boot={t:performance.now(),tries:0,good:0};goodS=at.s;stallAt=0;stallT=-1;wake(true);paintStage(true)}
+function stopFade(sec){if(show.starting||recov)return panicStop();if(!at.play&&!at.fading)return;
+ // a short stop, or sound that isn't moving (a fade can't run on a frozen clock): cut it, at once
+ if(sec<=.05||!ctx||ctx.state!=='running'||performance.now()-posAt>1500)return panicStop();
+ send({t:'stop',fade:sec});show.stopAt=performance.now();toast('fading out… stop now cuts it.');stopGuard(sec);paintStage(true)}
+/* back to ready on this song, at s, whatever the sound is doing. nothing waits on the sound to answer */
+function toReady(s,msg){const id=at.id;clearTimeout(stopT);show.tok++;show.starting=false;send({t:'stop',fade:0});if(id)send({t:'cue',id,s});
+ at={...at,play:false,fading:false,pre:0,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,s,at:ctx?ctx.currentTime:0};
+ JB.pend=null;show.going=null;clearWait();show.restAt=Date.now();stallAt=0;stallT=-1;const b=$('#stStall');if(b){b.hidden=true;delete b.dataset.retry}paintStage(true);if(msg)toast(msg)}
+/* stop now: one tap cuts it, in every state (opening, counting in, playing, fading, stuck). the page is ready at once.
+   if the sound still says it's playing half a second later, or on a second tap, the sound is switched off and started fresh */
+function panicStop(){const now=performance.now(),again=show.panicN>0&&now-show.panicAt<4000,id=at.id,s=id?Math.max(0,pos()):0;show.panicAt=now;
+ toReady(s,again?'stopped. the sound is reset. ready.':'stopped. ready.');const tk=show.tok;
+ if(again){show.panicN=0;hardReset(id,s);return}
+ show.panicN=1;setTimeout(()=>{if(tk===show.tok&&(at.play||at.fading)){toReady(s,'stopped. the sound is reset. ready.');hardReset(id,s)}},500)}
+const withIn=(p,ms)=>Promise.race([Promise.resolve(p),new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),ms))]);
+/* a new sound engine: the old one is closed (that silences it, whatever it was doing) and every song is read in again when needed */
+async function freshAudio(){const old=ctx;try{if(node)node.disconnect()}catch(e){}ctx=null;node=null;ready=null;inWorklet.clear();at={...at,id:null};
+ try{if(old&&old.close)old.close().catch(()=>{})}catch(e){}
+ await withIn(audio(),4000);if(ctx&&ctx.state!=='running')await withIn(ctx.resume(),700).catch(()=>{})}
+async function hardReset(id,s){const tk=show.tok;show.resume=s;try{await freshAudio();if(tk!==show.tok||!id)return;await withIn(load(id),8000);if(tk!==show.tok)return;send({t:'cue',id,s});resetLayers(song(id));show.resume=null;at={...at,id,s,play:false,at:ctx.currentTime}}catch(e){}paintStage(true)}
+function progressed(ms){const c0=ctx?ctx.currentTime:0,t0=performance.now();return new Promise(r=>setTimeout(()=>r(!!ctx&&ctx.state==='running'&&ctx.currentTime>c0+ms/4000&&posAt>t0),ms))}
+/* the sound didn't start, or stopped moving: wake it, or start a new engine, once. if that fails, it's ready again, with the timer stopped */
+async function recoverPlay(){const sg=curSong();if(!sg||recov)return;const tk=show.tok,id=sg.id,p=JB.pend;
+ let s=goodS;if(p&&p.id===id&&p.s!=null){s=p.s;JB.pend=null;at.jump=false;show.going=null}
+ recov=1;if(show.boot)show.boot.tries++;const b=$('#stStall'),was=!!show.started;b.hidden=false;b.textContent='starting the sound again…';
+ toast(was?'the sound stopped moving. starting it again…':'the sound didn\'t start. starting it again…');let ok=false;
+ try{if(ctx&&ctx.state!=='running'){await withIn(ctx.resume(),800).catch(()=>{});await new Promise(r=>setTimeout(r,300))}
+  if(tk!==show.tok)return;
+  if(!(ctx&&ctx.state==='running'&&performance.now()-posAt<1000)){await freshAudio();if(tk!==show.tok)return;await withIn(load(id),8000);if(tk!==show.tok)return}
+  send({t:'cue',id,s});send({t:'play',fade:0,count:0});at={...at,id,s,play:true,pre:0,at:ctx.currentTime};
+  ok=await progressed(1000)}catch(e){}
+ finally{recov=0;stallAt=0;stallT=-1;b.hidden=true;b.textContent='the sound isn\'t playing. tap here to start it.'}
+ if(tk!==show.tok)return;
+ if(ok){toast('the sound\'s going again.');if(!show.started)show.started=Date.now();paintStage(true)}
+ else noSound(s)}
+/* it couldn't start the sound: ready, timer stopped, and a note that stays until play is pressed again */
+function noSound(s){toReady(s,'no sound came out, so it\'s stopped, ready at '+fmtT(s)+'. tap play to try again. on an iphone, check the silent switch and the volume.');const b=$('#stStall');b.hidden=false;b.dataset.retry='1';b.textContent='no sound came out. tap here or play to try again. on an iphone, check the silent switch and the volume.'}
 /* stop always gets back to ready, without a reload. if the sound hasn't said it's stopped a second after the fade should have ended
    (a phone that paused the sound, a fade that couldn't move), it's told again, at once, and woken; if it still says nothing, the page
    stops it itself and goes back to ready on the same song, where it was */
-let stopT=0;function stopGuard(sec){clearTimeout(stopT);const id=at.id,t0=performance.now();stopT=setTimeout(async()=>{if(!(at.play||at.fading)||at.id!==id)return;
- send({t:'stop',fade:.005});try{if(ctx&&ctx.state!=='running')await ctx.resume()}catch(e){}
- stopT=setTimeout(()=>{if(!(at.play||at.fading)||at.id!==id)return;const s=pos();send({t:'cue',id,s});at={...at,play:false,fading:false,pre:0,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,s,at:ctx?ctx.currentTime:0};
-  JB.pend=null;clearWait();show.restAt=Date.now();paintStage(true);toast('stopped. ready.')},700)},Math.max(0,sec)*1000+1000)}
+let stopT=0;function stopGuard(sec){clearTimeout(stopT);const id=at.id,tk=show.tok;stopT=setTimeout(()=>{if(!(at.play||at.fading)||at.id!==id||tk!==show.tok)return;
+ if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});toReady(pos(),'stopped. ready.')},Math.max(0,sec)*1000+1000)}
 listeners.stopped=(listeners.stopped||[]);listeners.stopped.push(()=>{clearTimeout(stopT);at={...at,fading:false};fadeClear()});listeners.ended.push(()=>{at={...at,fading:false};fadeClear()});
 function fadeClear(){const t=$('#toast');if(t&&/^fading out/.test(t.textContent)&&t.classList.contains('on'))toast('stopped.');if(tab==='stage')paintStage(true)}
 async function toSong(i,play){const its=items();if(!its.length)return;clearWait();JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
@@ -1972,7 +2023,7 @@ const undoOk=()=>!!(JB.last&&Date.now()-JB.last.at<30000);
 function jumpGo(sg,s){
  if(!at.play||at.id!==sg.id){const was=at.id===sg.id?pos():0;send({t:'seek',s});at.s=s;at.at=ctx?ctx.currentTime:0;JB.pend=null;JB.last={kind:'seek',id:sg.id,s:was,at:Date.now()};paintStage(true);return}
  if(at.pre>0)return toast('counting in. it can jump once the song starts.');if(at.echo||at.spin||show.fading)return;
- const tag=++JB.n;JB.pend={tag,kind:'part',id:sg.id,s};
+ const tag=++JB.n,lead=freeOf(sg)?0:Math.max(0,(landAt(sg)-pos())/(at.rate||1));JB.pend={tag,kind:'part',id:sg.id,s,due:performance.now()+lead*1000+1200};
  if(freeOf(sg)){send({t:'jump',s,now:true,xf:.04,tag})}else{send({t:'jump',s,tag});at.jump=true;show.going=s}
  paintParts()}
 function skipPart(){const sg=curSong();if(!sg)return;const sc=sg.sections;if(!sc.length)return toast('mark the parts on the song screen to skip them.');
@@ -2007,7 +2058,7 @@ function keyStep(sg,d){if(!sg)return;const k=clamp((sg.key|0)+d,-6,6);if(k===(sg
 const HOLDS={cut:[cutOn,cutOff],loop:[loopOn,loopOff],sweep:[swOn,swOff]};
 const pressed={};
 function press(a){if(a==='go'){if(at.play)return;if(show.ended||!curSong())return;goPlay()}
- else if(a==='stop'){if(holdNext())return;const now=performance.now();if(at.fading||(at.play&&now-show.stopAt<2500))stopFade(.01);else stopFade(fo())}
+ else if(a==='stop'){if(holdNext())return;const now=performance.now();if(show.starting||recov||now-show.panicAt<4000||at.fading||(at.play&&now-show.stopAt<2500))panicStop();else stopFade(fo())}
  else if(a==='rewind')rewind();else if(a==='echo')echoOut();else if(a==='next'){if(!at.play)nextSong()}else if(a==='prev'){if(!at.play)prevSong()}
  else if(a==='nextPart')skipPart();else if(a==='againPart')againPart();else if(a==='againSong')againSong();else if(a==='skipSong')skipSong();else if(a==='undo')undoJump();else if(a==='line')nextLine(1);else if(a==='lineBack')nextLine(-1);
  else if(a==='click')toggleClick();else if(a==='keyDn'||a==='keyUp')keyStep(curSong(),a==='keyUp'?1:-1);
@@ -2039,7 +2090,8 @@ holdBtn($('#stPlay'),500,()=>at.play,()=>at.play?stopFade(fo()):goPlay(),'hold t
 /* the stop for when it goes wrong: one tap, a quick fade so it doesn't click */
 /* between songs, stop also holds a song that was about to start by itself */
 const holdNext=()=>{if(!show.wait)return false;clearWait();show.restAt=Date.now();paintStage(true);toast('held. press play when you are.');return true};
-$('#stStop').addEventListener('pointerdown',e=>{e.preventDefault();if(holdNext())return;if(at.play||at.fading)stopFade(at.fading?.01:.15)});$('#stStop').addEventListener('click',e=>{if(e.detail===0){if(holdNext())return;if(at.play||at.fading)stopFade(at.fading?.01:.15)}});
+const stopNow=()=>{if(holdNext())return;if(show.starting||recov||at.play||at.fading||at.pre>0||performance.now()-show.panicAt<4000)panicStop()};
+$('#stStop').addEventListener('pointerdown',e=>{e.preventDefault();stopNow()});$('#stStop').addEventListener('click',e=>{if(e.detail===0)stopNow()});
 /* words early or late on this song: nudge them while it plays, kept with the song */
 const wsOf=sg=>sg&&sg.wsync?sg.wsync/1000:0;
 function wsPaint(){const sg=curSong(),ms=sg&&sg.wsync||0,o=$('#wsOut');$('#wsync').hidden=!sg||!!sg.manual||!sg.lines.some(l=>l.t!=null);o.textContent=!ms?'on time':(Math.abs(ms)/1000).toFixed(2)+' '+(ms<0?'sooner':'later');o.setAttribute('aria-label',!ms?'words on time':'words '+(Math.abs(ms)/1000).toFixed(2)+' seconds '+(ms<0?'sooner':'later'))}
@@ -2063,8 +2115,8 @@ const ND_MIN=.25,ND_MAX=1;
 function nightPaint(){const on=!!S.night,L=clamp(S.nd==null?.6:+S.nd,ND_MIN,ND_MAX),h=document.documentElement,c=(r,g,b,k)=>'rgb('+Math.round(r*k)+','+Math.round(g*k)+','+Math.round(b*k)+')';
  h.classList.toggle('nightstage',on);
  /* words dim with the level; the line being sung, stop now and the transport never go below a floor you can see from arm's length */
- h.style.setProperty('--n-ink',c(232,226,216,Math.max(.4,L*.85)));h.style.setProperty('--n-dim',c(232,226,216,Math.max(.3,L*.55)));h.style.setProperty('--n-edge',c(232,226,216,.1+L*.2));
- h.style.setProperty('--n-brick',c(211,154,131,Math.max(.62,L)));h.style.setProperty('--n-stop',c(211,154,131,Math.max(.78,L)));h.style.setProperty('--n-ctl',c(232,226,216,Math.max(.6,L*.85)));
+ h.style.setProperty('--n-ink',c(232,226,216,Math.max(.62,L*.85)));h.style.setProperty('--n-dim',c(232,226,216,Math.max(.3,L*.55)));h.style.setProperty('--n-edge',c(232,226,216,.1+L*.2));
+ h.style.setProperty('--n-brick',c(211,154,131,Math.max(.9,L)));h.style.setProperty('--n-stop',c(211,154,131,Math.max(.78,L)));h.style.setProperty('--n-ctl',c(232,226,216,Math.max(.6,L*.85)));
  $('#nightBtn').setAttribute('aria-pressed',String(on));$('#ndG').hidden=!on;
  $('#ndOut').textContent=Math.round(L*100)+'%';$('#ndOut').setAttribute('aria-label','brightness '+Math.round(L*100)+' percent');
  $('#ndDn').disabled=L<=ND_MIN+.001;$('#ndUp').disabled=L>=ND_MAX-.001;
@@ -2142,7 +2194,7 @@ function paintStage(force){const its=items(),sg=curSong();
  $('#stSet').textContent=set?set.name:'';$('#stCount').textContent=its.length?(show.idx+1)+' / '+its.length+' ▾':'–';
  if(!sg){$('#stName').textContent=demoBusy?'making the demo song…':its.length?'–':'no songs in this set';$('#stTime').textContent='';lv.set(null);$('#stNext').innerHTML=demoBusy?'<span>a few seconds. it plays as soon as it\'s ready.</span>':'<span>add songs in the <a href="#" id="toSet">set list</a>.</span>';const a=$('#toSet');if(a)a.onclick=e=>{e.preventDefault();showTab('set')};paintMoves();return}
  const sig=sg.id+'|'+show.idx;if(sig!==lineSig){lineSig=sig;show.line=-1}if(force||sig!==paintSig){paintSig=sig;mediaMeta();$('#stName').textContent=sg.name;$('#stLyr').style.setProperty('--ls',S.size);$('#stLyr').classList.toggle('mirror',S.mirror);lv.set(sg,{show:S.show});setTimeout(()=>lv.refit(),0)}
- $('#stStop').disabled=!at.play&&!at.fading&&!show.wait;wsPaint();const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';
+ $('#stStop').disabled=!at.play&&!at.fading&&!show.wait&&!show.starting&&!recov&&!(performance.now()-show.panicAt<4000);wsPaint();const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';
  $('#prevHint').textContent=at.play?'hold: again':pos()>3?'start again':'last song';$('#nextHint').textContent=at.play?'hold: skip':'next song';
  $('#stNextB').disabled=show.idx>=its.length-1&&!at.play;
  const nx=its[show.idx+1],go=parseGo(curItem().go);let h='';
@@ -2395,9 +2447,9 @@ async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const i
  if(its.length){const un=untimed(its),none=its.filter(it=>!song(it.id).lines.some(l=>said(l.x))).length;
   res.push(un.length?['bad',un.length+' song'+(un.length>1?'s have':' has')+' words not timed yet',esc(un.map(s=>s.name).join(', '))+'. lines with no time don\'t come up on stage.','time them',()=>pathSong(un[0].id,'time')]:['ok','the words are timed',none?none+' song'+(none>1?'s have':' has')+' no words, so nothing shows for '+(none>1?'them':'it')+'.':''])}
  {await keepSongs();let used='';try{const e=await navigator.storage.estimate();used=' they take up '+(e.usage>1e9?(e.usage/1e9).toFixed(1)+' gb':Math.round(e.usage/1e6)+' mb')+' here.'}catch(e){}
-  res.push(offOK?['ok','saved for offline','everything dep. needs is on this device. no signal needed.']:['bad','not saved for offline yet','open dep. once more with signal, wait a few seconds, then check again.','check again',()=>{checkOff();runChecks()}]);
+  res.push(offOK?['ok','saved for offline','everything dep. needs is on this device. no signal needed.']:!('serviceWorker' in navigator)?['bad','this browser can\'t keep dep. for offline','with no signal, dep. won\'t open here. use safari on an iphone or ipad, or chrome, then check again.','check again',()=>{checkOff();runChecks()}]:navigator.onLine===false?['bad','not saved for offline yet','there\'s no signal right now, so it can\'t save. find wifi or signal, keep dep. open for a few seconds, then check again.','check again',()=>{checkOff();runChecks()}]:['bad','not saved for offline yet','keep dep. open with signal for a few seconds, then check again. if it stays like this, reload the page once with signal.','check again',()=>{checkOff();setTimeout(runChecks,1500)}]);
   const home=isHome(),fix=instCan?'install dep. and it opens full screen from its own icon.':isIOS?'tap the share button, then add to home screen. from then on, open dep. from that icon.':'your browser\'s menu has install, or add to home screen.';
-  res.push(home?['ok','on the home screen','it opens full screen, and your songs are kept.'+used]:['bad','not on the home screen',(kept?'':'until it is, this browser can delete your songs if you don\'t open dep. for 7 days. ')+fix,instCan?'install dep.':null,instCan?doInstall:null])}
+  res.push(home?['ok','on the home screen','it opens full screen, and your songs are kept.'+used]:['bad','not on the home screen',(kept?'':'until it is, this browser can delete your songs if you don\'t open dep. for 7 days. ')+fix,instCan?'install dep.':'show me how',instCan?doInstall:()=>{paintInstall();openMore('#instOpt')}])}
  /* the click: on both sides it goes out with the music, so the room hears it too */
  if(S.click&&S.clickSide!=='l'&&S.clickSide!=='r')res.push(['bad','the click goes out with the music','on both sides, the room hears it too. send it to one side and take that side to your ears only.','send it to one side',()=>openMore('#clickOpt')]);
  /* the battery, where the browser says (chrome on android and laptops. iphones don't, so it stays a tick below) */
@@ -2774,14 +2826,19 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
 /* if play is on but nothing is moving for 2 s, say so and offer a tap to start it. three ways a phone can stall:
    the audio isn't running (an iphone that wouldn't start sound, or 'interrupted' after a call), its clock is frozen,
    or the engine has stopped reporting where it is */
-var stallT=-1,stallAt=0,posAt=0;
-function stallWatch(now){const b=$('#stStall');let bad=false;
+var stallT=-1,stallAt=0,posAt=0,goodS=0,recov=0;
+function stallWatch(now){if(recov)return;
  if(at.play&&curSong()){if(!stallAt)stallAt=now;
-  if(!ctx||ctx.state!=='running')bad=now-stallAt>2000;
-  else{if(ctx.currentTime!==stallT){stallT=ctx.currentTime;if(now-posAt<2000)stallAt=now}bad=now-stallAt>2000}}
+  if(ctx&&ctx.state==='running'&&ctx.currentTime!==stallT){stallT=ctx.currentTime;if(now-posAt<1000){stallAt=now;if(!at.pre)goodS=pos();
+   // the sound is moving: now the set clock starts. a song that has played 10 s clean gets its one recovery back
+   if(!show.started)show.started=Date.now();const bt=show.boot;if(bt){if(!bt.good)bt.good=now;else if(bt.tries&&now-bt.good>10000)bt.tries=0}}}
+  if(now-stallAt>2000){if(show.boot)show.boot.good=0;if(!show.boot||show.boot.tries<1)recoverPlay();else noSound(goodS)}}
  else{stallAt=0;stallT=-1}
- if(b.hidden===bad)b.hidden=!bad}
-$('#stStall').onclick=async()=>{const b=$('#stStall');b.textContent='starting the sound…';stallAt=0;stallT=-1;
+ // a jump that hasn't landed a second after its bar line: go straight there
+ const p=JB.pend;if(p&&p.due&&now>p.due&&at.play&&!recov){JB.pend=null;at.jump=false;show.going=null;goodS=p.s;const from=pos();
+  if(ctx&&ctx.state==='running'&&now-posAt<1000){send({t:'seek',s:p.s});at.s=p.s;at.at=ctx.currentTime;toast('the jump was slow, so it went straight there.')}else recoverPlay();
+  JB.last={kind:'part',id:p.id,from,to:p.s,at:Date.now()};paintParts()}}
+$('#stStall').onclick=async()=>{if(recov)return;if($('#stStall').dataset.retry){audio().catch(()=>{});goPlay();return}const b=$('#stStall');b.textContent='starting the sound…';stallAt=0;stallT=-1;
  try{await audio();if(ctx&&ctx.state!=='running')await ctx.resume();
   // the engine went quiet: start this song again from where it was
   if(ctx&&ctx.state==='running'&&performance.now()-posAt>2000&&curSong()){const s=pos(),sg=curSong();send({t:'cue',id:sg.id,s});send({t:'play',fade:0,count:0});at.play=true;at.s=s;at.at=ctx.currentTime}}catch(e){}
@@ -2935,8 +2992,9 @@ function paintPg(){const sg=PG.song&&song(PG.song),i=subI();$('#pgAll').hidden=!
  else if(PG.sub==='words')h='<p class="note">paste or type the words below, one line per line, then press <b>next</b>. or open a lyric file (.lrc, .srt or .txt). no words in this one? press <b>next</b> anyway.</p>';
  else if(PG.sub==='time'){const t=sg?sg.lines.filter(l=>said(l.x)):[],d=t.filter(l=>l.t!=null).length;
   h=t.length?'<p class="note">press <b>start from the top</b>, then tap the big button on the first word of each line as you hear it. <b>back one</b> if you miss.'+(sg.layers&&sg.layers.some(l=>/guide/i.test(l.name))?' switch on <b>guide vocal</b> to hear how it goes.':'')+'</p><p class="fitline">'+d+' of '+t.length+' lines timed.</p>':'<p class="note">no words to time in this one. press <b>next</b>.</p>'}
- else if(PG.sub==='details'){const ps=sg?sg.sections.map(x=>x.n):[];h='<p class="note">dep. worked these out. change anything that\'s off, or leave it.</p><p class="note">tempo <b>'+(sg?Math.round(sg.bpm):'–')+' bpm</b> · count-in <b>'+(sg&&sg.countin?sg.countin+' bar'+(sg.countin>1?'s':''):'none')+'</b> · key <b>'+(sg&&sg.key?(sg.key>0?'+':'')+sg.key:'own key')+'</b> · parts <b>'+(ps.length?esc(ps.join(', ')):'none yet')+'</b></p>'+(sg&&sg.partsGuessed&&ps.length?'<p class="note" style="font-size:15px">the parts are a guess from where the music changes. play it and press a part\'s name as it starts to move one, or × to take one out.</p>':'')}
- else if(PG.sub==='fin'){h='<p class="note"><b>'+esc(sg?sg.name:'your song')+'</b> is in your set.'+(own().length===1?' that\'s your first one.':'')+'</p><div class="bar"><button id="pgAnother" class="ink big">add another song</button></div><p class="note">or press <b>that\'ll do</b> to put the set in order.</p><div class="side"><button id="pgLearn">learn the words</button><button id="pgVid">make a lyric video in ident</button><button id="pgPass">its passport</button></div>'}
+ else if(PG.sub==='details'){const ps=sg?sg.sections.map(x=>x.n):[];h='<p class="note">dep. worked these out. change anything that\'s off, or leave it.</p><p class="note">tempo <b>'+(sg?Math.round(sg.bpm):'–')+' bpm</b> · count-in <b>'+(sg&&sg.countin?sg.countin+' bar'+(sg.countin>1?'s':''):'none')+'</b> · key <b>'+(sg&&sg.key?(sg.key>0?'+':'')+sg.key:'own key')+'</b> · parts <b>'+(ps.length?esc(ps.join(', ')):'none yet')+'</b></p>'+(sg&&sg.partsGuessed&&ps.length?'<p class="note" style="font-size:15px">the parts are a guess from where the music changes. play it and press a part\'s name as it starts to move one, or × to take one out.</p>':'')
+  +(sg&&!sg.free&&!sg.beatOk?'<p class="note"><b>check the first beat.</b> parts and skips land on bar lines counted from it, and the tempo is a guess. if a skip lands early or late, play the song and press <b>this is the one</b> on a strong first beat. if it counts twice as fast or slow, fix the tempo there too. the parts you marked move with it.</p><div class="bar"><button id="pgBeat">check the first beat</button></div>':sg&&sg.beatOk?'<p class="note" style="font-size:15px">first beat checked.</p>':'')}
+ else if(PG.sub==='fin'){h='<p class="note"><b>'+esc(sg?sg.name:'your song')+'</b> is in your set.'+(own().length===1?' that\'s your first one.':'')+'</p><div class="bar"><button id="pgAnother" class="ink big">add another song</button></div><p class="note">or press <b>that\'ll do</b> to put the set in order.</p><div class="side"><button id="pgAll2">all this song\'s settings</button><button id="pgLearn">learn the words</button><button id="pgVid">make a lyric video in ident</button><button id="pgPass">its passport</button></div>'}
  if(body.dataset.h!==h){body.dataset.h=h;body.innerHTML=h;
  const L=$('#pgLoad');if(L)L.onclick=()=>{audio().catch(()=>{});$('#pgFile').click()};
  const dr=$('#pgDraft');if(dr){dr.value=PG.draft||'';const cnt=()=>{const n=parseWords(dr.value).filter(l=>said(l.x)).length,t=PG.draftLines?PG.draftLines.filter(l=>l.t!=null).length:0;$('#pgDraftN').textContent=n?n+' line'+(n>1?'s':'')+' waiting'+(t?', '+t+' of them timed from the file':'')+'. they go on the next track you load.':''};cnt();
@@ -2949,6 +3007,8 @@ function paintPg(){const sg=PG.song&&song(PG.song),i=subI();$('#pgAll').hidden=!
    pgFull=true;edId=d.id;_showTab('song');paintSong();paintPath();const t=$('#lyrText');if(t){t.scrollIntoView({block:'center'});}toast('the demo song: change its words, open a .lrc, or press start from the top and tap along. the guide carries on from the bar at the bottom.')}}
  const st=$('#pgStems');if(st)st.onclick=()=>{edId=PG.song;$('#layAdd').click()};
  const an=$('#pgAnother');if(an)an.onclick=()=>{PG.song=null;PG.sub='track';PG.demoMsg=false;save();paintPath();scrollTo(0,0);$('#pgFile').click()};
+ const a2=$('#pgAll2');if(a2)a2.onclick=()=>$('#pgAll').onclick();
+ const bt=$('#pgBeat');if(bt)bt.onclick=()=>{$('#pgAll').onclick();setTimeout(()=>{const o=$('#theOne');if(o)o.scrollIntoView({block:'center'})},80);toast('play the song, then press this is the one on a strong first beat.')};
  const le=$('#pgLearn');if(le)le.onclick=()=>{edId=PG.song;_showTab('learn');paintPath()};
  const vi=$('#pgVid');if(vi)vi.onclick=()=>{edId=PG.song;$('#idBtn').click()};
  const pa=$('#pgPass');if(pa)pa.onclick=()=>{edId=PG.song;$('#ppBtn').click()}}
