@@ -116,7 +116,7 @@ dialog::backdrop{background:#231a15aa}
 .post .row{display:flex;gap:8px;flex-wrap:wrap}
 .batch{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
 .batch li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--edge);padding:8px}
-.batch li span{margin-right:auto;font-size:14px}
+.batch li span{margin-right:auto;font-size:14px}.batch li.all{border-style:dashed}
 .fiveplan{list-style:none;padding:0;margin:6px 0}.fiveplan li{margin:8px 0}.fiveplan label{display:flex;flex-direction:column;gap:3px;font-size:14px}.fiveplan select{max-width:100%}.fiveplan .note{display:block;font-size:13px;margin:2px 0 0;word-break:break-word}
 .made{margin-top:18px}.made summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 @media (max-width:860px){.stagecol{position:sticky;top:var(--toph,58px);z-index:12;background:var(--bg);padding-bottom:6px;border-bottom:1px solid var(--edge)}.screen{height:min(36svh,340px)}}
@@ -125,7 +125,10 @@ dialog::backdrop{background:#231a15aa}
 html body #song{min-width:44px}
 
 /* a phone: the pinned preview leaves room for the controls under it */
-@media (max-width:600px){html body .top{position:static}html body .stagecol{top:0}}
+@media (max-width:600px){html body .top{position:static}html body .stagecol{top:0}
+ /* only the picture and its play row stay pinned: the shape buttons scroll away, and the row is one line */
+ html body .trans{grid-template-columns:auto 1fr auto auto;gap:8px}html body .trans .tm{min-width:0;font-size:13px}
+ html body .trans #play{min-width:4.2em!important;padding:8px 10px}html body .trans .sz{padding:8px 10px;font-size:14px}}
 @media (max-width:340px){html body .top .wrap{column-gap:6px}html body .brand{font-size:20px}}
 @media (max-width:860px){html body .screen{height:min(30svh,340px)}html body .sz{min-height:44px}}
 @media (max-width:860px) and (max-height:700px){html body .stagecol{position:static;border-bottom:0}}
@@ -172,6 +175,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div class="tapbox" id="tapBox" hidden><p class="note" style="margin:0">it plays the clip. tap the big button (or the space bar) as each line starts.</p><p class="now" id="tapNow" aria-live="polite"></p><button id="tapBtn" class="ink">tap as this line starts</button><div class="bar" style="margin:0" id="tapRun"><button id="tapX">stop here</button></div><div id="tapAsk" hidden><p class="note" style="margin:0" id="tapAskN"></p><div class="bar" style="margin:0"><button class="ink" id="tapYes">keep the tapped timing</button><button id="tapNo">throw it away</button></div></div></div><input type="file" id="wnLrcIn" accept=".lrc,.txt,text/plain" hidden>
    <div class="bar"><button id="ownBtn">a track of your own…</button></div>
    <div class="f"><span>sound</span><div class="seg" id="aud"><button data-v="backing">instrumental</button><button data-v="guide" id="audGuide">with the guide vocal</button><button data-v="own">the original, with vocals…</button></div></div>
+   <p class="note" id="audNote">which sound goes in the video. <b>instrumental</b>: the backing, no voice. <b>with the guide vocal</b>: the backing with the guide voice dep keeps for this song (shown only when there is one). <b>the original</b>: your finished song with vocals, picked as a file on this device; then line it up, so the words land on the voice.</p>
    <div id="nudgeRow" hidden><p class="note" id="origName"></p><div class="bar" style="margin-top:0"><button id="origAuto">line it up for me</button><button id="origPick">a different file…</button></div>
     <label class="f" style="margin-top:8px"><span>line it up with the words <output id="nudgeV">0.00 s</output></span><input type="range" id="nudge" min="-10" max="10" step="0.01" value="0"></label><p class="note">the words are timed to the instrumental. line it up finds the original against it; or play it and slide until the words land on the voice. later = the song starts later.</p></div>
 
@@ -181,12 +185,13 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div class="bar"><button id="coverBtn">your cover art…</button><button id="footBtn">use my video…</button><button id="palBtn">colours from the picture</button></div>
    <input type="file" id="coverFile" accept="image/*" hidden>
    <div class="looks" id="looks"></div>
-   <div class="bar"><button id="saveOver" hidden>save changes</button><button id="saveLook">save as new</button><button id="dupLook">duplicate</button><button id="renLook" hidden>rename</button><button id="expLook">export file</button><button id="impLook">import file</button></div>
+   <div class="bar"><button id="saveOver" hidden>save changes</button><button id="saveLook">save as new</button><button id="dupLook">duplicate</button><button id="renLook" hidden>rename</button><button id="expLook">export the layout settings</button><button id="impLook">import layout settings</button></div>
+ <p class="note" id="expNote">a layout file holds these settings only: no audio, no words, no font file and no logo or picture. whoever opens it sees it with their own song, words and fonts.</p>
    <input type="file" id="impFile" accept=".json,application/json" hidden>
    <p class="note" id="lookNow"></p>
 
    <h2>layout.</h2>
-   <p class="note">turn on moving, then drag things on the preview. drag the corner square to resize. the pink outline is instagram's safe area.</p>
+   <p class="note">turn on moving, then drag things on the preview. drag the corner square to resize. the pink dashed outline is instagram's safe area (with show the safe zones on). blue boxes are the things you can move: solid blue is the one you've picked. none of these outlines are in the video.</p>
    <div class="bar"><button id="edOn" aria-pressed="false">move things on the preview</button><button data-t="guides" data-g="1">show the safe zones</button></div>
    <div class="f"><span>layers, top first</span><div class="layers" id="layers"></div></div>
    <div class="f"><span>line up <span id="edName"></span></span><div class="seg" id="edAl"><button data-v="left">left</button><button data-v="center">centre</button><button data-v="right">right</button></div></div>
@@ -893,7 +898,7 @@ const songLabel=s=>s.name||'untitled';
 function paintSongs(){const sel=$('#song');sel.innerHTML=songs.map(s=>'<option value="'+esc(s.id)+'">'+esc(songLabel(s))+'</option>').join('')+(own?'<option value="own">'+esc(own.song.name)+' (your own)</option>':'');if(SG)sel.value=SG.id}
 async function openSong(id){stop();SG=id==='own'&&own?own.song:songs.find(s=>s.id===id)||songs[0]||(own&&own.song)||null;if(!SG){$('#none').hidden=false;$('#app').hidden=true;$('#sticky').hidden=true;return}
  $('#none').hidden=true;$('#app').hidden=false;$('#sticky').hidden=false;C.song=SG.id;save();$('#song').value=SG.id;LINES=linesOf(retimed(SG));MIX=null;ENV=null;lay.clear();
- paintRange();tPos=still();paintAud();$('#tTitle').value=C.titles[SG.id]||'';$('#tTitle').placeholder=SG.name||'the song\'s name';sizePreview();warm();paintQuick();paintTiming();paintSeries()}
+ paintRange();tPos=still();paintAud();$('#tTitle').value=C.titles[SG.id]||'';$('#tTitle').placeholder=SG.name||'the song\'s name';sizePreview();requestAnimationFrame(pinPreview);warm();paintQuick();paintTiming();paintSeries()}
 function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES[i];return '<option value="'+i+'">'+fmtT(l.t0)+'  '+esc(l.x.slice(0,44))+(l.x.length>44?'…':'')+'</option>'};
  $('#from').innerHTML=LINES.map((_,i)=>opt(i)).join('');$('#to').innerHTML=LINES.map((_,i)=>opt(i)).join('');$('#from').value=a;$('#to').value=b;
  const secs=[];LINES.forEach((l,i)=>{if(!secs.length||secs[secs.length-1].sec!==l.sec)secs.push({sec:l.sec,a:i,b:i});else secs[secs.length-1].b=i});
@@ -959,7 +964,7 @@ let PAL=null;const pal=()=>PIC?(PAL||(PAL=paletteOf(PIC))):null;
 /* a starter, made yours: your picture or footage, colours from the picture */
 function starterLook(x){const l=mk(x.l);if(x.pal&&PIC)applyPal(l,x.pal,pal());
  if(l.bgType==='picture'&&!PIC)l.bgType=VID?'video':'colour';return l}
-function useLook(x){C.look=x.mine||x.pack?mk(x.l):starterLook(x);C.lookId=x.id;C.base=x.id;if(x.mine)C.mine=x.id;save();paintLooks();thumbsSoon();lay.clear();loadFont(L().font).then(()=>{lay.clear();draw()}).catch(()=>{});draw()}
+function useLook(x){C.look=x.mine||x.pack?mk(x.l):starterLook(x);C.lookId=x.id;C.base=x.id;if(x.mine)C.mine=x.id;save();paintLooks();if(typeof paintQuick==='function')paintQuick();thumbsSoon();lay.clear();loadFont(L().font).then(()=>{lay.clear();draw()}).catch(()=>{});draw()}
 const lookOf=id=>LOOKS.find(s=>s.id===id)||C.saved.find(s=>s.id===id);
 function lookName(){const x=lookOf(C.base);return x?(x.mine?x.n:x.n+(x.pack?' (dan crane pack)':'')):'my layout'}
 
@@ -1033,17 +1038,19 @@ $('#saveLook').onclick=()=>{const n=(prompt('call this layout:',lookOf(C.base)&&
 $('#saveOver').onclick=()=>{const x=C.saved.find(s=>s.id===C.base);if(!x)return;x.l=mk(L());C.lookId=x.id;C.mine=x.id;save();paintLooks();toast('saved: '+x.n)};
 $('#dupLook').onclick=()=>{keepAs(lookName()+' copy');toast('duplicated.')};
 $('#renLook').onclick=()=>{const x=C.saved.find(s=>s.id===C.base);if(!x)return;const n=(prompt('rename this layout:',x.n)||'').trim().slice(0,32);if(!n)return;x.n=n;save();paintLooks()};
-/* one file to share: the layout, your font if it uses one, your logo if it's shown. pictures and footage stay out */
+/* one file to share: the layout settings only. no audio, no words, no font file, no logo, pictures or footage.
+   a font of your own goes in by name, so the other side can add theirs; older files that carried a font or logo still open */
 const b64=buf=>{const u=new Uint8Array(buf);let s2='';for(let i=0;i<u.length;i+=32768)s2+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s2)};
 const unb64=t=>{const s2=atob(t),u=new Uint8Array(s2.length);for(let i=0;i<s2.length;i++)u[i]=s2.charCodeAt(i);return u.buffer};
-$('#expLook').onclick=async()=>{const n=lookName(),f={kind:'ident-layout',v:1,n,l:mk(L())};const F=OWN.find(x=>x.id===L().font);if(F)f.font={n:F.n,data:b64(F.buf)};
- if(LY().logo&&LY().logo.on){const r=await media.get('logo');if(r&&r.blob)f.logo={type:r.blob.type||'image/png',data:b64(await r.blob.arrayBuffer())}}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(f)],{type:'application/json'}));a.download=n.replace(/[\\/:*?"<>|]+/g,'').trim()+'.ident-layout.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('layout file saved: '+a.download)};
+$('#expLook').onclick=async()=>{const n=lookName(),f={kind:'ident-layout',v:1,settingsOnly:true,n,l:mk(L())};const F=OWN.find(x=>x.id===L().font);if(F)f.fontName=F.n;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(f)],{type:'application/json'}));a.download=n.replace(/[\\/:*?"<>|]+/g,'').trim()+'.ident-layout.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('layout settings saved: '+a.download+'. no audio, words or font inside.')};
 $('#impLook').onclick=()=>$('#impFile').click();
 $('#impFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;let f;try{f=JSON.parse(await file.text())}catch(x){return toast("that isn't a layout file.")}
  if(!f||f.kind!=='ident-layout'||!f.l)return toast("that isn't a layout file.");const l=mk(f.l);
  if(f.font&&f.font.data){let F=OWN.find(x=>x.n===f.font.n);if(!F){F={id:newId(),n:String(f.font.n||'their font').slice(0,32),buf:unb64(f.font.data)};OWN.push(F);await media.put('fonts',OWN.map(x=>({id:x.id,n:x.n,buf:x.buf}))).catch(()=>{});paintFonts()}l.font=F.id}
+ let fontMsg='';if(f.fontName&&!(f.font&&f.font.data)){const F=OWN.find(x=>x.n===f.fontName);if(F)l.font=F.id;else fontMsg=f.fontName}
  if(!allFonts().some(x=>x.id===l.font))l.font='system';
+ if(fontMsg)setTimeout(()=>toast('this layout used the font "'+fontMsg+'", which isn\'t on this device. add it under font to see it as made; for now it uses the system font.'),1600);
  if(f.logo&&f.logo.data&&(!LOGO||confirm('use the logo from this file? it replaces your logo on this device.'))){const bl=new Blob([unb64(f.logo.data)],{type:f.logo.type});try{LOGO=await createImageBitmap(bl);await media.put('logo',{blob:bl})}catch(x){}}
  if(l.bgType==='picture'&&!PIC)l.bgType=VID?'video':'colour';if(l.bgType==='video'&&!VID)l.bgType=PIC?'picture':'colour';
  let n=String(f.n||'their layout').slice(0,32);if(C.saved.some(x=>x.n===n))n+=' (imported)';const id=newId();C.saved.push({id,n,l});useLook({id,n,l,mine:true});toast('imported: '+n)};
@@ -1279,7 +1286,16 @@ $('#qSong').onclick=e=>{const b=e.target.closest('button');if(b)openSong(b.datas
 $('#qHook').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.fb!=null){const secs=secsOf(),s=secs.find(x=>x.a===+b.dataset.a);if(s){hookLearn(s,b.dataset.fb==='1');const no=hookNo(),k=hookKey(s);if(b.dataset.fb==='1'){const i=no.indexOf(k);if(i>=0)no.splice(i,1);save()}if(b.dataset.fb==='0'){if(!no.includes(k))no.push(k);save();const nx=hookGuess(secs);paintQuick();toast(nx?'noted. trying another part.':'noted.');if(nx)setRange({a:nx.a});return}toast('noted. it learns what you call a hook.');paintQuick()}return}const m=range().mode;setRange(m==='lines'?{a:+b.dataset.a,b:+b.dataset.b}:m==='full'?{mode:'reel',a:+b.dataset.a}:{a:+b.dataset.a})};
 $('#qLook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=document.querySelector('#looks button[data-look="'+b.dataset.look+'"]');if(t)t.click();paintQuick()};
 /* the preview stays in view on a phone: under the header */
-function topH(){const h=document.querySelector('.top');if(h)document.documentElement.style.setProperty('--toph',h.offsetHeight+'px')}
+function topH(){const h=document.querySelector('.top');if(h)document.documentElement.style.setProperty('--toph',h.offsetHeight+'px');pinPreview()}
+/* on a phone the pinned preview must never sit over a control: the shape buttons slide up out of the way, and anything the page
+   scrolls to (a jump, a field taking focus) stops below the pinned part */
+function pinPreview(){const col=document.querySelector('.stagecol'),f=$('#fmt'),de=document.documentElement;if(!col||!f)return;
+ if(innerWidth>860){col.style.top='';de.style.scrollPaddingTop='';return}
+ const hide=f.offsetHeight+parseFloat(getComputedStyle(f).marginBottom||0),top=innerWidth<=600?0:(document.querySelector('.top')||{offsetHeight:0}).offsetHeight;
+ col.style.top=(top-hide)+'px';const pinned=col.offsetHeight-hide+top;
+ /* a pinned part taller than half the screen stops pinning, so the controls always have room */
+ if(pinned>innerHeight*.5){col.style.position='static';de.style.scrollPaddingTop=''}else{col.style.position='';de.style.scrollPaddingTop=(pinned+12)+'px'}}
+addEventListener('resize',()=>pinPreview());
 addEventListener('resize',topH);topH();if(window.ResizeObserver&&document.querySelector('.top'))new ResizeObserver(topH).observe(document.querySelector('.top'));
 
 /* ---------- wiring ---------- */
@@ -1428,7 +1444,7 @@ const spSet=v=>{try{const o=JSON.parse(localStorage.getItem(SPK))||{};o[spKey()]
 function eNote(){CT=clipTimes();const d=Math.round((CT.ce-CT.cs)*100)/100,sp=spGet(),rt=typeof VideoEncoder==='undefined';
  $('#eNote').textContent=fmtT(d)+' of '+(SG.name||'the song')+', '+C.fmt+'. '+(rt?'this browser makes it in real time, so it takes about '+fmtT(d+2)+'.':sp?'last time, this device took '+sp.toFixed(2)+' s for each second of video, so about '+fmtT(Math.max(2,d*sp))+'. the bar gives a closer number once it\'s going.':'it\'s made on this device, usually faster than it plays. this is the first one here, so the bar gives the number once it\'s going.')+(d>120&&C.q==='1080'?' long ones are big at 1080p: 720p is lighter for a phone.':'');
  const pn=presetNow();$$('#pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===pn));$('#asisN').textContent=C.fmt+' · '+fmtT(d);$('#cvsRow').hidden=range().mode!=='canvas';
- $('#eName').textContent='the file: '+oneName()+(typeof VideoEncoder==='undefined'?'':'.mp4');$$('#loud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(C.loud==='off'?'off':'auto')));paintLoud();paintFive()}
+ {const [fw,fh]=FMT[C.fmt]||FMT['9:16'],k=C.q==='720'?2/3:1;$('#eName').textContent='the file: '+oneName()+(typeof VideoEncoder==='undefined'?'':'.mp4')+' · '+Math.round(fw*k/2)*2+' × '+Math.round(fh*k/2)*2+' pixels.'}$$('#loud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(C.loud==='off'?'off':'auto')));paintLoud();paintFive()}
 function paintLoud(){const el=$('#eLoud');if(!el||!SG)return;if(range().mode==='canvas'){el.textContent='sound: none. a spotify canvas is silent.';return}
  const T=loudTarget();el.textContent='sound: measuring the loudness…';mix().then(()=>{const u=MIXLU;if(!u){el.textContent='';return}
   el.textContent=T==null?'sound: as mastered, '+fmtLU(u.before)+' LUFS.':!isFinite(u.before)?'sound: this clip is silent.':'sound: '+fmtLU(u.before)+' LUFS in the song, '+(Math.abs(u.g)<.05?'already at ':'set to ')+fmtLU(u.after)+' LUFS for '+({story:'a story',reel:'a reel',square:'the feed',youtube:'youtube',asis:'social'}[presetNow()]||'social')+(u.capped?'. it stops there because going louder would clip; the apps play quieter clips as they are.':', peaks under −1 dB.')}).catch(()=>{el.textContent=''})}
@@ -1508,14 +1524,19 @@ $('#eFive').onclick=async()=>{if(!SG)return;stop();const keep={look:C.look,lookI
    await loadFont(L().font).catch(()=>{});prog(0,'getting ready…');const r=await make();
    const nm=fiveName(i,pl,n0)+'.'+r.ext,lk=keep.lookId||keep.base,me=addMade({name:nm,look:lk,a:pl.a,role:pl.role});BOUT.push({blob:r.blob,name:nm,url:URL.createObjectURL(r.blob),post:postText(),look:lk,a:pl.a,id:me.id})}
   {const took=(performance.now()-t0)/1000,d=(CT.ce-CT.cs)*5;if(d>1)spSet(took/d)}
-  setSeries({n:n0+5});
-  $('#eBatch').innerHTML=BOUT.map((o,i)=>'<li><span>'+esc(o.name)+' · '+mb1(o.blob.size)+'</span><button type="button" data-bdl="'+i+'">download</button><button type="button" data-bcap="'+i+'">copy its caption</button><button type="button" data-bwk="'+i+'" aria-pressed="false">this one worked</button></li>').join('');$('#eBatch').hidden=false;
-  const v=$('#eVid');if(v.src&&!BOUT.some(o=>o.url===v.src))URL.revokeObjectURL(v.src);v.src=BOUT[0].url;outBlob=BOUT[0].blob;outName=BOUT[0].name;LASTMADE={look:BOUT[0].look,a:BOUT[0].a,id:BOUT[0].id};
-  $('#eRun').hidden=true;$('#eDone').hidden=false;$('#eInfo').textContent='five clips made in '+Math.round((performance.now()-t0)/1000)+' s. the next one will be no. '+(n0+5)+'.';
-  const p=BOUT[0].post;$('#pCap').value=p.cap;$('#pTags').value=p.tags;$('#pAlt').value=p.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent='';}
- catch(e){$('#exp').close();if(e.message!=='stopped')toast(e.message||"couldn't make the videos.");console.error(e)}
- finally{BATCH=null;busy=null;progDone();C.look=keep.look;C.lookId=keep.lookId;C.base=keep.base;C.ranges[SG.id]=keep.range;C.x=keep.x;if(!BOUT.length)setSeries(keep.series);save();lay.clear();paintRange();paintLook();g=cv.getContext('2d');draw()}};
-$('#eBatch').onclick=e=>{const d=e.target.closest('[data-bdl]'),c=e.target.closest('[data-bcap]'),wb=e.target.closest('[data-bwk]');
+  showBatch(n0,t0,false)}
+ catch(e){/* stopped part way: the clips already made stay, with their numbers; the rest aren't made and use no numbers */
+  if(e.message==='stopped'&&BOUT.length)showBatch(n0,t0,true);else{$('#exp').close();if(e.message!=='stopped')toast(e.message||"couldn't make the videos.");console.error(e)}}
+ finally{BATCH=null;busy=null;progDone();C.look=keep.look;C.lookId=keep.lookId;C.base=keep.base;C.ranges[SG.id]=keep.range;C.x=keep.x;if(BOUT.length)setSeries({n:n0+BOUT.length});else setSeries(keep.series);save();lay.clear();paintRange();paintLook();g=cv.getContext('2d');draw()}};
+/* the batch, made or stopped part way: each clip with its own download, caption and "this one worked", and one download for all */
+function showBatch(n0,t0,stopped){const k=BOUT.length;
+ $('#eBatch').innerHTML=BOUT.map((o,i)=>'<li><span>'+esc(o.name)+' · '+mb1(o.blob.size)+'</span><button type="button" data-bdl="'+i+'">download</button><button type="button" data-bcap="'+i+'">copy its caption</button><button type="button" data-bwk="'+i+'" aria-pressed="false">this one worked</button></li>').join('')+(k>1?'<li class="all"><span>'+k+' clips, '+mb1(BOUT.reduce((a,o)=>a+o.blob.size,0))+' in all</span><button type="button" class="ink" data-ball="1">download all '+k+'</button></li>':'');$('#eBatch').hidden=false;
+ const v=$('#eVid');if(v.src&&!BOUT.some(o=>o.url===v.src))URL.revokeObjectURL(v.src);v.src=BOUT[0].url;outBlob=BOUT[0].blob;outName=BOUT[0].name;LASTMADE={look:BOUT[0].look,a:BOUT[0].a,id:BOUT[0].id};
+ $('#eSet').hidden=true;$('#eRun').hidden=true;$('#eDone').hidden=false;if(!$('#exp').open)$('#exp').showModal();
+ $('#eInfo').textContent=(stopped?'stopped after '+k+' of 5. the '+(k===1?'one':k)+' already made '+(k===1?'is':'are')+' here; the rest weren\'t made.':'five clips made in '+Math.round((performance.now()-t0)/1000)+' s.')+' the next one will be no. '+(n0+k)+'.';
+ const p=BOUT[0].post;$('#pCap').value=p.cap;$('#pTags').value=p.tags;$('#pAlt').value=p.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent=''}
+$('#eBatch').onclick=e=>{const d=e.target.closest('[data-bdl]'),c=e.target.closest('[data-bcap]'),wb=e.target.closest('[data-bwk]'),all=e.target.closest('[data-ball]');
+ if(all){all.disabled=true;let i=0;const next=()=>{if(i>=BOUT.length){all.disabled=false;all.textContent='saved all '+BOUT.length+'.';return}const o=BOUT[i++];const a=document.createElement('a');a.href=o.url;a.download=o.name;document.body.append(a);a.click();a.remove();setTimeout(next,700)};next();return}
  if(wb){const o=BOUT[+wb.dataset.bwk],on=wb.getAttribute('aria-pressed')!=='true';wb.setAttribute('aria-pressed',on);setWorked(o.id,on);return}
  if(d){const o=BOUT[+d.dataset.bdl];const a=document.createElement('a');a.href=o.url;a.download=o.name;document.body.append(a);a.click();a.remove();$('#eVid').src=o.url;outBlob=o.blob;outName=o.name;LASTMADE={look:o.look,a:o.a,id:o.id};$('#pCap').value=o.post.cap;$('#pTags').value=o.post.tags;$('#pAlt').value=o.post.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent=''}
  if(c){const o=BOUT[+c.dataset.bcap];navigator.clipboard.writeText(o.post.cap+'\n\n'+o.post.tags).then(()=>{c.textContent='copied.'}).catch(()=>{})}};
