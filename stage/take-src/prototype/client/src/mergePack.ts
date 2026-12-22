@@ -105,8 +105,10 @@ the name is clear or ownable, and do not add launch copy.
   server/src/schema.ts has no tables. Title, words, imported
   timings, words source (dep. / dep.-edited / own), dep. title,
   sound choice (live take / original song), sync nudge, tempo,
-  song start point, take length and camera facing persist in
-  localStorage under the key take-v1. The instrumental file,
+  song start point, take length, camera facing, credits
+  (writer / producer / featured / release), release link,
+  caption, alt text and the "this one worked." mark with its
+  hook line persist in localStorage under the key take-v1. The instrumental file,
   the original song file, the camera/mic stream and the
   finished take are session-local object URLs and blobs;
   nothing is uploaded, ever.
@@ -266,6 +268,59 @@ the name is clear or ownable, and do not add launch copy.
   page, paper text, same brick. The one gradient is the ink
   fade behind the words on the stage, there so the words
   stay readable over video; it is part of the settled shape.
+- The little extras. One collapsed section below the filming
+  flow, so the main flow stays uncluttered; skipping it changes
+  nothing. Super simple, no scheduler, no accounts, no
+  dashboard, and generic social media throughout (story, reel,
+  feed or short — never one platform only):
+  - Credits typed once: written by, produced by, featuring,
+    release, plus the release link. They carry into the ident
+    pack, the handoff JSON (credits, releaseLink, endCard),
+    the caption and the credits sheet. Credits arriving on a
+    dep. song file (credits object or writer/producer/featured/
+    release fields, releaseLink/link/url) pull in with the
+    words; empty fields never wipe typed ones. In kept set.
+    they live on the shared song record and every room reads
+    the same fields — never re-type them per room.
+  - Print credits.: a credits sheet preview (title, credit
+    rows, release link, words source, tempo). The print styles
+    in theme.css (@page A4, 18mm) put the sheet alone on a
+    clean A4 page, white background, ink text; everything else
+    is hidden. In this prototype print is blocked inside the
+    in-app browser, so the button reads "credits sheet." and
+    explains share/copy to Files and print from there; share
+    credits. (file) and copy credits. sit beside it with the
+    same words. On Dan's site, where print works, label that
+    button "print credits." and have it call window.print()
+    after opening the extras — that one label/handler swap is
+    part of the merge, not a redesign. Keep share/copy beside
+    it either way.
+  - Caption and alt text: editable boxes, "make caption." /
+    "make alt text." fill them from title, hook line, credits
+    and release link, copy buttons beside them. Empty boxes
+    fall back to the generated text in the pack and handoff,
+    so the post always has both. The caption carries the
+    credits and the release link.
+  - Captions: ident. burns the timed words in as captions
+    inside the safe zones (handoff captions.burnIn, pack step
+    5); save captions (.srt). exports the same timings as
+    .srt, video times. The end card carries title + release
+    link inside the safe zones.
+  - "this one worked." toggle: marks the post, remembers the
+    hook line (the start line), rides in the pack and handoff
+    (worked.thisOneWorked / hookLine) so the next batch in
+    ident. starts from that hook. No stats, no dashboard.
+  - Whole-song pack: save song pack. writes one small JSON
+    file (kind kept-set-song-pack, version 1: title, tempo,
+    start point, sound choice, nudge, words with timings,
+    credits, release link, caption, alt text, worked mark,
+    and the audio/video filenames). Restore song pack. reads
+    it back through the same dep.-words parser plus the extra
+    fields. Audio and video bytes deliberately do not travel
+    in the pack; the copy says to add the files again. In
+    kept set. this is the backup / second-device route for
+    the shared song record — same fields, same honesty about
+    media files.
 - The merge pack itself leaves the app four ways, under
   "take it with you.": share (the iPhone share sheet with
   the pack as a file, then save to files), copy to the
@@ -294,9 +349,14 @@ the name is clear or ownable, and do not add launch copy.
   preview. A nudge never becomes a timing edit.
 - Send on: the finished take goes to ident. with the handoff
   exactly as prototyped — sound choice (live take / original
-  song), sync anchor, sync nudge, and every line on both
-  clocks — and the song record gains the take reference,
-  anchor, nudge and choice. Ident. applies it automatically:
+  song), sync anchor, sync nudge, every line on both clocks,
+  credits, release link and end card, caption, alt text,
+  burned-captions flag and the worked mark — and the song
+  record gains the take reference, anchor, nudge and choice.
+  Ident. shows the credits and release link on the end card,
+  burns captions in inside the safe zones, and starts the
+  next batch from the worked hook when one is marked. The
+  credits sheet prints from ident. too, same A4 styles. Ident. applies it automatically:
   chosen sound starts at anchor + nudge against video 0:00,
   words overlay at videoTimeSec, preview scrub keeps sound
   and words locked to the picture, and the live/original
@@ -324,14 +384,20 @@ the name is clear or ownable, and do not add launch copy.
 4. Tap-in timing, ident. pack, share/save.
 5. Dep. words pull, autocue, original song, sound choice,
    automatic sync preview and nudge, ident. handoff.
-6. Camera-refused fallbacks and the added-video route last.
+6. The little extras: credits + release link, print credits
+   sheet, caption / alt text, captions .srt, worked mark,
+   whole-song pack save/restore.
+7. Camera-refused fallbacks and the added-video route last.
 
 Test on a real iPhone as you go: camera and mic permission,
 count-in sync against a real instrumental, headphone bleed,
 the dep. autocue landing on the right lines, preview sync
 for both sound choices, recording format and share/save
 into Files or Photos, and the ident. pack landing in ident.
-with words already timed and the chosen sound synced are
+with words already timed and the chosen sound synced, the
+credits sheet printing clean on A4 from the real phone (and
+the share/copy fallback when print is blocked in-app), and a
+song pack saved on one phone restoring on another, are
 the parts a desktop browser cannot prove. Do not claim
 camera, microphone or sync tests you did not run.
 `;
