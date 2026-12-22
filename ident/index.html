@@ -52,6 +52,9 @@ main{padding-top:16px;padding-bottom:110px}
 h2{font-family:"Dan Crane Display",Jost,Futura,"Century Gothic",system-ui,sans-serif;font-weight:400;font-size:19px;letter-spacing:0;color:var(--acc);margin:26px 0 8px}
 h2:first-child{margin-top:4px}
 .tkoff{display:none!important}
+.tkSheet{border:1px solid var(--ink);padding:16px;margin:10px 0}.tkSheet .tt{font-size:26px;line-height:1.15;margin:0}.tkSheet dl{margin:10px 0 0}.tkSheet dl div{display:flex;flex-wrap:wrap;gap:0 10px;padding:2px 0}.tkSheet dt{color:var(--dim)}.tkSheet dd{margin:0}.tkSheet .lk{word-break:break-all;margin:10px 0 0}.tkSheet .dim{color:var(--dim);font-size:14px;margin:10px 0 0}
+@page{size:A4;margin:18mm}
+@media print{body.tkprint *{visibility:hidden}body.tkprint .tkSheet,body.tkprint .tkSheet *{visibility:visible}body.tkprint .tkSheet{position:absolute;inset:0 auto auto 0;width:100%;border:none!important;background:#fff!important;color:#231a15!important;padding:0!important;margin:0}body.tkprint .tkSheet dt,body.tkprint .tkSheet .dim{color:#6b5d52!important}}
 .note{color:var(--dim);font-size:15px;max-width:70ch;margin:6px 0 10px}.note b{color:var(--ink);font-weight:500}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 14px}
@@ -182,7 +185,10 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
     <div class="f"><span>sync nudge <output id="takeNV">+0.0 s</output></span><div class="bar" style="margin-top:0" id="takeNudge"><button data-d="-0.5">-0.5 s</button><button data-d="-0.1">-0.1 s</button><button data-d="0.1">+0.1 s</button><button data-d="0.5">+0.5 s</button><button data-d="0">no nudge.</button></div></div>
     <p class="note">the nudge shifts the sound against the picture here only. it never rewrites the dep. timings.</p>
     <p class="note" id="takeWarn" hidden></p>
-    <div class="bar" id="takeAdd"><button id="takeInst" hidden>add the instrumental…</button><button id="takeOrig" hidden>add the original song…</button></div></div>
+    <div class="bar" id="takeAdd"><button id="takeInst" hidden>add the instrumental…</button><button id="takeOrig" hidden>add the original song…</button></div>
+    <p class="note" id="takeEndN"></p>
+    <div class="tkSheet" id="takeSheet"></div>
+    <div class="bar"><button id="takePrint">print credits.</button></div></div>
    <div class="f"><span>sound</span><div class="seg" id="aud"><button data-v="backing">instrumental</button><button data-v="guide" id="audGuide">with the guide vocal</button><button data-v="own">the original, with vocals…</button></div></div>
    <p class="note" id="audNote">which sound goes in the video. <b>instrumental</b>: the backing, no voice. <b>with the guide vocal</b>: the backing with the guide voice dep keeps for this song (shown only when there is one). <b>the original</b>: your finished song with vocals, picked as a file on this device; then line it up, so the words land on the voice.</p>
    <div id="nudgeRow" hidden><p class="note" id="origName"></p><div class="bar" style="margin-top:0"><button id="origAuto">line it up for me</button><button id="origPick">a different file…</button></div>
@@ -504,8 +510,16 @@ async function takeLoad(tr){const h=tr.handoff||{},an=+((h.anchor||{}).songTimeS
  C.takeSeen=C.takeSeen||{};if(C.takeSeen[tr.id]!==tr.at){C.takeSeen[tr.id]=tr.at;C.audio[tr.id]=h.soundChoice==='original'?'original':'live';C.nudge[tr.id]=+h.syncNudgeSec||0;save()}
  TK={id:tr.id,rec:tr,h,anchor:an,len,est,el,url,blob:tr.video,inst:tr.instrumental||null,orig:tr.original||null,dI:await durOf(tr.instrumental),dO:await durOf(tr.original),
   song:{id:tr.id,name:h.title||tr.title||'untitled',take:true,lines:ls,dur:an+len+1,bpm:dsg?dsg.bpm:null,off:dsg?dsg.off||0:0,layers:[]}}}
+const tkCred=()=>{const c=(TK&&TK.h.credits)||{};return [['written by',c.writer],['produced by',c.producer],['featuring',c.featured],['release',c.release]].filter(r=>typeof r[1]==='string'&&r[1].trim()).map(r=>[r[0],r[1].trim()])};
+const tkLink=()=>TK?String((TK.h.endCard||{}).link||TK.h.releaseLink||'').trim():'';
+const tkStr=k=>TK&&typeof TK.h[k]==='string'&&TK.h[k].trim()?TK.h[k]:'';
+/* the end card: for a take, on when take. sent credits or a release link, and the end card button sets it for that take only */
+const endOn=()=>{if(!TKON())return !!C.x.end;const v=(C.tkEnd||{})[TK.id];return v==null?!!(tkLink()||tkCred().length):!!v};
+/* the hook marked "this one worked." in take.: the next make five of that song starts its chorus there */
+function workedHook(){if(!SG||SG.take||!LINES.length)return null;const t=TAKES.find(x=>x.song===SG.id&&x.handoff&&x.handoff.worked&&x.handoff.worked.thisOneWorked&&x.handoff.worked.hookLine);if(!t)return null;
+ const k=normL(String(t.handoff.worked.hookLine)),i=LINES.findIndex(l=>normL(l.x)===k);return i>=0?i:null}
 const TKHIDE=()=>[$('#mode').closest('.f'),$('#hooks').closest('.f'),$('#reelRow'),$('#lineRow'),$('#aud').closest('.f'),$('#audNote'),$('#nudgeRow'),$('#ownBtn').closest('.bar'),$('#qHook').closest('.qstep')];
-function paintTake(){const on=TKON();TKHIDE().forEach(e=>e&&e.classList.toggle('tkoff',on));$('#takeRow').hidden=!on;if(!on)return;
+function paintTake(){const on=TKON();TKHIDE().forEach(e=>e&&e.classList.toggle('tkoff',on));$('#takeRow').hidden=!on;$$('[data-t=end]').forEach(b=>b.setAttribute('aria-pressed',endOn()));if(!on)return;
  const s=takeSound(),n=takeNudge(),r=TK.rec;
  $$('#takeAud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s));$('#takeNV').textContent=(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(1)+' s';
  $('#takeNote').innerHTML='your take from take.: <b>'+esc(r.videoName||'the take')+'</b>, '+fmtT(TK.len)+'. synced automatically: 0:00 of the video is '+fmtT(TK.anchor)+' in the song'+(TK.est?'. no lines were timed in take., so the words are spread evenly over it. time them by tapping, below.':', and the words land on their lines.');
@@ -514,8 +528,13 @@ function paintTake(){const on=TKON();TKHIDE().forEach(e=>e&&e.classList.toggle('
  if(s==='original'&&!TK.orig)w.push('the original song isn\'t with this take yet. add it to hear this choice.');
  if(TK.dI&&TK.dO&&Math.abs(TK.dI-TK.dO)>1)w.push('careful: the instrumental is '+fmtT(TK.dI)+' and the original song is '+fmtT(TK.dO)+'. different lengths can mean different edits. play it through and nudge the sync if it drifts.');
  const own0=r.originalFrom==='ident'&&r.song?C.nudge[r.song]||0:0;if(s==='original'&&TK.orig&&Math.abs(own0)>.05)w.push('when the original was lined up here, it sat '+Math.abs(own0).toFixed(2)+' s '+(own0>0?'later':'sooner')+' than dep.\'s track, so the two may be different edits. play it through and nudge the sync if it drifts.');
+ const cr=tkCred(),lk=tkLink(),ws=TK.h.wordsSource;
+ $('#takeEndN').textContent=endOn()?'the end card shows '+(TK.h.title||'the title')+(cr.length?', the credits':'')+(lk?' and the release link':'')+' for the last 2 s'+(TK.len<8?', on clips of 8 s or more: this take is shorter':'')+'. turn it off with end card, below.':'the end card is off for this take. turn it on with end card, below.';
+ $('#takeSheet').innerHTML='<p class="tt">'+esc(TK.h.title||'untitled.')+'</p>'+(cr.length?'<dl>'+cr.map(r=>'<div><dt>'+esc(r[0])+':</dt><dd>'+esc(r[1])+'</dd></div>').join('')+'</dl>':'<p class="dim">no credits came with this take. add them in take., under the little extras.</p>')+(lk?'<p class="lk">'+esc(lk)+'</p>':'')+'<p class="dim">words '+(ws==='dep'||ws==='dep-edited'?'from dep.':'added in take.')+(TK.h.tempoBpm?' · '+esc(String(TK.h.tempoBpm))+' bpm.':'.')+'</p>';
  $('#takeWarn').hidden=!w.length;$('#takeWarn').textContent=w.join(' ');$('#takeInst').hidden=!!TK.inst;$('#takeOrig').hidden=!!TK.orig}
 async function takeKeep(){const d=await takeDb();if(!d||!TK)return;await new Promise(res=>{try{const t=d.transaction('takes','readwrite');t.objectStore('takes').put(TK.rec);t.oncomplete=res;t.onerror=res}catch(e){res()}})}
+$('#takePrint').onclick=()=>{if(!TKON())return;document.body.classList.add('tkprint');try{window.print()}catch(e){}};
+addEventListener('afterprint',()=>document.body.classList.remove('tkprint'));
 function takeFile(kind){const inp=document.createElement('input');inp.type='file';inp.accept='audio/*,.mp3,.wav,.m4a,.aac,.flac';
  inp.onchange=async()=>{const f=inp.files[0];if(!f||!TKON())return;if(kind==='i'){TK.inst=f;TK.rec.instrumental=f;TK.rec.instrumentalName=f.name;TK.dI=await durOf(f)}else{TK.orig=f;TK.rec.original=f;TK.rec.originalName=f.name;TK.rec.originalFrom='file';TK.dO=await durOf(f)}
   await takeKeep();stop();MIX=null;paintTake();warm()};inp.click()}
@@ -989,7 +1008,7 @@ function paintLook(){const l=L();
  $$('#styles button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===l.style));
  $$('#fonts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===l.font));
  $$('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.classList.contains('seg'))el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(l[k])));else if(el.type==='range'||el.type==='color')el.value=l[k]});
- $$('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!(b.dataset.g?C.x[b.dataset.t]:l[b.dataset.t])));$('#rmNote').hidden=!(RM.matches&&(l.pulse||C.x.react));
+ $$('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!(b.dataset.t==='end'?endOn():b.dataset.g?C.x[b.dataset.t]:l[b.dataset.t])));$('#rmNote').hidden=!(RM.matches&&(l.pulse||C.x.react));
  $('#sizeV').textContent=Math.round(l.size*100)+'%';$('#trackV').textContent=(l.track*100).toFixed(0);$('#lhV').textContent=l.lh.toFixed(2);$('#dimV').textContent=Math.round(l.dim*100)+'%';$('#darkV').textContent=Math.round(l.dark*100)+'%';
  $$('#fmt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===C.fmt));
  $$('#looks button[data-look]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.look===C.lookId));
@@ -1234,11 +1253,15 @@ const SCENES={
 /* ---------- the end card: the last few seconds, over the words ---------- */
 /* the end card is the last 2 seconds: the title, and one thing to do */
 const ctaOf=()=>((C.endLine||'').split(/\n/)[0].trim()||'listen now');
-function endCard(t){if(!C.x.end||!SG)return;const d=CT.ce-CT.cs;if(d<8)return;const st=CT.ce-2,a=clamp((t-st)/.25,0,1);if(a<=0)return;const l=L(),A=safeA();
+function endCard(t){if(!endOn()||!SG)return;const d=CT.ce-CT.cs;if(d<8)return;const st=CT.ce-2,a=clamp((t-st)/.25,0,1);if(a<=0)return;const l=L(),A=safeA();
  g.save();g.globalAlpha=a*.94;g.fillStyle=l.bg;g.fillRect(0,0,W,H);g.globalAlpha=a;const cx=(A.x0+A.x1)/2;g.textAlign='center';g.textBaseline='middle';
  const tt=caseOf(C.titles[SG.id]||SG.name||''),px=Math.min(U()*.11,(A.x1-A.x0)/Math.max(4,tt.length*.55));g.font=fontDesc(l.font,px);g.fillStyle=l.fg;const my=(A.y0+A.y1)/2;g.fillText(tt,cx,my-px*.6);
- const sp=U()*.04;g.font=fontDesc(l.font,sp);if(C.artist){g.fillStyle=l.fg;g.globalAlpha=a*.8;g.fillText(caseOf(C.artist),cx,my+px*.35);g.globalAlpha=a}
- const el=ctaOf();if(el){g.fillStyle=l.hi;g.font=fontDesc(l.font,sp);g.fillText(caseOf(el),cx,my+px*.35+sp*1.6)}
+ const sp=U()*.04;g.font=fontDesc(l.font,sp);
+ /* a take: the credits under the title and the release link as the call to action, all inside the safe zones */
+ const tk=TKON(),cr=tk?tkCred().map(r=>r[0]+' '+r[1]).join(' · '):'',fit=(s,p0)=>{g.font=fontDesc(l.font,p0);const w=g.measureText(s).width,mw=A.x1-A.x0;if(w>mw){g.font=fontDesc(l.font,p0*mw/w)}};
+ if(cr){g.fillStyle=l.fg;g.globalAlpha=a*.8;fit(caseOf(cr),sp);g.fillText(caseOf(cr),cx,my+px*.35);g.globalAlpha=a}
+ else if(C.artist){g.fillStyle=l.fg;g.globalAlpha=a*.8;g.fillText(caseOf(C.artist),cx,my+px*.35);g.globalAlpha=a}
+ const lk=tk?tkLink():'',el=lk||ctaOf();if(el){g.fillStyle=l.hi;if(lk)fit(lk,sp);else g.font=fontDesc(l.font,sp);g.fillText(lk?lk:caseOf(el),cx,my+px*.35+sp*1.6)}
  g.restore();g.textAlign='left'}
 
 /* ---------- series: a small number in the corner, counting up after each video ---------- */
@@ -1281,10 +1304,11 @@ const STYLED={karaoke:'fill in as they\'re sung',word:'come one word at a time',
 const SCENED={rule:'a framed house rule notice',steam:'a warm room with steam rising',desk:'a studio desk with two speakers and a meter',snow:'falling snow and a snow globe',cover:'the cover turning in front of a record',visual:'moving colours',picture:'a still picture',video:'a video',gradient:'two colours blending',wave:'the sound\'s waveform',dot:'a dot that moves with the music',colour:'a plain colour'};
 /* the post: a plain caption as you wrote it, three hashtags at most, and alt text */
 function postText(){if(!SG)return{cap:'',tags:'',alt:''};const lines=LINES.filter(l=>l.t0>=CT.cs-.1&&l.t0<CT.ce).map(l=>l.x),hook=lines[0]||'',nm=SG.name||'',sr=C.x.series?' · no. '+seriesNo():'';
- const cap=(hook?'"'+hook+'"\n\n':'')+nm+sr+(C.x.end?'\n'+ctaOf():'');
+ const cap=(hook?'"'+hook+'"\n\n':'')+nm+sr+(endOn()?'\n'+ctaOf():'');
  const tag=s=>'#'+s.toLowerCase().replace(/[^a-z0-9]+/g,'');const base=[nm&&tag(nm),C.artist&&tag(C.artist.replace(/^@/,'')),'#newmusic','#lyrics'].filter(x=>x&&x.length>1);
  const extra=(C.tags||'').split(/[\s,]+/).filter(Boolean).map(x=>x[0]==='#'?x:'#'+x);const tags=[...new Set([...extra,...base])].slice(0,3).join(' ');
  const d=Math.round(CT.ce-CT.cs),l=L(),said=lines.join(' / ');const alt='A '+d+'-second lyric video'+(nm?' for '+nm:'')+(C.artist?' by '+C.artist:'')+'. The words "'+(said.length>220?said.slice(0,217)+'…':said)+'" '+(STYLED[l.style]||'appear')+', over '+(SCENED[l.bgType]||'a background')+'.';
+ if(TKON())return{cap:tkStr('caption')||cap,tags,alt:tkStr('altText')||alt};
  return{cap,tags,alt}}
 function paintPost(){const p=postText();$('#pCap').value=p.cap;$('#pTags').value=p.tags;$('#pAlt').value=p.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent=''}
 
@@ -1322,7 +1346,7 @@ function rolePlan(len){const n=LINES.length;if(!n)return{intro:0,verse:0,chorus:
  if(bridge==null)bridge=best(idx.filter(i=>uniq(i)&&fits(i)&&LINES[i].t0>=end*.5&&away(i,chorus)&&away(i,verse)));
  if(bridge==null){bridge=idx.find(i=>LINES[i].t0>=end*.65);if(bridge==null)bridge=Math.floor(n*.7)}
  return{intro:0,verse,chorus,bridge,outro}}
-function fivePlan(){const len=fiveLen(),sug=rolePlan(len),ed=(C.five||{})[tk(SG)]||{};
+function fivePlan(){const len=fiveLen(),sug=rolePlan(len),ed=(C.five||{})[tk(SG)]||{};const wh=workedHook();if(wh!=null)sug.chorus=wh;
  return ROLES.map(([r,rn])=>{const e=ed[r]!=null&&LINES[ed[r]]?ed[r]:null;return{role:r,rn,a:e!=null?e:sug[r],sug:sug[r],edited:e!=null}})}
 function fiveName(i,pl,n0){return safeName(SG.name||'clip')+' - no. '+(n0+i)+' - '+pl.rn+' - '+fiveKind()+' - '+today()}
 function oneName(){return safeName(SG.name||'clip')+' - '+kindOf()+' - '+today()}
@@ -1400,7 +1424,7 @@ $$('.seg[data-k]').forEach(s=>s.onclick=async e=>{const b=e.target.closest('butt
  if(k==='bgType'&&v==='video'&&(!VID||L().bgType==='video')){$('#vidFile').click();if(!VID)return}
  L()[k]=v;if(k==='bgType'&&v==='visual'&&L().dark>=.3)L().dark=.1;changed()});
 $$('input[data-k]').forEach(el=>el.oninput=()=>{const k=el.dataset.k;L()[k]=el.type==='range'?+el.value:el.value;changed(el.type==='color')});
-$$('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(b.dataset.g){C.x[k]=!C.x[k];save();CT=clipTimes();paintRange();MIX=null;warm();paintLook();lay.clear();draw();return}L()[k]=!L()[k];changed()});
+$$('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(k==='end'&&TKON()){C.tkEnd=C.tkEnd||{};C.tkEnd[TK.id]=!endOn();save();paintTake();paintLook();draw();return}if(b.dataset.g){C.x[k]=!C.x[k];save();CT=clipTimes();paintRange();MIX=null;warm();paintLook();lay.clear();draw();return}L()[k]=!L()[k];changed()});
 $('#fmt').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.fmt=b.dataset.v;save();paintLook();sizePreview()};
 $('#looks').onclick=e=>{const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();const x=C.saved.find(s=>s.id===rm.dataset.rm);if(x&&confirm('forget the layout "'+x.n+'"?')){C.saved=C.saved.filter(s=>s!==x);if(C.base===x.id)C.base=null;if(C.mine===x.id)C.mine=null;save();paintLooks()}return}
  {const pb=e.target.closest('[data-pack]');if(pb){const id=pb.dataset.pack||'dan',o=!packOpen(id);C.packOpen={...(C.packOpen||{}),[id]:o};if(id==='dan')C.showPack=o;save();paintLooks();return}}
@@ -1592,7 +1616,7 @@ $('#eWorked').onclick=()=>{if(!LASTMADE||!LASTMADE.id)return;const b=$('#eWorked
 const fmtT1=x=>{const d=Math.round(x*10);return fmtT(Math.floor(d/10))+'.'+(d%10)};
 /* make five with "a new start each": long videos give each clip fresh footage, short ones spread the five starts across the video */
 function vStarts(lk){const D=VMETA&&VMETA.dur||0,s0=(lk&&lk.vid&&lk.vid.start)||0,T=target()||15;if(!D)return[0,0,0,0,0].map(()=>s0);const st=D-s0>=5*T?T:D/5;return[0,1,2,3,4].map(i=>Math.round(((s0+i*st)%D)*10)/10)}
-function eFiveNote(){const m=range().mode,n0=seriesNo();$('#eFiveNote').textContent='make five: the intro, a verse line, the chorus, the bridge and the outro, '+(fiveSwitch()?'as 30 s reels':'at this length')+', all in your layout ("'+lookName()+'"), numbered no. '+n0+' to '+(n0+4)+'. change any start line below before you make them. nothing is posted for you.'+(C.x.end?' each ends on your end card.':'')+(L().bgType==='video'&&VMETA?(VS().step==='move'?' your video starts at '+vStarts(L()).map(fmtT1).join(', ')+'.':' your video starts at '+fmtT1(VS().start)+' in every one.'):'')}
+function eFiveNote(){const m=range().mode,n0=seriesNo();$('#eFiveNote').textContent='make five: the intro, a verse line, the chorus, the bridge and the outro, '+(fiveSwitch()?'as 30 s reels':'at this length')+', all in your layout ("'+lookName()+'"), numbered no. '+n0+' to '+(n0+4)+'. change any start line below before you make them. nothing is posted for you.'+(endOn()?' each ends on your end card.':'')+(workedHook()!=null&&!((C.five||{})[tk(SG)]||{}).chorus?' the chorus starts from the hook that worked in take.: "'+LINES[workedHook()].x+'".':'')+(L().bgType==='video'&&VMETA?(VS().step==='move'?' your video starts at '+vStarts(L()).map(fmtT1).join(', ')+'.':' your video starts at '+fmtT1(VS().start)+' in every one.'):'')}
 $('#eFive').onclick=async()=>{if(!SG)return;stop();const keep={look:C.look,lookId:C.lookId,base:C.base,range:{...range()},x:{...C.x},series:{...seriesOf()}};
  if(['full','lines','canvas'].includes(range().mode))setRange({mode:'reel',len:30});const plan=fivePlan();
  C.x.series=true;const n0=seriesNo();$('#eSet').hidden=true;$('#eRun').hidden=false;progT0=performance.now();awake(true);BOUT.forEach(o=>URL.revokeObjectURL(o.url));BOUT=[];const t0=performance.now();

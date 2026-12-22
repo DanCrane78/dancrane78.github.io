@@ -19,6 +19,15 @@ import { depInstrumental, depSong, depSongs, identOriginal, markSong, sendTake, 
 // sync nudge can shift the sound against the picture in ident.;
 // it never rewrites the dep. timings.
 //
+// The little extras stay tucked away below the filming flow:
+// credits and the release link carried once into the ident.
+// pack, the caption and the handoff, a credits sheet that
+// prints clean on A4, editable caption and alt text, burned
+// captions from the timed words, a "this one worked." mark,
+// and a whole-song pack file to save and restore. Generic
+// social media throughout — story, reel, feed or short —
+// never one platform only. No scheduler, no accounts.
+//
 // In kept set. the dep. words, timings, tempo and song files come
 // straight from the shared song record. This prototype cannot
 // reach dep. (a different site), so here the same words arrive
@@ -75,6 +84,14 @@ function slugify(text: string): string {
   return slug || "take";
 }
 
+function srtTime(sec: number): string {
+  const t = Math.max(0, sec);
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = t % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${s.toFixed(3).padStart(6, "0").replace(".", ",")}`;
+}
+
 function parseWords(raw: string): { text: string; times: (number | null)[] } {
   const lines: string[] = [];
   const times: (number | null)[] = [];
@@ -96,11 +113,20 @@ function parseWords(raw: string): { text: string; times: (number | null)[] } {
 // time }] }, lyrics as a string, sections of lines, and so on).
 // In kept set. this file step disappears: the shared song record
 // is read directly.
+interface Credits {
+  writer: string;
+  producer: string;
+  featured: string;
+  release: string;
+}
+
 interface DepWords {
   title: string;
   bpm: number | null;
   text: string;
   times: (number | null)[];
+  credits: Partial<Credits>;
+  releaseLink: string;
 }
 
 // take. in dep.: a pull from the song record, waiting for a yes
@@ -183,18 +209,39 @@ function parseDepWords(raw: string): DepWords | null {
         (v): v is string => typeof v === "string" && v.trim() !== "",
       );
       const bpm = timeValue(holder.bpm ?? holder.tempo);
+      const creditHolder =
+        holder.credits && typeof holder.credits === "object"
+          ? (holder.credits as Record<string, unknown>)
+          : holder;
+      const creditField = (...keys: string[]) =>
+        keys
+          .map((k) => creditHolder[k])
+          .find((v): v is string => typeof v === "string" && v.trim() !== "")
+          ?.trim();
+      const link = [holder.releaseLink, holder.link, holder.url].find(
+        (v): v is string => typeof v === "string" && v.trim() !== "",
+      );
       return {
         title: title?.trim() ?? "",
         bpm: bpm !== null && bpm >= 40 && bpm <= 220 ? Math.round(bpm) : null,
         text: found.text,
         times: found.times,
+        credits: {
+          writer: creditField("writer", "writtenBy", "songwriter"),
+          producer: creditField("producer", "producedBy"),
+          featured: creditField("featured", "featuring", "featuredArtist"),
+          release: creditField("release", "releaseInfo", "label"),
+        },
+        releaseLink: link?.trim() ?? "",
       };
     } catch {
       // not JSON after all; fall through to plain words
     }
   }
   const parsed = parseWords(raw);
-  return parsed.text ? { title: "", bpm: null, text: parsed.text, times: parsed.times } : null;
+  return parsed.text
+    ? { title: "", bpm: null, text: parsed.text, times: parsed.times, credits: {}, releaseLink: "" }
+    : null;
 }
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -285,6 +332,14 @@ export function App() {
   const [sending, setSending] = useState(false);
   const songFileRef = useRef<File | null>(null);
   const originalFileRef = useRef<{ file: File; from: "ident" | "file" } | null>(null);
+  // the little extras: carried once, used everywhere
+  const [credits, setCredits] = useState<Credits>({ writer: "", producer: "", featured: "", release: "" });
+  const [releaseLink, setReleaseLink] = useState("");
+  const [captionText, setCaptionText] = useState("");
+  const [altText, setAltText] = useState("");
+  const [worked, setWorked] = useState(false);
+  const [workedLine, setWorkedLine] = useState("");
+  const [extrasOpen, setExtrasOpen] = useState(false);
 
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -350,6 +405,12 @@ export function App() {
         startAt: number;
         lengthSec: number;
         facing: Facing;
+        credits: Credits;
+        releaseLink: string;
+        captionText: string;
+        altText: string;
+        worked: boolean;
+        workedLine: string;
         depSong: string;
       }>;
       if (saved.title) setTitle(saved.title);
@@ -363,6 +424,12 @@ export function App() {
       if (typeof saved.startAt === "number") setStartAt(saved.startAt);
       if (typeof saved.lengthSec === "number") setLengthSec(saved.lengthSec);
       if (saved.facing) setFacing(saved.facing);
+      if (saved.credits) setCredits({ writer: saved.credits.writer ?? "", producer: saved.credits.producer ?? "", featured: saved.credits.featured ?? "", release: saved.credits.release ?? "" });
+      if (saved.releaseLink) setReleaseLink(saved.releaseLink);
+      if (saved.captionText) setCaptionText(saved.captionText);
+      if (saved.altText) setAltText(saved.altText);
+      if (saved.worked) setWorked(true);
+      if (saved.workedLine) setWorkedLine(saved.workedLine);
       if (typeof saved.depSong === "string") setDepSongId(saved.depSong);
     } catch {
       // fresh start is fine
@@ -385,6 +452,12 @@ export function App() {
           startAt,
           lengthSec,
           facing,
+          credits,
+          releaseLink,
+          captionText,
+          altText,
+          worked,
+          workedLine,
           depSong: depSongId,
         }),
       );
@@ -403,11 +476,16 @@ export function App() {
     startAt,
     lengthSec,
     facing,
+    credits,
+    releaseLink,
+    captionText,
+    altText,
+    worked,
+    workedLine,
     depSongId,
   ]);
   // take. in dep.: after the saved words are back, open on the dep. song
   useEffect(() => setRestored(true), []);
-
   useEffect(() => {
     return () => {
       streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -561,6 +639,15 @@ export function App() {
     setStartLine(0);
     if (dep.title) setTitle(dep.title);
     if (dep.bpm) setBpm(dep.bpm);
+    // Credits carried on the song come with the words; empty
+    // fields never wipe what is already typed here.
+    setCredits((prev) => ({
+      writer: dep.credits.writer || prev.writer,
+      producer: dep.credits.producer || prev.producer,
+      featured: dep.credits.featured || prev.featured,
+      release: dep.credits.release || prev.release,
+    }));
+    if (dep.releaseLink) setReleaseLink(dep.releaseLink);
     const timed = dep.times.filter((t) => t !== null).length;
     const first = dep.times.find((t): t is number => typeof t === "number");
     let startNote = "";
@@ -621,7 +708,7 @@ export function App() {
     const sameSong = id === depSongId;
     const inst = !song || !sameSong ? await depInstrumental(sg) : null;
     const orig = !originalSong || !sameSong ? await identOriginal(id) : null;
-    if (!dep.text && !inst) {
+    if (!dep.text && !inst && !Object.values(dep.credits).some(Boolean) && !dep.releaseLink) {
       setNotice("that dep. song has no words or track yet. add them in dep., or use your own words below.");
       return;
     }
@@ -638,6 +725,19 @@ export function App() {
       changes.push(`the title goes from ${title.trim()} to ${dep.title}.`);
     if (dep.bpm && bpm !== dep.bpm && (lyricsText.trim() || title.trim()))
       changes.push(`the tempo goes from ${bpm} to ${dep.bpm} bpm.`);
+    const creditNames: [keyof Credits, string][] = [
+      ["writer", "written by"],
+      ["producer", "produced by"],
+      ["featured", "featuring"],
+      ["release", "release"],
+    ];
+    for (const [k, label] of creditNames) {
+      const v = dep.credits[k];
+      if (v && credits[k].trim() && credits[k].trim() !== v)
+        changes.push(`${label} goes from ${credits[k].trim()} to ${v}.`);
+    }
+    if (dep.releaseLink && releaseLink.trim() && releaseLink.trim() !== dep.releaseLink)
+      changes.push(`the release link goes from ${releaseLink.trim()} to ${dep.releaseLink}.`);
     if (inst && song) changes.push(`the instrumental here (${song.name}) is swapped for dep.'s track.`);
     if (orig && originalSong) changes.push(`the original song here (${originalSong.name}) is swapped for the one in ident.`);
     const pull: Pull = { dep, songId: id, sameSong, inst, orig, changes };
@@ -657,7 +757,16 @@ export function App() {
     setDepSongId(p.songId);
     setDepPick(p.songId);
     if (p.dep.text) applyDepWords(p.dep, p.sameSong ? startAt : 0);
-    else setNotice("dep.'s track is in. that song has no words yet — write them in dep. or use your own below.");
+    else {
+      setCredits((prev) => ({
+        writer: p.dep.credits.writer || prev.writer,
+        producer: p.dep.credits.producer || prev.producer,
+        featured: p.dep.credits.featured || prev.featured,
+        release: p.dep.credits.release || prev.release,
+      }));
+      if (p.dep.releaseLink) setReleaseLink(p.dep.releaseLink);
+      setNotice("dep.'s track is in. that song has no words yet — write them in dep. or use your own below.");
+    }
   };
 
   const restoreBefore = () => {
@@ -1010,6 +1119,71 @@ export function App() {
     };
   }, [lengthSec, lineTimes, lines, take, title]);
 
+
+  // ---- the little extras, built from the same fields ----
+  const creditRows = useCallback((): [string, string][] => {
+    const rows: [string, string][] = [];
+    if (credits.writer.trim()) rows.push(["written by", credits.writer.trim()]);
+    if (credits.producer.trim()) rows.push(["produced by", credits.producer.trim()]);
+    if (credits.featured.trim()) rows.push(["featuring", credits.featured.trim()]);
+    if (credits.release.trim()) rows.push(["release", credits.release.trim()]);
+    return rows;
+  }, [credits]);
+
+  const buildCreditsText = useCallback((): string => {
+    const name = title.trim() || "untitled";
+    const rows = creditRows();
+    return [
+      name,
+      ...(rows.length ? ["", ...rows.map(([k, v]) => `${k}: ${v}`)] : []),
+      ...(releaseLink.trim() ? ["", releaseLink.trim()] : []),
+      "",
+      `words: ${fromDep ? `from dep.${depTitle ? ` (${depTitle})` : ""}` : "added in take."}`,
+      `tempo: ${bpm} bpm`,
+    ].join("\n") + "\n";
+  }, [bpm, creditRows, depTitle, fromDep, releaseLink, title]);
+
+  const buildCaption = useCallback((): string => {
+    const name = title.trim() || "untitled";
+    const hook = (worked && workedLine) || lines[startLine] || lines[0] || "";
+    const rows = creditRows();
+    return [
+      ...(hook ? [`${hook}`, ""] : []),
+      credits.release.trim() ? `${name} — ${credits.release.trim()}` : `${name}. out now.`,
+      ...(rows.length ? [rows.map(([k, v]) => `${k} ${v}`).join(". ") + "."] : []),
+      ...(releaseLink.trim() ? ["", releaseLink.trim()] : []),
+    ].join("\n");
+  }, [creditRows, credits.release, lines, releaseLink, startLine, title, worked, workedLine]);
+
+  const buildAltText = useCallback((): string => {
+    const name = title.trim() || "the song";
+    const hook = lines[startLine] || lines[0] || "";
+    return `vertical video of the artist performing ${name} to camera${hook ? `, singing "${hook}"` : ""}. timed words appear on screen as captions.`;
+  }, [lines, startLine, title]);
+
+  // Burned captions for ident.: the timed words as .srt, video
+  // times, so they land with the overlay on any social post.
+  const buildSrt = useCallback((): string => {
+    const timed = lines
+      .map((text, i) => ({ text, t: lineTimes(i).videoTime }))
+      .filter((l): l is { text: string; t: number } => typeof l.t === "number")
+      .sort((a, b) => a.t - b.t);
+    const rows = timed.length
+      ? timed
+      : lines.map((text, i) => ({ text, t: i * 3 }));
+    return rows
+      .map((l, i) => {
+        const start = Math.max(0, l.t);
+        const next = rows[i + 1];
+        const end = next ? Math.max(start + 0.5, next.t) : start + 3;
+        return `${i + 1}\n${srtTime(start)} --> ${srtTime(end)}\n${l.text}\n`;
+      })
+      .join("\n");
+  }, [lineTimes, lines]);
+
+  const caption = captionText.trim() ? captionText : buildCaption();
+  const alt = altText.trim() ? altText : buildAltText();
+
   const nudgeLabel = `${syncNudge > 0 ? "+" : ""}${syncNudge.toFixed(1)}s`;
 
   // The machine-readable handoff ident. (in kept set.) reads
@@ -1039,6 +1213,26 @@ export function App() {
             originalSong: originalSong ? originalSong.name : null,
           },
           timingsEstimated: estimated,
+          credits: {
+            writer: credits.writer.trim() || null,
+            producer: credits.producer.trim() || null,
+            featured: credits.featured.trim() || null,
+            release: credits.release.trim() || null,
+          },
+          releaseLink: releaseLink.trim() || null,
+          endCard: {
+            text: title.trim() || "untitled",
+            link: releaseLink.trim() || null,
+            note: "show on the end card in ident., inside the safe zones",
+          },
+          caption,
+          altText: alt,
+          captions: {
+            burnIn: true,
+            format: "srt",
+            note: "burn the timed words in as captions, inside the safe zones for story, reel, feed or short",
+          },
+          worked: { thisOneWorked: worked, hookLine: worked ? workedLine || null : null },
           lines: lines.map((text, i) => {
             const { songTime, videoTime } = lineTimes(i);
             return {
@@ -1052,7 +1246,7 @@ export function App() {
         2,
       ) + "\n"
     );
-  }, [bpm, buildLrc, lineTimes, lines, originalSong, song, soundChoice, startAt, syncNudge, take, title, wordsSource]);
+  }, [alt, bpm, buildLrc, caption, credits, lineTimes, lines, originalSong, releaseLink, song, soundChoice, startAt, syncNudge, take, title, wordsSource, worked, workedLine]);
 
   const buildPack = useCallback((): string => {
     const { lrc, estimated, timed } = buildLrc();
@@ -1072,13 +1266,22 @@ export function App() {
       `sync nudge: ${nudgeLabel} (sound shifted against the picture; dep. timings untouched)`,
       `tempo: ${bpm} bpm`,
       "",
+      "credits:",
+      ...(creditRows().length
+        ? creditRows().map(([k, v]) => `${k}: ${v}`)
+        : ["(none added — the little extras in take. has the fields)"]),
+      `release link: ${releaseLink.trim() || "(none added)"}`,
+      worked ? `this one worked: yes${workedLine ? ` — hook: ${workedLine}` : ""}. start the next batch from this hook.` : "this one worked: not marked.",
+      "",
       "in ident.:",
       "1. add the take video.",
       live
         ? `2. keep the take audio, and lay the instrumental under it starting at ${fmt(startAt)}${syncNudge !== 0 ? `, shifted by the ${nudgeLabel} nudge` : ""}. it lines up with the video automatically.`
         : `2. mute the take audio, and lay the original song under the video starting at ${fmt(startAt)}${syncNudge !== 0 ? `, shifted by the ${nudgeLabel} nudge` : ""}. it lines up with the video automatically.`,
       "3. import the .lrc for timed words — its times are video times, already synced. or paste the words below.",
-      "4. pick a layout and export 9:16.",
+      "4. pick a layout and export 9:16. keep the words and the end card inside the safe zones — story, reel, feed or short.",
+      `5. burn the timed words in as captions, and end on the end card${releaseLink.trim() ? ` with the release link (${releaseLink.trim()})` : ""}.`,
+      "6. post it yourself with the caption and alt text below. no scheduler, no account.",
       "",
       "notes:",
       "- the words are not burned into the video. ident. lays them on clean, in time.",
@@ -1096,6 +1299,15 @@ export function App() {
           ? `- ${timed} lines carry their dep. timings, converted to video times by the anchor. nothing was re-timed.`
           : `- ${timed} of ${lines.length} lines carry timings.`,
       "",
+      "caption (edit it in take. under the little extras):",
+      caption,
+      "",
+      "alt text:",
+      alt,
+      "",
+      "credits sheet (prints clean on a4 from take.):",
+      buildCreditsText().trimEnd(),
+      "",
       "words:",
       lines.join("\n") || "(no words added)",
       "",
@@ -1107,10 +1319,14 @@ export function App() {
       "",
     ].join("\n");
   }, [
+    alt,
     autocue,
     bpm,
+    buildCreditsText,
     buildHandoff,
     buildLrc,
+    caption,
+    creditRows,
     depTitle,
     editMismatch,
     fromDep,
@@ -1118,6 +1334,7 @@ export function App() {
     nudgeLabel,
     originalDuration,
     originalSong,
+    releaseLink,
     song,
     songDuration,
     soundChoice,
@@ -1126,6 +1343,8 @@ export function App() {
     take,
     title,
     wordsSource,
+    worked,
+    workedLine,
   ]);
 
   const saveTake = async () => {
@@ -1187,7 +1406,7 @@ export function App() {
           anchorSec: Number(startAt.toFixed(3)),
           nudgeSec: Number(syncNudge.toFixed(3)),
           sound: soundChoice,
-        });
+        }, credits, releaseLink);
       }
       location.href = "/ident/#take=" + encodeURIComponent(id);
     } finally {
@@ -1202,6 +1421,120 @@ export function App() {
     } catch {
       setNotice("copy was blocked here. use save ident pack instead.");
     }
+  };
+
+
+  // ---- the little extras: print, copy, whole-song pack ----
+  const copyText = async (text: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(done);
+    } catch {
+      setNotice("copy was blocked here. long-press the text and copy it yourself.");
+    }
+  };
+
+  // The sheet prints alone on a clean A4 page (print styles in
+  // theme.css). Inside this app print is blocked, so here the
+  // route out is share/copy to Files and print from there; on
+  // Dan's site Claude adds the direct print button (merge pack).
+  // take. in dep.: print works on Dan's site, so the sheet prints straight away
+  const printCredits = () => {
+    setExtrasOpen(true);
+    window.setTimeout(() => window.print(), 80);
+  };
+
+  const shareCredits = async () => {
+    const file = new File([buildCreditsText()], `${slugify(title)}-credits.txt`, { type: "text/plain" });
+    if (await shareFile(file, `${title.trim() || "song"} — credits.`)) {
+      setNotice("credits shared. save them to files, or print from there.");
+      return;
+    }
+    downloadBlob(new Blob([buildCreditsText()], { type: "text/plain;charset=utf-8" }), file.name);
+    setNotice("credits downloading. on iphone it lands in files → downloads.");
+  };
+
+  const saveCaptions = async () => {
+    const filename = `${slugify(title)}-captions.srt`;
+    const blob = new Blob([buildSrt()], { type: "text/plain;charset=utf-8" });
+    if (await shareFile(new File([blob], filename, { type: "text/plain" }), filename)) return;
+    downloadBlob(blob, filename);
+    setNotice(`${filename} downloading. ident. burns these in as captions.`);
+  };
+
+  // The whole song in one small file: words, timings, credits,
+  // link, caption, alt text and settings. Audio and video stay
+  // on the phone and are named, not carried — add them again
+  // after a restore. That keeps the pack small and honest.
+  const buildSongPack = useCallback((): string =>
+    JSON.stringify(
+      {
+        kind: "kept-set-song-pack",
+        version: 1,
+        title: title.trim(),
+        bpm,
+        startAt,
+        lengthSec,
+        soundChoice,
+        syncNudge,
+        wordsSource,
+        depTitle,
+        words: lines.map((text, i) => ({ text, time: importedTimes[i] ?? null })),
+        credits,
+        releaseLink: releaseLink.trim(),
+        caption,
+        altText: alt,
+        worked: { thisOneWorked: worked, hookLine: workedLine },
+        files: {
+          instrumental: song ? song.name : null,
+          originalSong: originalSong ? originalSong.name : null,
+          takeVideo: take ? take.name : null,
+          note: "audio and video are not in this pack; add the files again after restoring",
+        },
+      },
+      null,
+      2,
+    ) + "\n",
+  [alt, bpm, caption, credits, depTitle, importedTimes, lengthSec, lines, originalSong, releaseLink, song, soundChoice, startAt, syncNudge, take, title, wordsSource, worked, workedLine]);
+
+  const saveSongPack = async () => {
+    const filename = `${slugify(title)}-song-pack.json`;
+    const blob = new Blob([buildSongPack()], { type: "application/json" });
+    if (await shareFile(new File([blob], filename, { type: "application/json" }), filename)) {
+      setNotice("song pack shared. save it to files — it restores the whole song on another phone.");
+      return;
+    }
+    downloadBlob(blob, filename);
+    setNotice("song pack downloading. on iphone it lands in files → downloads.");
+  };
+
+  const restoreSongPack = async (file: File | undefined) => {
+    if (!file) return;
+    const dep = parseDepWords(await file.text());
+    if (!dep) {
+      setNotice("no song found in that pack. pick a song pack saved from take.");
+      return;
+    }
+    let extra: Record<string, unknown> = {};
+    try {
+      extra = JSON.parse(await file.text()) as Record<string, unknown>;
+    } catch {
+      // dep. words alone still restore below
+    }
+    // take. in dep.: the words before the restore are kept, to put back
+    if (lyricsText.trim() && !sameWordsAs(dep)) keepBefore(wordsNow());
+    applyDepWords(dep);
+    if (typeof extra.caption === "string") setCaptionText(extra.caption);
+    if (typeof extra.altText === "string") setAltText(extra.altText);
+    if (typeof extra.startAt === "number") setStartAt(extra.startAt);
+    if (typeof extra.syncNudge === "number") setSyncNudge(extra.syncNudge);
+    if (extra.soundChoice === "live" || extra.soundChoice === "original") setSoundChoice(extra.soundChoice);
+    const w = extra.worked as { thisOneWorked?: unknown; hookLine?: unknown } | undefined;
+    if (w) {
+      setWorked(w.thisOneWorked === true);
+      setWorkedLine(typeof w.hookLine === "string" ? w.hookLine : "");
+    }
+    setNotice("song restored from the pack — words, timings, credits and caption. add the instrumental and original song files again; they never travel in the pack.");
   };
 
   // ---- preview with the chosen sound, synced automatically ----
@@ -2085,13 +2418,213 @@ export function App() {
             </>
           )}
 
+
+          <section aria-label="The little extras" className="pt-10">
+            <details
+              open={extrasOpen}
+              onToggle={(e) => setExtrasOpen(e.currentTarget.open)}
+              className="border border-[var(--border)]"
+            >
+              <summary className="cursor-pointer px-4 py-4 text-2xl lowercase">
+                the little extras.
+                <span className="block pt-1 text-base lowercase leading-snug text-[var(--dim)]">
+                  credits, release link, caption, print. typed once, carried into ident. and the
+                  post. skip it and filming works exactly as before.
+                </span>
+              </summary>
+              <div className="px-4 pb-5">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(
+                    [
+                      ["writer", "written by."],
+                      ["producer", "produced by."],
+                      ["featured", "featuring."],
+                      ["release", "release."],
+                    ] as [keyof Credits, string][]
+                  ).map(([key, label]) => (
+                    <div key={key}>
+                      <label className="block text-base lowercase" htmlFor={`take-credit-${key}`}>
+                        {label}
+                      </label>
+                      <input
+                        id={`take-credit-${key}`}
+                        value={credits[key]}
+                        onChange={(e) => setCredits((prev) => ({ ...prev, [key]: e.target.value }))}
+                        placeholder={key === "release" ? "single. out 2 february." : ""}
+                        className="mt-1 w-full border border-[var(--border)] bg-transparent px-3 py-2.5 text-lg outline-none focus:border-[var(--ink)]"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <label className="block pt-4 text-base lowercase" htmlFor="take-release-link">
+                  release link.
+                </label>
+                <input
+                  id="take-release-link"
+                  type="url"
+                  inputMode="url"
+                  value={releaseLink}
+                  onChange={(e) => setReleaseLink(e.target.value)}
+                  placeholder="https://…"
+                  className="mt-1 w-full border border-[var(--border)] bg-transparent px-3 py-2.5 text-lg outline-none focus:border-[var(--ink)]"
+                />
+                <p className="pt-1 text-base lowercase leading-snug text-[var(--dim)]">
+                  for the end card and the caption, on any social post — story, reel, feed or
+                  short. you post it yourself; nothing here schedules or signs in anywhere.
+                </p>
+
+                <div className="credits-sheet mt-6 border border-[var(--ink)] p-5">
+                  <p className="text-3xl lowercase leading-tight">{title.trim() || "untitled."}</p>
+                  {creditRows().length > 0 ? (
+                    <dl className="pt-4">
+                      {creditRows().map(([k, v]) => (
+                        <div key={k} className="flex flex-wrap gap-x-3 py-1 text-lg lowercase">
+                          <dt className="text-[var(--dim)]">{k}:</dt>
+                          <dd>{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    <p className="pt-3 text-base lowercase text-[var(--dim)]">
+                      add the credits above and they print here.
+                    </p>
+                  )}
+                  {releaseLink.trim() && (
+                    <p className="break-all pt-4 text-base lowercase">{releaseLink.trim()}</p>
+                  )}
+                  <p className="pt-4 text-sm lowercase text-[var(--dim)]">
+                    words {fromDep ? "from dep." : "added in take."} · {bpm} bpm.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-3">
+                  <button type="button" className={brickButton} onClick={printCredits}>
+                    print credits.
+                  </button>
+                  <button type="button" className={bigButton} onClick={() => void shareCredits()}>
+                    share credits.
+                  </button>
+                  <button
+                    type="button"
+                    className={bigButton}
+                    onClick={() => void copyText(buildCreditsText(), "credits copied. paste them anywhere.")}
+                  >
+                    copy credits.
+                  </button>
+                </div>
+                <p className="pt-2 text-base lowercase leading-snug text-[var(--dim)]">
+                  the sheet prints alone on a clean a4 page. inside this app print is blocked, so
+                  share the credits to files and print from there.
+                </p>
+
+                <label className="block pt-6 text-base lowercase" htmlFor="take-caption">
+                  caption.
+                </label>
+                <textarea
+                  id="take-caption"
+                  value={captionText}
+                  onChange={(e) => setCaptionText(e.target.value)}
+                  rows={5}
+                  placeholder={buildCaption()}
+                  className="mt-1 w-full border border-[var(--border)] bg-transparent px-3 py-3 text-lg lowercase leading-snug outline-none focus:border-[var(--ink)]"
+                />
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button type="button" className={bigButton} onClick={() => setCaptionText(buildCaption())}>
+                    make caption.
+                  </button>
+                  <button
+                    type="button"
+                    className={bigButton}
+                    onClick={() => void copyText(caption, "caption copied. paste it into the post.")}
+                  >
+                    copy caption.
+                  </button>
+                </div>
+
+                <label className="block pt-6 text-base lowercase" htmlFor="take-alt">
+                  alt text.
+                </label>
+                <textarea
+                  id="take-alt"
+                  value={altText}
+                  onChange={(e) => setAltText(e.target.value)}
+                  rows={3}
+                  placeholder={buildAltText()}
+                  className="mt-1 w-full border border-[var(--border)] bg-transparent px-3 py-3 text-lg lowercase leading-snug outline-none focus:border-[var(--ink)]"
+                />
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button type="button" className={bigButton} onClick={() => setAltText(buildAltText())}>
+                    make alt text.
+                  </button>
+                  <button
+                    type="button"
+                    className={bigButton}
+                    onClick={() => void copyText(alt, "alt text copied. paste it where the post asks for it.")}
+                  >
+                    copy alt text.
+                  </button>
+                  <button type="button" className={bigButton} onClick={() => void saveCaptions()}>
+                    save captions (.srt).
+                  </button>
+                </div>
+                <p className="pt-2 text-base lowercase leading-snug text-[var(--dim)]">
+                  ident. burns the timed words in as captions, inside the safe zones, so the post
+                  reads with the sound off.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-6">
+                  <button
+                    type="button"
+                    aria-pressed={worked}
+                    className={chip(worked)}
+                    onClick={() => {
+                      const next = !worked;
+                      setWorked(next);
+                      if (next) setWorkedLine(lines[startLine] || lines[0] || "");
+                      setNotice(
+                        next
+                          ? "marked. the next batch starts from this hook."
+                          : "unmarked.",
+                      );
+                    }}
+                  >
+                    {worked ? "this one worked. ✓" : "this one worked."}
+                  </button>
+                  {worked && workedLine && (
+                    <p className="text-base lowercase leading-snug">hook: {workedLine}</p>
+                  )}
+                </div>
+
+                <p className="pt-6 text-xl lowercase">the whole song, in one file.</p>
+                <p className="pt-1 text-base lowercase leading-snug text-[var(--dim)]">
+                  words, timings, credits, link, caption and settings. the audio and video stay on
+                  the phone and need adding again after a restore — that keeps the pack small.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-3">
+                  <button type="button" className={bigButton} onClick={() => void saveSongPack()}>
+                    save song pack.
+                  </button>
+                  <label className={`${bigButton} inline-flex cursor-pointer items-center`}>
+                    restore song pack.
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      className="sr-only"
+                      aria-label="Restore a song pack saved from take"
+                      onChange={(e) => void restoreSongPack(e.target.files?.[0])}
+                    />
+                  </label>
+                </div>
+              </div>
+            </details>
+          </section>
+
           {notice && (
             <p role="status" className="pt-6 text-base lowercase leading-snug">
               {notice}
             </p>
           )}
           <p className="pt-8 text-sm lowercase leading-snug text-[var(--dim)]">
-            everything stays on this phone. the title, words, timings and settings are remembered here;
+            everything stays on this phone. the title, words, timings, credits and settings are remembered here;
             the instrumental, the original song and the video are never uploaded, and need adding again
             when you reopen take.
           </p>

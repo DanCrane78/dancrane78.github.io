@@ -2822,7 +2822,7 @@ $('#draftHome').onclick=()=>toDraft('');$('#draftSet').onclick=()=>toDraft('new'
 function toTake(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/stage/take.html'+(h?'#'+h:'')}
 $('#takeHome').onclick=()=>toTake('');$('#takeBtn').onclick=()=>{const sg=ed();toTake(sg?'song='+encodeURIComponent(sg.id):'')};
 /* take. adds only a take reference to the song record. this keeps the copy in memory the same, so nothing here saves the song back without it */
-async function takeSent(id){const sg=id&&song(id);if(!sg)return;let f=null;try{f=await db.get('songs',id)}catch(e){}if(f&&f.take)sg.take=f.take}
+async function takeSent(id){const sg=id&&song(id);if(!sg)return;let f=null;try{f=await db.get('songs',id)}catch(e){}if(f&&f.take)sg.take=f.take;if(f&&f.credits)sg.credits=f.credits;if(f&&f.releaseLink)sg.releaseLink=f.releaseLink}
 addEventListener('storage',e=>{if(e.key==='dep-take-sent'){try{takeSent((JSON.parse(e.newValue||'null')||{}).id)}catch(x){}}});
 const draftWait=new Set();let draftSeen=0;try{draftSeen=(JSON.parse(localStorage.getItem('dep-draft-sent')||'null')||{}).at||0}catch(e){}
 async function draftWords(id){const sg=id&&song(id);if(!sg)return;if(at.play&&at.id===id){draftWait.add(id);return}draftWait.delete(id);

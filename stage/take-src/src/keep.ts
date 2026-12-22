@@ -1,9 +1,11 @@
 /* take. in dep.: the bridge to what is already on this device.
    - dep.'s songs (IndexedDB "dc-stage"): read the song record, its
      words with their line timings, its tempo and its backing track
-     (the instrumental). The only write to a song record is the take
-     reference, added after a take is sent on; nothing else on the
-     song is touched: never its words, timings, track or sections.
+     (the instrumental). The only writes to a song record are the take
+     reference and the credits with the release link (the shared song
+     fields every room reads), added after a take is sent on; nothing
+     else on the song is touched: never its words, timings, track or
+     sections.
    - ident.'s finished song for a dep. song (IndexedDB "dep-clips",
      key "mix:<song id>"), read only: that is the original song.
    - the takes sent on to ident. (IndexedDB "dep-take", new here):
@@ -18,8 +20,11 @@ export type DepSong = {
   dur?: number;
   lines?: DepLine[];
   take?: TakeRef;
+  credits?: Partial<SongCredits>;
+  releaseLink?: string;
   [k: string]: unknown;
 };
+export type SongCredits = { writer: string; producer: string; featured: string; release: string };
 export type TakeRef = {
   ref: string;
   at: number;
@@ -115,7 +120,14 @@ export async function identOriginal(id: string): Promise<File | null> {
 }
 
 /** dep. words as take. reads them: song times, canonical, nothing re-timed */
-export function wordsOf(sg: DepSong): { title: string; bpm: number | null; text: string; times: (number | null)[] } {
+export function wordsOf(sg: DepSong): {
+  title: string;
+  bpm: number | null;
+  text: string;
+  times: (number | null)[];
+  credits: Partial<SongCredits>;
+  releaseLink: string;
+} {
   const lines: string[] = [];
   const times: (number | null)[] = [];
   for (const l of sg.lines || []) {
@@ -125,7 +137,16 @@ export function wordsOf(sg: DepSong): { title: string; bpm: number | null; text:
     times.push(typeof l.t === "number" && Number.isFinite(l.t) && l.t >= 0 ? l.t : null);
   }
   const bpm = typeof sg.bpm === "number" && sg.bpm >= 40 && sg.bpm <= 220 ? Math.round(sg.bpm) : null;
-  return { title: String(sg.name || "").trim(), bpm, text: lines.join("\n"), times };
+  const c = sg.credits && typeof sg.credits === "object" ? sg.credits : {};
+  const f = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  return {
+    title: String(sg.name || "").trim(),
+    bpm,
+    text: lines.join("\n"),
+    times,
+    credits: { writer: f(c.writer), producer: f(c.producer), featured: f(c.featured), release: f(c.release) },
+    releaseLink: f(sg.releaseLink) ?? "",
+  };
 }
 
 /** keep the take for ident., one per song: a later take of the same song replaces it */
@@ -145,8 +166,15 @@ export async function sendTake(rec: SentTake): Promise<boolean> {
   });
 }
 
-/** the song record gains the take reference. its words and timings are left as they are */
-export async function markSong(id: string, ref: TakeRef): Promise<boolean> {
+/** the song record gains the take reference, and the credits and release
+    link typed in take. (an empty field never wipes one already on the
+    song). its words and timings are left as they are */
+export async function markSong(
+  id: string,
+  ref: TakeRef,
+  credits: SongCredits,
+  releaseLink: string,
+): Promise<boolean> {
   const d = await dep();
   if (!d) return false;
   const ok = await new Promise<boolean>((resolve) => {
@@ -157,7 +185,14 @@ export async function markSong(id: string, ref: TakeRef): Promise<boolean> {
       q.onsuccess = () => {
         const sg = q.result as DepSong | undefined;
         if (!sg) return;
-        s.put({ ...sg, take: ref });
+        const was = sg.credits && typeof sg.credits === "object" ? sg.credits : {};
+        const keep = (k: keyof SongCredits) => credits[k].trim() || (typeof was[k] === "string" ? was[k] : "") || "";
+        const merged: SongCredits = { writer: keep("writer"), producer: keep("producer"), featured: keep("featured"), release: keep("release") };
+        const next: DepSong = { ...sg, take: ref };
+        if (Object.values(merged).some(Boolean)) next.credits = merged;
+        const link = releaseLink.trim() || (typeof sg.releaseLink === "string" ? sg.releaseLink : "");
+        if (link) next.releaseLink = link;
+        s.put(next);
       };
       t.oncomplete = () => resolve(true);
       t.onerror = () => resolve(false);
