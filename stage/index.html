@@ -3124,6 +3124,8 @@ async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){
  if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('controllerchange',checkOff);navigator.serviceWorker.ready.then(()=>setTimeout(checkOff,1500)).catch(()=>{})}
  media();paintHand();paintOpts();paintPadSet();showTab(['set','song','check','stage'].includes(tab)?tab:'set');pathBoot();if(S.cd&&tab==='stage')cdShow(true);sizeCv();
  {const dq=new URLSearchParams(location.search).get('draft');if(dq)takeDraft(dq)}
+ /* kept set.: the hub opens a song here (#song=<id>), never over a show that is picking up mid-song */
+ {const hs=new URLSearchParams(location.hash.slice(1)).get('song');if(hs){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(songs.has(hs)&&!(r&&r.play&&Date.now()-r.at<6*3600e3))openWords(hs)}}
  if(!S.demoDone&&!songs.size){try{await makeDemo(true);if(tab==='set')paintSet();else if(tab==='stage'){paintStage(true);prepare().catch(()=>{})}if($('#welcome').hidden&&!PG.on)toast('here\'s a demo song to try. press go on stage, then play.');paintPath()}catch(e){S.demoDone=true;save()}}})();
 
 })();
