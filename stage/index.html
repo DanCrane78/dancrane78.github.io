@@ -582,6 +582,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <p style="font-size:15px">mp3, wav, m4a, aiff, flac. stereo backing track. stays here.</p>
  </div>
  <div class="bar" id="draftIn"><button id="draftHome">draft. →</button><span class="dim" style="font-size:15px">still writing the words? a big pad, your beat looping. it stays here.</span></div>
+ <div class="bar" id="takeIn"><button id="takeHome">take. →</button><span class="dim" style="font-size:15px">film it over your track, the words on screen. ident. finishes it.</span></div>
  <h2 class="sh">your sets <small class="dim" id="setsN"></small></h2>
  <div class="sets" id="setCards" role="listbox" aria-label="Your sets"></div>
  <select id="setSel" aria-label="Which set" hidden></select>
@@ -693,7 +694,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <h2>words</h2>
   <p class="note">paste the words, one line per line, open a .lrc or .srt file, or pull them from the original recording. start a line with <b>1:</b> or <b>2:</b> for which vocalist says it, or <b>1+2:</b> for both. stage notes go in brackets: <b>[breath]</b>, <b>[hands up]</b>, <b>[crowd]</b>. a blank line is a gap where nobody's on.</p>
   <textarea id="lyrText" rows="9" spellcheck="false" aria-label="The words" placeholder="1: first line, said by vocalist 1&#10;2: second line, said by vocalist 2&#10;1+2: [hands up] both of you together&#10;&#10;1: after a gap"></textarea>
-  <div class="bar"><button id="lyrUse" class="ink">use these words</button><button id="lrcIn">open a lyric file</button><button id="lrcOut">save as .lrc</button><button id="aiOpen">pull from the original (ai)</button><button id="draftBtn">write it in draft.</button></div>
+  <div class="bar"><button id="lyrUse" class="ink">use these words</button><button id="lrcIn">open a lyric file</button><button id="lrcOut">save as .lrc</button><button id="aiOpen">pull from the original (ai)</button><button id="draftBtn">write it in draft.</button><button id="takeBtn">film it in take.</button></div>
   <div class="aibox" id="aiBox" hidden>
    <p class="note" style="margin-top:0">got the original with the vocals? dep lines it up with this instrumental, takes the beat out, listens, and writes down the words with every word timed. then you fix what it got wrong. it all happens on this device: nothing is uploaded. the first time, it downloads the listening model (about 80 mb, or 250 mb for better).</p>
    <div class="bar"><button id="aiPick">choose the original</button><span class="dim" id="aiName">none chosen</span></div>
@@ -2808,7 +2809,7 @@ const jumped=(o,m)=>!o||o.id!==m.id||!!o.play!==!!m.play||!!o.pre!==!!m.pre||!!o
  Math.abs(m.s-(o.s+(o.play&&!o.pre&&!o.spin?(m.at-o.at)*(o.rate||1):0)))>.03;
 onPos=(m,o)=>{const j=!m||jumped(o,m);if(j||m.play)bcastNow(j)};setInterval(()=>bcastNow(false),250);
 function bcast(t){if(bc&&edId)bc.postMessage({t,id:edId})}
-if(bc)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')bcastNow(true);else if(e.data&&e.data.t==='draft-words')draftWords(e.data.id)};
+if(bc)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')bcastNow(true);else if(e.data&&e.data.t==='draft-words')draftWords(e.data.id);else if(e.data&&e.data.t==='take-sent')takeSent(e.data.id)};
 
 /* ---------- draft. (stage/draft.html, the writing room) sends words to a song ----------
    draft. writes only that song's lines. this keeps the copy in memory the same, so nothing here saves the old words back over them.
@@ -2817,6 +2818,12 @@ if(bc)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')bcastNow(true);else if(e.da
 function toDraft(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/stage/draft.html'+(h?'#'+h:'')}
 async function draftDemo(){if(at.play)return toast('the song is playing. stop it first.');let d=demoSong();if(!d){toast('making the demo song… a few seconds.');try{d=await makeDemo(false)}catch(e){return toast("couldn't make the demo here.")}}toDraft('song='+encodeURIComponent(d.id))}
 $('#draftHome').onclick=()=>toDraft('');$('#draftSet').onclick=()=>toDraft('new');
+/* take. in dep. (stage/take.html, the film room): open it plain or on a song. never while a song is playing: leaving would stop it */
+function toTake(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/stage/take.html'+(h?'#'+h:'')}
+$('#takeHome').onclick=()=>toTake('');$('#takeBtn').onclick=()=>{const sg=ed();toTake(sg?'song='+encodeURIComponent(sg.id):'')};
+/* take. adds only a take reference to the song record. this keeps the copy in memory the same, so nothing here saves the song back without it */
+async function takeSent(id){const sg=id&&song(id);if(!sg)return;let f=null;try{f=await db.get('songs',id)}catch(e){}if(f&&f.take)sg.take=f.take}
+addEventListener('storage',e=>{if(e.key==='dep-take-sent'){try{takeSent((JSON.parse(e.newValue||'null')||{}).id)}catch(x){}}});
 const draftWait=new Set();let draftSeen=0;try{draftSeen=(JSON.parse(localStorage.getItem('dep-draft-sent')||'null')||{}).at||0}catch(e){}
 async function draftWords(id){const sg=id&&song(id);if(!sg)return;if(at.play&&at.id===id){draftWait.add(id);return}draftWait.delete(id);
  let f=null;try{f=await db.get('songs',id)}catch(e){}if(!f||!Array.isArray(f.lines)||JSON.stringify(f.lines)===JSON.stringify(sg.lines))return;

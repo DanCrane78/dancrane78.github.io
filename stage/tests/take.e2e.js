@@ -1,0 +1,154 @@
+// browser test for take. in dep. and its send on to ident.: real pages, real storage, a phone-sized screen (375 x 812), chromium
+// with chromium's own fake camera and mic (a test pattern and a beep), so this proves the flow, not a real phone's camera, mic or sync.
+// run from the site's folder: node stage/tests/take.e2e.js   (serves the folder itself; needs playwright and chromium). SHOT=dir saves screenshots.
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'../..');
+const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.json':'application/json','.wasm':'application/wasm','.mjs':'text/javascript','.woff2':'font/woff2'};
+function serve(){return new Promise(res=>{const s=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0].split('#')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);
+ if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});s.listen(0,()=>res(s))})}
+const res=[];const t=(name,ok,got)=>{res.push([name,!!ok,got]);console.log((ok?'pass ':'FAIL ')+name+(got!==undefined?': '+JSON.stringify(got).slice(0,300):''))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(page,fn,ms,arg){const end=Date.now()+(ms||30000);for(;;){if(await page.evaluate(fn,arg).catch(()=>false))return true;if(Date.now()>end)throw new Error('timed out: '+fn.toString().slice(0,140));await sleep(250)}}
+const idbAll=(page,db,st)=>page.evaluate(([db,st])=>new Promise((res)=>{const r=indexedDB.open(db,1);r.onsuccess=()=>{try{const q=r.result.transaction(st).objectStore(st).getAll();q.onsuccess=()=>{res(q.result);r.result.close()}}catch(e){res(null)}};r.onerror=()=>res(null)}),[db,st]);
+const audioKeys=page=>page.evaluate(()=>new Promise(res=>{const r=indexedDB.open('dc-stage',1);r.onsuccess=()=>{const s=r.result.transaction('audio').objectStore('audio');const q=s.getAllKeys();q.onsuccess=()=>{const ks=q.result;const out={};let n=ks.length;if(!n)return res(out);for(const k of ks){const g=s.get(k);g.onsuccess=()=>{out[k]=g.result.byteLength;if(!--n)res(out)}}}}}));
+const SHOT=process.env.SHOT;const shot=async(page,n)=>{if(SHOT){fs.mkdirSync(SHOT,{recursive:true});await page.screenshot({path:path.join(SHOT,n+'.png'),fullPage:false})}};
+const txt=page=>page.evaluate(()=>document.body.innerText);
+const words=page=>page.inputValue('#take-words');
+const btn=(page,name)=>page.getByRole('button',{name,exact:true});
+const strip=s=>s.map(({take,...x})=>x);
+(async()=>{const srv=await serve();const base='http://localhost:'+srv.address().port;
+ const br=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+ const cx=await br.newContext({viewport:{width:375,height:812},deviceScaleFactor:1,hasTouch:true,acceptDownloads:true,permissions:['camera','microphone']});
+ const errs=[],offsite=[];cx.on('request',q=>{const u=new URL(q.url());if(!/^(localhost|127\.0\.0\.1)$/.test(u.hostname)&&!/^(blob|data):/.test(q.url()))offsite.push(q.url())});
+ await cx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/,r=>r.abort());
+ const page=await cx.newPage();page.on('pageerror',e=>errs.push(String(e)));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|404|ERR_FAILED/.test(m.text()))errs.push(m.text())});
+ page.on('dialog',d=>{errs.push('a dialog: '+d.message());d.dismiss()});
+ try{
+ // 1. dep. with a timed song of our own, in a set, and its finished song added in ident.
+ await page.goto(base+'/stage/');
+ await until(page,()=>new Promise(res=>{const r=indexedDB.open('dc-stage',1);r.onsuccess=()=>{try{const q=r.result.transaction('songs').objectStore('songs').getAll();q.onsuccess=()=>res(q.result.some(s=>s.demo))}catch(e){res(false)}};r.onerror=()=>res(false)}),60000);
+ await page.evaluate(async()=>{const wv=(sec,f)=>{const sr=22050,n=sr*sec,ab=new ArrayBuffer(44+n*2),v=new DataView(ab);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(8000*Math.sin(i/f)*(i%11025<2000?1:.1)),true);return ab};
+  const r=await new Promise(res=>{const q=indexedDB.open('dc-stage',1);q.onsuccess=()=>res(q.result)});
+  const song={id:'own1',name:'my own song',dur:12,bpm:120,off:0,lufs:-14,trim:0,peaks:[],wave:null,sections:[{t:0,n:'verse'}],lines:[{t:1,x:'my first line',w:'a',wt:null},{t:3,x:'my second line',w:'b',wt:[3,3.3,3.6]},{t:5,x:'my third line',w:'',wt:null}],added:Date.now(),tempo:1,key:0,countin:1,layers:[]};
+  await new Promise(res=>{const t=r.transaction(['songs','audio','sets'],'readwrite');t.objectStore('songs').put(song);t.objectStore('audio').put(wv(12,9),'own1');t.objectStore('sets').put({id:'gig1',name:'friday',items:[{id:'own1',go:'wait'}],slot:20});t.oncomplete=res});r.close();
+  const m=await new Promise(res=>{const q=indexedDB.open('dep-clips',1);q.onupgradeneeded=()=>q.result.createObjectStore('media');q.onsuccess=()=>res(q.result)});
+  await new Promise(res=>{const t=m.transaction('media','readwrite');const f=new File([wv(12,5)],'my own song (master).wav',{type:'audio/wav'});t.objectStore('media').put({blob:f,size:f.size,name:f.name},'mix:own1');t.oncomplete=res});m.close()});
+ await page.reload();await sleep(800);
+ const before={songs:await idbAll(page,'dc-stage','songs'),sets:await idbAll(page,'dc-stage','sets'),audio:await audioKeys(page)};
+ const ins=await page.evaluate(()=>({home:!!document.querySelector('#takeHome'),song:!!document.querySelector('#takeBtn'),draft:!!document.querySelector('#draftHome')}));
+ t('dep. has take. on home and on the song, beside draft.',ins.home&&ins.song&&ins.draft,ins);
+
+ // 2. take. from dep.'s home: the prototype's one screen, three steps, and no merge pack export
+ await page.click('#takeHome');await page.waitForURL(/take\.html/);await page.waitForSelector('#take-words');
+ let s0=await txt(page);
+ t('take. opens: the song, the words, film it',/1\. the song\./.test(s0)&&/2\. the words\./.test(s0)&&/3\. film it\./.test(s0)&&/record take\./.test(s0));
+ t('the merge pack export is gone from the room',!/merge pack|take it with you/.test(s0));
+ t('the words from dep. panel lists dep.\'s songs, no file, no paste',await page.locator('#take-dep-song option',{hasText:'my own song'}).count()===1&&!/add dep\. song file|paste dep\. words/.test(s0));
+ await shot(page,'01-take-empty');
+
+ // 3. opened on a song: words with their timings, tempo, the instrumental and the original, pulled straight in (nothing here yet, so no question)
+ await page.goto(base+'/stage/take.html#song=own1');
+ await until(page,()=>/3 lines, 3 timed/.test(document.body.innerText),15000);await sleep(600);
+ const s1={w:await words(page),t:await txt(page),title:await page.inputValue('#take-title'),bpm:await page.inputValue('#take-bpm'),hash:await page.evaluate(()=>location.hash)};
+ t('dep. words pulled in whole, with their timings',s1.w==='my first line\nmy second line\nmy third line'&&/my own song — 3 lines, 3 timed/.test(s1.t),s1.w);
+ t('title and tempo from the song',s1.title==='my own song'&&s1.bpm==='120',[s1.title,s1.bpm]);
+ t('dep.\'s track is the instrumental, ident.\'s finished song is the original',/my own song \(dep\.\) · 0:12/.test(s1.t)&&/my own song \(master\)\.wav · 0:12/.test(s1.t));
+ t('the autocue marker, the song times on the lines, and the address tidied',/autocue · dep\./.test(s1.t)&&/0:03/.test(s1.t)&&s1.hash==='',s1.hash);
+ await shot(page,'02-take-pulled');
+
+ // 4. reopened plain: words, timings and settings remembered, dep.'s track back by itself
+ await page.goto(base+'/stage/take.html');await until(page,()=>/my own song \(dep\.\) · 0:12/.test(document.body.innerText),15000);
+ t('reopened: words and the track come back with nothing to add',(await words(page))===s1.w&&/3 lines, 3 timed/.test(await txt(page)));
+ const v1=await page.evaluate(()=>JSON.parse(localStorage.getItem('take-v1')));
+ t('take-v1 keeps its own shape, with the dep. song added beside it',v1&&v1.depSong==='own1'&&v1.wordsSource==='dep'&&Array.isArray(v1.importedTimes)&&v1.importedTimes[1]===3&&'syncNudge' in v1,v1);
+
+ // 5. words edited here, then the song opened again: it asks, says what changes, keeps the old words to put back
+ await page.fill('#take-words','my first line\nmy second line, changed here\nmy third line');
+ await until(page,()=>/edited here\. dep\. itself is unchanged/.test(document.body.innerText),5000);
+ await page.goto(base+'/stage/take.html#song=own1');await until(page,()=>/pulling this in changes what is here/.test(document.body.innerText),15000);
+ let s5=await txt(page);t('it asks first, and says what changes',/the words here \(3 lines, 3 timed\) make way for the words in dep\. \(3 lines, 3 timed\)/.test(s5),(s5.match(/the words here[^\n]*/)||[''])[0]);
+ t('nothing changed while it asks',(await words(page)).includes('changed here'));
+ await btn(page,'keep what is here.').click();await sleep(300);
+ t('keep what is here: the edited words stay',(await words(page)).includes('changed here')&&!/pulling this in/.test(await txt(page)));
+ await btn(page,'pull from dep. again.').click();await until(page,()=>/pulling this in changes/.test(document.body.innerText),5000);await btn(page,'pull them in.').click();await sleep(400);
+ t('pull them in: dep.\'s words again',(await words(page))===s1.w);
+ await btn(page,'put the previous words back.').click();await sleep(300);
+ t('and the edited words can be put back',(await words(page)).includes('changed here'));
+ await btn(page,'put the previous words back.').click();await sleep(300);
+ t('and swapped back again',(await words(page))===s1.w&&/3 lines, 3 timed/.test(await txt(page)));
+ const d5=(await idbAll(page,'dc-stage','songs')).find(x=>x.id==='own1');
+ t('dep.\'s song is untouched by any of it',JSON.stringify(d5)===JSON.stringify(before.songs.find(x=>x.id==='own1')));
+
+ // 6. film it: fake camera on, until i stop, count in at 120 bpm, the autocue follows the song
+ await btn(page,'turn camera on.').click();await until(page,()=>!!document.querySelector('video')&&document.querySelector('video').readyState>=2,15000);
+ await btn(page,'until i stop.').click();
+ await page.getByRole('button',{name:'record take.'}).click();
+ await until(page,()=>/counting in/.test(document.body.innerText),3000);const cin=await txt(page);
+ await until(page,()=>/next line\./.test(document.body.innerText)&&/stop\./.test(document.body.innerText),6000);
+ const cue=()=>page.evaluate(()=>[...document.querySelectorAll('.aspect-\\[9\\/16\\] p')].map(e=>e.textContent).join(' | '));
+ const recA=await cue();let recB='';for(let i=0;i<24&&!/^my second line/.test(recB);i++){await sleep(250);recB=await cue()}
+ await page.evaluate(()=>window.scrollTo(0,0));await shot(page,'03-recording');
+ t('count in, then the autocue moves with the song',/counting in/.test(cin)&&/^my first line/.test(recA)&&/^my second line \| my third line/.test(recB),[recA,recB]);
+ await page.getByRole('button',{name:'stop.',exact:true}).click();
+ await until(page,()=>/that's the take\./.test(document.body.innerText),10000);await sleep(800);
+ const s6=await txt(page);
+ t('stop lands on the preview, dep. words already timed on both clocks',/the words, already timed\./.test(s6)&&/0:03 in clip · 0:03 song/.test(s6)&&!/tap lines in\./.test(s6));
+ await shot(page,'04-preview');
+
+ // 7. the sound for ident.: original song, nudged; the handoff says so
+ await btn(page,'original song.').click();await page.click('[aria-label="Nudge the sound later by 0.1 seconds"]');
+ t('original chosen, nudge +0.1s',/nudge: \+0\.1s/.test(await txt(page))&&await btn(page,'original song.').getAttribute('aria-pressed')==='true');
+ const [dl]=await Promise.all([page.waitForEvent('download'),btn(page,'save ident handoff.').click()]);const ho=JSON.parse(fs.readFileSync(await dl.path(),'utf8'));
+ t('the ident handoff, as prototyped',ho.kind==='take-ident-handoff'&&ho.version===1&&ho.soundChoice==='original'&&ho.syncNudgeSec===0.1&&ho.anchor.songTimeSec===0&&ho.lines.length===3&&ho.lines[1].songTimeSec===3&&ho.lines[1].videoTimeSec===3&&ho.wordsSource==='dep',ho.lines);
+
+ // 8. send to ident.: the take kept on this phone, the song record gains the take, and ident. opens on it
+ await btn(page,'send to ident.').click();await page.waitForURL(/\/ident\/#take=take%3Aown1/,{timeout:20000});
+ const tk=(await idbAll(page,'dep-take','takes'))||[];
+ t('the take is kept for ident., with both songs and the handoff',tk.length===1&&tk[0].id==='take:own1'&&tk[0].song==='own1'&&tk[0].instrumentalName==='my own song (dep.)'&&tk[0].originalFrom==='ident'&&tk[0].handoff.soundChoice==='original',tk.map(x=>({id:x.id,i:x.instrumentalName,o:x.originalName})));
+ const after={songs:await idbAll(page,'dc-stage','songs'),sets:await idbAll(page,'dc-stage','sets'),audio:await audioKeys(page)};const ow=after.songs.find(x=>x.id==='own1');
+ t('dep.\'s song gains the take reference, anchor, nudge and choice',ow.take&&ow.take.ref==='take:own1'&&ow.take.sound==='original'&&ow.take.nudgeSec===0.1&&ow.take.anchorSec===0,ow.take);
+ t('and nothing else on dep. changes: songs, words, timings, sets, tracks',JSON.stringify(strip(after.songs))===JSON.stringify(strip(before.songs))&&JSON.stringify(after.sets)===JSON.stringify(before.sets)&&JSON.stringify(after.audio)===JSON.stringify(before.audio));
+
+ // 9. ident. on the take: the take's video, the chosen sound from the anchor plus the nudge, the words on their lines
+ await until(page,()=>window.__clips&&window.__clips.state().song==='take:own1',20000);await sleep(1500);
+ const i1=await page.evaluate(()=>({st:window.__clips.state(),row:!document.querySelector('#takeRow').hidden,aud:[...document.querySelectorAll('#takeAud button')].map(b=>b.getAttribute('aria-pressed')),nv:document.querySelector('#takeNV').textContent,len:document.querySelector('#len').textContent,hid:document.querySelector('#aud').closest('.f').classList.contains('tkoff'),sel:document.querySelector('#song').value}));
+ t('ident. opens on the take, sound as sent: original, +0.1 s',i1.row&&i1.sel==='take:own1'&&i1.aud[1]==='true'&&/\+0\.1 s/.test(i1.nv)&&i1.hid,i1);
+ const vd=await page.evaluate(()=>new Promise(res=>{const r=indexedDB.open('dep-take',1);r.onsuccess=()=>{const q=r.result.transaction('takes').objectStore('takes').get('take:own1');q.onsuccess=()=>{const v=document.createElement('video');v.src=URL.createObjectURL(q.result.video);v.onloadedmetadata=()=>{if(isFinite(v.duration))return res(v.duration);v.ondurationchange=()=>{if(isFinite(v.duration))res(v.duration)};v.currentTime=1e7}}}}));
+ t('the clip is the whole take, from the anchor (0:00), with its lines',i1.st.lines===3&&i1.st.CT.cs===0&&Math.abs(i1.st.CT.ce-vd)<.05&&vd>2&&/the whole take/.test(i1.len),{CT:i1.st.CT,video:vd});
+ await shot(page,'05-ident-take');
+ const i2=await page.evaluate(async()=>{const a=document.querySelector('#play');a.click();await new Promise(r=>setTimeout(r,1500));const st=window.__clips.state();a.click();return{t:st.tPos}});
+ t('it plays',i2.t>0.5,i2);
+ await page.click('#takeAud button[data-v="live"]');await sleep(300);await page.click('#takeNudge button[data-d="0"]');await sleep(300);
+ const i3=await page.evaluate(()=>{const C=JSON.parse(localStorage.getItem('dep-clips'));return{a:C.audio['take:own1'],n:C.nudge['take:own1'],p:document.querySelector('#takeAud button[data-v="live"]').getAttribute('aria-pressed')}});
+ t('live take or original, and the nudge, change here without re-syncing by hand',i3.a==='live'&&i3.n===0&&i3.p==='true',i3);
+ const i4=await page.evaluate(async()=>{const a=document.querySelector('#play');a.click();await new Promise(r=>setTimeout(r,1200));const st=window.__clips.state();a.click();return{t:st.tPos,err:document.querySelector('.toast,#toast')?.textContent||''}});
+ t('the live take plays too: the take\'s own sound with the instrumental under it',i4.t>0.4,i4);
+
+ // 10. making the video file from the take
+ await page.click('#make');await page.click('#eGo');
+ await until(page,()=>!document.querySelector('#eDone').hidden||!document.querySelector('#exp').open,180000);
+ const mk=await page.evaluate(()=>new Promise(res=>{const v=document.querySelector('#eVid');const out={info:document.querySelector('#eInfo').textContent,open:document.querySelector('#exp').open};if(!v.src)return res(out);const go=()=>{out.dur=v.duration;res(out)};if(v.readyState>=1)go();else v.onloadedmetadata=go;setTimeout(()=>res(out),5000)}));
+ t('ident. makes the video file from the take, as long as the take',mk.open&&/mp4|webm/.test(mk.info)&&Math.abs(mk.dur-vd)<.2,mk);
+ await shot(page,'06-ident-made');
+
+ // 11. back on a song of dep.: the song's own sound settings, and the take's panel away
+ await page.selectOption('#song','own1');await sleep(800);
+ const i5=await page.evaluate(()=>({row:document.querySelector('#takeRow').hidden,aud:document.querySelector('#aud').closest('.f').classList.contains('tkoff'),bg:JSON.parse(localStorage.getItem('dep-clips')).look.bgType}));
+ t('on a dep. song, ident. is as it was: its own sound choice, no take panel',i5.row&&!i5.aud,i5);
+ const i6=await page.evaluate(async()=>{const a=document.querySelector('#play');a.click();await new Promise(r=>setTimeout(r,1500));const st=window.__clips.state();a.click();return{song:st.song,t:st.tPos,cs:st.CT.cs}});
+ t('and a dep. song still plays as before',i6.song==='own1'&&i6.t-i6.cs>0.5,i6);
+
+ // 12. the room at 375 wide, in the dark too
+ await page.goto(base+'/stage/take.html');await page.waitForSelector('#take-words');await sleep(600);
+ const w=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,wide:[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>document.documentElement.clientWidth+1&&!e.closest('[aria-label="Word size"]')).map(e=>e.tagName+' '+(e.textContent||'').slice(0,20))}));
+ // known, from the prototype and left as it is (listed in the report): the camera flip and the three word sizes share one row that does not wrap, about 30 px too wide at 375
+ t('no sideways scroll at 375 except the prototype\'s word-size row (listed, left as it is)',w.wide.length===0&&w.sw-w.cw<40,w);
+ const small=await page.evaluate(()=>[...document.querySelectorAll('button,select,input:not([type=file])')].filter(e=>e.offsetParent&&!e.closest('.sr-only')&&e.getBoundingClientRect().height<43.5).map(e=>(e.getAttribute('aria-label')||e.textContent||e.id||e.type).slice(0,30)));
+ t('controls are 44px or taller (prototype\'s range slider aside)',small.every(x=>/^range$|start point|^take-start/.test(x)||x==='range'),small);
+ await page.emulateMedia({colorScheme:'dark'});await sleep(200);
+ const dk=await page.evaluate(()=>getComputedStyle(document.body.firstElementChild.firstElementChild).backgroundColor);
+ t('dark follows the system: ink page',/rgb\(35, 26, 21\)/.test(dk),dk);await shot(page,'07-dark');
+ }catch(e){t('ran to the end',false,String(e&&e.stack||e))}
+ t('nothing leaves the device',offsite.length===0,offsite.slice(0,5));
+ t('no page errors',errs.length===0,errs.slice(0,5));
+ await br.close();srv.close();const bad=res.filter(x=>!x[1]).length;console.log('\n'+(res.length-bad)+'/'+res.length+' pass');process.exit(bad?1:0)})();

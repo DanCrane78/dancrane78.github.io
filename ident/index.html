@@ -51,6 +51,7 @@ main{padding-top:16px;padding-bottom:110px}
 .trans .tm{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim);min-width:7.5em;text-align:right}
 h2{font-family:"Dan Crane Display",Jost,Futura,"Century Gothic",system-ui,sans-serif;font-weight:400;font-size:19px;letter-spacing:0;color:var(--acc);margin:26px 0 8px}
 h2:first-child{margin-top:4px}
+.tkoff{display:none!important}
 .note{color:var(--dim);font-size:15px;max-width:70ch;margin:6px 0 10px}.note b{color:var(--ink);font-weight:500}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 14px}
@@ -174,6 +175,14 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div class="f"><span>words timing <output id="wnV">as dep has it</output></span><div class="bar" style="margin-top:0"><button id="wnDn">0.05 s sooner</button><button id="wnUp">0.05 s later</button><button id="tapGo">time them by tapping…</button><button id="wnLrc">timing from a .lrc…</button><button id="wnReset" hidden>back to dep's timing</button></div></div>
    <div class="tapbox" id="tapBox" hidden><p class="note" style="margin:0">it plays the clip. tap the big button (or the space bar) as each line starts.</p><p class="now" id="tapNow" aria-live="polite"></p><button id="tapBtn" class="ink">tap as this line starts</button><div class="bar" style="margin:0" id="tapRun"><button id="tapX">stop here</button></div><div id="tapAsk" hidden><p class="note" style="margin:0" id="tapAskN"></p><div class="bar" style="margin:0"><button class="ink" id="tapYes">keep the tapped timing</button><button id="tapNo">throw it away</button></div></div></div><input type="file" id="wnLrcIn" accept=".lrc,.txt,text/plain" hidden>
    <div class="bar"><button id="ownBtn">a track of your own…</button></div>
+   <!-- a take from take. in dep.: the sound it was sent with, live take or original song, and the sync nudge. only while a take is open -->
+   <div id="takeRow" hidden><p class="note" id="takeNote"></p>
+    <div class="f"><span>sound</span><div class="seg" id="takeAud"><button data-v="live">live take.</button><button data-v="original">original song.</button></div></div>
+    <p class="note" id="takeAudN"></p>
+    <div class="f"><span>sync nudge <output id="takeNV">+0.0 s</output></span><div class="bar" style="margin-top:0" id="takeNudge"><button data-d="-0.5">-0.5 s</button><button data-d="-0.1">-0.1 s</button><button data-d="0.1">+0.1 s</button><button data-d="0.5">+0.5 s</button><button data-d="0">no nudge.</button></div></div>
+    <p class="note">the nudge shifts the sound against the picture here only. it never rewrites the dep. timings.</p>
+    <p class="note" id="takeWarn" hidden></p>
+    <div class="bar" id="takeAdd"><button id="takeInst" hidden>add the instrumental…</button><button id="takeOrig" hidden>add the original song…</button></div></div>
    <div class="f"><span>sound</span><div class="seg" id="aud"><button data-v="backing">instrumental</button><button data-v="guide" id="audGuide">with the guide vocal</button><button data-v="own">the original, with vocals…</button></div></div>
    <p class="note" id="audNote">which sound goes in the video. <b>instrumental</b>: the backing, no voice. <b>with the guide vocal</b>: the backing with the guide voice dep keeps for this song (shown only when there is one). <b>the original</b>: your finished song with vocals, picked as a file on this device; then line it up, so the words land on the voice.</p>
    <div id="nudgeRow" hidden><p class="note" id="origName"></p><div class="bar" style="margin-top:0"><button id="origAuto">line it up for me</button><button id="origPick">a different file…</button></div>
@@ -467,6 +476,49 @@ function depDb(){return new Promise((res,rej)=>{const r=indexedDB.open('dc-stage
 const dget=(d,st,k)=>new Promise(res=>{try{const q=d.transaction(st,'readonly').objectStore(st)[k===undefined?'getAll':'get'](k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
 
 let songs=[],SG=null,LINES=[],own=null,dep=null;
+/* takes sent on from take. in dep. (IndexedDB "dep-take"), one per song: the clean video, both song files and the handoff.
+   a take opens as its own entry: its video is the picture while it is open, its handoff says where the sound starts.
+   the look, the footage and the songs' own settings here are left as they are */
+let TAKES=[],TK=null;
+function takeDb(){return new Promise(res=>{try{const r=indexedDB.open('dep-take',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('takes'))d.createObjectStore('takes',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+const takeLabel=x=>(x.title||'untitled')+' (your take)';
+const TKON=()=>!!(TK&&SG&&SG.id===TK.id);
+const takeVT=t=>clamp(t-CT.cs,0,Math.max(0,((TK&&TK.el.duration)||(TK&&TK.len)||0)-.05));
+const takeSound=()=>SG&&C.audio[SG.id]==='original'?'original':'live';
+const takeNudge=()=>SG&&typeof C.nudge[SG.id]==='number'?C.nudge[SG.id]:0;
+const baseSrc=()=>TKON()?TK.inst:own&&SG.id==='own'?own.audio:dget(dep,'audio',SG.id);
+const durOf=b=>new Promise(res=>{if(!b)return res(0);const a=document.createElement('audio'),u=URL.createObjectURL(b);a.preload='metadata';a.onloadedmetadata=()=>{res(isFinite(a.duration)?a.duration:0);URL.revokeObjectURL(u)};a.onerror=()=>{res(0);URL.revokeObjectURL(u)};a.src=u});
+async function takeLoad(tr){const h=tr.handoff||{},an=+((h.anchor||{}).songTimeSec)||0;
+ if(TK&&TK.url)URL.revokeObjectURL(TK.url);
+ const el=document.createElement('video');el.muted=true;el.playsInline=true;el.preload='auto';const url=URL.createObjectURL(tr.video);el.src=url;
+ await new Promise(res=>{el.onloadeddata=res;el.onerror=res;setTimeout(res,8000)});
+ /* a recording that does not say how long it is (chrome's webm): read to its end once to find out */
+ if(!isFinite(el.duration)){await new Promise(res=>{const ch=()=>{if(isFinite(el.duration)){el.removeEventListener('durationchange',ch);res()}};el.addEventListener('durationchange',ch);el.currentTime=1e7;setTimeout(res,5000)});el.currentTime=0}
+ el.onseeked=()=>{if(!playing)draw()};
+ const len=(isFinite(el.duration)&&el.duration>0?el.duration:0)||+((h.files||{}).takeLengthSec)||1;
+ let ls=(h.lines||[]).filter(l=>l&&String(l.text||'').trim()).map(l=>({x:String(l.text).trim(),t:typeof l.songTimeSec==='number'?l.songTimeSec:null,w:''}));
+ /* no line timed at all: spread evenly over the take, as the ident pack does, and said so */
+ const est=ls.length>0&&!ls.some(l=>l.t!=null);if(est){const step=len/ls.length;ls=ls.map((l,i)=>({...l,t:an+i*step}))}
+ const dsg=tr.song&&songs.find(x=>x.id===tr.song);
+ /* a new send of this take: its sound choice and nudge apply again, as sent */
+ C.takeSeen=C.takeSeen||{};if(C.takeSeen[tr.id]!==tr.at){C.takeSeen[tr.id]=tr.at;C.audio[tr.id]=h.soundChoice==='original'?'original':'live';C.nudge[tr.id]=+h.syncNudgeSec||0;save()}
+ TK={id:tr.id,rec:tr,h,anchor:an,len,est,el,url,blob:tr.video,inst:tr.instrumental||null,orig:tr.original||null,dI:await durOf(tr.instrumental),dO:await durOf(tr.original),
+  song:{id:tr.id,name:h.title||tr.title||'untitled',take:true,lines:ls,dur:an+len+1,bpm:dsg?dsg.bpm:null,off:dsg?dsg.off||0:0,layers:[]}}}
+const TKHIDE=()=>[$('#mode').closest('.f'),$('#hooks').closest('.f'),$('#reelRow'),$('#lineRow'),$('#aud').closest('.f'),$('#audNote'),$('#nudgeRow'),$('#ownBtn').closest('.bar'),$('#qHook').closest('.qstep')];
+function paintTake(){const on=TKON();TKHIDE().forEach(e=>e&&e.classList.toggle('tkoff',on));$('#takeRow').hidden=!on;if(!on)return;
+ const s=takeSound(),n=takeNudge(),r=TK.rec;
+ $$('#takeAud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s));$('#takeNV').textContent=(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(1)+' s';
+ $('#takeNote').innerHTML='your take from take.: <b>'+esc(r.videoName||'the take')+'</b>, '+fmtT(TK.len)+'. synced automatically: 0:00 of the video is '+fmtT(TK.anchor)+' in the song'+(TK.est?'. no lines were timed in take., so the words are spread evenly over it. time them by tapping, below.':', and the words land on their lines.');
+ $('#takeAudN').innerHTML=s==='live'?'your live vocal, with the instrumental'+(r.instrumentalName?' (<b>'+esc(r.instrumentalName)+'</b>)':'')+' laid under it from '+fmtT(TK.anchor)+'.':'the original song with the recorded vocal'+(r.originalName&&TK.orig?' (<b>'+esc(r.originalName)+'</b>)':'')+', from '+fmtT(TK.anchor)+'. not the instrumental. the take audio is muted.';
+ const w=[];if(s==='live'&&!TK.inst)w.push('the instrumental isn\'t with this take, so only the take audio plays. add it to lay it under the live vocal.');
+ if(s==='original'&&!TK.orig)w.push('the original song isn\'t with this take yet. add it to hear this choice.');
+ if(TK.dI&&TK.dO&&Math.abs(TK.dI-TK.dO)>1)w.push('careful: the instrumental is '+fmtT(TK.dI)+' and the original song is '+fmtT(TK.dO)+'. different lengths can mean different edits. play it through and nudge the sync if it drifts.');
+ const own0=r.originalFrom==='ident'&&r.song?C.nudge[r.song]||0:0;if(s==='original'&&TK.orig&&Math.abs(own0)>.05)w.push('when the original was lined up here, it sat '+Math.abs(own0).toFixed(2)+' s '+(own0>0?'later':'sooner')+' than dep.\'s track, so the two may be different edits. play it through and nudge the sync if it drifts.');
+ $('#takeWarn').hidden=!w.length;$('#takeWarn').textContent=w.join(' ');$('#takeInst').hidden=!!TK.inst;$('#takeOrig').hidden=!!TK.orig}
+async function takeKeep(){const d=await takeDb();if(!d||!TK)return;await new Promise(res=>{try{const t=d.transaction('takes','readwrite');t.objectStore('takes').put(TK.rec);t.oncomplete=res;t.onerror=res}catch(e){res()}})}
+function takeFile(kind){const inp=document.createElement('input');inp.type='file';inp.accept='audio/*,.mp3,.wav,.m4a,.aac,.flac';
+ inp.onchange=async()=>{const f=inp.files[0];if(!f||!TKON())return;if(kind==='i'){TK.inst=f;TK.rec.instrumental=f;TK.rec.instrumentalName=f.name;TK.dI=await durOf(f)}else{TK.orig=f;TK.rec.original=f;TK.rec.originalName=f.name;TK.rec.originalFrom='file';TK.dO=await durOf(f)}
+  await takeKeep();stop();MIX=null;paintTake();warm()};inp.click()}
 
 /* ---------- a song's lines with a start and end for every word ---------- */
 function linesOf(sg){const out=[],ls=sg.lines||[];let sec=0;
@@ -488,7 +540,8 @@ function range(){const r=C.ranges[SG.id]||{},n=LINES.length-1;const mode=r.mode|
  const a=clamp(r.a??0,0,n),b=clamp(r.b??Math.min(n,a+3),a,n),len=clamp(Math.round((+r.len||30)/5)*5,30,60);return{a,b,mode,len}}
 const target=()=>{const {mode,len}=range();return mode==='canvas'?8:mode==='short'?7:mode==='story'?15:mode==='reel'?len:0};
 const songEnd=()=>Math.max(SG.dur||0,LINES[LINES.length-1].t1+1);
-function clipTimes(){const {a,b,mode}=range();const pre=C.x.title?2.4:.8,end=songEnd();
+function clipTimes(){if(TKON()){const cs=TK.anchor,ce=cs+TK.len;let a=LINES.findIndex(l=>l.t1>cs);if(a<0)a=Math.max(0,LINES.length-1);let b=a;for(let k=a;k<LINES.length;k++)if(LINES[k].t0<ce-.05)b=k;return{cs,ce,a,b}}
+ const {a,b,mode}=range();const pre=C.x.title?2.4:.8,end=songEnd();
  if(mode==='full')return{cs:0,ce:end,a:0,b:LINES.length-1};
  if(mode==='story'||mode==='reel'||mode==='short'||mode==='canvas'){const T=target();
   /* a clip starts on its first line, so the first frame (silent, mid-scroll) already shows those words, not the end of the line before */
@@ -715,6 +768,7 @@ function makeGrain(){const c=document.createElement('canvas');c.width=c.height=2
 function blurOf(img){const c=document.createElement('canvas'),k=14;c.width=Math.max(8,Math.round(img.width/k));c.height=Math.max(8,Math.round(img.height/k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c}
 function cover(src,sw,sh,z=1,ox=0,oy=0){const s=Math.max(W/sw,H/sh)*z,w=sw*s,h=sh*s;g.drawImage(src,(W-w)/2+ox,(H-h)/2+oy,w,h)}
 function background(t){const l=L(),p=(t-CT.cs)/Math.max(1,CT.ce-CT.cs);g.fillStyle=l.bg;g.fillRect(0,0,W,H);
+ if(TKON()){const src=vidFrame||TK.el,sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;g.fillStyle='#000';g.fillRect(0,0,W,H);if(sw){g.imageSmoothingQuality='high';cover(src,sw,sh)}return}
  if(l.bgType==='gradient'){const a=(l.move?t*.12:0)+Math.PI*.3,r=Math.hypot(W,H)/2,cx=W/2,cy=H/2;const gr=g.createLinearGradient(cx-Math.cos(a)*r,cy-Math.sin(a)*r,cx+Math.cos(a)*r,cy+Math.sin(a)*r);gr.addColorStop(0,l.bg);gr.addColorStop(1,l.bg2);g.fillStyle=gr;g.fillRect(0,0,W,H)}
  else if(l.bgType==='picture'&&PIC){const z=l.move?1.02+.08*p:1;g.imageSmoothingQuality='high';cover(l.blur?PICB:PIC,PIC.width,PIC.height,l.blur?z*1.08:z);dark()}
  else if(l.bgType==='video'&&(vidFrame||VID)){const src=vidFrame||VID;const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(sw){if(l.blur){g.filter='blur('+Math.round(U()*.02)+'px)'}drawVid(src,sw,sh,l.blur?1.08:1);g.filter='none'}dark()}
@@ -774,10 +828,11 @@ function frame(t,sc,ctx,forExport){g=ctx;PREV=!forExport;g.setTransform(sc,0,0,s
 
 /* ---------- preview: plays the clip's sound and draws in step ---------- */
 let ac=null,src=null,playing=false,t0ac=0,tPos=0,MIX=null,mixKey='',mixing=null,raf=0;
-function draw(){if(!SG||!LINES.length)return;if(!playing&&VID&&L().bgType==='video'&&VID.duration&&!VID.seeking){const w=vidT(tPos);if(Math.abs(VID.currentTime-w)>.04)VID.currentTime=w}frame(tPos,ps,cv.getContext('2d'),false);paintTime()}
+function draw(){if(!SG||!LINES.length)return;if(!playing&&TKON()&&TK.el.duration&&!TK.el.seeking){const w=takeVT(tPos);if(Math.abs(TK.el.currentTime-w)>.04)TK.el.currentTime=w}if(!playing&&VID&&L().bgType==='video'&&VID.duration&&!VID.seeking){const w=vidT(tPos);if(Math.abs(VID.currentTime-w)>.04)VID.currentTime=w}frame(tPos,ps,cv.getContext('2d'),false);paintTime()}
 function paintTime(){const d=CT.ce-CT.cs;$('#tm').textContent=fmtT(tPos-CT.cs)+' / '+fmtT(d);if(!scrubbing)$('#scrub').value=Math.round(clamp((tPos-CT.cs)/d,0,1)*1000)}
 let scrubbing=false,started=false;
 function loop(){if(!playing)return;tPos=CT.cs+(ac.currentTime-t0ac);if(tPos>=CT.ce){stop();tPos=CT.cs;draw();return}
+ if(TKON()&&TK.el.duration){const want=takeVT(tPos);if(want>=TK.el.duration-.06){if(!TK.el.paused)TK.el.pause()}else{if(TK.el.paused)TK.el.play().catch(()=>{});if(Math.abs(TK.el.currentTime-want)>.3)TK.el.currentTime=want}}
  if(L().bgType==='video'&&VID&&VID.duration){const want=vidT(tPos);if(VS().end==='hold'&&want>=VID.duration-.06){if(!VID.paused)VID.pause();if(Math.abs(VID.currentTime-want)>.1)VID.currentTime=want}else{if(VID.paused)VID.play().catch(()=>{});if(Math.abs(VID.currentTime-want)>.3)VID.currentTime=want}}
  draw();raf=requestAnimationFrame(loop)}
 async function play(){if(playing)return stop();if(!SG)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){return toast("this browser won't play sound here.")}
@@ -785,8 +840,9 @@ async function play(){if(playing)return stop();if(!SG)return;try{ac=ac||new (win
  if(tPos>=CT.ce-.05||tPos<CT.cs||!started)tPos=CT.cs;started=true;src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);const off=tPos-CT.cs;src.start(0,off);t0ac=ac.currentTime-off;playing=true;
  src.onended=()=>{if(playing&&ac.currentTime-t0ac>=buf.duration-.05)stop()};
  if(L().bgType==='video'&&VID){VID.currentTime=vidT(tPos);VID.play().catch(()=>{})}
+ if(TKON()){TK.el.currentTime=takeVT(tPos);TK.el.play().catch(()=>{})}
  $('#play').textContent='stop';loop()}
-function stop(){playing=false;cancelAnimationFrame(raf);try{src&&src.stop()}catch(e){}src=null;if(VID)VID.pause();$('#play').textContent='play'}
+function stop(){playing=false;cancelAnimationFrame(raf);try{src&&src.stop()}catch(e){}src=null;if(VID)VID.pause();if(TK&&TK.el)TK.el.pause();$('#play').textContent='play'}
 
 /* ---------- the sound: the clip's stretch of the track, mixed, levelled, faded ---------- */
 async function decodeAB(ab){const c=ac||new (window.AudioContext||window.webkitAudioContext)();ac=c;return new Promise((res,rej)=>{const p=c.decodeAudioData(ab.slice(0),res,rej);if(p&&p.then)p.then(res,rej)})}
@@ -795,7 +851,7 @@ async function dec(key,getter){if(decoded.has(key))return decoded.get(key);const
  if(decoded.size>6)decoded.delete(decoded.keys().next().value);return p}
 function audMode(){const m=C.audio[SG.id]||'backing';if(m==='guide'&&!guideLayer())return 'backing';return m}
 const guideLayer=()=>SG&&(SG.layers||[]).find(l=>l.guide);
-const vidAud=()=>L().bgType==='video'&&VIDBLOB&&VS().aud!=='off'?VS():null;
+const vidAud=()=>!TKON()&&L().bgType==='video'&&VIDBLOB&&VS().aud!=='off'?VS():null;
 /* loudness per preset. instagram, tiktok and youtube all turn louder clips down to about -14 LUFS, so each preset aims there,
    with peaks kept under -1 dB. the spotify canvas is silent. "as mastered" leaves the level alone. */
 const LOUD={story:-14,reel:-14,square:-14,youtube:-14,asis:-14,canvas:null};
@@ -818,10 +874,14 @@ function setLoud(buf,T){const before=lufsOf(buf);if(T==null||!isFinite(before))r
  for(let c=0;c<buf.numberOfChannels;c++){const x=buf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]*=k}
  return{before,after:before+gdb,T,capped:room<want-.05,g:gdb}}
 const fmtLU=v=>isFinite(v)?(v<0?'−':'')+Math.abs(v).toFixed(1):'silent';
-async function mix(){const mode=audMode(),nudge=C.nudge[SG.id]||0,va=vidAud(),LT=loudTarget();const key=[SG.id,CT.cs.toFixed(2),CT.ce.toFixed(2),mode,nudge,va?[va.aud,va.vol,va.start,va.len,va.end,VIDBLOB.size].join(','):'-',LT==null?'as':LT].join('|');if(MIX&&mixKey===key)return MIX;if(mixing&&mixing.key===key)return mixing.p;
+async function mix(){const mode=audMode(),nudge=C.nudge[SG.id]||0,va=vidAud(),LT=loudTarget();const key=[SG.id,TKON()?TK.rec.at+':'+(TK.inst?TK.inst.size:0)+':'+(TK.orig?TK.orig.size:0):'',CT.cs.toFixed(2),CT.ce.toFixed(2),mode,nudge,va?[va.aud,va.vol,va.start,va.len,va.end,VIDBLOB.size].join(','):'-',LT==null?'as':LT].join('|');if(MIX&&mixKey===key)return MIX;if(mixing&&mixing.key===key)return mixing.p;
  const p=(async()=>{const parts=[];
-  if(mode==='own'){const rec=await media.get('mix:'+SG.id);if(!rec)throw new Error('pick the finished song first.');parts.push({b:await dec('mix:'+SG.id+rec.size,()=>rec.blob),off:nudge,gain:1,norm:true})}
-  else{const base=await dec('a:'+SG.id,()=>own&&SG.id==='own'?own.audio:dget(dep,'audio',SG.id));const gdb=SG.lufs!=null?clamp(-14-SG.lufs,-12,12)+(SG.trim||0):0;parts.push({b:base,off:0,gain:Math.pow(10,gdb/20),norm:SG.lufs==null});
+  if(TKON()){const n=takeNudge();
+   if(takeSound()==='original'){if(!TK.orig)throw new Error("add the original song for this take first.");parts.push({b:await dec('t:o:'+TK.id+':'+TK.rec.at+':'+TK.orig.size,()=>TK.orig),off:-n,gain:1,norm:true})}
+   else{if(TK.inst)parts.push({b:await dec('t:i:'+TK.id+':'+TK.rec.at+':'+TK.inst.size,()=>TK.inst),off:-n,gain:.75,norm:true});
+    try{parts.push({b:await dec('t:v:'+TK.id+':'+TK.rec.at,()=>TK.blob),off:CT.cs,gain:1,norm:true})}catch(e){if(!TK.inst)throw new Error("couldn't read the take's own sound here.")}}}
+  else if(mode==='own'){const rec=await media.get('mix:'+SG.id);if(!rec)throw new Error('pick the finished song first.');parts.push({b:await dec('mix:'+SG.id+rec.size,()=>rec.blob),off:nudge,gain:1,norm:true})}
+  else{const base=await dec('a:'+SG.id,baseSrc);const gdb=SG.lufs!=null?clamp(-14-SG.lufs,-12,12)+(SG.trim||0):0;parts.push({b:base,off:0,gain:Math.pow(10,gdb/20),norm:SG.lufs==null});
    for(const ly of SG.layers||[]){const on=ly.guide?mode==='guide':ly.on!==false;if(!on)continue;try{parts.push({b:await dec('a:'+ly.id,()=>dget(dep,'audio',ly.id)),off:0,gain:Math.pow(10,gdb/20)*(ly.guide?.9:1)})}catch(e){}}}
   /* your video's own sound, under the song or at full level, following the same start, loop or hold as the picture */
   if(va){try{parts.push({b:await dec('v:'+VIDBLOB.size+':'+(VIDBLOB.name||''),()=>VIDBLOB),vid:1,gain:va.aud==='full'?1:va.vol})}catch(e){VNOAUD=true}}
@@ -872,12 +932,12 @@ async function make(){const M=await encoder().catch(e=>{throw e});const q=C.q===
  busy={out,stop:false};await out.start();
  /* a video background is read frame by frame, looping */
  let vit=null,vtrack=null,vdur=0,vfirst=0;
- if(L().bgType==='video'){const rec=await media.get('video');if(rec){try{const input=new M.Input({source:new M.BlobSource(rec.blob),formats:M.ALL_FORMATS});vtrack=await input.getPrimaryVideoTrack();
+ const tkv=TKON();if(tkv||L().bgType==='video'){const rec=tkv?{blob:TK.blob}:await media.get('video');if(rec){try{const input=new M.Input({source:new M.BlobSource(rec.blob),formats:M.ALL_FORMATS});vtrack=await input.getPrimaryVideoTrack();
    if(vtrack){if(!(await vtrack.canDecode()))throw new Error("this browser can't read your video to make the file (often an iphone hevc video). in the camera's settings choose most compatible, or try safari.");
     vfirst=await vtrack.getFirstTimestamp();vdur=(await vtrack.computeDuration())-vfirst;
     /* whole frames, scaled down only as far as the frame needs, so the framing is the preview's */
-    const dw=vtrack.displayWidth,dh=vtrack.displayHeight,kk=Math.min(1,Math.max(OW/dw,OH/dh)*Math.max(1,VS().zoom));const sink=new M.CanvasSink(vtrack,{width:Math.max(2,Math.round(dw*kk/2)*2),height:Math.max(2,Math.round(dh*kk/2)*2),fit:'fill',poolSize:2});
-    const N=Math.ceil((CT.ce-CT.cs)*fps);const ts=function*(){for(let i=0;i<N;i++)yield vfirst+vidT(CT.cs+i/fps,vdur)};vit=sink.canvasesAtTimestamps(ts())[Symbol.asyncIterator]()}}catch(e){if(/can't read your video/.test(e.message))throw e;throw new Error("couldn't read your video to make the file: "+(e.message||'unknown problem')+'.')}}}
+    const dw=vtrack.displayWidth,dh=vtrack.displayHeight,kk=Math.min(1,Math.max(OW/dw,OH/dh)*Math.max(1,tkv?1:VS().zoom));const sink=new M.CanvasSink(vtrack,{width:Math.max(2,Math.round(dw*kk/2)*2),height:Math.max(2,Math.round(dh*kk/2)*2),fit:'fill',poolSize:2});
+    const N=Math.ceil((CT.ce-CT.cs)*fps);const ts=function*(){for(let i=0;i<N;i++)yield vfirst+(tkv?clamp(i/fps,0,Math.max(0,vdur-.05)):vidT(CT.cs+i/fps,vdur))};vit=sink.canvasesAtTimestamps(ts())[Symbol.asyncIterator]()}}catch(e){if(/can't read your video/.test(e.message))throw e;throw new Error("couldn't read your video to make the file: "+(e.message||'unknown problem')+'.')}}}
  const ap=as?as.add(buf):Promise.resolve();const N=Math.ceil((CT.ce-CT.cs)*fps);const keepV=vidFrame;
  try{for(let i=0;i<N;i++){if(busy.stop)throw new Error('stopped');const t=CT.cs+i/fps;
    if(vit){const r=await vit.next();vidFrame=r&&r.value?r.value.canvas:vidFrame}
@@ -895,15 +955,16 @@ async function realtime(OW,OH,fps,buf){if(range().mode==='canvas')throw new Erro
  const st=new MediaStream([...oc.captureStream(fps).getVideoTracks(),...dest.stream.getAudioTracks()]);const rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:5e6});const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
  busy={stop:false};prog(.02,'this browser makes it in real time: keep this page open.');
  return new Promise((res,rej)=>{rec.onstop=()=>{g=cv.getContext('2d');if(busy.stop)return rej(new Error('stopped'));res({blob:new Blob(chunks,{type:type.split(';')[0]}),ext:type.includes('mp4')?'mp4':'webm'})};
-  frame(CT.cs,q,ox,true);rec.start(500);const t0=ac.currentTime+.1;s.start(t0);if(VID&&L().bgType==='video'){VID.currentTime=vidT(CT.cs);VID.play().catch(()=>{})}
-  const tick=()=>{const t=CT.cs+(ac.currentTime-t0);if(busy.stop||t>=CT.ce){try{s.stop()}catch(e){}if(VID)VID.pause();rec.stop();return}frame(Math.max(CT.cs,t),q,ox,true);if((tick.n=(tick.n||0)+1)%15===0)prog((t-CT.cs)/(CT.ce-CT.cs),'recording it in real time: '+fmtT(t-CT.cs)+' of '+fmtT(CT.ce-CT.cs)+'. keep this page open.');requestAnimationFrame(tick)};tick()})}
+  frame(CT.cs,q,ox,true);rec.start(500);const t0=ac.currentTime+.1;s.start(t0);if(VID&&L().bgType==='video'){VID.currentTime=vidT(CT.cs);VID.play().catch(()=>{})}if(TKON()){TK.el.currentTime=0;TK.el.play().catch(()=>{})}
+  const tick=()=>{const t=CT.cs+(ac.currentTime-t0);if(busy.stop||t>=CT.ce){try{s.stop()}catch(e){}if(VID)VID.pause();if(TK&&TK.el)TK.el.pause();rec.stop();return}frame(Math.max(CT.cs,t),q,ox,true);if((tick.n=(tick.n||0)+1)%15===0)prog((t-CT.cs)/(CT.ce-CT.cs),'recording it in real time: '+fmtT(t-CT.cs)+' of '+fmtT(CT.ce-CT.cs)+'. keep this page open.');requestAnimationFrame(tick)};tick()})}
 
 /* ---------- the page ---------- */
 const songLabel=s=>s.name||'untitled';
-function paintSongs(){const sel=$('#song');sel.innerHTML=songs.map(s=>'<option value="'+esc(s.id)+'">'+esc(songLabel(s))+'</option>').join('')+(own?'<option value="own">'+esc(own.song.name)+' (your own)</option>':'');if(SG)sel.value=SG.id}
-async function openSong(id){stop();SG=id==='own'&&own?own.song:songs.find(s=>s.id===id)||songs[0]||(own&&own.song)||null;if(!SG){$('#none').hidden=false;$('#app').hidden=true;$('#sticky').hidden=true;return}
+function paintSongs(){const sel=$('#song');sel.innerHTML=songs.map(s=>'<option value="'+esc(s.id)+'">'+esc(songLabel(s))+'</option>').join('')+(own?'<option value="own">'+esc(own.song.name)+' (your own)</option>':'')+TAKES.map(x=>'<option value="'+esc(x.id)+'">'+esc(takeLabel(x))+'</option>').join('');if(SG)sel.value=SG.id}
+async function openSong(id){stop();const tr=TAKES.find(x=>x.id===id)||(!songs.length&&!own&&id!=='own'&&TAKES[0])||null;if(tr){try{await takeLoad(tr)}catch(e){TK=null}}else TK=null;
+ SG=TK&&tr?TK.song:id==='own'&&own?own.song:songs.find(s=>s.id===id)||songs[0]||(own&&own.song)||null;if(!SG){$('#none').hidden=false;$('#app').hidden=true;$('#sticky').hidden=true;return}
  $('#none').hidden=true;$('#app').hidden=false;$('#sticky').hidden=false;C.song=SG.id;save();$('#song').value=SG.id;LINES=linesOf(retimed(SG));MIX=null;ENV=null;lay.clear();
- paintRange();tPos=still();paintAud();$('#tTitle').value=C.titles[SG.id]||'';$('#tTitle').placeholder=SG.name||'the song\'s name';sizePreview();requestAnimationFrame(pinPreview);warm();paintQuick();paintTiming();paintSeries()}
+ paintRange();tPos=still();paintAud();paintTake();$('#tTitle').value=C.titles[SG.id]||'';$('#tTitle').placeholder=SG.name||'the song\'s name';sizePreview();requestAnimationFrame(pinPreview);warm();paintQuick();paintTiming();paintSeries()}
 function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES[i];return '<option value="'+i+'">'+fmtT(l.t0)+'  '+esc(l.x.slice(0,44))+(l.x.length>44?'…':'')+'</option>'};
  $('#from').innerHTML=LINES.map((_,i)=>opt(i)).join('');$('#to').innerHTML=LINES.map((_,i)=>opt(i)).join('');$('#from').value=a;$('#to').value=b;
  const secs=[];LINES.forEach((l,i)=>{if(!secs.length||secs[secs.length-1].sec!==l.sec)secs.push({sec:l.sec,a:i,b:i});else secs[secs.length-1].b=i});
@@ -916,6 +977,7 @@ function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES
   mode==='canvas'?'an 8 second spotify canvas: it loops, with no sound.':mode==='short'?'a 7 second hook: a story, or the start of a reel.':mode==='story'?'one instagram story.':mode==='reel'?'a reel for instagram, tiktok or shorts.':
   mode==='full'?(d<=180?'the whole song: fits a reel (they take up to 3 minutes) or youtube.':'the whole song: longer than a reel, so it\'s one for youtube. make reels from its parts.'):
   d<=60?'fits reels, tiktok and shorts.':d<=180?'fits reels (up to 3 minutes), tiktok and youtube.':'a full lyric video: youtube, or tiktok up to 10 min.');
+ if(TKON())$('#len').innerHTML='<b>'+fmtT(d)+'</b> long: the whole take, from '+fmtT(CT.cs)+' in the song.';
  $('#msg').textContent=SG.name+' · '+fmtT(d);tPos=clamp(tPos,CT.cs,CT.ce);paintHooks()}
 const still=()=>{const l=LINES[CT.a];return l?clamp(l.words[Math.min(l.words.length-1,Math.floor(l.words.length*.6))].t0+.05,CT.cs,CT.ce):CT.cs};
 function setRange(p){const r=range();C.ranges[SG.id]={a:r.a,b:r.b,mode:r.mode,len:r.len,...p};save();stop();paintRange();tPos=still();MIX=null;draw();warm();paintQuick()}
@@ -1070,7 +1132,7 @@ const hmarks=()=>{C.hookM=C.hookM||{};return C.hookM[tk(SG)]||(C.hookM[tk(SG)]={
 const hkey=(len,i)=>len+'|'+normL(LINES[i].x);
 let SENV=null,senvBusy=null;
 function songEnv(){const id=tk(SG);if(SENV&&SENV.id===id)return SENV.e;if(senvBusy===id)return null;senvBusy=id;
- dec('a:'+SG.id,()=>own&&SG.id==='own'?own.audio:dget(dep,'audio',SG.id)).then(b=>{const n=Math.ceil(b.duration*10),e=new Float32Array(n),ch=b.getChannelData(0),step=Math.floor(b.sampleRate/10);let tot=0;
+ dec('a:'+SG.id,baseSrc).then(b=>{const n=Math.ceil(b.duration*10),e=new Float32Array(n),ch=b.getChannelData(0),step=Math.floor(b.sampleRate/10);let tot=0;
   for(let k=0;k<n;k++){let v=0;const o=k*step;for(let i=0;i<step&&o+i<ch.length;i+=4)v+=ch[o+i]*ch[o+i];e[k]=Math.sqrt(v/(step/4));tot+=e[k]}const m=tot/n||1;for(let k=0;k<n;k++)e[k]/=m;
   SENV={id,e};senvBusy=null;if(SG&&tk(SG)===id)paintHooks()}).catch(()=>{senvBusy=null})
  return null}
@@ -1287,7 +1349,7 @@ function hookRank(secs){/* one of each repeated part: the first time it comes */
 function hookNo(){C.hookNo=C.hookNo||{};return C.hookNo[SG.id]||(C.hookNo[SG.id]=[])}
 function hookGuess(secs){if(secs.length<2)return null;const no=hookNo(),r=hookRank(secs);return r.find(x=>!no.includes(hookKey(x)))||r[0]||null}
 function hookLearn(s,good,k){const secs=secsOf(),f=hookF(s,secs),w=hookW(),lr=.2*(k||1)*(good?1:-1);for(const x in f)w[x]=Math.max(-3,Math.min(3,(w[x]||0)+lr*(f[x]-(x==='first'?.2:.5))));C.hookW=w;save()}
-function paintQuick(){if(!SG)return;const all=[...songs.map(s=>({id:s.id,n:songLabel(s)})),...(own?[{id:'own',n:own.song.name+' (your own)'}]:[])];
+function paintQuick(){if(!SG)return;const all=[...songs.map(s=>({id:s.id,n:songLabel(s)})),...(own?[{id:'own',n:own.song.name+' (your own)'}]:[]),...TAKES.map(x=>({id:x.id,n:takeLabel(x)}))];
  $('#qSong').innerHTML=all.slice(0,8).map(s=>'<button data-id="'+esc(s.id)+'" aria-pressed="'+(s.id===SG.id||(s.id==='own'&&SG===(own&&own.song)))+'">'+esc(s.n)+'</button>').join('')+(all.length>8?'<span class="note" style="margin:6px 0 0">more in the list at the top.</span>':'');
  const secs=secsOf(),h=hookGuess(secs),{a,mode}=range();
  const hk=$('#qHook');hk.innerHTML=secs.map(s=>{const w=LINES[s.a].x.split(/\s+/).slice(0,4).join(' ');return '<button data-a="'+s.a+'" data-b="'+s.b+'" aria-pressed="'+(mode!=='full'&&a===s.a)+'">'+esc(w)+(s===h?' <small>the hook?</small>':'')+'</button>'}).join('')+(h?'<div class="hookfb" role="group" aria-label="is the hook guess right?"><span class="note" style="margin:0">is that the hook?</span><button data-fb="1" data-a="'+h.a+'">yes</button><button data-fb="0" data-a="'+h.a+'">not it</button></div>':'');
@@ -1371,6 +1433,9 @@ function pickOrig(){const inp=document.createElement('input');inp.type='file';in
 $('#aud').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
  if(v==='own'){media.get('mix:'+SG.id).then(rec=>{if(rec){C.audio[SG.id]='own';save();stop();MIX=null;paintAud();warm()}else pickOrig()});return}
  C.audio[SG.id]=v;save();stop();MIX=null;paintAud();warm()};
+$('#takeAud').onclick=e=>{const b=e.target.closest('button');if(!b||!TKON())return;C.audio[SG.id]=b.dataset.v;save();const was=playing;stop();MIX=null;paintTake();if(was)play();else warm()};
+$('#takeNudge').onclick=e=>{const b=e.target.closest('button');if(!b||!TKON())return;const d=+b.dataset.d;C.nudge[SG.id]=d?Math.round(clamp(takeNudge()+d,-5,5)*10)/10:0;save();const was=playing;stop();MIX=null;paintTake();if(was)play();else warm()};
+$('#takeInst').onclick=()=>takeFile('i');$('#takeOrig').onclick=()=>takeFile('o');
 $('#origPick').onclick=pickOrig;$('#origAuto').onclick=()=>autoAlign(false);
 /* where the instrumental sits inside the original. the instrumental is in the original sample for sample and the voice is just noise to it,
    so the waveforms are matched over the whole song (up to 5 minutes) with a whitened cross-correlation: one sharp peak, whatever repeats, to half a millisecond.
@@ -1385,7 +1450,7 @@ function gcc(a,b,M){let n=1;while(n<a.length+b.length)n<<=1;const ar=new Float64
 function best(a,b,M){let bl=0,bv=-Infinity;for(let l=-M;l<=M;l++){let c=0,e=1e-9;for(let i=0;i<a.length;i++){const y=b[i+l+M]||0;c+=a[i]*y;e+=y*y}c/=Math.sqrt(e);if(c>bv){bv=c;bl=l}}return{l:bl,v:bv}}
 let aligning=false;
 async function autoAlign(first){if(aligning||!SG)return;const rec=await media.get('mix:'+SG.id);if(!rec)return;aligning=true;$('#origAuto').disabled=true;$('#origAuto').textContent='lining it up…';
- try{const inst=await dec('a:'+SG.id,()=>own&&SG.id==='own'?own.audio:dget(dep,'audio',SG.id)),orig=await dec('mix:'+SG.id+rec.size,()=>rec.blob);
+ try{const inst=await dec('a:'+SG.id,baseSrc),orig=await dec('mix:'+SG.id+rec.size,()=>rec.blob);
   await new Promise(r=>setTimeout(r,30));
   const T=Math.min(inst.duration,300),a=lowOf(inst,0,T,2000),b=lowOf(orig,0,Math.min(orig.duration,T+10),2000),c=gcc(a,b,Math.round(10*a.rate));let lag=c.l/a.rate;
   const u0=Math.max(0,(LINES[0]?LINES[0].t0:0)),s1=Math.min(inst.duration,u0+12),a2=lowOf(inst,u0,s1,8000),R3=a2.rate,m=Math.round(.002*R3),b2=lowOf(orig,u0+lag-m/R3,s1+lag+m/R3,8000);lag+=best(a2,b2,m).l/R3;
@@ -1565,9 +1630,11 @@ window.__clips={frame:(t)=>{tPos=t;draw()},state:()=>({C,CT,lines:LINES.length,s
  const old=await media.get('font');if(old&&old.buf){OWN.push({id:'own',n:old.name||'my font',buf:old.buf});await media.put('fonts',OWN.map(x=>({id:x.id,n:x.n,buf:x.buf}))).catch(()=>{});await media.del('font')}
  if(!allFonts().some(x=>x.id===L().font))L().font='system';
  paintFonts();
+ try{const td=await takeDb();TAKES=td?((await dget(td,'takes'))||[]).filter(x=>x&&x.id&&x.video).sort((a,b)=>b.at-a.at):[]}catch(e){TAKES=[]}
  $('#tArtist').value=C.artist||'';paintSongs();paintLooks();paintMade();
  const want=decodeURIComponent((location.hash.match(/song=([^&]+)/)||[])[1]||'');const byName=want&&songs.find(s=>s.name===want||s.id===want);
- await loadFont(L().font).catch(()=>{});await openSong(byName?byName.id:C.song);thumbsSoon()})();
+ const wantT=decodeURIComponent((location.hash.match(/take=([^&]+)/)||[])[1]||'');const byTake=wantT&&TAKES.find(x=>x.id===wantT);
+ await loadFont(L().font).catch(()=>{});await openSong(byTake?byTake.id:byName?byName.id:C.song);if(byTake)toast('your take is in, synced: the sound from '+fmtT(TK?TK.anchor:0)+', the words on their lines.');thumbsSoon()})();
 })();
 </script>
 </body></html>
