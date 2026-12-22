@@ -171,7 +171,7 @@ export async function sendTake(rec: SentTake): Promise<boolean> {
     song). its words and timings are left as they are */
 export async function markSong(
   id: string,
-  ref: TakeRef,
+  ref: TakeRef | null,
   credits: SongCredits,
   releaseLink: string,
 ): Promise<boolean> {
@@ -188,7 +188,13 @@ export async function markSong(
         const was = sg.credits && typeof sg.credits === "object" ? sg.credits : {};
         const keep = (k: keyof SongCredits) => credits[k].trim() || (typeof was[k] === "string" ? was[k] : "") || "";
         const merged: SongCredits = { writer: keep("writer"), producer: keep("producer"), featured: keep("featured"), release: keep("release") };
-        const next: DepSong = { ...sg, take: ref };
+        const link0 = typeof sg.releaseLink === "string" ? sg.releaseLink : "";
+        const adds =
+          (Object.keys(merged) as (keyof SongCredits)[]).some((k) => merged[k] && merged[k] !== (was[k] ?? "")) ||
+          (releaseLink.trim() !== "" && releaseLink.trim() !== link0);
+        // nothing new to add and no take: the song is left exactly as it is
+        if (!ref && !adds) return;
+        const next: DepSong = ref ? { ...sg, take: ref } : { ...sg };
         if (Object.values(merged).some(Boolean)) next.credits = merged;
         const link = releaseLink.trim() || (typeof sg.releaseLink === "string" ? sg.releaseLink : "");
         if (link) next.releaseLink = link;
@@ -218,3 +224,7 @@ export async function markSong(
   }
   return ok;
 }
+
+/** kept set.: before a take, the credits and release link typed here go on the song for ident. to read */
+export const saveCredits = async (id: string, credits: SongCredits, releaseLink: string) =>
+  Object.values(credits).some((v) => v.trim()) || releaseLink.trim() ? markSong(id, null, credits, releaseLink) : true;

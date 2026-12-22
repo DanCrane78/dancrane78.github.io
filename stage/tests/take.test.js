@@ -21,10 +21,18 @@ t('a song pack restore keeps the words before it',/keepBefore\(wordsNow\(\)\);\s
 t('credits and the release link ride on the song record, an empty field never wiping one',/credits\[k\]\.trim\(\) \|\| \(typeof was\[k\]/.test(keep)&&/sg\.credits=f\.credits/.test(dep)&&/\}, credits, releaseLink\);/.test(app));
 t('ident.: end card, caption, alt text and print credits from the take',/function endCard\(t\)\{if\(!endOn\(\)/.test(ident)&&/tkStr\('caption'\)/.test(ident)&&/tkStr\('altText'\)/.test(ident)&&/id="takePrint"/.test(ident)&&/@page\{size:A4;margin:18mm\}/.test(ident));
 t('ident.: the worked hook starts the chorus of the next make five',/const wh=workedHook\(\);if\(wh!=null\)sug\.chorus=wh;/.test(ident));
+// kept set. alignment: wording, open in ident., the hub
+const hub=R('stage/kept-set.html');
+const userCopy=ident.replace(/\/\*[\s\S]*?\*\//g,'');
+t('ident.: no instagram, tiktok or youtube in what it shows',!/instagram|tiktok|youtube lyric|> ?youtube</i.test(userCopy)&&/keep clear of the buttons\./.test(ident)&&/social media safe area\./.test(ident));
+t('take.: open in ident. before and after the take',(app.match(/open in ident\./g)||[]).length>=2&&/const openInIdent = async/.test(app)&&/"\/ident\/#song=" \+ encodeURIComponent\(depSongId\)/.test(app));
+t('hub: direct link only, noindex, four rooms, no visit counter, offline',/<meta name="robots" content="noindex, nofollow">/.test(hub)&&(hub.match(/class="rooms"[\s\S]*?<\/nav>/)||[''])[0].split('<a ').length===5&&!/stats\.js/.test(hub)&&/'\/stage\/kept-set\.html'/.test(sw));
+t('hub: reads dep.\'s songs with dep.\'s own store setup and writes nothing',/indexedDB\.open\('dc-stage',1\)/.test(hub)&&!/readwrite|\.put\(|\.delete\(/.test(hub));
+t('dep. opens a song from a link, never over a show picking up mid-song',/get\('song'\);if\(hs\)\{try\{history\.replaceState.{0,80}if\(songs\.has\(hs\)&&!\(r&&r\.play/.test(dep));
 // nothing leaves the device
 const net=/\bfetch\(|XMLHttpRequest|sendBeacon|new WebSocket|EventSource\(/;t('no network calls in take.',!net.test(app)&&!net.test(keep)&&!net.test(built.replace(/https:\/\/react\.dev\/errors\/[^"' ]*/g,'')));
 // dep.'s song record: the take reference only
-t('the only writes to a dep. song are the take reference and the credits with the release link',(keep.match(/\.put\(/g)||[]).length===2&&/const next: DepSong = \{ \.\.\.sg, take: ref \};/.test(keep)&&/s\.put\(next\)/.test(keep)&&!/next\.(lines|name|bpm|dur|sections)\b/.test(keep)&&!/"audio", ?"readwrite"|"sets", ?"readwrite"/.test(keep));
+t('the only writes to a dep. song are the take reference and the credits with the release link',(keep.match(/\.put\(/g)||[]).length===2&&/const next: DepSong = ref \? \{ \.\.\.sg, take: ref \} : \{ \.\.\.sg \};/.test(keep)&&/if \(!ref && !adds\) return;/.test(keep)&&/s\.put\(next\)/.test(keep)&&!/next\.(lines|name|bpm|dur|sections)\b/.test(keep)&&!/"audio", ?"readwrite"|"sets", ?"readwrite"/.test(keep));
 t('ident.\'s finished song is read, never written',!/"dep-clips"[\s\S]{0,400}readwrite/.test(keep.slice(keep.indexOf('identOriginal'))));
 // dep.: ways in, never while a song plays, not gated
 const toTake=(dep.match(/function toTake\(h\)\{[^}]*\}/)||[''])[0];
@@ -38,7 +46,7 @@ t('ident.: the take\'s video is the picture only while it is open',/if\(TKON\(\)
 t('ident.: chosen sound from anchor + nudge, the live take with its own sound',/off:-n,gain:1,norm:true/.test(ident)&&/off:CT\.cs,gain:1,norm:true/.test(ident));
 // the page, offline
 t('take.html loads the built files, titled take. in dep.',/<title>take\. in dep\.<\/title>/.test(page)&&/\/stage\/take\.js/.test(page)&&/\/stage\/take\.css/.test(page));
-t('take. is in the offline cache, and the cache is bumped',/'\/stage\/take\.html','\/stage\/take\.js','\/stage\/take\.css'/.test(sw)&&/dc-studio-v100/.test(sw));
+t('take. is in the offline cache, and the cache is bumped',/'\/stage\/take\.html','\/stage\/take\.js','\/stage\/take\.css'/.test(sw)&&/dc-studio-v101/.test(sw));
 // the built files are the source as it is now
 const tmp=fs.mkdtempSync(path.join(require('os').tmpdir(),'take-'));const src=path.join(__dirname,'..','take-src');
 try{execSync(`bun build src/main.tsx --outfile ${tmp}/take.js --minify --target browser --define process.env.NODE_ENV='"production"' && npx tailwindcss -i src/theme.css -o ${tmp}/take.css --minify`,{cwd:src,stdio:'pipe'});

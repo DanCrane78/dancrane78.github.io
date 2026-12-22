@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SafeAreaTopScrim } from "./safeArea";
 // take. in dep.: the shared song is dep.'s own song record on this device
-import { depInstrumental, depSong, depSongs, identOriginal, markSong, sendTake, wordsOf, type DepSong } from "./keep";
+import { depInstrumental, depSong, depSongs, identOriginal, markSong, saveCredits, sendTake, wordsOf, type DepSong } from "./keep";
 
 // take. — film yourself over your instrumental, words on screen,
 // clean video out for ident. Everything stays on this phone:
@@ -1414,6 +1414,19 @@ export function App() {
     }
   };
 
+  // kept set.: open in ident., before or after the take. With a take it
+  // goes across whole (above); before one, ident. opens on the dep. song,
+  // words timed, with the credits and release link typed here on it.
+  const openInIdent = async () => {
+    if (take) return sendToIdent();
+    if (depSongId) {
+      await saveCredits(depSongId, credits, releaseLink);
+      location.href = "/ident/#song=" + encodeURIComponent(depSongId);
+      return;
+    }
+    location.href = "/ident/";
+  };
+
   const copyPack = async () => {
     try {
       await navigator.clipboard.writeText(buildPack());
@@ -1981,7 +1994,7 @@ export function App() {
                   disabled={sending}
                   onClick={() => void sendToIdent()}
                 >
-                  {sending ? "sending…" : "send to ident."}
+                  {sending ? "sending…" : "open in ident."}
                 </button>
                 <button type="button" className={brickButton} onClick={() => void saveTake()}>
                   share / save video.
@@ -1999,6 +2012,10 @@ export function App() {
                   copy pack.
                 </button>
               </div>
+              <p className="pt-3 text-base lowercase leading-snug text-[var(--dim)]">
+                open in ident. takes the video, both songs and the timed words across, on this phone. nothing is
+                uploaded. the steps below are the other way, by file.
+              </p>
               <ol className="list-decimal space-y-1 pl-6 pt-4 text-base lowercase leading-snug">
                 <li>save the video and the ident pack.</li>
                 <li>open ident. and add the take video.</li>
@@ -2398,6 +2415,19 @@ export function App() {
                     back to last take.
                   </button>
                 )}
+                {/* kept set.: the way to ident., before the take too */}
+                <div className="pt-4">
+                  <button type="button" className={`${bigButton} disabled:opacity-40`} disabled={sending} onClick={() => void openInIdent()}>
+                    open in ident.
+                  </button>
+                  <p className="pt-2 text-base lowercase leading-snug text-[var(--dim)]">
+                    {take
+                      ? "the last take, both songs and the timed words go across, on this phone."
+                      : depSongId
+                        ? "no take yet. ident. opens on the song, words timed, so you can see where the take lands."
+                        : "no take yet, and no dep. song picked above. ident. opens on its own."}
+                  </p>
+                </div>
                 <p className="pt-4 text-base lowercase leading-snug text-[var(--dim)]">
                   camera playing up?{" "}
                   <label className="cursor-pointer text-[var(--text)] underline underline-offset-4">
