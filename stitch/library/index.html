@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#e8e2d8"><title>whole library. stitch song.</title>
+<link rel="icon" href="/stitch/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/stitch/icon-180.png"><link rel="stylesheet" href="/stitch/stitch.css">
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})</script>
+</head><body class="ss-page">
+<main>
+<h1>whole library.</h1>
+<p>every song, set, word, timing and sound the tools keep in this browser, in one dated file. keep it in files, icloud drive, google drive or dropbox. open it here on another phone or computer.</p>
+<p class="dim">nothing here goes anywhere by itself. there's no account, and saving is always free.</p>
+<section aria-labelledby="outH"><h2 id="outH">save it.</h2>
+<ul id="have" aria-live="polite"><li>looking at what's here.</li></ul>
+<div id="gone" class="warn" hidden></div>
+<label class="tick"><input type="checkbox" id="who"> put promoters' names and numbers in too.</label>
+<div class="row"><button class="go" id="make" disabled>make the file.</button><button class="go" id="send" hidden></button></div>
+<p id="outSay" role="status"></p></section>
+<section aria-labelledby="inH"><h2 id="inH">bring one back.</h2>
+<p class="dim">close the tools in any other tab first. you see what's in the file before anything changes.</p>
+<div class="row"><button id="pick">choose a library file.</button></div><input type="file" id="file" hidden>
+<p id="inSay" role="status"></p>
+<div id="view" hidden><h2 id="vH" tabindex="-1"></h2><ul id="vList"></ul><div id="vWarn" class="warn" hidden></div>
+<label class="tick" id="dT"><input type="checkbox" id="differs"> <span></span></label><label class="tick" id="sT"><input type="checkbox" id="settings"> use the settings in the file too.</label>
+<div class="row"><button class="go" id="merge">add it to what's here.</button><button id="replace">replace everything here.</button><button id="leave">leave it.</button></div></div>
+<div id="prev" hidden><h2>the library before.</h2><p id="prevSay"></p><div class="row"><button id="back">put it back.</button></div></div></section>
+<noscript><p>this page needs javascript on.</p></noscript>
+</main>
+<script src="/stitch/bar.js" data-tool="whole library"></script><script src="/stitch/pack.js"></script><script src="/stitch/spine.js"></script><script src="library.js"></script>
+<script>
+const L=StitchLibrary,$=s=>document.querySelector(s),plain=e=>e&&e.plain?e.message:'something went wrong here. nothing was changed. try again.',mb=n=>n<1e6?'under 1 mb':Math.round(n/1e6)+' mb',when=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).toLowerCase();
+const NAMES={song:['song','songs'],set:['set','sets'],draft:['draft','drafts'],sheet:['press sheet','press sheets'],sound:['sound of yours','sounds of yours'],setting:['setting','settings'],pack:['song pack','song packs'],other:['other thing','other things'],'loose audio':['spare audio file','spare audio files']};
+const say=(id,t)=>{$(id).textContent=t},li=t=>{const e=document.createElement('li');e.textContent=t;return e};
+const count=us=>{const n={};for(const u of us){const k=u.tool+'|'+u.kind;(n[k]=n[k]||[]).push(u)}return Object.entries(n).map(([k,a])=>{const[t,kind]=k.split('|'),w=NAMES[kind]||NAMES.other;return a.length+' '+w[a.length>1?1:0]+' in '+t+(['song','set','draft','sheet'].includes(kind)?': '+a.slice(0,6).map(u=>u.label).join(', ')+(a.length>6?' and '+(a.length-6)+' more':''):kind==='other'?': '+a.map(u=>u.label).join(', '):'')})};
+let made=null,seen=null;
+async function have(){try{const us=await L.index();$('#have').replaceChildren(...(us.length?count(us):['nothing saved in this browser yet.']).map(li));$('#make').disabled=!us.length;const m=us.flatMap(u=>u.missing);$('#gone').hidden=!m.length;$('#gone').textContent=m.length?'no audio on this device for: '+m.join(', ')+'. the file will say so too.':''}catch(e){$('#have').replaceChildren(li('this browser won\'t let the page look. private browsing can do that.'))}}
+const reset=()=>{made=null;$('#send').hidden=true;$('#make').hidden=false};$('#who').onchange=()=>{reset();say('#outSay','')};
+$('#make').onclick=async()=>{const b=$('#make');if(b.disabled)return;b.disabled=true;try{made=await L.save({contacts:$('#who').checked,onStep:(i,n,l)=>say('#outSay','packing '+i+' of '+n+': '+l+'.')});b.hidden=true;$('#send').hidden=false;$('#send').textContent='save the file, '+mb(made.file.size)+'.';$('#send').focus();say('#outSay',made.file.name+' is ready. it isn\'t saved anywhere until you save it.'+(made.missing.length?' named but not inside: '+made.missing.join(', ')+'.':''))}catch(e){say('#outSay','the file couldn\'t be made'+(e&&/quota|memory|alloc/i.test(e.name+e.message)?': this device is short of room.':'. try again.'))}finally{b.disabled=false}};
+let busy=false;$('#send').onclick=async()=>{if(busy||!made)return;busy=true;try{const r=await StitchSpine.send(made.file);say('#outSay',r.how==='cancelled'?'not saved. the file is still ready: tap save again.':r.say)}finally{busy=false}};
+$('#pick').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#view').hidden=true;seen=null;say('#inSay','reading '+f.name+' and checking every file in it.');$('#pick').disabled=true;try{seen=await L.look(f);show(f)}catch(x){say('#inSay',plain(x))}finally{$('#pick').disabled=false}};
+function show(f){const by=s=>seen.rows.filter(r=>r.state===s&&!r.setting),names=a=>a.slice(0,12).map(r=>r.unit.label+' ('+r.unit.tool.replace(/\.$/,'')+')').join(', ')+(a.length>12?' and '+(a.length-12)+' more':''),out=[],d=by('differs'),n=by('new'),nw=by('newer'),o=by('older'),same=by('same');
+ if(n.length)out.push('new, not on this device: '+names(n)+'.');if(nw.length)out.push('newer in the file than here: '+names(nw)+'.');if(o.length)out.push('older in the file than here: '+names(o)+'. adding leaves yours alone.');if(d.length)out.push('different, and it can\'t tell which is newer: '+names(d)+'.');if(same.length)out.push('the same in both: '+same.length+'.');const only=seen.onlyHere.filter(u=>u.kind!=='setting');if(only.length)out.push('only on this device: '+only.slice(0,12).map(u=>u.label).join(', ')+(only.length>12?' and '+(only.length-12)+' more':'')+'. replacing takes '+(only.length>1?'them':'it')+' off.');
+ $('#vH').textContent='saved '+when(seen.list.at)+', '+mb(f.size)+'.';$('#vList').replaceChildren(...(out.length?out:['nothing in it.']).map(li));const w=[];if(seen.missing.length)w.push('named in the file, with no audio inside: '+seen.missing.join(', ')+'.');if(seen.odd)w.push(seen.odd+' thing'+(seen.odd>1?'s':'')+' in it this page doesn\'t know. left out.');$('#vWarn').hidden=!w.length;$('#vWarn').textContent=w.join(' ');
+ $('#dT').hidden=!d.length;$('#dT span').textContent='when adding, take the file\'s copy of the '+(d.length>1?d.length+' different ones':'different one')+' too.';$('#differs').checked=false;$('#settings').checked=false;$('#sT').hidden=!seen.rows.some(r=>r.setting&&r.state==='differs');$('#replace').textContent='replace everything here.';$('#replace').dataset.arm='';$('#view').hidden=false;say('#inSay','read, and every file in it checks out. nothing has changed yet.');$('#vH').focus()}
+async function go(mode){if(busy||!seen)return;busy=true;for(const b of document.querySelectorAll('#view button'))b.disabled=true;say('#inSay','keeping your library as it is now, then bringing the file in. leave this page open.');try{const r=await L.restore(seen,{mode,differs:$('#differs').checked,settings:$('#settings').checked});say('#inSay',r.changed?'done. '+(mode==='replace'?'this browser now has what\'s in the file.':r.changed+(r.changed>1?' things':' thing')+' brought in.')+' your library from before is kept here, to put back.':'nothing needed bringing in.');$('#view').hidden=true;seen=null;reset()}catch(e){say('#inSay',plain(e))}finally{busy=false;for(const b of document.querySelectorAll('#view button'))b.disabled=false;have();prev()}}
+$('#merge').onclick=()=>go('merge');$('#replace').onclick=e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='yes, replace everything here.';return}go('replace')};$('#leave').onclick=()=>{$('#view').hidden=true;seen=null;say('#inSay','left alone. nothing changed.')};
+async function prev(){const p=await L.previous();$('#prev').hidden=!p;if(p)$('#prevSay').textContent='kept '+when(p.at)+', '+p.why+'. putting it back keeps what\'s here now, so you can change your mind.'}
+$('#back').onclick=async()=>{if(busy)return;busy=true;$('#back').disabled=true;try{await L.putBack();say('#inSay','put back.')}catch(e){say('#inSay',plain(e))}finally{busy=false;$('#back').disabled=false;have();prev()}};
+have();prev();
+</script></body></html>

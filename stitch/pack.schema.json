@@ -1,0 +1,492 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "stitch-song-pack.schema.json",
+  "title": "stitch song pack v1",
+  "description": "Versioned song-pack contract. Unknown fields are preserved at every level (additionalProperties stays true) for additive versioning; stitch-song-pack.js validate() is the strict gate and additionally checks duplicate ids, line/section time order, embedded size, bytes/sha256 agreement with embedded data, and rejects __proto__/constructor/prototype keys, none of which JSON Schema can express. Links (url/link/href) must be https. Canonical packs carry packId/createdAt/updatedAt; validate() imports older packs missing them (or line/section/version ids, which normalise assigns collision-safely) with warnings instead of refusing.",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "packId",
+    "createdAt",
+    "updatedAt",
+    "song"
+  ],
+  "properties": {
+    "format": {
+      "const": "stitch-song-pack"
+    },
+    "version": {
+      "const": 1
+    },
+    "packId": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 64
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 64
+    },
+    "exportedBy": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^([a-zA-Z0-9][a-zA-Z0-9._-]*)?$",
+      "description": "Known tools: next-thing, draft, dep, take, ident, sleeve, press. Unknown slugs warn, not fail, so future tools stay additive."
+    },
+    "song": {
+      "$ref": "#/$defs/song"
+    },
+    "assets": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "status": {
+      "type": "object",
+      "description": "Per-tool status strings; unknown tool keys preserved.",
+      "propertyNames": {
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Tool-private data, preserved untouched on round trip."
+    }
+  },
+  "$defs": {
+    "song": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "artist": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "tempoBpm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 20,
+          "maximum": 300
+        },
+        "key": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "words": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "lines": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        },
+        "sections": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/section"
+          }
+        },
+        "versions": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/version"
+          },
+          "description": "dep. aligned versions of one song; each points at an asset in this pack."
+        },
+        "credits": {
+          "type": "object"
+        },
+        "release": {
+          "$ref": "#/$defs/release"
+        },
+        "cover": {
+          "type": "object"
+        },
+        "look": {
+          "type": "object"
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "altText": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "workedHook": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "deadlines": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/deadline"
+          }
+        },
+        "gig": {
+          "$ref": "#/$defs/gig"
+        }
+      }
+    },
+    "line": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "voice": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "start": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "end": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 86400
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "start": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "end": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 86400
+        }
+      }
+    },
+    "version": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "full-instrumental, instrumental, backing, guest-verse, full-vocal, full, vocal, custom or other; unknown roles warn, not fail."
+        },
+        "assetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "offsetSec": {
+          "type": "number",
+          "minimum": -120,
+          "maximum": 120
+        },
+        "trimDb": {
+          "type": "number",
+          "minimum": -60,
+          "maximum": 24
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "durationSec": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "tempoBpm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 20,
+          "maximum": 300
+        },
+        "firstBeatSec": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 3600
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "instrumental, backing, vocal, audio, take-video, video, cover, image, document or other; unknown kinds warn, not fail."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "mime": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(audio\\/wav|audio\\/x-wav|audio\\/vnd.wave|audio\\/mpeg|audio\\/mp4|audio\\/x-m4a|audio\\/m4a|audio\\/aac|audio\\/ogg|audio\\/webm|audio\\/flac|audio\\/aiff|audio\\/x-aiff|image\\/png|image\\/jpeg|image\\/jpg|image\\/webp|image\\/gif|image\\/avif|image\\/heic|image\\/heif|video\\/mp4|video\\/x-m4v|video\\/webm|video\\/quicktime|text\\/plain|application\\/pdf)?$"
+        },
+        "bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "sha256": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^([a-fA-F0-9]{64})?$",
+          "description": "SHA-256 of the asset bytes. When embedded, validate() verifies it against the decoded dataUrl."
+        },
+        "embedded": {
+          "type": "boolean"
+        },
+        "dataUrl": {
+          "type": "string",
+          "pattern": "^data:(audio\\/wav|audio\\/x-wav|audio\\/vnd.wave|audio\\/mpeg|audio\\/mp4|audio\\/x-m4a|audio\\/m4a|audio\\/aac|audio\\/ogg|audio\\/webm|audio\\/flac|audio\\/aiff|audio\\/x-aiff|image\\/png|image\\/jpeg|image\\/jpg|image\\/webp|image\\/gif|image\\/avif|image\\/heic|image\\/heif|video\\/mp4|video\\/x-m4v|video\\/webm|video\\/quicktime);base64,[A-Za-z0-9+/]+={0,2}$|^$",
+          "description": "Base64 media data URL only (audio/image/video allowlist, max 20MB decoded per asset and in total). Never javascript:, text/html or svg."
+        },
+        "durationSec": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "missing": {
+          "type": "boolean"
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "properties": {
+        "isrc": {
+          "type": "string",
+          "pattern": "^([A-Za-z]{2}-?[A-Za-z0-9]{3}-?\\d{2}-?\\d{5})?$"
+        },
+        "upc": {
+          "type": "string",
+          "pattern": "^([0-9][0-9 -]{10,16}[0-9])?$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2}([Tt ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([Zz]|[+-]\\d{2}:?\\d{2})?)?)?$"
+        },
+        "link": {
+          "type": "string",
+          "pattern": "^(https://.*)?$"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^(https://.*)?$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "distributor": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "gig": {
+      "type": "object",
+      "description": "gig bag. fields carried in the pack; contacts stay local unless the user shares the pack.",
+      "properties": {
+        "venue": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "parking": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2}([Tt ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([Zz]|[+-]\\d{2}:?\\d{2})?)?)?$"
+        },
+        "loadInAt": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2}([Tt ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([Zz]|[+-]\\d{2}:?\\d{2})?)?)?$"
+        },
+        "stageAt": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2}([Tt ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([Zz]|[+-]\\d{2}:?\\d{2})?)?)?$"
+        },
+        "leaveHomeAt": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2}([Tt ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([Zz]|[+-]\\d{2}:?\\d{2})?)?)?$"
+        },
+        "fee": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0
+        },
+        "promoter": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "phone": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 320,
+              "pattern": "^([^\\s@]+@[^\\s@]+\\.[^\\s@]+)?$"
+            }
+          }
+        }
+      }
+    },
+    "deadline": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2}([Tt ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([Zz]|[+-]\\d{2}:?\\d{2})?)?)?$",
+          "description": "ISO date or date-time."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "label": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "tool": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "dueAt": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^(\\d{4}-\\d{2}-\\d{2}([Tt ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([Zz]|[+-]\\d{2}:?\\d{2})?)?)?$"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
