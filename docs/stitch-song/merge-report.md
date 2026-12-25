@@ -120,3 +120,12 @@ landed at `/sleeve/`. one part waits on cloudflare: flux.
 - data preserved: same keys as the source. nothing was live at this address before.
 - tested: 40 browser checks at 320, 375, 390 and 1280, chromium, plus the flux route with made-up answers.
 - for dan: a new person's first cover says "dan crane. / stay home." with the house, as the source has it. "try one free sketch" sends the prompt to pollinations.ai when tapped, also from the source.
+
+## chunk 7. the stitch song. page.
+
+landed at `/stitch/`. not announced: noindex, not in the sitemap, nothing on the site links to it.
+- the supplied page, as written. dep. first and biggest, the order optional, the limits plain.
+- changed on the way in: the merge pack and its script are gone, jost comes from this site, and the tool rows open the real tools, as the notes ask. so one line had to change: "tap any of them to see it in the demo above." is now "tap any of them to open it."
+- tested: 18 browser checks at 320, 375, 390 and 1280, chromium.
+- for dan, left as written: "this is a prototype of the home screen", "prototypes first, then the real thing", and the optional live link, which only take. has. the address is public to anyone who has it, once this reaches `main`.
+- for dan: the tool pages load the site's visit counter (goatcounter, no cookies), as dep. and ident. always have. the decisions say diagnostics are opt-in. this page doesn't load it.
