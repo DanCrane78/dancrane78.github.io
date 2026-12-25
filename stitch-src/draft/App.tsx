@@ -213,7 +213,8 @@ function download(name: string, text: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // safari asks before it downloads. a slow yes still needs the link
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 async function copyText(text: string): Promise<boolean> {

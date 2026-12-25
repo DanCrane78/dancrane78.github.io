@@ -3003,11 +3003,14 @@ async function takeDraft(id){try{history.replaceState(null,'',location.pathname+
  edId=sg.id;showTab('song');paintSong();toast(sg.name+' is in your set, with its words from draft.')}
 
 /* ---------- every frame ---------- */
-let lastPaint=0,lastResume=0;
+let lastPaint=0,lastResume=0,wasOn=false;
 /* if the page closes mid-song (a crash, a phone call, a flat battery), it opens again on the same song, at the same place */
 const RK='dc-stage-resume';
 function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.id,idx:show.idx,s:at.play?pos():0,play:at.play,started:show.started,at:Date.now()}))}catch(e){}}
-(function loop(){requestAnimationFrame(loop);const now=performance.now();{const oa=onAir(),h=document.documentElement;if(oa!==h.classList.contains('onair')){h.classList.toggle('onair',oa);if(oa&&scrollY)scrollTo(0,0);paintPath();setTimeout(()=>{sizeCv();lv.refit()},60)}}
+(function loop(){requestAnimationFrame(loop);const now=performance.now();
+ /* stopped, on any screen: say so at once, or the next visit thinks the show was cut off */
+ if(wasOn!==!!at.play){wasOn=!!at.play;if(!wasOn)saveResume()}
+ {const oa=onAir(),h=document.documentElement;if(oa!==h.classList.contains('onair')){h.classList.toggle('onair',oa);if(oa&&scrollY)scrollTo(0,0);paintPath();setTimeout(()=>{sizeCv();lv.refit()},60)}}
  if(tab==='stage'){const sg=curSong();if(sg){const t=at.id===sg.id?heard():0;if(sg.manual)lv.line(show.line);else lv.draw(t-wsOf(sg),60/sg.bpm);paStage(sg,(at.id===sg.id&&at.pre>0?songNow(sg)??t:t)-wsOf(sg));drawProg();beats($('#stBeats'),sg,t)}checkFade();if(show.pads)paintPads();
   {const m=$('#stMidi');m.hidden=!(window.dcMidi&&dcMidi.on);m.classList.toggle('on',now-midiLit<200)}
   if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock();if(show.cd)cdPaint(cdModel())}

@@ -151,3 +151,13 @@ a pages project called `stitch-song` builds from this repo. a push to `claude/lo
 - **rollback:** deployments, pick an earlier production one, "rollback to this deployment".
 - **the gate** runs itself in two places. cloudflare runs the quick tests first, and a failure there means no new copy; the old one stays up. github runs every browser test on each push to this branch and on any pull request to `main`, in chromium and in webkit, safari's engine. chromium has to pass. webkit only reports for now.
 - the other address, dep. on `backline`, builds from the `stage` repo and has not been touched.
+
+## safari's engine. webkit, on github.
+
+real, and fixed. none of these were in the first pass:
+- dep. froze for good on an empty audio file, and the songs after it never went in. the same guard is in ident., draft. and the gig bag.
+- dep. said "the page closed mid-song" when you had stopped the song and left the stage within a second. this one was in every browser.
+- press.'s colour boxes were wider than a 320 phone.
+- draft., take., press., sleeve. and next thing. let go of a download too soon. safari asks first, and a slow yes could lose the file. they now wait a minute.
+
+webkit on a server is not an iphone. it has no pinch, no real camera and no share sheet.

@@ -57,7 +57,7 @@ L.run('dep',async({t,base,phone,tmp,shot})=>{
  await p.click('#stPlay');await sleep(700);await p.locator('#stParts button.ver').nth(1).click();t('it waits for the bar',await p.evaluate(()=>document.querySelectorAll('#stParts button.ver')[1].classList.contains('going')));
  await until(p,()=>document.querySelectorAll('#stParts button.ver')[1].getAttribute('aria-pressed')==='true',5000);t('then changes, and the song plays on',await p.evaluate(()=>document.querySelector('#stPlay').classList.contains('playing')));await shot(p,'stage');
  await p.click('#stParts [data-k=undo]');await until(p,()=>document.querySelectorAll('#stParts button.ver')[0].getAttribute('aria-pressed')==='true',5000);t('undo goes back',true);
- await p.click('#stStop');await until(p,()=>!document.querySelector('#stPlay').classList.contains('playing'),8000);await sleep(400);
+ await p.click('#stStop');await until(p,()=>!document.querySelector('#stPlay').classList.contains('playing'),8000);await p.click('#tb-set');await sleep(120);t('stopped and off the stage quickly is not called cut off mid-song',await p.evaluate(()=>JSON.parse(localStorage.getItem('dc-stage-resume')).play===false));await sleep(400);
  /* the version's audio goes missing */
  const vid=(await byName('loud one')).versions[0].id;
  /* song pack out */

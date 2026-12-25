@@ -784,7 +784,7 @@ export function App() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 15000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     say(
       `${label} download started. check downloads or files — if it is not there, use share or copy instead.`,
     );

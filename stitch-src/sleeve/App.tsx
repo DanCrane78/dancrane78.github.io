@@ -319,7 +319,7 @@ async function shareOrDownload(blob: Blob, name: string): Promise<ShareResult> {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 15000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     return { status: "download-started", message: `download started as ${name}. check your downloads or files. if it is not there, tap try again below.` };
   } catch {
     return { status: "failed", message: "download did not start here. the file is ready below. tap try again." };
