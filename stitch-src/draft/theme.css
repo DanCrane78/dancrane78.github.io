@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tailwindcss-safe-area";
+@import "../shell/base.css";
+@source "./";
 
 @theme {
   --text-xs: 12px;
@@ -166,11 +168,12 @@ input[type="number"] {
    is for. Drafts. still overlays. Without a track, track. is a
    sheet over the pad like portrait. */
 .app-root {
-  --app-h: 100dvh;
+  --app-h: calc(100dvh - var(--ss-bar, 0px));
 }
 .app-root.app-rotated {
   --app-h: 100dvw;
   position: fixed;
+  z-index: 50;
   top: 50%;
   left: 50%;
   width: 100dvh;
@@ -287,4 +290,16 @@ input[type="number"] {
 .app-landscape.app-split .detection-box {
   padding-block: 0.35rem;
   gap: 0.35rem;
+}
+
+/* a 320 wide phone: the tempo row wraps rather than running off the side */
+@media (max-width: 374px) {
+  .app-footer .app-inner {
+    flex-wrap: wrap;
+  }
+  .app-big-btn {
+    min-width: 0;
+    padding-inline: 0.5rem;
+    gap: 0.4rem;
+  }
 }

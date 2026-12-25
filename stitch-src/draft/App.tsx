@@ -8,8 +8,9 @@ type CSSProperties,
 type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type ApiResponse } from "./api";
-import { fileToBase64 } from "@hatch/space-sdk/client";
+import { api, basePack, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
+import type { Pack } from "../shell/spine";
+import { fileToBase64 } from "../shell/sdk";
 import { estimateTempo, type TempoEstimate } from "./tempo";
 import {
   beatHeader,
@@ -43,7 +44,6 @@ import {
   syllablesInLine,
 } from "./rhyme";
 
-type Draft = ApiResponse<typeof api, "listDrafts">["drafts"][number];
 
 /* A song pack read back in, normalised for the preview. Null
    means the pack did not carry it, so the pad keeps its own. */
@@ -739,16 +739,7 @@ export function App() {
     }
   });
   const [exportMsg, setExportMsg] = useState("");
-  /* merge pack routes out of the app: share, copy, show, download.
-     A plain download inside the in-app browser may never land in
-     Files on iPhone, so share is the first choice there. */
-  const [mergePackText, setMergePackText] = useState("");
-  const [mergePackShown, setMergePackShown] = useState(false);
-  const [mergePackBusy, setMergePackBusy] = useState(false);
-  const mergePackCacheRef = useRef("");
-  const mergePackAreaRef = useRef<HTMLTextAreaElement | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [mergeOpen, setMergeOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   /* import words, e.g. from iPhone Notes: one import, in drafts. */
   const [importText, setImportText] = useState("");
@@ -772,6 +763,8 @@ export function App() {
   const [packReady, setPackReady] = useState(false);
   const packCacheRef = useRef<{ key: string; name: string; text: string } | null>(null);
   const packBuildTokenRef = useRef(0);
+  /* the whole pack being looked at, for what draft. itself has no use for */
+  const packInRef = useRef<{ pack: Pack; song: string | null } | null>(null);
   /* Local backup + recovery. backupOffer is an unsaved pad found
      on this device at open; recovery holds copies dropped by
      delete, clear and replace, so each one can be undone. */
@@ -1140,7 +1133,7 @@ export function App() {
   const saveMutation = useMutation({
     mutationFn: (vars: SaveJob) => {
       const parsed = JSON.parse(vars.snapshot) as PadSnapshot;
-      return api.saveDraft({ id: vars.id, ...parsed });
+      return api.saveDraft({ id: vars.id, ...parsed }, vars.session);
     },
     onSuccess: (data, vars) => {
       void queryClient.invalidateQueries({ queryKey: ["drafts"] });
@@ -1170,7 +1163,7 @@ export function App() {
         setSaveStatus(
           gone
             ? "that draft was deleted. these words are kept on this device, in drafts. recovery."
-            : "not saved to the server. kept on this device. it will retry.",
+            : "not saved yet. your words are kept on this device. it will retry.",
         );
         if (gone) {
           // Never resurrect a deleted draft by saving, but never
@@ -1356,7 +1349,9 @@ export function App() {
     const session = sessionRef.current;
     const targetKey = trackKeyFor(idRef.current);
     const sourceKey = sourceTrackKey ?? targetKey;
-    const stored = await idbGet<StoredTrack>("blobs", sourceKey);
+    const stored =
+      (await idbGet<StoredTrack>("blobs", sourceKey)) ??
+      (sourceKey === targetKey && meta.trackName ? await borrowedTrack(idRef.current, meta.trackName) : null);
     if (token !== restoreTokenRef.current || session !== sessionRef.current) return;
     const usable =
       stored &&
@@ -1436,7 +1431,7 @@ export function App() {
     if (snapshot === lastSavedRef.current) return;
     if (body.length > 50000) {
       setSaveStatus(
-        "too long to save to the server. kept on this device. copy it out from drafts.",
+        "too long to save as a draft. kept on this device. copy it out from drafts.",
       );
       return;
     }
@@ -1546,6 +1541,35 @@ export function App() {
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftsQuery.data, loaded]);
+
+  // "open in draft." on a dep. song. it is read, shown, and waits.
+  useEffect(() => {
+    if (!loaded) return;
+    const asked = () =>
+      void songAsked().then((hit) => {
+        if (!hit) return;
+        if ("draftId" in hit) {
+          const draft = (draftsQuery.data?.drafts ?? []).find((d) => d.id === hit.draftId);
+          if (draft && draft.id !== idRef.current) {
+            flushSave();
+            loadDraft(draft);
+          }
+          setSheet("write");
+          return;
+        }
+        setSheet("drafts");
+        if ("say" in hit) setPackMsg(hit.say);
+        else void pickPackFile(hit.pack, hit.song);
+      });
+    if (location.hash === "#new") {
+      history.replaceState(null, "", location.pathname);
+      flushSave();
+      loadDraft(null);
+    } else asked();
+    window.addEventListener("hashchange", asked);
+    return () => window.removeEventListener("hashchange", asked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
 
   const pendingDeleteRecoveryRef = useRef(new Map<number, string>());
   const deleteMutation = useMutation({
@@ -2456,7 +2480,7 @@ export function App() {
       ctx.sampleRate,
     );
     const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
-    buffer.copyToChannel(samples, 0);
+    buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
     clickBufferCacheRef.current = { key, buffer };
     return buffer;
   }
@@ -4166,136 +4190,6 @@ export function App() {
     }
   }
 
-  // The merge pack carries this prototype's exact current source
-  // in one file, for merging draft. into dep. See mergePack.ts
-  // for how the source stays current. It is built once and kept,
-  // so every route out (share, copy, show, download) hands over
-  // the same pack.
-  async function getMergePack(): Promise<string> {
-    if (mergePackCacheRef.current) return mergePackCacheRef.current;
-    setMergePackBusy(true);
-    try {
-      const { buildMergePack } = await import("./mergePack");
-      const text = await buildMergePack();
-      mergePackCacheRef.current = text;
-      setMergePackText(text);
-      return text;
-    } finally {
-      setMergePackBusy(false);
-    }
-  }
-
-  // Build the pack as soon as its demoted corner opens, before any tap on a
-  // merge pack button. The iPhone share sheet only opens off the
-  // tap itself: building the pack after the tap can lose that
-  // permission and the sheet never appears. Ready beforehand,
-  // share opens straight away.
-  useEffect(() => {
-    if (!mergeOpen || mergePackCacheRef.current) return;
-    void getMergePack().catch(() => {
-      /* the buttons say so plainly if it still fails */
-    });
-    // getMergePack is rebuilt every render; mergeOpen is the trigger.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mergeOpen]);
-
-  // First choice on iPhone: the share sheet, with the pack as a
-  // real file, so "save to files" puts it in Files where it can
-  // be found again. A download inside this app may go nowhere.
-  async function shareMergePack() {
-    const text = mergePackCacheRef.current;
-    if (!text) {
-      void getMergePack().catch(() => {
-        /* the message below already says what to do */
-      });
-      setExportMsg(
-        "merge pack is still building. give it a moment, then tap share again.",
-      );
-      return;
-    }
-    if (typeof navigator.share !== "function") {
-      setMergePackShown(true);
-      setExportMsg("share isn't available here. copy the pack, or select it below.");
-      return;
-    }
-    // .md first. Some share sheets only take plain text, so the
-    // same pack is offered as plain text, then as a .txt file.
-    // The words inside are identical either way.
-    const candidates = [
-      new File([text], "draft-merge-pack.md", { type: "text/markdown" }),
-      new File([text], "draft-merge-pack.md", { type: "text/plain" }),
-      new File([text], "draft-merge-pack.txt", { type: "text/plain" }),
-    ];
-    const file =
-      typeof navigator.canShare === "function"
-        ? candidates.find((candidate) => navigator.canShare({ files: [candidate] }))
-        : candidates[0];
-    if (!file) {
-      setMergePackShown(true);
-      setExportMsg("share won't take the file here. copy the pack, or select it below.");
-      return;
-    }
-    try {
-      await navigator.share({ files: [file], title: "draft. merge pack." });
-      setExportMsg(
-        "share sheet finished. if you chose save to files, check files for it.",
-      );
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        setExportMsg("share cancelled. nothing sent.");
-      } else {
-        setMergePackShown(true);
-        setExportMsg("share didn't work here. copy the pack, or select it below.");
-      }
-    }
-  }
-
-  async function copyMergePack() {
-    try {
-      const text = await getMergePack();
-      if (await copyText(text)) {
-        setExportMsg("merge pack copied. paste it into claude, or into a note to keep it.");
-      } else {
-        setMergePackShown(true);
-        setExportMsg("copy didn't work here. the pack is below. tap select all. then copy.");
-      }
-    } catch {
-      setExportMsg("the merge pack didn't build here. try again.");
-    }
-  }
-
-  async function toggleMergePackShown() {
-    if (mergePackShown) {
-      setMergePackShown(false);
-      return;
-    }
-    try {
-      await getMergePack();
-      setMergePackShown(true);
-    } catch {
-      setExportMsg("the merge pack didn't build here. try again.");
-    }
-  }
-
-  function selectMergePack() {
-    const area = mergePackAreaRef.current;
-    if (!area) return;
-    area.focus();
-    area.select();
-    setExportMsg("all selected. long-press the text and copy.");
-  }
-
-  async function downloadMergePack() {
-    try {
-      download("draft-merge-pack.md", await getMergePack());
-      setExportMsg(
-        "merge pack download started. check downloads or files for it. if it is not there, use share instead.",
-      );
-    } catch {
-      setExportMsg("the merge pack didn't build here. try again.");
-    }
-  }
-
   /* ----- import words, e.g. from iPhone Notes ----- */
 
   // Words coming back in: a first line that is the beat header
@@ -4598,7 +4492,13 @@ export function App() {
           }
         : null,
     };
-    return JSON.stringify(pack, null, 2);
+    // out as the shared song pack: anything another tool put in the
+    // pack this draft came from goes back out with it.
+    const made = await StitchSpine.fromDraft(pack, {
+      base: await basePack(idRef.current, sessionRef.current),
+      lineTimings: trimLineTimings(lineTimings, lines.length),
+    });
+    return StitchSpine.contract.serialise(made.pack);
   }
 
   /* The pack is built before the tap, while drafts. is open, and
@@ -5040,14 +4940,23 @@ export function App() {
     };
   }
 
-  async function pickPackFile(file: File | undefined) {
+  async function pickPackFile(file: File | undefined, song: string | null = null) {
     if (!file) return;
     if (file.size > 45_000_000) {
       setPackMsg("that pack is too big to open here. a pack with the instrumental inside is the big kind.");
       return;
     }
     try {
-      const result = readSongPack(await file.text(), file.name);
+      const shared = await StitchSpine.read(await file.text());
+      if (!shared.ok || !shared.pack) {
+        setPackPreview(null);
+        packInRef.current = null;
+        setPackMsg(`${shared.errors[0] ?? "that pack can't be read."} nothing changed.`);
+        return;
+      }
+      packInRef.current = { pack: shared.pack, song };
+      const result = readSongPack(JSON.stringify(StitchSpine.toDraft(shared.pack)), file.name);
+      if (!("error" in result)) result.preview.missing.push(...shared.warnings);
       if ("error" in result) {
         setPackPreview(null);
         setPackMsg(result.error);
@@ -5082,6 +4991,11 @@ export function App() {
       flushSave();
       loadDraft(null);
     }
+    if (packInRef.current)
+      void keepPack(idRef.current, sessionRef.current, packInRef.current.pack, packInRef.current.song).catch(() => {
+        setPackMsg("this draft has the words. what other tools put in the pack couldn't be kept here.");
+      });
+    packInRef.current = null;
     setTitle(preview.title);
     setLines(linesFromBody(preview.body));
     setLineTimings(preview.lineTimings);
@@ -7914,98 +7828,6 @@ export function App() {
                   {exportMsg}
                 </p>
               )}
-              <div className="mt-4 border-t border-[var(--border)] pt-3">
-                <button
-                  type="button"
-                  aria-expanded={mergeOpen}
-                  className="text-sm text-[var(--dim)] underline underline-offset-4"
-                  onClick={() => setMergeOpen((v) => !v)}
-                >
-                  merge pack.
-                </button>
-                {mergeOpen && (
-                  <>
-                    <p className="mt-2 text-sm text-[var(--dim)]">
-                      for claude. one file, full current code, notes for merging into dep.
-                      share, then save to files.
-                    </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={`${smallButton} disabled:opacity-40`}
-                  disabled={mergePackBusy}
-                  aria-label="share the merge pack. one file with the full current code of this prototype and notes for merging it into dep. on iphone, save it to files from the share sheet."
-                  onClick={() => void shareMergePack()}
-                >
-                  share merge pack.
-                </button>
-                <button
-                  type="button"
-                  className={`${smallButton} disabled:opacity-40`}
-                  disabled={mergePackBusy}
-                  aria-label="copy the merge pack to the clipboard, ready to paste into claude or a note"
-                  onClick={() => void copyMergePack()}
-                >
-                  copy merge pack.
-                </button>
-                <button
-                  type="button"
-                  className={`${smallButton} disabled:opacity-40`}
-                  disabled={mergePackBusy}
-                  aria-expanded={mergePackShown}
-                  aria-label={
-                    mergePackShown
-                      ? "hide the merge pack text"
-                      : "show the merge pack in full, as text you can select and copy"
-                  }
-                  onClick={() => void toggleMergePackShown()}
-                >
-                  {mergePackShown ? "hide merge pack." : "show merge pack."}
-                </button>
-                <button
-                  type="button"
-                  className={`${smallButton} disabled:opacity-40`}
-                  disabled={mergePackBusy}
-                  aria-label="download the merge pack. one file with the full current code of this prototype and notes for merging it into dep."
-                  onClick={() => void downloadMergePack()}
-                >
-                  download merge pack.
-                </button>
-              </div>
-              {mergePackShown && mergePackText && (
-                <div className="mt-2">
-                  <label htmlFor="merge-pack-text" className="mb-1 block text-sm">
-                    the merge pack, in full.
-                  </label>
-                  <textarea
-                    id="merge-pack-text"
-                    ref={mergePackAreaRef}
-                    readOnly
-                    value={mergePackText}
-                    rows={12}
-                    spellCheck={false}
-                    aria-label="the merge pack in full. select all of it and copy it."
-                    className="w-full border border-[var(--border)] bg-[var(--bg)] p-2 font-mono text-xs leading-relaxed text-[var(--text)]"
-                  />
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      className={smallButton}
-                      aria-label="select all of the merge pack text"
-                      onClick={selectMergePack}
-                    >
-                      select all.
-                    </button>
-                    <p className="text-sm text-[var(--dim)]">
-                      tap select all. then long-press the text and copy. paste it into
-                      claude whole.
-                    </p>
-                  </div>
-                </div>
-              )}
-                  </>
-                )}
-              </div>
             </div>
           </div>
         </section>

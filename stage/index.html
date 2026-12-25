@@ -2815,7 +2815,7 @@ if(bc)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')bcastNow(true);else if(e.da
    draft. writes only that song's lines. this keeps the copy in memory the same, so nothing here saves the old words back over them.
    never under a song that's playing: it waits until that song stops */
 /* draft. in dep.: open it on a song, new, or on the demo. never while a song is playing: leaving would stop it */
-function toDraft(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/stage/draft.html'+(h?'#'+h:'')}
+function toDraft(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/draft/'+(h?'#'+h:'')}
 async function draftDemo(){if(at.play)return toast('the song is playing. stop it first.');let d=demoSong();if(!d){toast('making the demo song… a few seconds.');try{d=await makeDemo(false)}catch(e){return toast("couldn't make the demo here.")}}toDraft('song='+encodeURIComponent(d.id))}
 $('#draftHome').onclick=()=>toDraft('');$('#draftSet').onclick=()=>toDraft('new');
 /* take. in dep. (stage/take.html, the film room): open it plain or on a song. never while a song is playing: leaving would stop it */

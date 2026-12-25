@@ -31,3 +31,13 @@ rules worth knowing:
 - a song pack holds 20 mb of audio. anything over is named with the reason. the library file has no such limit.
 - flux and cloudflare keys, the pexels key and passes are never in a library file. promoters' details are only in if ticked.
 - tested: 31 node tests and 31 browser checks, 375 wide, chromium.
+
+## chunk 3. draft.
+
+landed at `/draft/`, as its own tool.
+- the supplied source, built from `stitch-src/draft`. changed on the way in: saving is on the device, packs go through the spine, the merge-pack export is gone, words about a server now say device.
+- data preserved: every draft from the earlier page is in the same store and opens with its loop and its instrumental. drafts from the page before that are copied across once and that store is not written to. `/stage/draft.html` sends you here, `#song=` included.
+- "open in draft." on a dep. song reads the song, shows it, and waits. dep. is not written to.
+- what draft. doesn't use (dep.'s layers, versions, credits) goes back out in the pack.
+- gone on purpose: the old one-tap "put the words on a dep. song". the brief says draft. isn't directly connected, so words go back by song pack. dan to say if he misses it.
+- tested: 29 browser checks at 320, 375, 768, 844x390 and 1280, chromium. sound was not listened to.
