@@ -280,7 +280,15 @@
   /* call straight from the tap: nothing is awaited before the share sheet */
   function send(file) { const can = navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }) } catch (e) { return false } })(); const touch = matchMedia('(pointer:coarse)').matches;
     if (can && touch) return navigator.share({ files: [file], title: file.name }).then(() => ({ how: 'shared', say: 'the share sheet closed. if you chose files, check it\'s there.' }), e => e && e.name === 'AbortError' ? { how: 'cancelled', say: 'nothing sent.' } : download(file, 'sharing didn\'t work here. ')); return Promise.resolve(download(file, '')) }
+  /* safari ties a file read from storage to the record it came from: replace or delete the record and the file goes dead.
+     so anything read back is copied first. a file that can't be read throws, and is never passed on as if it were fine */
+  async function fresh(v) {
+    if (typeof Blob !== 'undefined' && v instanceof Blob) { const b = await v.arrayBuffer(); return typeof File !== 'undefined' && v instanceof File ? new File([b], v.name, { type: v.type, lastModified: v.lastModified }) : new Blob([b], { type: v.type }) }
+    if (Array.isArray(v)) return Promise.all(v.map(fresh));
+    if (v && Object.getPrototypeOf(v) === Object.prototype) { const o = {}; for (const k of Object.keys(v)) o[k] = await fresh(v[k]); return o }
+    return v;
+  }
   function download(file, pre) { try { const u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return { how: 'download', say: (pre || '') + 'the download has started. check your downloads for ' + file.name + '.' } } catch (e) { return { how: 'failed', say: (pre || '') + 'the file couldn\'t be saved. nothing has changed. try again.' } } }
 
-  return { MAIN, INSTR, mediaType, asset, assetBytes, embedded, linesFrom, keepIds, timesFor, wordsOf, markerOf, splitWho, forward, fromDraft, toDraft, fromDep, toDep, fromTake, toTake, fromNext, write, slim, read, plain, contents, mainAsset, mainVersion, store, ask, look, toFile, fileName, send, download, sec, uid, contract: P };
+  return { MAIN, INSTR, mediaType, asset, assetBytes, embedded, linesFrom, keepIds, timesFor, wordsOf, markerOf, splitWho, forward, fromDraft, toDraft, fromDep, toDep, fromTake, toTake, fromNext, write, slim, read, plain, contents, mainAsset, mainVersion, store, ask, look, toFile, fileName, fresh, send, download, sec, uid, contract: P };
 });

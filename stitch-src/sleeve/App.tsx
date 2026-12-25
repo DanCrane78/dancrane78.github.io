@@ -234,7 +234,7 @@ async function idbGetKey<T>(key: string): Promise<T | null> {
   const db = await idb();
   return new Promise((res, rej) => {
     const rq = db.transaction("img").objectStore("img").get(key);
-    rq.onsuccess = () => res((rq.result as T) ?? null); rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => { if (rq.result == null) res(null); else StitchSpine.fresh(rq.result as T).then(res, rej); }; rq.onerror = () => rej(rq.error);
   });
 }
 async function idbGet(): Promise<Blob | null> { return idbGetKey<Blob>("current"); }

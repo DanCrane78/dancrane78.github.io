@@ -31,6 +31,7 @@ type Spine = {
   fileName(title: string): string;
   send(file: File): Promise<Sent>;
   download(file: File, pre?: string): Sent;
+  fresh<T>(v: T): Promise<T>;
   uid(prefix: string): string;
   store: {
     base(tool: string, key: string | number): Promise<Pack | undefined | null>;

@@ -599,7 +599,7 @@ async function idbGet<T>(store: string, key: string): Promise<T | null> {
       db.transaction(store, "readonly").objectStore(store).get(key) as IDBRequest<T>,
     );
     db.close();
-    return value ?? null;
+    return value == null ? null : await StitchSpine.fresh(value);
   } catch {
     db.close();
     return null;
@@ -637,10 +637,9 @@ async function moveTrackEntry(from: string, to: string): Promise<void> {
   if (from === to) return;
   const stored = await idbGet<StoredTrack>("blobs", from);
   const meta = await idbGet<TrackMeta>("meta", from);
-  if (stored) await idbPut("blobs", to, stored);
-  if (meta) await idbPut("meta", to, meta);
-  await idbDelete("blobs", from);
-  await idbDelete("meta", from);
+  // the old copy only goes once the new one is really in
+  if (stored && (await idbPut("blobs", to, stored))) await idbDelete("blobs", from);
+  if (meta && (await idbPut("meta", to, meta))) await idbDelete("meta", from);
 }
 
 /* ---------- app ---------- */
@@ -1429,7 +1428,11 @@ export function App() {
 
   useEffect(() => {
     if (!loaded || lastSavedRef.current == null) return;
-    if (snapshot === lastSavedRef.current) return;
+    if (snapshot === lastSavedRef.current) {
+      // changed and changed back: it is already saved, so say so
+      setSaveStatus((was) => (was === "saving." ? "saved." : was));
+      return;
+    }
     if (body.length > 50000) {
       setSaveStatus(
         "too long to save as a draft. kept on this device. copy it out from drafts.",

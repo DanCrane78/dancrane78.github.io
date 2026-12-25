@@ -70,7 +70,8 @@
   function strip(v) { if (Array.isArray(v)) return v.map(strip); if (!isObj(v) || isBlob(v) || v instanceof ArrayBuffer || ArrayBuffer.isView(v) || v instanceof Date) return v; const o = {}; for (const k of Object.keys(v)) { if (/^(promoter|phone|email|contact|contacts|pasted|source|raw)$/i.test(k)) continue; o[k] = strip(v[k]) } return o }
   const touchy = r => r.ls ? r.key === 'gig-bag:v1' : r.db === 'dc-stage' && r.store === 'sets' || r.db === 'stitch-spine';
   function clean(r, v, contacts) { if (contacts || !touchy(r)) return v; if (r.ls) { try { return JSON.stringify(strip(JSON.parse(v))) } catch (e) { return undefined } } if (r.db === 'stitch-spine') { if (!v || !v.song || !v.song.gig) return v; return Object.assign({}, v, { song: Object.assign({}, v.song, { gig: strip(v.song.gig) }) }) } return v.gig ? Object.assign({}, v, { gig: strip(v.gig) }) : v }
-  const read = r => r.ls ? Promise.resolve(root.localStorage.getItem(r.key)).then(v => v == null ? undefined : v) : getRec(r.db, r.store, r.key);
+  const fresh = v => root.StitchSpine && root.StitchSpine.fresh ? root.StitchSpine.fresh(v) : v;
+  const read = r => r.ls ? Promise.resolve(root.localStorage.getItem(r.key)).then(v => v == null ? undefined : v) : getRec(r.db, r.store, r.key).then(fresh);
   async function pack(u, bins, contacts) { const out = []; for (const r of u.recs) { const v = clean(r, await read(r), contacts); if (v !== undefined) out.push(Object.assign({}, r, { v: await enc(v, bins) })) } return Object.assign({}, u, { recs: out }) }
 
   /* ---------- out ---------- */
@@ -116,7 +117,7 @@
   async function keep(recs, why) { const tag = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), list = []; try { for (let i = 0; i < recs.length; i++) { const r = recs[i], v = await read(r); list.push({ ls: r.ls, db: r.db, store: r.store, key: r.key, had: v !== undefined }); if (v !== undefined) await prevDo('readwrite', s => s.put(v, tag + ':' + i)) } } catch (e) { await drop(tag, recs.length); throw Object.assign(new Error('there isn\'t room on this device to keep your library as it is now, so nothing was changed. free some space and try again.'), { plain: true }) } return { tag, at: Date.now(), why, list } }
   const drop = (tag, n) => prevDo('readwrite', s => { for (let i = 0; i < n; i++) s.delete(tag + ':' + i) }).catch(() => {});
   const write = (r, v) => { if (r.ls) { v === undefined ? root.localStorage.removeItem(r.key) : root.localStorage.setItem(r.key, v); return Promise.resolve() } return putRec(r.db, r.store, r.key, v) };
-  const undoFrom = async p => { for (let i = 0; i < p.list.length; i++) { const r = p.list[i]; await write(r, r.had ? await prevDo('readonly', s => s.get(p.tag + ':' + i)) : undefined) } };
+  const undoFrom = async p => { for (let i = 0; i < p.list.length; i++) { const r = p.list[i]; await write(r, r.had ? await fresh(await prevDo('readonly', s => s.get(p.tag + ':' + i))) : undefined) } };
   /* todo: [{rec, value()}]. kept first, then written. if one write fails, everything written goes back */
   async function change(todo, why) {
     const old = await previous(), p = await keep(todo.map(t => t.rec), why); let k = 0;

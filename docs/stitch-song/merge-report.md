@@ -159,5 +159,8 @@ real, and fixed. none of these were in the first pass:
 - dep. said "the page closed mid-song" when you had stopped the song and left the stage within a second. this one was in every browser.
 - press.'s colour boxes were wider than a 320 phone.
 - draft., take., press., sleeve. and next thing. let go of a download too soon. safari asks first, and a slow yes could lose the file. they now wait a minute.
+- **draft. could lose the instrumental.** when a new draft first saved, its audio moved from one place to another, and the old copy was deleted without checking the new one was in. safari also kills a file once the record it came from goes. now the old copy only goes when the new one is written, and draft., take., sleeve. and the library take their own copy of anything they read back.
+- draft. could go on saying "saving." when it was saved.
+- ident. slid sideways on a 320 phone.
 
 webkit on a server is not an iphone. it has no pinch, no real camera and no share sheet.

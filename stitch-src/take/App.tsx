@@ -106,7 +106,7 @@ async function idbTake(op: "get" | "put" | "delete", value?: unknown, key = "cur
           : op === "put"
             ? store.put(value, key)
             : store.delete(key);
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => resolve(op === "get" ? StitchSpine.fresh(req.result) : req.result);
       req.onerror = () => reject(req.error ?? new Error("indexeddb failed"));
     });
   } finally {
