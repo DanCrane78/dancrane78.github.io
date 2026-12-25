@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
+import { SafeAreaTopScrim } from "../shell/sdk";
+import type { Pack } from "../shell/spine";
+import { base, fileOf, isPackText, makePack, ORIGINAL, setBase, songAsked, TAKE, type Files } from "./pack";
 
 // take. — film yourself over your instrumental, words on screen,
 // clean video out for ident. Everything stays on this phone:
@@ -22,7 +24,7 @@ import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
 // the thumb bar chosen by readiness, toast feedback, tempo
 // and length in film, live-vs-original in preview only, one
 // words route primary (dep.), one send to ident., extras
-// after the take, merge pack in a quiet footer.
+// after the take.
 //
 // The little extras stay tucked away after the take:
 // credits and the release link carried once into the ident.
@@ -92,7 +94,7 @@ function takeDb(): Promise<IDBDatabase> {
   });
 }
 
-async function idbTake(op: "get" | "put" | "delete", value?: unknown): Promise<unknown> {
+async function idbTake(op: "get" | "put" | "delete", value?: unknown, key = "current-take"): Promise<unknown> {
   const db = await takeDb();
   try {
     return await new Promise((resolve, reject) => {
@@ -100,10 +102,10 @@ async function idbTake(op: "get" | "put" | "delete", value?: unknown): Promise<u
       const store = tx.objectStore("media");
       const req =
         op === "get"
-          ? store.get("current-take")
+          ? store.get(key)
           : op === "put"
-            ? store.put(value, "current-take")
-            : store.delete("current-take");
+            ? store.put(value, key)
+            : store.delete(key);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error ?? new Error("indexeddb failed"));
     });
@@ -367,6 +369,17 @@ async function shareFile(file: File, title: string): Promise<ShareResult> {
 const AUDIO_EXT = /\.(mp3|m4a|wav|aac|ogg|oga|flac|aif|aiff|caf)$/i;
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv|avi)$/i;
 const TEXT_FILE_MAX = 2_000_000;
+// a song pack can carry the audio and the take, so it can be far bigger than words
+const PACK_FILE_MAX = 60_000_000;
+// kept from the earlier take. in dep., which noted the song it was on. never read here, never dropped
+const KEPT_FIELDS: Record<string, unknown> = (() => {
+  try {
+    const was = JSON.parse(localStorage.getItem("take-v1") || "{}") as Record<string, unknown>;
+    return typeof was.depSong === "string" && was.depSong ? { depSong: was.depSong } : {};
+  } catch {
+    return {};
+  }
+})();
 
 function isAudioFile(file: File): boolean {
   return file.type.startsWith("audio/") || AUDIO_EXT.test(file.name);
@@ -393,12 +406,12 @@ export function App() {
   const [facing, setFacing] = useState<Facing>("user");
   const [wordSize, setWordSize] = useState<"m" | "l" | "xl">("l");
 
-  const [song, setSong] = useState<{ name: string; url: string } | null>(null);
+  const [song, setSong] = useState<{ name: string; url: string; blob?: Blob; packed?: boolean } | null>(null);
   const [songDuration, setSongDuration] = useState(0);
   const [songPlaying, setSongPlaying] = useState(false);
   // The original song: the full mix with the recorded vocal.
   // Ident. can use this instead of the live take.
-  const [originalSong, setOriginalSong] = useState<{ name: string; url: string } | null>(null);
+  const [originalSong, setOriginalSong] = useState<{ name: string; url: string; blob?: Blob; packed?: boolean } | null>(null);
   const [originalDuration, setOriginalDuration] = useState(0);
   const [originalPlaying, setOriginalPlaying] = useState(false);
   const [soundChoice, setSoundChoice] = useState<SoundChoice>("live");
@@ -422,12 +435,6 @@ export function App() {
   const [tapIn, setTapIn] = useState(false);
   const [tapIndex, setTapIndex] = useState(0);
   const [notice, setNotice] = useState("");
-  /* merge pack routes out of the app: share, copy, show, download.
-     A plain download inside the in-app browser may never land in
-     Files on iPhone, so share is the first choice there. */
-  const [mergePackText, setMergePackText] = useState("");
-  const [mergePackShown, setMergePackShown] = useState(false);
-  const [mergePackBusy, setMergePackBusy] = useState(false);
   const [miniStage, setMiniStage] = useState(false);
   // the little extras: carried once, used everywhere
   const [credits, setCredits] = useState<Credits>({ writer: "", producer: "", featured: "", release: "" });
@@ -448,6 +455,9 @@ export function App() {
   const [songInvalid, setSongInvalid] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<{ label: string; detail: string } | null>(null);
   const [undoLabel, setUndoLabel] = useState("");
+  const [kept, setKept] = useState(false);
+  const [takeInPack, setTakeInPack] = useState(true);
+  const [askedPack, setAskedPack] = useState<{ raw: string; original: File | null } | null>(null);
 
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -464,11 +474,9 @@ export function App() {
   const countTokenRef = useRef(0);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const takeUrlRef = useRef<string | null>(null);
-  const mergePackCacheRef = useRef("");
   const cameraTokenRef = useRef(0);
   const startingRef = useRef(false);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
-  const mergePackAreaRef = useRef<HTMLTextAreaElement | null>(null);
   const pendingRunRef = useRef<(() => void) | null>(null);
   const undoSnapshotRef = useRef<Record<string, unknown> | null>(null);
   const takeRef = useRef<Take | null>(null);
@@ -498,6 +506,10 @@ export function App() {
   const effectiveBpm =
     Number.isFinite(bpm) && bpm > 0 ? Math.min(220, Math.max(40, Math.round(bpm))) : 90;
   const busy = mode === "countin" || mode === "recording";
+  // a library restored in another tab never reloads this one mid-take
+  useEffect(() => {
+    (window as unknown as { stitchBusy?: () => boolean }).stitchBusy = () => busy;
+  }, [busy]);
 
   useEffect(() => {
     takeRef.current = take;
@@ -536,8 +548,22 @@ export function App() {
       );
   }, []);
 
+  // which song pack this song came from. one made against the last one is never handed out
+  const baseBeforeRef = useRef<Pack | null>(null);
+  const baseRevRef = useRef(0);
+  const keepBase = async (pack: Pack | null) => {
+    baseRevRef.current++;
+    try {
+      await setBase(pack);
+    } finally {
+      baseRevRef.current++;
+    }
+  };
+
   const pushUndo = (label: string, snapshot?: Record<string, unknown>) => {
     undoSnapshotRef.current = snapshot ?? captureSnapshot();
+    // read before anything that follows can change it: undo puts the pack back with the song
+    void base().then((b) => (baseBeforeRef.current = b));
     setUndoLabel(label);
   };
 
@@ -561,8 +587,8 @@ export function App() {
     setWorked(snap.worked === true);
     setWorkedLine(str(snap.workedLine));
     setStamps(Array.isArray(snap.stamps) ? (snap.stamps as (number | null)[]) : []);
-    setSong((snap.song as { name: string; url: string } | null) ?? null);
-    setOriginalSong((snap.originalSong as { name: string; url: string } | null) ?? null);
+    setSong((snap.song as { name: string; url: string; blob?: Blob; packed?: boolean } | null) ?? null);
+    setOriginalSong((snap.originalSong as { name: string; url: string; blob?: Blob; packed?: boolean } | null) ?? null);
     setSongDuration(typeof snap.songDuration === "number" ? snap.songDuration : 0);
     setOriginalDuration(typeof snap.originalDuration === "number" ? snap.originalDuration : 0);
     const restoredTake = (snap.take as Take | null) ?? null;
@@ -582,6 +608,7 @@ export function App() {
     undoSnapshotRef.current = null;
     setUndoLabel("");
     applySnapshot(snap);
+    void keepBase(baseBeforeRef.current).catch(() => {});
     setNotice("undone. the previous song and take are back.");
   };
 
@@ -704,6 +731,7 @@ export function App() {
       localStorage.setItem(
         STORE_KEY,
         JSON.stringify({
+          ...KEPT_FIELDS,
           title,
           lyricsText,
           importedTimes,
@@ -970,7 +998,7 @@ export function App() {
     setSongDuration(probe.durationSec);
     setSong((prev) => {
       if (prev) URL.revokeObjectURL(prev.url);
-      return { name: file.name, url: URL.createObjectURL(file) };
+      return { name: file.name, url: URL.createObjectURL(file), blob: file };
     });
     setStartAt(0);
     setNotice("");
@@ -1012,7 +1040,7 @@ export function App() {
     setOriginalDuration(probe.durationSec);
     setOriginalSong((prev) => {
       if (prev) URL.revokeObjectURL(prev.url);
-      return { name: file.name, url: URL.createObjectURL(file) };
+      return { name: file.name, url: URL.createObjectURL(file), blob: file };
     });
     setNotice(
       "original song in. same start point, synced automatically.",
@@ -1044,7 +1072,7 @@ export function App() {
   // starts well into the song and no start point is chosen yet,
   // the take starts just before that line, so the autocue and
   // ident. line up without any setting up.
-  const applyDepWords = (dep: DepWords, skipConfirm = false) => {
+  const applyDepWords = (dep: DepWords, skipConfirm = false, ownFile = false, newSong = false) => {
     const replacing =
       stamps.some((t) => t !== null) ||
       (lyricsText.trim() !== "" && lyricsText.trim() !== dep.text.trim());
@@ -1052,11 +1080,13 @@ export function App() {
       askConfirm(
         "replace the words?",
         "the words here, and any tapped timings, will be replaced. you can undo straight after.",
-        () => applyDepWords(dep, true),
+        () => applyDepWords(dep, true, ownFile),
       );
       return;
     }
     if (replacing) pushUndo("words replaced.");
+    // words from a loose file are not the song the last pack was about
+    if (ownFile && replacing) void keepBase(null).catch(() => {});
     setLyricsText(dep.text);
     setImportedTimes(dep.times);
     setWordsSource("dep");
@@ -1077,7 +1107,7 @@ export function App() {
     const timed = dep.times.filter((t) => t !== null).length;
     const first = dep.times.find((t): t is number => typeof t === "number");
     let startNote = "";
-    if (typeof first === "number" && startAt === 0 && first > 2) {
+    if (typeof first === "number" && (startAt === 0 || newSong) && first > 2) {
       setStartAt(Math.max(0, first - 2));
       startNote = ` starts at ${fmt(Math.max(0, first - 2))}, just before the first line.`;
     }
@@ -1094,23 +1124,24 @@ export function App() {
       setNotice("not while filming. stop the take first.");
       return;
     }
-    if (file.size > TEXT_FILE_MAX) {
-      setNotice("that file is too big to be words. a dep. song file, .lrc or .txt is small.");
+    if (file.size > (/json/i.test(file.type + file.name) ? PACK_FILE_MAX : TEXT_FILE_MAX)) {
+      setNotice("that file is too big to be a song pack or words. nothing has changed.");
       return;
     }
     let raw: string;
     try {
       raw = await file.text();
     } catch {
-      setNotice("that file would not open here. try the dep. song file again.");
+      setNotice("that file would not open here. try the song pack again.");
       return;
     }
+    if (await openPack(raw)) return;
     const dep = parseDepWords(raw);
     if (!dep) {
-      setNotice("no words found in that file. a dep. song file, a timed .lrc or a .txt of the words all work.");
+      setNotice("no words found in that file. a song pack, a timed .lrc or a .txt of the words all work.");
       return;
     }
-    applyDepWords(dep);
+    applyDepWords(dep, false, true);
   };
 
   const pasteDepWords = async () => {
@@ -1120,14 +1151,15 @@ export function App() {
         setNotice("clipboard is empty. copy the song's words in dep. first, then paste them here.");
         return;
       }
+      if (await openPack(text)) return;
       const dep = parseDepWords(text);
       if (!dep) {
         setNotice("no words found on the clipboard. copy the words in dep. and try again.");
         return;
       }
-      applyDepWords(dep);
+      applyDepWords(dep, false, true);
     } catch {
-      setNotice("paste was blocked here. add the dep. song file instead, or long-press in the words box and paste there.");
+      setNotice("paste was blocked here. open a song pack instead, or long-press in the words box and paste there.");
     }
   };
 
@@ -1137,6 +1169,7 @@ export function App() {
       (lyricsText.trim() !== "" && lyricsText.trim() !== parsed.text.trim());
     const run = () => {
       if (replacing) pushUndo("words replaced.");
+      if (replacing) void keepBase(null).catch(() => {});
       setLyricsText(parsed.text);
       setImportedTimes(parsed.times);
       setWordsSource("own");
@@ -1466,7 +1499,6 @@ export function App() {
 
   const runCountIn = async () => {
     setNotice("");
-    setMergePackShown(false);
     primeAudio();
     if (!cameraOn || !streamRef.current) {
       const ok = await startCamera(facing);
@@ -1921,7 +1953,7 @@ export function App() {
       worked ? `this one worked: yes${workedHook ? ` — hook: ${workedHook}` : ""}. start the next batch from this hook.` : "this one worked: not marked.",
       "",
       "in ident.:",
-      "1. add the take video.",
+      "1. open the song pack, or add the take video and the rest by hand.",
       live
         ? `2. keep the take audio, and lay the instrumental under it starting at ${fmt(startAt)}${syncNudge !== 0 ? `, shifted by the ${nudgeLabel} nudge` : ""}. it lines up with the video automatically.`
         : `2. mute the take audio, and lay the original song under the video starting at ${fmt(startAt)}${syncNudge !== 0 ? `, shifted by the ${nudgeLabel} nudge` : ""}. it lines up with the video automatically.`,
@@ -2044,8 +2076,16 @@ export function App() {
   const sendToIdent = async () => {
     if (!take) return;
     const base = slugify(title);
+    let songPack: { file: File; pack: Pack };
+    try {
+      songPack = await makeSongPack();
+    } catch {
+      setNotice("the song pack could not be made here. save the pieces separately below.");
+      return;
+    }
     const files = [
       new File([take.blob], take.name, { type: take.blob.type || "video/mp4" }),
+      songPack.file,
       new File([buildPack()], `${base}-ident-pack.txt`, { type: "text/plain" }),
       new File([buildLrc().lrc], `${base}.lrc`, { type: "text/plain" }),
       new File([buildHandoff()], `${base}-ident-handoff.json`, { type: "application/json" }),
@@ -2058,7 +2098,7 @@ export function App() {
       for (const file of files) downloadBlob(file, file.name);
       persistTake(take, true);
       setNotice(
-        "all four downloading: video, ident pack, .lrc and handoff. if the browser only lets one land, the pieces are under send it to ident.",
+        "all five starting to download: video, song pack, ident pack, .lrc and handoff. if the browser only lets one land, the pieces are under send it to ident.",
       );
     };
     let canShare = false;
@@ -2071,14 +2111,14 @@ export function App() {
       try {
         await nav.share({ files, title: `${title.trim() || "take"} — for ident.` });
         persistTake(take, true);
-        setNotice("sent. save it all to files, then open ident.");
+        setNotice("the share sheet closed. if you saved it all to files, open ident. and open the song pack.");
         return;
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
           setNotice("share cancelled. nothing sent — the pieces are under send it to ident.");
           return;
         }
-        setNotice("share failed here, so all four pieces are downloading instead: video, ident pack, .lrc and handoff.");
+        setNotice("share failed here, so all five pieces are starting to download instead: video, song pack, ident pack, .lrc and handoff.");
         for (const file of files) downloadBlob(file, file.name);
         persistTake(take, true);
         return;
@@ -2099,12 +2139,10 @@ export function App() {
   };
 
   // The sheet prints alone on a clean A4 page (print styles in
-  // theme.css). Inside this app print is blocked, so here the
-  // route out is share/copy to Files and print from there; on
-  // Dan's site Claude adds the direct print button (merge pack).
+  // theme.css).
   const printCredits = () => {
     setExtrasOpen(true);
-    setNotice("prints alone on a4. share the credits to files and print from there.");
+    window.setTimeout(() => window.print(), 60);
   };
 
   const shareCredits = async () => {
@@ -2139,13 +2177,11 @@ export function App() {
     setNotice(`${filename} downloading. ident. burns these in as captions.`);
   };
 
-  // The whole song in one small file: words, timings, credits,
-  // link, caption, alt text and settings. Audio and video stay
-  // on the phone and are named, not carried — add them again
-  // after a restore. That keeps the pack small and honest.
-  const buildSongPack = useCallback((): string =>
-    JSON.stringify(
-      {
+  // The whole song in one file, the shared song pack every tool
+  // here opens: words, timings, credits, link, caption, alt text
+  // and settings, with the audio and the take inside while they
+  // fit. What doesn't fit is named, and said out loud.
+  const buildSongPack = useCallback((): Record<string, unknown> => ({
         kind: "kept-set-song-pack",
         version: 1,
         title: title.trim(),
@@ -2168,36 +2204,262 @@ export function App() {
           instrumental: song ? song.name : null,
           originalSong: originalSong ? originalSong.name : null,
           takeVideo: take ? take.name : null,
-          note: "audio and video are not in this pack; add the files again after restoring",
         },
-      },
-      null,
-      2,
-    ) + "\n",
-  [altText, captionText, credits, depTitle, effectiveBpm, importedTimes, lengthSec, lines, originalSong, releaseLink, song, soundChoice, stamps, startAt, startLine, syncNudge, take, title, wordSize, wordsSource, worked, workedLine]);
+        // what ident. reads: the anchor, the nudge, the sound and every line on both clocks
+        ...(take ? { handoff: JSON.parse(buildHandoff()) as unknown } : {}),
+      }),
+  [altText, buildHandoff, captionText, credits, depTitle, effectiveBpm, importedTimes, lengthSec, lines, originalSong, releaseLink, song, soundChoice, stamps, startAt, startLine, syncNudge, take, title, wordSize, wordsSource, worked, workedLine]);
+
+  const packFiles = useCallback(
+    (withTake = true): Files => ({
+      take: take && withTake ? { name: take.name, blob: take.blob, durationSec: take.durationSec } : null,
+      song,
+      original: originalSong,
+    }),
+    [originalSong, song, take],
+  );
+  const packStatus = take ? `a take filmed, ${fmt(take.durationSec)}` : lines.length ? "words in, no take yet" : "";
+  // Made ahead of the tap: the iPhone share sheet only opens
+  // straight off the tap itself.
+  const packReadyRef = useRef<{ of: unknown; rev: number; file: File; pack: Pack } | null>(null);
+  const makeSongPack = useCallback(async (): Promise<{ file: File; pack: Pack }> => {
+    const rev = baseRevRef.current;
+    const ready = packReadyRef.current;
+    if (ready && ready.of === buildSongPack && ready.rev === rev) return ready;
+    const pack = await makePack(buildSongPack(), packFiles(), packStatus);
+    const made = { of: buildSongPack, rev, pack, file: StitchSpine.toFile(pack) };
+    packReadyRef.current = made;
+    setTakeInPack(!!pack.assets.find((a) => a.id === TAKE)?.embedded);
+    return made;
+  }, [buildSongPack, packFiles, packStatus]);
+  useEffect(() => {
+    if (!hydrated || !take || busy) return;
+    const id = window.setTimeout(() => void makeSongPack().catch(() => {}), 700);
+    return () => window.clearTimeout(id);
+  }, [busy, hydrated, makeSongPack, take]);
+
+  const leftOut = (pack: Pack) => {
+    const out = pack.assets.filter((a) => !a.embedded).map((a) => a.name || a.kind);
+    return out.length ? ` not inside it: ${out.join(", ")}. send ${out.length > 1 ? "them" : "it"} too.` : "";
+  };
 
   const saveSongPack = async () => {
-    const filename = `${slugify(title)}-song-pack.json`;
-    const blob = new Blob([buildSongPack()], { type: "application/json" });
-    const shared = await shareFile(
-      new File([blob], filename, { type: "application/json" }),
-      filename,
+    let made: { file: File; pack: Pack };
+    try {
+      made = await makeSongPack();
+    } catch {
+      setNotice("the song pack could not be made here. nothing has changed.");
+      return;
+    }
+    const sent = await StitchSpine.send(made.file);
+    setNotice(`${sent.say}${sent.how === "cancelled" || sent.how === "failed" ? "" : leftOut(made.pack)}`);
+  };
+
+  // ---- a song pack in: from draft., dep., ident. or take. ----
+  // Shown first, with what would change. Nothing here moves
+  // until it is chosen, and what was here is kept, so it can
+  // be put back. Answers false when the text is no pack at all.
+  const useAudio = async (file: File | null, which: "song" | "original") => {
+    if (!file) return false;
+    const probe = await probeMedia(file, "audio");
+    if (!probe) return false;
+    const next = { name: file.name, url: URL.createObjectURL(file), blob: file, packed: true };
+    if (which === "song") {
+      setSongInvalid(false);
+      setSongDuration(probe.durationSec);
+      setSong(next);
+    } else {
+      setOriginalDuration(probe.durationSec);
+      setOriginalSong(next);
+    }
+    return true;
+  };
+
+  const hasWork =
+    !!take || !!song || lyricsText.trim() !== "" || stamps.some((t) => t !== null) ||
+    credits.writer.trim() !== "" || captionText.trim() !== "";
+
+  const openPack = async (raw: string, original: File | null = null): Promise<boolean> => {
+    if (!isPackText(raw)) return false;
+    const got = await StitchSpine.read(raw);
+    if (!got.ok || !got.pack) {
+      setNotice(`that song pack would not open. ${got.errors.slice(0, 2).join(" ")} nothing has changed.`);
+      return true;
+    }
+    const pack = got.pack;
+    const flat = StitchSpine.toTake(pack);
+    const filmed = !!pack.extensions.take;
+    const was = await base();
+    let current: Pack | null = null;
+    try {
+      if (hasWork) current = await makePack(buildSongPack(), packFiles(), packStatus);
+    } catch {
+      setNotice("what is here now could not be copied first, so nothing was changed.");
+      return true;
+    }
+    const same = !!was && was.song.id === pack.song.id;
+    const picked = await StitchSpine.look(current, pack, {
+      title: `${pack.song.title || "untitled"}.`,
+      lead: same ? ["you have this one here already."] : [],
+      warn: [
+        ...got.warnings,
+        ...(take ? ["the take here goes when this song comes in. you can put it back straight after."] : []),
+      ],
+      have: [...(same && song ? [StitchSpine.mainAsset(pack)?.id ?? ""] : []), ...(original ? [ORIGINAL] : [])],
+      choices: [{ id: "use", label: hasWork ? "use this one instead." : "use this song.", go: true }],
+      close: "not now.",
+    });
+    if (!picked) {
+      setNotice("left as it was.");
+      return true;
+    }
+    if (current) {
+      try {
+        await StitchSpine.store.keep("take", title.trim() || "untitled", {
+          pack: current, base: was, takeSaved,
+          take: take ? { blob: take.blob, name: take.name, ext: take.ext, durationSec: take.durationSec, source: take.source, width: take.width, height: take.height } : null,
+        });
+        setKept(true);
+      } catch {
+        setNotice("this device could not keep what is here now, so nothing was changed. free up some space first.");
+        return true;
+      }
+    }
+    await bringIn(pack, flat, { filmed, same, original });
+    return true;
+  };
+
+  const bringIn = async (
+    pack: Pack,
+    flat: Record<string, unknown>,
+    o: { filmed: boolean; same: boolean; original: File | null; take?: Take | null; back?: boolean },
+  ) => {
+    const words = parseDepWords(JSON.stringify(flat));
+    const tempo = typeof flat.bpm === "number" ? flat.bpm : 0;
+    const dep: DepWords = words ?? {
+      title: pack.song.title, bpm: tempo >= 40 && tempo <= 220 ? Math.round(tempo) : null, text: "", times: [],
+      credits: (flat.credits as Partial<Credits>) ?? {}, releaseLink: String(flat.releaseLink ?? ""),
+    };
+    pushUndo("song replaced.");
+    if (o.filmed) await doRestoreSongPack(dep, flat, true);
+    else {
+      dropTake();
+      applyDepWords(dep, true, false, true);
+      setCaptionText(typeof flat.caption === "string" ? flat.caption : "");
+      setAltText(typeof flat.altText === "string" ? flat.altText : "");
+      setSyncNudge(0);
+      setWorked(false);
+      setWorkedLine("");
+      if (!o.same) {
+        const c = dep.credits;
+        setCredits({ writer: c.writer ?? "", producer: c.producer ?? "", featured: c.featured ?? "", release: c.release ?? "" });
+        setReleaseLink(dep.releaseLink);
+      }
+      if (dep.text) setWordsSource("dep");
+    }
+    const inst = StitchSpine.mainAsset(pack);
+    const missing: string[] = [];
+    if (!(await useAudio(fileOf(inst), "song")) && !(o.same && song)) {
+      setSong(null);
+      setSongDuration(0);
+      missing.push("the instrumental");
+    }
+    const full = pack.assets.find((a) => a.id === ORIGINAL);
+    if (!(await useAudio(o.original ?? fileOf(full), "original")) && !(o.same && originalSong)) {
+      setOriginalSong(null);
+      setOriginalDuration(0);
+      if (full) missing.push("the original song");
+    } else if (o.original) setOriginalSong((x) => (x ? { ...x, packed: false } : x));
+    const filmedAsset = pack.assets.find((a) => a.id === TAKE);
+    const video = fileOf(filmedAsset);
+    const probe = video && !o.take ? await probeMedia(video, "video") : null;
+    const back: Take | null =
+      o.take ??
+      (video && probe
+        ? {
+            url: URL.createObjectURL(video), blob: video, ext: video.name.split(".").pop()?.toLowerCase() || "mp4",
+            durationSec: probe.durationSec || Number(filmedAsset?.durationSec) || 0, source: "recorded", name: video.name,
+            width: probe.width, height: probe.height,
+          }
+        : null);
+    if (back) {
+      takeUrlRef.current = back.url;
+      setTake(back);
+      setTakeInvalid(false);
+      setTakeLostNote("");
+      persistTake(back, true);
+      setMode("preview");
+    } else if (filmedAsset) missing.push("the take video");
+    let kept = true;
+    await keepBase(pack).catch(() => (kept = false));
+    setNotice(
+      `${o.back ? "the one before is back." : `"${pack.song.title || "untitled"}" is in.`}${missing.length ? ` not in the pack: ${missing.join(", ")}. add ${missing.length > 1 ? "them" : "it"} from your files.` : ""}${kept ? "" : " this device could not keep the pack, so save one before you close this."}`,
     );
-    if (shared === "shared") {
-      setNotice("song pack shared. save it to files — it restores the whole song on another phone.");
+  };
+
+  // A pack opened over work keeps the work: this swaps it back.
+  const putBack = async () => {
+    const last = (await StitchSpine.store.prevs("take")).sort((a, b) => b.at - a.at)[0];
+    if (!last) {
+      setKept(false);
       return;
     }
-    if (shared === "cancelled") {
-      setNotice("share cancelled. nothing sent.");
-      return;
+    const d = last.data as { pack: Pack; base: Pack | null; take: Omit<Take, "url"> | null; takeSaved: boolean };
+    const run = async () => {
+      const t = d.take ? { ...d.take, url: URL.createObjectURL(d.take.blob) } : null;
+      await bringIn(d.pack, StitchSpine.toTake(d.pack), { filmed: true, same: false, original: null, take: t, back: true });
+      if (t) persistTake(t, d.takeSaved);
+      await keepBase(d.base ?? d.pack).catch(() => {});
+      await StitchSpine.store.drop(last.k);
+      setKept((await StitchSpine.store.prevs("take")).length > 0);
+    };
+    if (hasWork)
+      askConfirm(`put back "${last.name}"?`, "it replaces the song, words, timings and take here. you can undo straight after.", () => void run());
+    else await run();
+  };
+
+  // On opening: the last pack's audio is still on this phone,
+  // so it is ready without adding it again. And a song dep.
+  // sent you here with is shown first, like any pack.
+  useEffect(() => {
+    if (!hydrated) return;
+    void (async () => {
+      setKept((await StitchSpine.store.prevs("take").catch(() => [])).length > 0);
+      const asked = await songAsked().catch(() => null);
+      const was = await base();
+      if (was) {
+        await useAudio(fileOf(StitchSpine.mainAsset(was)), "song");
+        await useAudio(fileOf(was.assets.find((a) => a.id === ORIGINAL)), "original");
+      }
+      if (!asked) return;
+      if ("say" in asked) setNotice(asked.say);
+      else setAskedPack(asked);
+    })();
+  }, [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!askedPack) return;
+    setAskedPack(null);
+    void openPack(askedPack.raw, askedPack.original);
+  }, [askedPack]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ident. on this same phone can pick the take up without a
+  // file. It shows the pack first there and asks. Never needed:
+  // the song pack does the same from any phone.
+  const openInIdent = async () => {
+    if (!take) return;
+    try {
+      const { pack } = await makeSongPack();
+      await idbTake("put", { pack: StitchSpine.contract.serialise(StitchSpine.slim(pack, (a) => a.id === TAKE)), video: take.blob, name: take.name, at: Date.now() }, "for-ident");
+      persistTake(take, true);
+      location.href = "/ident/#from=take";
+    } catch {
+      setNotice("this phone could not hand it over. send it to ident. as files instead.");
     }
-    downloadBlob(blob, filename);
-    setNotice("song pack downloading. on iphone it lands in files → downloads.");
   };
 
   const restoreSongPack = async (file: File | undefined) => {
     if (!file) return;
-    if (file.size > TEXT_FILE_MAX) {
+    if (file.size > PACK_FILE_MAX) {
       setNotice("that file is too big to be a song pack. pick a song pack saved from take.");
       return;
     }
@@ -2208,6 +2470,7 @@ export function App() {
       setNotice("that file would not open here. pick a song pack saved from take.");
       return;
     }
+    if (await openPack(raw)) return;
     const dep = parseDepWords(raw);
     if (!dep) {
       setNotice("no song found in that pack. pick a song pack saved from take.");
@@ -2221,9 +2484,6 @@ export function App() {
     } catch {
       // dep. words alone still restore below
     }
-    const hasWork =
-      !!take || lyricsText.trim() !== "" || stamps.some((t) => t !== null) ||
-      credits.writer.trim() !== "" || captionText.trim() !== "";
     if (hasWork) {
       askConfirm(
         "restore this song pack?",
@@ -2235,9 +2495,17 @@ export function App() {
     await doRestoreSongPack(dep, extra);
   };
 
-  const doRestoreSongPack = async (dep: DepWords, extra: Record<string, unknown>) => {
-    pushUndo("song restored.");
-    applyDepWords(dep, true);
+  // the picture itself stays reachable until undo is done with it
+  const dropTake = () => {
+    takeUrlRef.current = null;
+    setTake(null);
+    persistTake(null, false);
+    setMode("setup");
+  };
+
+  const doRestoreSongPack = async (dep: DepWords, extra: Record<string, unknown>, quiet = false) => {
+    if (!quiet) pushUndo("song restored.");
+    applyDepWords(dep, true, false, true);
     // A restore replaces the song, it does not merge with the
     // last one: fields the pack carries empty stay empty, and
     // the previous take never sends under the restored song.
@@ -2303,139 +2571,8 @@ export function App() {
           : null;
       }),
     );
-    if (takeUrlRef.current) URL.revokeObjectURL(takeUrlRef.current);
-    takeUrlRef.current = null;
-    setTake(null);
-    persistTake(null, false);
-    setMode("setup");
-    setNotice("song restored, tapped timings included. add the instrumental again — audio never travels in the pack.");
-  };
-
-  // ---- merge pack: exact prototype source for Claude ----
-  // The merge pack carries this prototype's exact current source
-  // in one file, so Claude merges take. into stitch song. instead of
-  // rebuilding it. See mergePack.ts for how the source stays
-  // current. It is built once and kept, so every route out
-  // (share, copy, show, download) hands over the same pack.
-  const getMergePack = useCallback(async (): Promise<string> => {
-    if (mergePackCacheRef.current) return mergePackCacheRef.current;
-    setMergePackBusy(true);
-    try {
-      const { buildMergePack } = await import("./mergePack");
-      const text = await buildMergePack();
-      mergePackCacheRef.current = text;
-      setMergePackText(text);
-      return text;
-    } finally {
-      setMergePackBusy(false);
-    }
-  }, []);
-
-  // Build the pack as soon as the page opens, before any tap on a
-  // merge pack button. The iPhone share sheet only opens off the
-  // tap itself: building the pack after the tap can lose that
-  // permission and the sheet never appears. Ready beforehand,
-  // share opens straight away.
-  useEffect(() => {
-    void getMergePack().catch(() => {
-      // the buttons say so plainly if it still fails
-    });
-  }, [getMergePack]);
-
-  // First choice on iPhone: the share sheet, with the pack as a
-  // real file, so "save to files" puts it in Files where it can
-  // be found again. A download inside this app may go nowhere.
-  const shareMergePack = async () => {
-    let text: string;
-    try {
-      text = mergePackCacheRef.current || (await getMergePack());
-    } catch {
-      setNotice("the merge pack didn't build here. try again.");
-      return;
-    }
-    const nav = navigator as Navigator & {
-      canShare?: (data: { files: File[] }) => boolean;
-      share?: (data: { files: File[]; title: string }) => Promise<void>;
-    };
-    if (typeof nav.share !== "function") {
-      setMergePackShown(true);
-      setNotice("share isn't available here. copy the pack, or select it below.");
-      return;
-    }
-    // .md first. Some share sheets only take plain text, so the
-    // same pack is offered as plain text, then as a .txt file.
-    // The words inside are identical either way.
-    const candidates = [
-      new File([text], "take-merge-pack.md", { type: "text/markdown" }),
-      new File([text], "take-merge-pack.md", { type: "text/plain" }),
-      new File([text], "take-merge-pack.txt", { type: "text/plain" }),
-    ];
-    const file =
-      typeof nav.canShare === "function"
-        ? candidates.find((candidate) => nav.canShare?.({ files: [candidate] }))
-        : candidates[0];
-    if (!file) {
-      setMergePackShown(true);
-      setNotice("share won't take the file here. copy the pack, or select it below.");
-      return;
-    }
-    try {
-      await nav.share({ files: [file], title: "take. merge pack." });
-      setNotice("shared. if you saved it to files, it is in files now.");
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        setNotice("share cancelled. nothing sent.");
-      } else {
-        setMergePackShown(true);
-        setNotice("share didn't work here. copy the pack, or select it below.");
-      }
-    }
-  };
-
-  const copyMergePack = async () => {
-    try {
-      const text = await getMergePack();
-      await navigator.clipboard.writeText(text);
-      setNotice("merge pack copied. paste it into claude, or into a note to keep it.");
-    } catch {
-      if (mergePackCacheRef.current) {
-        setMergePackShown(true);
-        setNotice("copy didn't work here. the pack is below. tap select all. then copy.");
-      } else {
-        setNotice("the merge pack didn't build here. try again.");
-      }
-    }
-  };
-
-  const toggleMergePackShown = async () => {
-    if (mergePackShown) {
-      setMergePackShown(false);
-      return;
-    }
-    try {
-      await getMergePack();
-      setMergePackShown(true);
-    } catch {
-      setNotice("the merge pack didn't build here. try again.");
-    }
-  };
-
-  const selectMergePack = () => {
-    const area = mergePackAreaRef.current;
-    if (!area) return;
-    area.focus();
-    area.select();
-    setNotice("all selected. long-press the text and copy.");
-  };
-
-  const downloadMergePack = async () => {
-    try {
-      const text = await getMergePack();
-      downloadBlob(new Blob([text], { type: "text/markdown;charset=utf-8" }), "take-merge-pack.md");
-      setNotice("merge pack downloaded. if it is not in files, use share instead.");
-    } catch {
-      setNotice("the merge pack didn't build here. try again.");
-    }
+    dropTake();
+    if (!quiet) setNotice("song restored, tapped timings included. add the instrumental again — audio never travels in the pack.");
   };
 
   // ---- preview with the chosen sound, synced automatically ----
@@ -3184,7 +3321,7 @@ export function App() {
                 3. send it to ident.
               </h3>
               <p className="pt-1 text-base lowercase leading-snug text-[var(--dim)]">
-                one send: video, ident pack, timed .lrc and handoff together.
+                one send: video, song pack, ident pack, timed .lrc and handoff together.
               </p>
               <button type="button" disabled={takeInvalid} className={`${inkButton} mt-3 w-full disabled:opacity-40 sm:w-auto`} onClick={() => void sendToIdent()}>
                 send to ident.
@@ -3209,26 +3346,23 @@ export function App() {
                   <button type="button" className={bigButton} onClick={() => void copyPack()}>
                     copy pack.
                   </button>
+                  <button type="button" className={bigButton} onClick={() => void saveSongPack()}>
+                    save song pack.
+                  </button>
+                  <button type="button" disabled={takeInvalid} className={`${bigButton} disabled:opacity-40`} onClick={() => void openInIdent()}>
+                    open it in ident. on this phone.
+                  </button>
                 </div>
               </details>
               <ol className="list-decimal space-y-1 pl-6 pt-4 text-base lowercase leading-snug">
                 <li>send it, save to files.</li>
-                <li>open ident. and add the take video.</li>
-                {soundChoice === "live" ? (
-                  <li>
-                    keep the take audio. lay {song ? song.name : "the instrumental"} under it from{" "}
-                    {fmt(startAt)}
-                    {syncNudge !== 0 ? `, nudged ${nudgeLabel}` : ""} — it lines up automatically.
-                  </li>
-                ) : (
-                  <li>
-                    mute the take audio. lay {originalSong ? originalSong.name : "the original song"}{" "}
-                    under the video from {fmt(startAt)}
-                    {syncNudge !== 0 ? `, nudged ${nudgeLabel}` : ""} — it lines up automatically.
-                  </li>
-                )}
                 <li>
-                  import the .lrc for the words in time. pick a layout. export 9:16.
+                  in ident., open the song pack.{" "}
+                  {takeInPack ? "the take is inside it." : "the take is too big to go inside, so choose the video when it asks."}
+                </li>
+                <li>
+                  the words, {soundChoice === "live" ? "your live vocal with the instrumental under it" : "the original song"}, the
+                  start point {fmt(startAt)}{syncNudge !== 0 ? ` and the ${nudgeLabel} nudge` : ""} land by themselves. pick a layout. export 9:16.
                 </li>
               </ol>
             </section>
@@ -3328,18 +3462,23 @@ export function App() {
                   )}
                   <div className="flex flex-wrap gap-2 pt-3">
                     <label className={`${inkButton} inline-flex cursor-pointer items-center`}>
-                      {fromDep ? "pull from dep. again." : "add dep. song file."}
+                      {fromDep ? "open the song pack again." : "open a song pack."}
                       <input
                         type="file"
                         accept=".json,.lrc,.txt,application/json,text/plain"
                         className="sr-only"
-                        aria-label="Add a dep. song file with the words and their timings"
+                        aria-label="Open a song pack from draft. or dep., or a timed .lrc file"
                         onChange={(e) => { void onDepFile(e.target.files?.[0]); e.currentTarget.value = ""; }}
                       />
                     </label>
                     <button type="button" className={quietButton} onClick={() => void pasteDepWords()}>
                       paste dep. words.
                     </button>
+                    {kept && (
+                      <button type="button" className={quietButton} onClick={() => void putBack()}>
+                        put back the last one.
+                      </button>
+                    )}
                     {fromDep && (
                       <button
                         type="button"
@@ -3605,7 +3744,7 @@ export function App() {
                 </div>
                 <div className="flex flex-wrap gap-2 pt-3">
                   <button type="button" className={bigButton} onClick={printCredits}>
-                    credits sheet.
+                    print credits.
                   </button>
                   <button type="button" className={bigButton} onClick={() => void shareCredits()}>
                     share credits.
@@ -3701,7 +3840,7 @@ export function App() {
 
                 <p className="pt-6 text-xl lowercase">the whole song, in one file.</p>
                 <p className="pt-1 text-base lowercase leading-snug text-[var(--dim)]">
-                  words, timings, credits and settings. add audio and video again after a restore.
+                  words, timings, credits, settings, and the audio and take while they fit in 20 mb. it says so when one does not.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-3">
                   <button type="button" className={bigButton} onClick={() => void saveSongPack()}>
@@ -3713,7 +3852,7 @@ export function App() {
                       type="file"
                       accept=".json,application/json"
                       className="sr-only"
-                      aria-label="Restore a song pack saved from take"
+                      aria-label="Restore a song pack"
                       onChange={(e) => { void restoreSongPack(e.target.files?.[0]); e.currentTarget.value = ""; }}
                     />
                   </label>
@@ -3723,90 +3862,6 @@ export function App() {
           </section>
           )}
 
-          <footer className="border-t border-[var(--border)] pt-4 mt-12">
-            <details>
-              <summary className="cursor-pointer text-sm lowercase text-[var(--dim)]">
-                merge pack.
-              </summary>
-              <p className="pt-2 text-sm lowercase leading-snug text-[var(--dim)]">
-                the full current code, one file, for merging into stitch song. share first on iphone,
-                then save to files.
-              </p>
-            <div className="flex flex-wrap gap-2 pt-3">
-              <button
-                type="button"
-                className={`${chip(false)} disabled:opacity-40`}
-                disabled={mergePackBusy || mode === "countin" || mode === "recording"}
-                aria-label="share the merge pack. one file with the full current code of this prototype and notes for merging it into stitch song. on iphone, save it to files from the share sheet."
-                onClick={() => void shareMergePack()}
-              >
-                share merge pack.
-              </button>
-              <button
-                type="button"
-                className={`${chip(false)} disabled:opacity-40`}
-                disabled={mergePackBusy || mode === "countin" || mode === "recording"}
-                aria-label="copy the merge pack to the clipboard, ready to paste into claude or a note"
-                onClick={() => void copyMergePack()}
-              >
-                copy merge pack.
-              </button>
-              <button
-                type="button"
-                className={`${chip(false)} disabled:opacity-40`}
-                disabled={mergePackBusy || mode === "countin" || mode === "recording"}
-                aria-expanded={mergePackShown}
-                aria-label={
-                  mergePackShown
-                    ? "hide the merge pack text"
-                    : "show the merge pack in full, as text you can select and copy"
-                }
-                onClick={() => void toggleMergePackShown()}
-              >
-                {mergePackShown ? "hide merge pack." : "show merge pack."}
-              </button>
-              <button
-                type="button"
-                className={`${chip(false)} disabled:opacity-40`}
-                disabled={mergePackBusy || mode === "countin" || mode === "recording"}
-                aria-label="download the merge pack. one file with the full current code of this prototype and notes for merging it into stitch song."
-                onClick={() => void downloadMergePack()}
-              >
-                download merge pack.
-              </button>
-            </div>
-            {mergePackShown && mergePackText && (
-              <div className="pt-4">
-                <label htmlFor="merge-pack-text" className="block text-base lowercase">
-                  the merge pack, in full.
-                </label>
-                <textarea
-                  id="merge-pack-text"
-                  ref={mergePackAreaRef}
-                  readOnly
-                  value={mergePackText}
-                  rows={12}
-                  spellCheck={false}
-                  aria-label="the merge pack in full. select all of it and copy it."
-                  className="mt-2 w-full border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-xs leading-relaxed text-[var(--text)]"
-                />
-                <div className="flex flex-wrap items-center gap-3 pt-3">
-                  <button
-                    type="button"
-                    className={chip(false)}
-                    aria-label="select all of the merge pack text"
-                    onClick={selectMergePack}
-                  >
-                    select all.
-                  </button>
-                  <p className="text-base lowercase leading-snug text-[var(--dim)]">
-                    select all, long-press, copy.
-                  </p>
-                </div>
-              </div>
-            )}
-            </details>
-          </footer>
         </div>
       </main>
 

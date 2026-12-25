@@ -81,3 +81,16 @@ landed at `/next/`.
 - data preserved: same key, `next-thing-v1`. an unreadable save is kept aside and never written over. bringing a song up to date keeps a copy first. the old hub at `/stage/kept-set.html` sends you here. it only ever read dep.'s songs, so nothing was lost with it.
 - tested: 29 browser checks at 320, 375, 390 and 1280, chromium.
 - for dan: the "stay home." demo says 2 february 2027. the decisions list says 16 march 2027. left as the source has it.
+
+## chunk 4. take.
+
+landed at `/take/`. ident. can now open and save song packs.
+- the supplied source, built from `stitch-src/take`: 9:16 camera, the words moving with the song, live vocal or original song, sync worked out with a nudge, the little extras.
+- **pack in:** from draft., dep., ident. or take. it shows what is in it and what would change. "put back the last one." and "undo." both work. take. opens and films with no pack at all.
+- **pack out:** the take, both songs, anchor, nudge, sound choice, credits, release link, caption and alt text. a pack holds 20 mb. at take.'s quality a take of about 15 seconds fits; a longer one is named in the pack and goes beside it as a file, and take. says so. the audio always goes in before the video.
+- **ident.:** opens that pack with a look first, then lines up sound, nudge and words by itself. it also opens a pack with no take in it, words and audio only. "save these in the song pack" carries the caption and alt text on for press.
+- **the optional link, on one phone:** dep.'s take. button shows the song first, and take.'s "open it in ident. on this phone." does the same. neither is needed and neither saves before you say yes.
+- changed on the way in: the merge-pack footer is gone. "credits sheet." is now "print credits." and prints, as the notes ask. "add dep. song file." is now "open a song pack.", because that is what it opens. "send to ident." is still the share sheet, now with the pack in it.
+- data preserved: `take-v1` and the unsaved take are read as they are. takes already passed to ident. still open. `/stage/take.html` sends you here.
+- different from the older take. page: it no longer lists dep.'s songs inside take., and no longer writes a take or credits back onto dep.'s song. the pack carries those now.
+- tested: 53 browser checks at 320, 375, 390 and 1280, chromium with a fake camera and mic. that proves the steps, not a real camera, mic, headphones or sync.

@@ -2972,8 +2972,8 @@ if(bc)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')bcastNow(true);else if(e.da
 function toDraft(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/draft/'+(h?'#'+h:'')}
 async function draftDemo(){if(at.play)return toast('the song is playing. stop it first.');let d=demoSong();if(!d){toast('making the demo song… a few seconds.');try{d=await makeDemo(false)}catch(e){return toast("couldn't make the demo here.")}}toDraft('song='+encodeURIComponent(d.id))}
 
-/* take. in dep. (stage/take.html, the film room): open it plain or on a song. never while a song is playing: leaving would stop it */
-function toTake(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/stage/take.html'+(h?'#'+h:'')}
+/* take. in dep. (/take/): open it plain or on a song. never while a song is playing: leaving would stop it */
+function toTake(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/take/'+(h?'#'+h:'')}
 $('#takeBtn').onclick=()=>{const sg=ed();toTake(sg?'song='+encodeURIComponent(sg.id):'')};
 /* take. adds only a take reference to the song record. this keeps the copy in memory the same, so nothing here saves the song back without it */
 async function takeSent(id){const sg=id&&song(id);if(!sg)return;let f=null;try{f=await db.get('songs',id)}catch(e){}if(f&&f.take)sg.take=f.take;if(f&&f.credits)sg.credits=f.credits;if(f&&f.releaseLink)sg.releaseLink=f.releaseLink}
@@ -3280,7 +3280,7 @@ async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){
  if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('controllerchange',checkOff);navigator.serviceWorker.ready.then(()=>setTimeout(checkOff,1500)).catch(()=>{})}
  media();paintHand();paintOpts();paintPadSet();showTab(['set','song','gig','check','stage'].includes(tab)?tab:'set');pathBoot();if(S.cd&&tab==='stage')cdShow(true);sizeCv();
  {const dq=new URLSearchParams(location.search).get('draft');if(dq)takeDraft(dq)}
- /* kept set.: the hub opens a song here (#song=<id>), never over a show that is picking up mid-song */
+ /* a link opens a song here (#song=<id>), never over a show that is picking up mid-song */
  {const hs=new URLSearchParams(location.hash.slice(1)).get('song');if(hs){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(songs.has(hs)&&!(r&&r.play&&Date.now()-r.at<6*3600e3))openWords(hs)}}
  if(!S.demoDone&&!songs.size){try{await makeDemo(true);if(tab==='set')paintSet();else if(tab==='stage'){paintStage(true);prepare().catch(()=>{})}if($('#welcome').hidden&&!PG.on)toast('here\'s a demo song to try. press go on stage, then play.');paintPath()}catch(e){S.demoDone=true;save()}}})();
 
