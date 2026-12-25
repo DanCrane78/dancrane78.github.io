@@ -41,3 +41,21 @@ landed at `/draft/`, as its own tool.
 - what draft. doesn't use (dep.'s layers, versions, credits) goes back out in the pack.
 - gone on purpose: the old one-tap "put the words on a dep. song". the brief says draft. isn't directly connected, so words go back by song pack. dan to say if he misses it.
 - tested: 29 browser checks at 320, 375, 768, 844x390 and 1280, chromium. sound was not listened to.
+
+## chunk 8. gig bag into dep., versions, dep. song packs
+
+landed inside dep. no new tool, no new route.
+- **gig bag.** the supplied page runs in its own box as a tab in dep.: tonight, pack, levels, check, panic. a promoter's email or file fills boxes you check; a box you corrected is never written over. leave home is worked back from load-in. calendar by file, share sheet or google link, each with your own confirm.
+- **levels.** listens to the real set on the device, counting in dep.'s own loudness evening and each song's level, so nothing is corrected twice. suggested levels are shown first, set only when you say, and undone in one tap, even after a reload. the audio, words, timings and sync are never touched.
+- **versions.** up to four other cuts of a song on the same words and timings. each has its own nudge and level. the line-up check says how many ms late or early, whether it drifts, and offers a one-tap fix. on stage: next bar, or at once if you choose that for the song, with undo. a missing or broken version is marked and the song plays on. the set file carries them and names any that are missing.
+- **song packs.** out with the audio, the gig only if ticked, the promoter only if ticked separately. in: shows what would change, then use it, add it as another song, or leave it. the song before is kept whole, audio too, and can be put back.
+- the set file no longer claims a file landed: it says the share sheet closed, or the download started.
+- data preserved: no storage was renamed or moved. songs and sets now carry the time they last changed.
+- the stage screen is unchanged for a song with no versions. a song with versions gets one more group of buttons in the parts row.
+- tested: 47 browser checks at 320, 375 and 390, and 10 engine tests on the switching, sample by sample. chromium. not listened to on a phone.
+
+where notes and source differed, or something was left for dan:
+- the gig bag's big heading ("one bag. every cable.") and its own font link are gone, as page furniture. its section called "dep." is called "levels.", because it now sits in dep.
+- its text still says "i'm dan" and "dan. voice." on the stage plot. right for dan, wrong for evaluators. left as written.
+- its slot lengths by gig type are a guess. dep.'s own slot and talking time are used for the real set instead.
+- every version is held in memory, for the song playing and the next one. several long versions in a row on an older phone is the thing to try.

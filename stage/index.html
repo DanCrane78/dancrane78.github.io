@@ -17,9 +17,9 @@
 <meta property="og:url" content="https://dancrane78.github.io/stage/">
 <meta property="og:image" content="https://dancrane78.github.io/stage/cover.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/epk/assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/epk/assets/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<link rel="preload" href="/stitch/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/stitch/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/stitch/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
 <style>
 /* IDEA a backing track player you can trust on a dark stage: big targets, nothing happens by accident, the words in time
    COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding. the stage itself is always the ink (night) theme
@@ -371,6 +371,7 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .layers li{flex-wrap:wrap}.layers li input[type=text]{flex:1 1 9em;min-height:38px;padding:4px 8px}
 .layers li select{min-height:38px;padding:4px 8px;font-size:15px}
 .layers li label{font-size:15px}
+.vers li{gap:8px;align-items:center}.vers .vt{flex:1 1 100%;font-size:15px}.vers .vt:empty{display:none}.vers .seg output{min-width:5em;font-size:15px}.parts button.ver[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.parts button.ver.going{box-shadow:inset 0 0 0 3px var(--acc)}
 .moves button{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:19px;font-weight:500;touch-action:none}
 .moves button small{font-size:13px;font-weight:400;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .moves button.on{background:var(--acc);border-color:var(--acc);color:var(--onb)}
@@ -425,7 +426,7 @@ html.nightstage .trans button small{color:inherit;opacity:.8}
 html.nightstage .trans #stPlay,html.nightstage .trans #stPlay.playing{background:#000;color:var(--n-ctl);border-color:var(--n-ctl);border-width:2px}
 html.nightstage .trans #stStop{background:var(--n-stop);border-color:var(--n-stop);color:#000}
 html.nightstage .trans #stStop:disabled{background:#000;border-color:var(--n-edge);color:var(--n-dim);opacity:1}
-html.nightstage .moves button.on,html.nightstage .padgrid button.on,html.nightstage .parts button.going{background:#000;color:var(--n-ink);border-color:var(--n-ink);box-shadow:inset 0 0 0 3px var(--n-ink)}
+html.nightstage .moves button.on,html.nightstage .padgrid button.on,html.nightstage .parts button.ver[aria-pressed=true],html.nightstage .parts button.going{background:#000;color:var(--n-ink);border-color:var(--n-ink);box-shadow:inset 0 0 0 3px var(--n-ink)}
 html.nightstage .toast{background:#000;color:var(--n-dim);border:1px solid var(--n-edge)}
 html.nightstage.onair .toast{display:none}
 html.nightstage #nightBtn,html.nightstage #nightBtn[aria-pressed=true]{background:#000;color:var(--n-ink);border-color:var(--n-ink);box-shadow:inset 0 0 0 2px var(--n-ink)}
@@ -565,7 +566,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 <header class="top g"><div class="wrap">
  <h1 class="brand"><a href="./" id="home" title="Back to the set list">dep.</a></h1>
  <nav class="tabs" role="tablist" aria-label="Screens">
-  <button role="tab" id="tb-set" data-tab="set" aria-controls="tSet">set list</button><button role="tab" id="tb-song" data-tab="song" aria-controls="tSong">song</button><button role="tab" id="tb-learn" data-tab="learn" aria-controls="tLearn">learn</button><button role="tab" id="tb-check" data-tab="check" aria-controls="tCheck">check</button><button role="tab" id="tb-stage" data-tab="stage" aria-controls="tStage" class="go">on stage</button>
+  <button role="tab" id="tb-set" data-tab="set" aria-controls="tSet">set list</button><button role="tab" id="tb-song" data-tab="song" aria-controls="tSong">song</button><button role="tab" id="tb-learn" data-tab="learn" aria-controls="tLearn">learn</button><button role="tab" id="tb-gig" data-tab="gig" aria-controls="tGig">gig bag</button><button role="tab" id="tb-check" data-tab="check" aria-controls="tCheck">check</button><button role="tab" id="tb-stage" data-tab="stage" aria-controls="tStage" class="go">on stage</button>
  </nav>
  <span class="acc" data-cr-access></span>
 </div></header>
@@ -600,7 +601,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <div class="bar"><button id="goStage" class="ink big">go on stage →</button><button id="toCheck">check before the show</button></div>
  <h2>a copy of the set</h2>
  <p class="note">one file. set, songs, words, timings.<br>back it up, or send it to the other performer. they open it here.</p>
- <div class="bar"><button id="bkOut">save the set as a file</button><button id="bkIn">open a set file</button></div>
+ <div class="bar"><button id="bkOut">save the set as a file</button><button id="bkIn">open a set file</button><button class="spIn">open a song pack</button></div>
  <p class="note" id="bkStat" role="status" aria-live="polite"></p>
 
 </div></main>
@@ -682,6 +683,13 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <ul class="secs layers" id="layList"></ul>
   <div class="bar"><button id="layAdd">add a layer</button></div>
 
+  <h2 id="verH">versions</h2>
+  <p class="note">the same song in another cut: without the hook, without a guest's verse, or the full version to rehearse with. they share one set of words, parts and timings. on stage one tap changes version on the next bar, or at once. if a version won't open, the song plays on as it is.</p>
+  <ul class="secs layers vers" id="verList"></ul>
+  <div class="bar"><button id="verAdd">add a version</button><button id="verChk" hidden>check the line-up</button><button id="verUndo" hidden>undo the last change</button></div>
+  <label class="opt" id="verNowL" hidden><span><input type="checkbox" id="verNow"> switch at once</span><small>with a short crossfade, not on the next bar.</small></label>
+  <p class="note" id="verNote" role="status" aria-live="polite"></p>
+
   <h2>spoken word</h2>
   <div class="opts">
    <div class="opt"><span>loop it</span><button id="bedBtn" aria-pressed="false">loop as a bed</button><small>it goes round, blended at the join, until you stop it. for music under a poem of any length.</small></div>
@@ -713,6 +721,10 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="bar"><span class="dim">move every line</span><span class="seg"><button id="allDn">−0.1 s</button><button id="allUp">+0.1 s</button></span></div>
 
 
+  <h2 id="spH">song pack</h2>
+  <p class="note">one file that takes this song to another tool, or another device: words, line and word times, parts, tempo, versions and the audio. each tool opens it and shows you what would change first.</p>
+  <div class="bar"><button id="spOut">save as a song pack</button><button class="spIn">open a song pack</button><button class="spBack" hidden>put back the last one</button></div>
+  <p class="note" id="spNote" role="status" aria-live="polite"></p>
   <h2>lyric video</h2>
   <p class="note">a video of this song with the words coming up in time, for a reel, a short or a story: in <b>ident</b>, on this device. it uses the timed words and the guide vocal from here.</p>
   <div class="bar"><button id="idBtn">make a lyric video in ident</button></div>
@@ -745,6 +757,9 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="bar"><button id="lClear">start fresh</button></div>
  </div>
 </div></main>
+
+<!-- ============ gig bag ============ -->
+<main class="tabpane" id="tGig" role="tabpanel" aria-labelledby="tb-gig" hidden><div id="gigHost"></div><p class="note g" id="gigNote" role="status"></p></main>
 
 <!-- ============ check ============ -->
 <main class="tabpane g" id="tCheck" role="tabpanel" aria-labelledby="tb-check" hidden><div class="wrap">
@@ -964,10 +979,14 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 <input type="file" id="layFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
 <input type="file" id="padFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
 <input type="file" id="bkFile" hidden>
+<input type="file" id="verFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" hidden>
+<input type="file" id="spFile" hidden>
+<input type="file" id="spAudio" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" hidden>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/studio-midi.js"></script>
+<script src="/stitch/pack.js"></script><script src="/stitch/spine.js"></script>
 <script>
 (()=>{
 const cap=(el,e)=>{try{el.setPointerCapture(e.pointerId)}catch(x){}};
@@ -1002,8 +1021,9 @@ const db=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=i
 
 let songs=new Map(),sets=[],set=null;
 const song=id=>songs.get(id);
-function saveSong(s){songs.set(s.id,s);return db.put('songs',s).catch(()=>toast("couldn't save. is this device full?"))}
-function saveSet(){if(set)return db.put('sets',set).catch(()=>{})}
+/* upd: when it last changed, so the library file can say which copy is newer. keep: a change you didn't make (a picture of the wave) isn't one */
+function saveSong(s,keep){if(!keep||!s.upd)s.upd=Date.now();songs.set(s.id,s);return db.put('songs',s).catch(()=>toast("couldn't save. is this device full?"))}
+function saveSet(){if(set){set.upd=Date.now();return db.put('sets',set).catch(()=>{})}}
 const listed=()=>set?set.items.filter(it=>songs.has(it.id)):[];
 /* how long a song really lasts on stage, with its speed changed */
 const rdur=sg=>sg.dur/(sg.tempo||1);
@@ -1109,14 +1129,23 @@ const to16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++){cons
 function load(id){if(inWorklet.has(id))return inWorklet.get(id);
  const p=(async()=>{await audio();const ab=await db.get('audio',id);if(!ab)throw new Error('missing');const sg=song(id),tracks=[],tx=[];
   const add=(b,beat,on)=>{const L=b?to16(b.getChannelData(0)):new Int16Array(1),R=b&&b.numberOfChannels>1?to16(b.getChannelData(1)):L.slice();tracks.push({L,R,beat,on});tx.push(L.buffer,R.buffer)};
-  {const b=await decode(ab.slice(0));if(!sg.wave){sg.wave=waveOf(b);saveSong(sg)}add(b,false,true)}
+  {const b=await decode(ab.slice(0));if(!sg.wave){sg.wave=waveOf(b);saveSong(sg,true)}add(b,false,true)}
   for(const ly of sg.layers||[]){let b=null;try{const la=await db.get('audio',ly.id);if(la)b=await decode(la.slice(0))}catch(e){}add(b,!!ly.beat,ly.on!==false)}
-  node.port.postMessage({t:'load',id,tracks,gain:songGain(sg),bpm:sg.bpm,off:sg.off,tempo:sg.tempo||1,pitch:sg.key||0,bed:!!sg.bed},tx);node.port.postMessage({t:'meta',id,...deskMeta(sg)});return true})();
+  node.port.postMessage({t:'load',id,tracks,gain:songGain(sg),bpm:sg.bpm,off:sg.off,tempo:sg.tempo||1,pitch:sg.key||0,bed:!!sg.bed},tx);node.port.postMessage({t:'meta',id,...deskMeta(sg)});setTimeout(()=>loadVers(sg,p),0);return true})();
  inWorklet.set(id,p);p.catch(()=>inWorklet.delete(id));return p}
+/* its other versions, decoded after the song itself is in and ready to play. one that's missing or won't open is marked, and nothing else changes */
+const verState=new Map(),verKey=(sg,v)=>sg.id+':'+v.id,verGain=v=>Math.pow(10,(+v.trim||0)/20);
+const versOf=sg=>(sg&&sg.versions||[]).filter(v=>!v.muted);
+async function loadVers(sg,p){for(const v of versOf(sg)){if(inWorklet.get(sg.id)!==p)return;verState.set(verKey(sg,v),'reading');
+  try{const ab=await db.get('audio',v.id);if(!ab)throw new Error('missing');const b=await decode(ab.slice(0));if(inWorklet.get(sg.id)!==p)return;
+   const L=to16(b.getChannelData(0)),R=b.numberOfChannels>1?to16(b.getChannelData(1)):L.slice();node.port.postMessage({t:'addver',id:sg.id,vid:v.id,L,R,ofs:+v.ofs||0,vg:verGain(v)},[L.buffer,R.buffer]);verState.set(verKey(sg,v),'ready')}
+  catch(e){verState.set(verKey(sg,v),'bad')}}
+ if(tab==='stage')paintParts();else if(tab==='song'&&edId===sg.id)paintVers()}
+const verIs=(sg,v)=>inWorklet.has(sg.id)?verState.get(verKey(sg,v))||'reading':'out';
 /* after its layers change, a song is read again next time it's needed */
 function reload(id){if(!inWorklet.has(id))return;inWorklet.delete(id);send({t:'free',id});if(at.id===id)at={...at,id:null,play:false}}
 /* layers back to how the song starts */
-function resetLayers(sg){(sg.layers||[]).forEach((ly,j)=>send({t:'track',id:sg.id,k:j+1,on:ly.on!==false}))}
+function resetLayers(sg){(sg.layers||[]).forEach((ly,j)=>send({t:'track',id:sg.id,k:j+1,on:ly.on!==false}));if((sg.versions||[]).length)send({t:'ver',id:sg.id,vid:'main',now:true})}
 /* hold only what's needed: the current song and the one after it */
 function keep(ids){for(const id of [...inWorklet.keys()])if(!ids.includes(id)&&id!==at.id){inWorklet.delete(id);send({t:'free',id})}}
 
@@ -1417,7 +1446,7 @@ $('#mcChDn').onclick=()=>{S.mCh=clamp((S.mCh||1)-1,1,16);save();mcPaint()};$('#m
 let tab=S.tab||'set';
 function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;if(t!=='stage'&&onAir())return toast('the song is playing. stop it first.');if(t!==tab)toastOff();tab=t;S.tab=t;save();if(t!=='stage'&&show.cd){show.cd=false;$('#cdView').hidden=true;$('#cdBtn').setAttribute('aria-pressed',false)}
  for(const b of $$('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
- $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tLearn').hidden=t!=='learn';$('#tCheck').hidden=t!=='check';$('#tStage').hidden=t!=='stage';
+ $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tLearn').hidden=t!=='learn';$('#tCheck').hidden=t!=='check';$('#tGig').hidden=t!=='gig';if(t==='gig')gigEnter();else if(gigBag)gigBag.leave();$('#tStage').hidden=t!=='stage';
  document.documentElement.classList.toggle('onstage',t==='stage');$('.top').classList.toggle('night',t==='stage');
  $$('meta[name=theme-color]').forEach(m=>m.setAttribute('content',t==='stage'?'#231a15':(m.media.includes('dark')?'#231a15':'#e8e2d8')));
  if(t!=='learn'){if(tr.on||rec.on)trStop();stopTake()}if(t==='song')paintSong();if(t==='learn')paintLearn();if(t==='check'){runChecks();deskPaint()}if(t==='set')paintSet();
@@ -1564,7 +1593,7 @@ function paintLib(){const its=listed(),q=($('#libQ').value||'').trim().toLowerCa
   li.querySelector('[data-a=add]').onclick=()=>{if(here){const cur=curItem();set.items=set.items.filter(i=>i.id!==s.id);saveSet();refollow(cur);toast('taken out of '+set.name+'. it\'s still in your songs.')}else{addToSet(s.id);toast('added to '+set.name+'.')}paintSet()};
   li.querySelector('[data-a=ed]').onclick=()=>openWords(s.id);
   li.querySelector('[data-a=del]').onclick=async()=>{if(!confirm(s.demo?'delete the demo song? you can bring it back from an empty set any time.':'delete "'+s.name+'" from this device? it comes out of every set.'))return;
-   songs.delete(s.id);await db.del('songs',s.id).catch(()=>{});await db.del('audio',s.id).catch(()=>{});for(const l of s.layers||[])await db.del('audio',l.id).catch(()=>{});
+   songs.delete(s.id);await db.del('songs',s.id).catch(()=>{});await db.del('audio',s.id).catch(()=>{});for(const l of [...(s.layers||[]),...(s.versions||[])])await db.del('audio',l.id).catch(()=>{});
    for(const st of sets){const n=st.items.length;st.items=st.items.filter(i=>i.id!==s.id);if(st.items.length!==n)db.put('sets',st).catch(()=>{})}
    if(inWorklet.has(s.id)){inWorklet.delete(s.id);send({t:'free',id:s.id})}paintSet()};ul.append(li)}
  $('#setDel').disabled=sets.length<2}
@@ -1596,7 +1625,7 @@ function paintSong(){const all=[...songs.values()].sort((a,b)=>a.name.localeComp
  for(const s of all){const o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.append(o)}
  if(!edId||!songs.has(edId)){const its=items();edId=(its[show.idx]||its[0]||all[0]||{}).id||null}
  $('#songNone').hidden=!!edId;$('#songEd').hidden=!edId;if(!edId)return;sel.value=edId;const sg=ed();
- $('#sName').value=sg.name;paintCount();paintTempo();paintTrim();paintSpeed();paintLayers();paintSpoken();$('#lyrText').value=wordsText(sg.lines);paintSecs();paintLines();paintSync();sizeCv();drawWave()}
+ $('#sName').value=sg.name;paintCount();paintTempo();paintTrim();paintSpeed();paintLayers();paintVers();paintSpoken();$('#lyrText').value=wordsText(sg.lines);paintSecs();paintLines();paintSync();sizeCv();drawWave()}
 $('#songSel').onchange=e=>{stopEd();edId=e.target.value;sync.on=false;paintSong()};
 $('#sName').onchange=e=>{const sg=ed();sg.name=e.target.value.trim().toLowerCase()||sg.name;saveSong(sg);bcast('edit')};
 /* the song screen plays through the same engine. it takes over from the stage until you go back */
@@ -1649,6 +1678,119 @@ async function addLayerFiles(sg,fs){await audio().catch(()=>{});
   await db.put('audio',copy,id);(sg.layers=sg.layers||[]).push({id,name,beat:/drum|beat|kick|snare|bass|perc/i.test(name),on:true});
   if(Math.abs(d)>1)toast(name+' is '+Math.round(Math.abs(d))+' s '+(d>0?'longer':'shorter')+' than the backing track. layers should start at the same moment.');else toast('added '+name+'.')}
  saveSong(sg);stopEd();reload(sg.id);if(edId===sg.id)paintLayers()}
+/* ---------- versions of a song: one timeline, one at a time ---------- */
+const VROLE=[['full-instrumental','full instrumental'],['backing','backing track'],['guest-verse','without the guest verse'],['full-version','full version'],['custom','another cut']];
+let verWas=null,verTalk={};
+const verKeep=sg=>{verWas={id:sg.id,main:sg.mainLabel,v:JSON.stringify(sg.versions||[])}};
+const signed=(n,d)=>(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(d);
+function paintVers(){const sg=ed(),ul=$('#verList');if(!sg)return;const vs=sg.versions||[];ul.innerHTML='';$('#verChk').hidden=$('#verNowL').hidden=!vs.length;$('#verNow').checked=!!sg.verNow;$('#verUndo').hidden=!(verWas&&verWas.id===sg.id);
+ const row=(v,main)=>{const li=document.createElement('li'),st=main?'ready':v.muted?'off':verIs(sg,v),t=main?null:verTalk[v.id];
+  li.innerHTML='<input type="text" maxlength="40" aria-label="Version name" value="'+esc(main?sg.mainLabel||'full instrumental':v.name)+'">'+(main?'<span class="dim">the main one. the words and parts are timed to it.</span>':
+   '<select aria-label="What it is">'+VROLE.map(([k,l])=>'<option value="'+k+'"'+(k===v.role?' selected':'')+'>'+l+'</option>').join('')+'</select><label><input type="checkbox"'+(v.muted?'':' checked')+'> on stage</label>'+
+   '<span class="seg" role="group" aria-label="Move it"><button data-a="e">earlier</button><output>'+(v.ofs?signed(v.ofs*1000,0)+' ms':'in line')+'</output><button data-a="l">later</button></span>'+
+   '<span class="seg" role="group" aria-label="Its level"><button data-a="q" aria-label="Quieter">−</button><output>'+(v.trim?signed(v.trim,Number.isInteger(v.trim)?0:1):'0')+' db</output><button data-a="u" aria-label="Louder">+</button></span>')+
+   '<button data-a="hear">hear it</button>'+(main?'':'<button data-a="rm" aria-label="Remove '+esc(v.name)+'">×</button><span class="dim vt">'+(st==='bad'?'its audio isn\'t here or won\'t open. remove it and add the file again. ':'')+(t?esc(t.say):'')+'</span>')+(t&&t.fix?'<button data-a="fix">line it up</button>':'')+(t&&t.lev?'<button data-a="lev">match the level</button>':'');
+  li.querySelector('input[type=text]').onchange=e=>{const n=e.target.value.trim().toLowerCase();verKeep(sg);if(main)sg.mainLabel=n||undefined;else v.name=n||v.name;saveSong(sg);paintVers()};
+  const on=(a,f)=>{const b=li.querySelector('[data-a='+a+']');if(b)b.onclick=f},put=f=>{verKeep(sg);f();v.ofs=clamp(Math.round(v.ofs*1000)/1000,-120,120);v.trim=clamp(v.trim,-24,12);send({t:'vermeta',id:sg.id,vid:v.id,ofs:v.ofs,vg:verGain(v)});saveSong(sg);paintVers()};
+  on('hear',async()=>{const p=at.id===sg.id?pos():0;if(!(edPlaying&&at.play))await playEd(p);if(!main){for(let i=0;i<60&&verIs(sg,v)==='reading';i++)await new Promise(r=>setTimeout(r,100));if(verIs(sg,v)!=='ready')return toast(v.muted?'tick on stage first, to load it.':'that version won\'t open. the main one plays on.')}send({t:'ver',id:sg.id,vid:main?'main':v.id,now:true})});
+  if(!main){v.ofs=+v.ofs||0;v.trim=+v.trim||0;on('e',()=>put(()=>v.ofs-=.01));on('l',()=>put(()=>v.ofs+=.01));on('q',()=>put(()=>v.trim-=1));on('u',()=>put(()=>v.trim+=1));on('fix',()=>{const f=t.fix;delete t.fix;t.say='lined up.';put(()=>v.ofs=f)});on('lev',()=>{const f=t.lev;delete t.lev;put(()=>v.trim=f)});
+   li.querySelector('select').onchange=e=>{verKeep(sg);v.role=e.target.value;saveSong(sg);paintVers()};li.querySelector('input[type=checkbox]').onchange=e=>{verKeep(sg);v.muted=!e.target.checked;saveSong(sg);stopEd();reload(sg.id);paintVers()};
+   on('rm',async()=>{if(!confirm('remove the version "'+v.name+'" and its audio from this device?'))return;sg.versions=vs.filter(x=>x!==v);if(verWas&&verWas.id===sg.id)verWas=null;saveSong(sg);send({t:'delver',id:sg.id,vid:v.id});await db.del('audio',v.id).catch(()=>{});paintVers()})}
+  const cur=at.id===sg.id&&at.play?(at.ver||'main'):null;li.querySelector('[data-a=hear]').setAttribute('aria-pressed',cur===(main?'main':v.id));ul.append(li)};
+ if(!vs.length){ul.innerHTML='<li class="dim">just the one. add another cut of the same song and it lines up with this one.</li>';return}
+ row(null,true);vs.forEach(v=>row(v))}
+$('#verUndo').onclick=()=>{const sg=ed();if(!sg||!verWas||verWas.id!==sg.id)return;const here=new Set((sg.versions||[]).map(v=>v.id));sg.versions=JSON.parse(verWas.v).filter(v=>here.has(v.id)).concat((sg.versions||[]).filter(v=>!verWas.v.includes(v.id)));sg.mainLabel=verWas.main;verWas=null;saveSong(sg);stopEd();reload(sg.id);paintVers();toast('back as it was.')};
+$('#verNow').onchange=e=>{const sg=ed();sg.verNow=e.target.checked||undefined;saveSong(sg)};
+$('#verAdd').onclick=()=>{const sg=ed();if(!sg)return;if((sg.versions||[]).length>=4)return toast('four versions and the main one is the most a song holds, to keep a phone safe on stage.');audio().catch(()=>{});$('#verFile').click()};
+$('#verFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const sg=ed();if(!sg||!f)return;$('#verNote').textContent='reading '+f.name+'…';
+ const ab=await f.arrayBuffer().catch(()=>null);let b=null;if(ab&&ab.byteLength)try{b=await decode(ab.slice(0))}catch(x){}if(!b){$('#verNote').textContent="couldn't open "+f.name+'. nothing has changed.';return}
+ const id=uid(),name=f.name.replace(/\.[a-z0-9]+$/i,'').toLowerCase().slice(0,40),t=findTempo(b),v={id,name,role:'custom',ofs:0,trim:0,muted:false,dur:b.length/b.sampleRate,bpm:t.bpm,off:t.off,file:f.name,type:f.type};
+ try{await db.put('audio',ab,id)}catch(x){$('#verNote').textContent="this device couldn't keep it. is it full? nothing has changed.";return}
+ (sg.versions=sg.versions||[]).push(v);await saveSong(sg);$('#verNote').textContent='';stopEd();reload(sg.id);await load(sg.id).catch(()=>{});paintVers();checkVers()};
+/* does it line up? the hits near the start and near the end are matched against the main track. what differs between the two is drift */
+function hits(b){const sr=b.sampleRate,hop=Math.round(sr/500),L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,n=Math.floor(b.length/hop),o=new Float32Array(n);let was=0;for(let h=0;h<n;h++){let e=0;for(let i=h*hop,j=i+hop;i<j;i++){const s=(L[i]+R[i])*.5;e+=s*s}e=Math.sqrt(e/hop);o[h]=Math.max(0,e-was);was=was*.8+e*.2}return{o,r:sr/hop}}
+function lagAt(a,b,at,len,max,mid){const r=a.r,i0=Math.max(0,Math.floor(at*r)),n=Math.min(Math.floor(len*r),a.o.length-i0),M=Math.round(max*r),C=Math.round(mid*b.r);let ea=0;for(let i=0;i<n;i++)ea+=a.o[i0+i]**2;let best=0,bl=0;
+ for(let k=C-M;k<=C+M;k++){let c=0,eb=0;for(let i=0;i<n;i++){const y=b.o[i0+i+k]||0;c+=a.o[i0+i]*y;eb+=y*y}const q=ea&&eb?c/Math.sqrt(ea*eb):0;if(q>best){best=q;bl=k}}return{lag:bl/r,q:best}}
+async function checkVers(){const sg=ed();if(!sg||!(sg.versions||[]).length)return;const say=$('#verNote'),btn=$('#verChk');btn.disabled=true;say.textContent='listening to how they line up…';
+ try{const ma=await db.get('audio',sg.id);if(!ma)throw 0;const mb=await decode(ma.slice(0)),A=hits(mb),ml=loudness(mb);
+  for(const v of sg.versions){const ab=await db.get('audio',v.id).catch(()=>null);let b=null;try{b=ab&&await decode(ab.slice(0))}catch(e){}if(!b){verTalk[v.id]={say:'its audio isn\'t here or won\'t open.'};continue}
+   const B=hits(b),end=Math.min(mb.duration,b.duration),len=Math.min(20,end*.4);await new Promise(r=>setTimeout(r));
+   const s=lagAt(A,B,Math.min(2,end*.05),len,2,0);await new Promise(r=>setTimeout(r));const e=lagAt(A,B,Math.max(0,end-len-Math.min(4,end*.1)),len,.4,s.lag),vl=loudness(b),o={};
+   /* a lag of +x means the version's hits come x later, so it has to start x earlier */
+   const want=Math.round(-s.lag*1000)/1000,off=Math.round((v.ofs-want)*1000),drift=Math.round((e.lag-s.lag)*1000),dd=b.duration-mb.duration,out=[];
+   if(s.q<.25)out.push('couldn\'t match its beats to the main one. check by ear with hear it.');else{if(Math.abs(off)>8){out.push('comes in '+Math.abs(off)+' ms '+(off>0?'late':'early')+'.');o.fix=want}else out.push('lines up.');
+    if(e.q>=.25)if(Math.abs(drift)>=20)out.push('but it drifts '+Math.abs(drift)+' ms by the end, so it was made at a different speed. export it again from the same project.');else out.push('no drift by the end.')}
+   if(Math.abs(dd)>1)out.push(Math.round(Math.abs(dd))+' s '+(dd>0?'longer: the end past the main one won\'t play.':'shorter: it goes quiet before the end.'));
+   if(ml!=null&&vl!=null){const d=vl+v.trim-ml;if(Math.abs(d)>=1.5){out.push(Math.abs(d).toFixed(1)+' db '+(d>0?'louder':'quieter')+' than the main one.');o.lev=clamp(Math.round((ml-vl)*2)/2,-24,12)}}
+   o.say=out.join(' ');verTalk[v.id]=o}
+  say.textContent=''}catch(e){say.textContent="couldn't open the main track to check against."}
+ btn.disabled=false;if(edId===sg.id)paintVers()}
+$('#verChk').onclick=()=>{audio().catch(()=>{});checkVers()};
+
+/* ---------- song packs: one song, out to a file and in from one. nothing is written until you've seen it ---------- */
+const SP=window.StitchSpine,spAll=sg=>[sg.id,...(sg.versions||[]).map(v=>v.id),...(sg.layers||[]).map(l=>l.id)];
+async function spFiles(sg){const o={};for(const k of spAll(sg))o[k]=await db.get('audio',k).catch(()=>null);return o}
+const spSay=m=>{$('#spNote').textContent=m;if(tab==='set')$('#bkStat').textContent=m;toast(m)};
+/* the gig, as a song pack carries it. dates stay as the clock on the wall says: no time zone is added */
+function gigInfo(){try{return(JSON.parse(localStorage.getItem('gig-bag:v1')||'null')||{}).info||null}catch(e){return null}}
+function gigOut(i){if(!i||!(i.venue||i.address||i.date))return null;const t=x=>i.date&&x?i.date+'T'+x:'',g={venue:i.venue,address:i.address,date:i.date,loadInAt:t(i.loadin),stageAt:t(i.stage),notes:i.notes,promoter:{name:i.promoter,phone:i.phone,email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email||'')?i.email:''}};
+ const a=i.loadin||i.stage;if(i.date&&a){const d=new Date(i.date+'T'+a);if(!isNaN(d)){d.setMinutes(d.getMinutes()-(i.loadin?0:60)-(+i.travel||0)-(+i.buffer||0));const z=n=>String(n).padStart(2,'0');g.leaveHomeAt=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())}}return g}
+function gigIn(g){if(!g||!(g.venue||g.address||g.date))return null;const t=x=>(String(x||'').match(/T(\d\d:\d\d)/)||[])[1]||'',p=g.promoter||{};return{venue:g.venue,address:g.address,date:g.date.slice(0,10),loadin:t(g.loadInAt),stage:t(g.stageAt),notes:[g.notes,g.parking&&'parking: '+g.parking,g.fee&&'fee: '+g.fee].filter(Boolean).join(' '),promoter:p.name,phone:p.phone,email:p.email}}
+$('#spOut').onclick=async()=>{const sg=ed();if(!sg)return;stopEd();spSay('putting it together…');let f=await spFiles(sg);if(!f[sg.id])return spSay('this song\'s own audio isn\'t on this device, so there\'s nothing to save. add the file again first.');
+ const g=gigOut(gigInfo()),mk=t=>SP.fromDep(sg,f,{audio:t.audio!==false,gig:t.gig?g:null,contacts:!!t.con});let first;
+ try{first=await mk({audio:true})}catch(e){return spSay("couldn't make the song pack. nothing has changed.")}
+ /* the pack is made after the ticks, then a second tap sends it: a phone only opens its share sheet straight from a tap */
+ const a=await SP.ask({title:sg.name+'.',lead:[SP.contents(first.pack).join(' · ')+'.'],warn:first.notes,ticks:[{id:'audio',label:'with the audio in it.',on:true},...(g?[{id:'gig',label:'with the gig: '+(g.venue||g.date)+'.',on:false},...(g.promoter.name||g.promoter.phone||g.promoter.email?[{id:'con',label:'and the promoter\'s name, phone and email.',on:false}]:[])]:[])],choices:[{id:'go',label:'make the pack.',go:true}],close:'not now.'});
+ if(!a)return spSay('nothing saved.');let m;try{m=await mk(a.ticks)}catch(e){return spSay("couldn't make the song pack. nothing has changed.")}f=null;
+ const file=SP.toFile(m.pack),b=await SP.ask({title:'ready.',lead:[file.name+', '+(file.size<1e6?'under 1 mb':Math.round(file.size/1e6)+' mb')+'.'],warn:m.notes,choices:[{id:'send',label:'save it.',go:true}],close:'not now.'});
+ if(!b)return spSay('nothing saved.');spSay((await SP.send(file)).say)};
+$$('.spIn').forEach(b=>b.onclick=()=>{audio().catch(()=>{});$('#spFile').click()});
+$('#spFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await spOpen(f)}catch(x){spSay("couldn't open that. nothing has changed.")}};
+const spMatch=p=>[...songs.values()].find(s=>s.id===p.song.id||s.packSong===p.song.id||(s.pack&&s.pack.song&&s.pack.song.id===p.song.id));
+async function spOpen(file){if(file.size>60e6)return spSay('that\'s too big to be a song pack. nothing has changed.');const rd=await SP.read(await file.text());if(!rd.ok)return spSay('that isn\'t a song pack dep. can read: '+rd.errors.slice(0,2).join('. ')+'.');
+ const inc=rd.pack,was=spMatch(inc),to=SP.toDep(inc,was),gig=gigIn(inc.song.gig),bag=gigInfo()||{},gigNew=gig&&['venue','address','date','loadin','stage','notes','promoter','phone','email'].some(k=>gig[k]&&gig[k]!==(bag[k]||'')),ticks=gigNew?[{id:'gig',label:'put its gig in the gig bag'+(bag.venue||bag.date?', in place of '+(bag.venue||bag.date):'')+'.',on:false}]:[];
+ if(was){if(at.play&&at.id===was.id)return spSay('that song is playing. stop it first.');const f=await spFiles(was),cur=(await SP.fromDep(was,f,{})).pack;
+  const lost=timedN(was)&&!(to.set.lines||[]).some(l=>l.t!=null)?['your timed words are kept: this pack has none.']:[];
+  const a=await SP.look(cur,inc,{title:was.name+'.',lead:['you have this one already.'],warn:rd.warnings.concat(lost),have:[...(f[was.id]?['instrumental']:[]),...(was.versions||[]).map(v=>'ver-'+v.id),...(was.layers||[]).map(l=>'lay-'+l.id)],ticks,choices:[{id:'use',label:'use what\'s in the pack.',go:true},{id:'new',label:'add it as another song.'}]});
+  if(!a)return spSay('left as it was.');if(a.id==='use'){await spUse(was,inc,to,f);if(a.ticks.gig)await gigPut(gig);return}return spNew(inc,to,a.ticks.gig&&gig,true)}
+ const a=await SP.look(null,inc,{warn:rd.warnings,ticks,choices:[{id:'new',label:to.files.main?'add it to dep.':'choose its backing track.',go:true}],lead:to.files.main?[]:['a song in dep. needs its backing track, and it isn\'t in this pack.'],close:'not now.'});
+ if(!a)return spSay('nothing added.');return spNew(inc,to,a.ticks.gig&&gig,false)}
+/* new ids for a copy, so two songs never share one file */
+async function spParts(sg,to,fresh){const map={},put=async(k,list,pre)=>{const out=[];for(const x of list||[]){const b=to.files[pre+x.id],id=fresh?uid():x.id;if(!b&&!fresh&&!(sg[k]||[]).some(q=>q.id===x.id)){out.push(x);continue}if(b)await db.put('audio',b,id);map[x.id]=id;out.push({...x,id})}return out};
+ const v=to.set.versions&&await put('versions',to.set.versions,'v:'),l=to.set.layers&&await put('layers',to.set.layers,'l:');return{v,l}}
+async function spNew(inc,to,gig,copy){let ab=to.files.main,nm=to.set.name||'untitled';if(!ab){const f=await new Promise(res=>{const i=$('#spAudio');i.value='';i.onchange=()=>res(i.files[0]);i.oncancel=()=>res(null);i.click()});if(!f)return spSay('no track chosen. nothing added.');ab=await f.arrayBuffer();to.set.fileName=f.name;to.set.fileType=f.type}
+ if(tiersActive&&!tierTake('song',[1]).length)return;if(ab.buffer)ab=ab.buffer.slice(ab.byteOffset,ab.byteOffset+ab.byteLength);
+ const{versions,layers,...set0}=to.set,sg=await addFile(nm,ab,{...set0,pack:to.base,packSong:copy?undefined:inc.song.id});if(!sg)return spSay('its audio wouldn\'t open. nothing added.');
+ try{const p=await spParts(sg,to,copy||[...songs.values()].some(s=>s!==sg&&spAll(s).some(k=>[...(versions||[]),...(layers||[])].some(x=>x.id===k))));if(p.v)sg.versions=p.v;if(p.l)sg.layers=p.l}catch(e){toast("some of its audio couldn't be kept. is this device full?")}
+ if(copy){sg.name+=' copy';sg.pack=SP.contract.normalise({...to.base,song:{...to.base.song,id:'song-'+sg.id}})}await saveSong(sg);addToSet(sg.id);if(gig)await gigPut(gig);paintSet();openWords(sg.id);spSay('added "'+sg.name+'"'+(set?' to '+set.name:'')+'.'+(to.missing.length?' not in the pack: '+to.missing.join(', ')+'.':''))}
+async function spUse(sg,inc,to,f){let ab=to.files.main,extra={};if(ab&&ab.buffer)ab=ab.buffer.slice(ab.byteOffset,ab.byteOffset+ab.byteLength);
+ const same=ab&&f[sg.id]&&ab.byteLength===f[sg.id].byteLength&&(()=>{const x=new Uint8Array(ab),y=new Uint8Array(f[sg.id]);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true})();
+ if(ab&&!same){let b;try{b=await decode(ab.slice(0))}catch(e){return spSay('the audio in the pack won\'t open. nothing has changed.')}let lufs=null;try{lufs=loudness(b)}catch(e){}extra={dur:b.length/b.sampleRate,lufs,peaks:peaksOf(b),wave:waveOf(b)}}
+ /* kept whole first, audio too. if that can't be kept, nothing changes */
+ try{await SP.store.keep('dep',sg.name,{song:JSON.parse(JSON.stringify(sg)),files:f})}catch(e){return spSay('this device couldn\'t keep the version you have now, so nothing was changed. free up some space.')}
+ stopEd();const{versions,layers,...set0}=to.set;if(timedN(sg)&&!(set0.lines||[]).some(l=>l.t!=null))delete set0.lines;const next={...sg,...extra,...set0,pack:to.base,packSong:inc.song.id};
+ try{if(ab&&!same)await db.put('audio',ab,sg.id);const p=await spParts(sg,to,false);if(p.v)next.versions=p.v.concat((sg.versions||[]).filter(x=>!p.v.some(y=>y.id===x.id)));if(p.l)next.layers=p.l.concat((sg.layers||[]).filter(x=>!p.l.some(y=>y.id===x.id)));await db.put('songs',Object.assign(sg,next,{upd:Date.now()}))}
+ catch(e){await spBack(true);return spSay('it couldn\'t all be saved, so it\'s back as it was.')}
+ reload(sg.id);edId=sg.id;verWas=null;paintSpBack();if(tab==='set')paintSet();else if(tab==='song')paintSong();spSay('done. the one before is kept: put back the last one brings it back.'+(to.missing.length?' not in the pack: '+to.missing.join(', ')+'.':''))}
+/* the song as it was before the last pack, audio and all. putting it back can itself be put back */
+async function spBack(quiet){const r=(await SP.store.prevs('dep'))[0];if(!r)return;const was=r.data.song,now=songs.get(was.id);if(at.play&&at.id===was.id)return spSay('stop the song first.');
+ if(!quiet){const a=await SP.ask({title:'put back "'+was.name+'"?',lead:['as it was at '+new Date(r.at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).toLowerCase()+'. what you have now is kept the same way.'],choices:[{id:'go',label:'put it back.',go:true}]});if(!a)return;if(now)try{await SP.store.keep('dep',now.name,{song:JSON.parse(JSON.stringify(now)),files:await spFiles(now)})}catch(e){return spSay("this device couldn't keep the one you have now, so nothing was changed.")}}
+ for(const k in r.data.files)if(r.data.files[k])await db.put('audio',r.data.files[k],k);if(now)for(const k of Object.keys(now))delete now[k];const sg=now?Object.assign(now,was):was;songs.set(sg.id,sg);await db.put('songs',sg);await SP.store.drop(r.k).catch(()=>{});
+ stopEd();reload(sg.id);edId=sg.id;verWas=null;paintSpBack();if(tab==='set')paintSet();else if(tab==='song')paintSong();if(!quiet)spSay('put back.')}
+async function paintSpBack(){const n=(await SP.store.prevs('dep')).length;$$('.spBack').forEach(b=>b.hidden=!n)}
+$$('.spBack').forEach(b=>b.onclick=()=>spBack().catch(()=>spSay("couldn't put it back. nothing has changed.")));paintSpBack();
+
+/* ---------- gig bag: read in the first time it's opened. the stage never needs it ---------- */
+let gigBag=null,gigP=null;
+const gigDep={items:()=>{const seen=new Set();return items().filter(i=>!seen.has(i.id)&&seen.add(i.id)).map(i=>({id:i.id,name:song(i.id).name}))},setName:()=>set?set.name:'the set',has:id=>songs.has(id),name:id=>song(id).name,trim:id=>+song(id).trim||0,gain:id=>20*Math.log10(songGain(song(id))),
+ /* what plays when you press play: the main track, and any layer that starts on */
+ async audio(id){const sg=song(id),ab=await db.get('audio',id);if(!ab)throw new Error('missing');const b=await decode(ab.slice(0)),on=(sg.layers||[]).filter(l=>l.on!==false&&!l.guide);if(!on.length)return b;
+  const o=ctx.createBuffer(2,b.length,b.sampleRate),add=x=>{for(let c=0;c<2;c++){const d=o.getChannelData(c),s=x.getChannelData(Math.min(c,x.numberOfChannels-1)),n=Math.min(d.length,s.length);for(let i=0;i<n;i++)d[i]+=s[i]}};add(b);for(const l of on){try{const la=await db.get('audio',l.id);if(la)add(await decode(la.slice(0)))}catch(e){}}return o},
+ async setTrims(list){let ok=true;for(const x of list){const sg=song(x.id);if(!sg)continue;sg.trim=clamp(x.trim,-12,12);sg.upd=Date.now();pushMeta(sg);try{await db.put('songs',sg)}catch(e){ok=false}}deskPaint();return ok}};
+function gigLoad(){return gigP||(gigP=new Promise((res,rej)=>{if(window.depGigBag)return res();const s=document.createElement('script');s.src='/stage/gig.js';s.onload=()=>res();s.onerror=()=>{s.remove();gigP=null;rej(new Error('gig'))};document.head.append(s)}).then(()=>gigBag||(gigBag=window.depGigBag($('#gigHost'),gigDep))))}
+function gigEnter(){stopEd();gigLoad().then(g=>{$('#gigNote').textContent='';g.enter()},()=>{$('#gigNote').textContent='the gig bag didn\'t load. try again with signal. your set and the stage work without it.'})}
+async function gigPut(info){try{(await gigLoad()).put(info);toast('the gig is in the gig bag.')}catch(e){toast("the gig couldn't be put in the gig bag.")}}
+
 /* spoken word: a bed that loops, fades, words that move when you tap */
 function paintSpoken(){const sg=ed();$('#bedBtn').setAttribute('aria-pressed',!!sg.bed);
  segPick('#fiSeg',sg.fadeIn||0,v=>{sg.fadeIn=+v;saveSong(sg);paintSpoken()});segPick('#foSeg',sg.fadeOut||2,v=>{sg.fadeOut=+v;saveSong(sg);paintSpoken()});
@@ -2047,6 +2189,7 @@ async function skipSong(){const its=items(),sg=curSong();if(!sg)return;const k=s
 async function undoJump(){
  if(JB.pend&&(at.jump||at.seg)){send(JB.pend.kind==='song'?{t:'segue',cancel:true}:{t:'jump',cancel:true});show.going=null;JB.pend=null;paintParts();return toast('jump taken back. it carries on.')}
  if(!undoOk())return toast('nothing to undo.');const L=JB.last,sg=curSong();JB.last=null;
+ if(L.kind==='ver'){if(!sg||sg.id!==L.id)return toast('nothing to undo.');goVer(sg,{id:L.vid});return toast(verAtOnce(sg)||!at.play?'back to the version before.':'back to the version before, on the next bar.')}
  if(L.kind==='seek'){if(at.play||!sg||sg.id!==L.id)return;send({t:'seek',s:L.s});at.s=L.s;at.at=ctx?ctx.currentTime:0;paintStage(true);return toast('back where it was.')}
  if(L.kind==='part'){if(!at.play||!sg||sg.id!==L.id)return toast('nothing to undo.');const tag=++JB.n;JB.pend={tag,kind:'part',id:sg.id,undo:true,s:null};
   if(freeOf(sg))send({t:'jump',back:{from:L.from,to:L.to},now:true,xf:.04,tag});else{send({t:'jump',back:{from:L.from,to:L.to},tag});at.jump=true}
@@ -2152,7 +2295,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pick').hidden){$('#pick
 $('#stProg').addEventListener('pointerdown',e=>{const sg=curSong();if(!sg)return;if(at.play)return toast('stop the song to move around in it.');const r=e.currentTarget.getBoundingClientRect();jumpTo(clamp((e.clientX-r.left)/r.width,0,.999)*sg.dur)});
 /* the parts to jump to, then the song's layers to switch on and off */
 const layerOn=(sg,j)=>at.id===sg.id&&at.layers&&at.layers.length>j+1?!!at.layers[j+1]:sg.layers[j].on!==false;
-function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JSON.stringify(sg.sections)+JSON.stringify((sg.layers||[]).map(l=>l.name)):'';
+function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JSON.stringify(sg.sections)+JSON.stringify((sg.layers||[]).map(l=>l.name))+JSON.stringify(versOf(sg).map(v=>[v.id,v.name]))+(sg.mainLabel||'')+!!sg.verNow:'';
  if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML='';if(sg){
   for(const[k,txt,ti,f]of [['skip','skip part','Skip this part (x). Lands on the next bar',skipPart],['again','again','This part again (z)',againPart],['top','top','This song again from the top (0)',againSong],['song','next song','The next song now, on the next bar (m)',skipSong],['undo','undo','Undo the last jump (u)',undoJump]]){
    const b=document.createElement('button');b.className='jmp';b.dataset.k=k;b.textContent=txt;b.title=ti;b.onclick=()=>f();box.append(b)}
@@ -2160,14 +2303,21 @@ function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JS
   sg.sections.forEach((s,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=(i<9?(i+1)+' ':'')+s.n;b.title='Jump to '+s.n+' on the next bar';b.onclick=()=>jumpTo(s.t);box.append(b)});
   if(sg.layers&&sg.layers.length){if(sg.sections.length){const d=document.createElement('span');d.className='sep';box.append(d)}
    sg.layers.forEach((ly,j)=>{const b=document.createElement('button');b.className='layer';b.dataset.j=j;b.textContent=ly.name;b.title='Switch '+ly.name+' on or off';
-    b.onclick=()=>{const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()};box.append(b)})}}}
+    b.onclick=()=>{const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()};box.append(b)})}
+  const vs=versOf(sg);if(vs.length){const d=document.createElement('span');d.className='sep';box.append(d);
+   for(const v of [{id:'main',name:sg.mainLabel||'full instrumental'},...vs]){const b=document.createElement('button');b.className='ver';b.dataset.v=v.id;b.textContent=v.name;b.title='Change to '+v.name+(verAtOnce(sg)?' at once':' on the next bar');b.onclick=()=>goVer(sg,v);box.append(b)}}}}
  if(!sg)return;const p=pos();let here=-1;sg.sections.forEach((s,i)=>{if(s.t<=p+.05)here=i});if(!at.jump)show.going=null;
  const noSec=!sg.sections.length,uo=!!(JB.pend&&(at.jump||at.seg))||undoOk();
- [...box.children].forEach(b=>{if(b.dataset.j!=null){b.setAttribute('aria-pressed',layerOn(sg,+b.dataset.j));return}
+ [...box.children].forEach(b=>{if(b.dataset.v!=null){const on=at.id===sg.id?at.ver||'main':'main',st=b.dataset.v==='main'?'ready':verIs(sg,{id:b.dataset.v}),off=st!=='ready';b.setAttribute('aria-pressed',on===b.dataset.v);b.classList.toggle('going',at.id===sg.id&&at.verNext===b.dataset.v);if(b.disabled!==off)b.disabled=off;const n=(b.dataset.v==='main'?sg.mainLabel||'full instrumental':((sg.versions||[]).find(v=>v.id===b.dataset.v)||{}).name||'')+(st==='bad'?' (won\'t open)':st==='ready'?'':' …');if(b.textContent!==n)b.textContent=n;return}if(b.dataset.j!=null){b.setAttribute('aria-pressed',layerOn(sg,+b.dataset.j));return}
   if(b.dataset.k){const k=b.dataset.k;if(k==='undo'){if(b.disabled===uo)b.disabled=!uo}else if(k==='song'){const d=show.idx>=items().length-1;if(b.disabled!==d)b.disabled=d}else b.classList.toggle('none',noSec&&k!=='top');return}
   if(b.dataset.i==null)return;const i=+b.dataset.i,s=sg.sections[i];if(!s)return;b.classList.toggle('here',i===here&&show.going==null);b.classList.toggle('going',show.going!=null&&Math.abs(s.t-show.going)<.01)});
  secLine(sg)}
 /* the part now and the part next, plainly. while a jump waits: where it lands */
+const verAtOnce=sg=>!!(sg&&(sg.verNow||freeOf(sg)));
+function goVer(sg,v){if(at.id!==sg.id)return;const now=at.ver||'main';if(at.verNext===v.id||(now===v.id&&at.verNext)){send({t:'ver',id:sg.id,vid:now});at.verNext=null;paintParts();return toast('it stays on this version.')}
+ if(now===v.id)return;send({t:'ver',id:sg.id,vid:v.id,now:verAtOnce(sg)});if(at.play&&!verAtOnce(sg))at.verNext=v.id;paintParts()}
+listeners.versed=[m=>{if(at.id!==m.id)return;at.ver=m.vid;at.verNext=null;if(tab==='stage'){paintParts();if(at.play&&m.from!==m.vid)JB.last={kind:'ver',id:m.id,vid:m.from,at:Date.now()}}else if(tab==='song')paintVers()}];
+listeners.vermiss=[()=>toast('that version isn\'t here. it carries on as it is.')];
 function secLine(sg){const el=$('#stSec');if(!sg||!sg.sections.length||sg.manual){if(!el.hidden)el.hidden=true;return}el.hidden=false;
  const sc=sg.sections,t=at.id===sg.id?(at.play?heard():pos()):0,i=secAt(sg,t),now=i>=0?sc[i].n:'start';let h;
  if(JB.pend&&at.jump&&JB.pend.kind==='part'&&JB.pend.s!=null){const j=secAt(sg,JB.pend.s);h='<b>'+esc(now)+'</b><i>next bar → '+esc(j>=0?sc[j].n:'the top')+'</i>'}
@@ -2441,10 +2591,12 @@ async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const i
  const put=()=>{ul.innerHTML='';/* what stops the show comes first */for(const r of [...res.filter(r=>r[0]==='bad'),...res.filter(r=>r[0]!=='bad')]){const li=document.createElement('li');li.className=r[0];li.innerHTML='<span class="mk">'+(r[0]==='ok'?'✓':r[0]==='bad'?'!':'·')+'</span><div>'+r[1]+(r[2]?'<small>'+r[2]+'</small>':'')+'</div>';
    if(r[3]){const b=document.createElement('button');b.className='fix'+(r[0]==='bad'?' ink':'');b.textContent=r[3];b.onclick=r[4];li.append(b)}ul.append(li)}paintReady(res)};
  if(!its.length){res.push(['bad','no songs in this set yet','add your songs, then come back here.','add a song',()=>pathSong(null,'track')])}
- else{res.push(['info','opening every song…','']);put();let bad=[];await audio().catch(()=>{});
-  for(const it of its){if(n!==checking)return;const ab=await db.get('audio',it.id).catch(()=>null);if(!ab){bad.push(song(it.id).name);continue}if(!inWorklet.has(it.id)){try{await decode(ab.slice(0))}catch(e){bad.push(song(it.id).name)}}}
+ else{res.push(['info','opening every song…','']);put();let bad=[];const badV=[];await audio().catch(()=>{});
+  for(const it of its){if(n!==checking)return;const ab=await db.get('audio',it.id).catch(()=>null);if(!ab){bad.push(song(it.id).name);continue}if(!inWorklet.has(it.id)){try{await decode(ab.slice(0))}catch(e){bad.push(song(it.id).name)}}
+   for(const v of versOf(song(it.id))){const vb=await db.get('audio',v.id).catch(()=>null);let ok=!!vb;if(ok&&verIs(song(it.id),v)!=='ready')try{await decode(vb.slice(0))}catch(e){ok=false}if(!ok)badV.push(song(it.id).name+': '+v.name)}}
   if(n!==checking)return;res.pop();lastOpen={sig,ok:!bad.length};
-  res.push(bad.length?['bad',bad.length+" song"+(bad.length>1?'s':'')+" won't open",esc(bad.join(', '))+'. take '+(bad.length>1?'them':'it')+' out of the set and add the file again.','to the set list',()=>showTab('set')]:['ok','every song opens','all '+its.length+' in '+esc(set.name)+', '+fmtT(its.reduce((a,i)=>a+rdur(song(i.id)),0))+' of music.'])}
+  res.push(bad.length?['bad',bad.length+" song"+(bad.length>1?'s':'')+" won't open",esc(bad.join(', '))+'. take '+(bad.length>1?'them':'it')+' out of the set and add the file again.','to the set list',()=>showTab('set')]:['ok','every song opens','all '+its.length+' in '+esc(set.name)+', '+fmtT(its.reduce((a,i)=>a+rdur(song(i.id)),0))+' of music.']);
+  if(badV.length)res.push(['bad',badV.length+' version'+(badV.length>1?'s':'')+' won\'t open',esc(badV.join(', '))+'. the song still plays on its main track. add the file again on the song screen.','to the song',()=>openWords(its.find(i=>badV.some(b=>b.startsWith(song(i.id).name+': '))).id)])}
  const demo=its.filter(it=>song(it.id).demo);
  if(its.length)res.push(demo.length?['bad','the demo song is in your set','take it out so it can\'t play at the show. it stays in your songs.','take the demo out',()=>{set.items=set.items.filter(i=>!(song(i.id)&&song(i.id).demo));saveSet();toast('the demo\'s out of '+set.name+'.');runChecks()}]:['ok','no demo in the set','']);
  if(its.length){const un=untimed(its),none=its.filter(it=>!song(it.id).lines.some(l=>said(l.x))).length;
@@ -2746,15 +2898,16 @@ function deskUse(d){if(!d||typeof d!=='object')return;const n=(v,a,b,f)=>typeof 
  if(typeof d.click==='boolean')S.click=d.click;if(['both','l','r'].includes(d.clickSide))S.clickSide=d.clickSide;
  save();send({t:'mix',mono:S.mono,master:S.master,trk:S.trk,fx:S.fx});sendClick();for(const id of inWorklet.keys()){const x=song(id);if(x)pushMeta(x)}paintOpts()}
 async function saveSetFile(its,st){
- const sgs=its.map(it=>song(it.id)),blobs=[],meta=[];
- for(const sg of sgs)for(const k of [sg.id,...(sg.layers||[]).map(l=>l.id)]){const ab=await db.get('audio',k).catch(()=>null);if(ab){blobs.push(ab);meta.push({k,n:ab.byteLength})}}
+ const sgs=its.map(it=>song(it.id)),blobs=[],meta=[],gone=[];
+ for(const sg of sgs)for(const[k,nm]of [[sg.id,sg.name],...(sg.layers||[]).map(l=>[l.id,sg.name+', '+l.name]),...(sg.versions||[]).map(v=>[v.id,sg.name+', '+v.name])]){const ab=await db.get('audio',k).catch(()=>null);if(ab){blobs.push(ab);meta.push({k,n:ab.byteLength})}else gone.push(nm)}
  const json=new TextEncoder().encode(JSON.stringify({v:3,app:'backline',set:{name:set.name,items:its.map(i=>({...i}))},songs:sgs,blobs:meta,desk:deskOf()}));
  const head=new Uint8Array(12);head.set(new TextEncoder().encode(MAGIC));new DataView(head.buffer).setUint32(8,json.length,true);
+ const lost=gone.length?' not in it, because the audio isn\'t on this device: '+gone.join(', ')+'.':'';
  const name=(set.name.replace(/[\/\\:*?"<>|]/g,'').trim()||'set')+'.stage',file=new File([head,json,...blobs],name,{type:'application/octet-stream'});
  const mb=file.size<1e6?'under 1 mb':Math.round(file.size/1e6)+' mb',when=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}).toLowerCase();
- if((isIOS||/Android/.test(navigator.userAgent))&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:set.name});toast('sent '+name+'.');st.textContent='sent '+name+' ('+mb+') at '+when+'.';return}catch(e){if(e&&e.name==='AbortError'){toast('not sent.');st.textContent='not sent. press save the set as a file to try again.';return}}}
+ if((isIOS||/Android/.test(navigator.userAgent))&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:set.name});toast('the share sheet closed.');st.textContent='the share sheet closed on '+name+' ('+mb+') at '+when+'. check it\'s where you sent it.'+lost;return}catch(e){if(e&&e.name==='AbortError'){toast('not sent.');st.textContent='not sent. press save the set as a file to try again.';return}}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
- toast('saved '+name+' ('+mb+'). it\'s in your downloads.');st.textContent='saved '+name+' ('+mb+') to your downloads at '+when+'.'}
+ toast('the download has started. check your downloads.');st.textContent='the download of '+name+' ('+mb+') started at '+when+'. check your downloads.'+lost}
 $('#bkIn').onclick=()=>$('#bkFile').click();
 /* the backup phone: the same one file, for tonight's set. the mark is yours to tick, and it lapses if the set changes */
 $('#bkTonight').onclick=async()=>{const its=listed(),st=$('#bkTonStat'),btn=$('#bkTonight');if(!its.length)return toast('add songs to the set first.');btn.disabled=true;st.textContent='making the file…';
@@ -2768,7 +2921,7 @@ async function openSetFile(f){const ab=await f.arrayBuffer(),u=new Uint8Array(ab
  let added=0;for(const sg of j.songs||[]){if(!sg||!sg.id||songs.has(sg.id)||!bits[sg.id])continue;
   // any copy, old or new: parts are a list of {t, n}; anything else is left out
   sg.sections=(Array.isArray(sg.sections)?sg.sections:[]).filter(x=>x&&isFinite(x.t)&&x.n).map(x=>({t:+x.t,n:String(x.n).slice(0,20)})).sort((a,b)=>a.t-b.t);
-  await db.put('audio',bits[sg.id],sg.id);for(const l of sg.layers||[])if(bits[l.id])await db.put('audio',bits[l.id],l.id);await saveSong(sg);added++}
+  await db.put('audio',bits[sg.id],sg.id);for(const l of [...(sg.layers||[]),...(sg.versions||[])])if(bits[l.id])await db.put('audio',bits[l.id],l.id);await saveSong(sg,true);added++}
  const clean=sets.length===1&&!sets[0].items.length;
  if(clean){db.del('sets',sets[0].id).catch(()=>{});sets=[]}
  /* the desk: on a clean device it simply comes with the set. on a device with its own songs, only if you say so */
@@ -3110,6 +3263,8 @@ function pathBoot(){keepSongs().then(()=>{if(PG.on)paintPath()});
  if(PG.on){if(PG.step==='songs')songsEnter();else if(PG.step==='try'&&tab!=='stage')tryDemo(false);else if(PG.step==='set'||PG.step==='check')_showTab(PG.step)}
  paintPath()}
 
+/* the library page put a whole library back: read it again, but never under a song that's playing */
+try{new BroadcastChannel('stitch-library').onmessage=e=>{if(!e.data||e.data.t!=='restored')return;const go=()=>at.play||tab==='stage'?setTimeout(go,4000):location.reload();go()}}catch(e){}
 /* ---------- start ---------- */
 let kept=null;
 async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){kept=await navigator.storage.persisted();if(!kept)kept=await navigator.storage.persist()}}catch(e){}return kept}
@@ -3122,7 +3277,7 @@ async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');
  $('#instGo').onclick=doInstall;$('#instBtn').onclick=doInstall;$('#instNo').onclick=()=>{S.instHide=true;save();paintInstall();toast('ok. it\'s on the check screen if you want it later.')};paintInstall();checkOff();
  if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('controllerchange',checkOff);navigator.serviceWorker.ready.then(()=>setTimeout(checkOff,1500)).catch(()=>{})}
- media();paintHand();paintOpts();paintPadSet();showTab(['set','song','check','stage'].includes(tab)?tab:'set');pathBoot();if(S.cd&&tab==='stage')cdShow(true);sizeCv();
+ media();paintHand();paintOpts();paintPadSet();showTab(['set','song','gig','check','stage'].includes(tab)?tab:'set');pathBoot();if(S.cd&&tab==='stage')cdShow(true);sizeCv();
  {const dq=new URLSearchParams(location.search).get('draft');if(dq)takeDraft(dq)}
  /* kept set.: the hub opens a song here (#song=<id>), never over a show that is picking up mid-song */
  {const hs=new URLSearchParams(location.hash.slice(1)).get('song');if(hs){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(songs.has(hs)&&!(r&&r.play&&Date.now()-r.at<6*3600e3))openWords(hs)}}
