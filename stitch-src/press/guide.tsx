@@ -107,7 +107,7 @@ export function GuideBuilder({
       )}
 
       <GuideSection title="colours." hint="three. paper, ink, one accent.">
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {(
             [
               ["paper", "paper."],

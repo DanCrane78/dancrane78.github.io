@@ -3152,6 +3152,8 @@ export function App() {
         return;
       }
       const bytes = await file.arrayBuffer();
+      // safari never answers when it is given an empty file
+      if (bytes.byteLength < 16) throw new Error("empty file");
       const buffer = await ctx.decodeAudioData(bytes.slice(0));
       if (trackUrlRef.current !== url) return;
       bufferRef.current = buffer;

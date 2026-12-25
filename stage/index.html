@@ -1122,7 +1122,8 @@ function songGain(sg){const t=S.target==null||sg.lufs==null?0:clamp(S.target-sg.
 /* a song's own desk: low and high trim, mono or stereo (or as the set), and the echo on the pads */
 const deskMeta=sg=>({lo:+sg.lo||0,hi:+sg.hi||0,mono:sg.mono==='mono'?true:sg.mono==='stereo'?false:null,fxs:+sg.fxs||0});
 function pushMeta(sg){if(inWorklet.has(sg.id))send({t:'meta',id:sg.id,gain:songGain(sg),bpm:sg.bpm,off:sg.off,tempo:sg.tempo||1,pitch:sg.key||0,bed:!!sg.bed,...deskMeta(sg)})}
-async function decode(ab){await audio().catch(()=>{});if(!ctx)throw new Error('no audio');
+/* safari never answers when it is given an empty file, so say no for it */
+async function decode(ab){if(!ab||ab.byteLength<16)throw new Error('empty file');await audio().catch(()=>{});if(!ctx)throw new Error('no audio');
  return new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}
 const to16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++){const v=a[i];o[i]=v>=1?32767:v<=-1?-32768:Math.round(v*32767)}return o};
 /* put a song into the engine (decoded once, kept as 16-bit): the backing track, then any layers */

@@ -1871,6 +1871,7 @@ window.depGigBag = function(host, dep){
     var ctx = getCtx();
     if(!ctx) return Promise.reject(new Error("no webaudio"));
     return blob.arrayBuffer().then(function(buf){
+      if(buf.byteLength < 16) throw new Error("empty file"); // safari never answers for one
       return new Promise(function(resolve, reject){
         var done = false;
         var ok = function(b){ if(!done){ done = true; resolve(b); } };

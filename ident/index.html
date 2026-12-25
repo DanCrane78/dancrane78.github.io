@@ -875,7 +875,7 @@ async function play(){if(playing)return stop();if(!SG)return;try{ac=ac||new (win
 function stop(){playing=false;cancelAnimationFrame(raf);try{src&&src.stop()}catch(e){}src=null;if(VID)VID.pause();if(TK&&TK.el)TK.el.pause();$('#play').textContent='play'}
 
 /* ---------- the sound: the clip's stretch of the track, mixed, levelled, faded ---------- */
-async function decodeAB(ab){const c=ac||new (window.AudioContext||window.webkitAudioContext)();ac=c;return new Promise((res,rej)=>{const p=c.decodeAudioData(ab.slice(0),res,rej);if(p&&p.then)p.then(res,rej)})}
+async function decodeAB(ab){if(!ab||ab.byteLength<16)throw new Error('empty file');const c=ac||new (window.AudioContext||window.webkitAudioContext)();ac=c;return new Promise((res,rej)=>{const p=c.decodeAudioData(ab.slice(0),res,rej);if(p&&p.then)p.then(res,rej)})}
 const decoded=new Map();
 async function dec(key,getter){if(decoded.has(key))return decoded.get(key);const p=(async()=>{const ab=await getter();if(!ab)throw new Error("this song's sound isn't on this device.");return decodeAB(ab instanceof Blob?await ab.arrayBuffer():ab)})();decoded.set(key,p);p.catch(()=>decoded.delete(key));
  if(decoded.size>6)decoded.delete(decoded.keys().next().value);return p}

@@ -138,7 +138,7 @@
   }
   /* put it back, and keep what it replaces, so that can be put back too */
   async function putBack() { const p = await previous(); if (!p) return false; const vals = []; const now = await keep(p.list, 'before the older one was put back'); for (let i = 0; i < p.list.length; i++) vals.push(i);
-    try { await undoFrom(p) } catch (e) { await undoFrom(now).catch(() => {}); await drop(now.tag, now.list.length); throw Object.assign(new Error('it couldn\'t be put back. your library is as it was a moment ago.'), { plain: true }) } await prevDo('readwrite', s => s.put(now, 'now')); await drop(p.tag, p.list.length); tell(); return true }
+    try { await undoFrom(p) } catch (e) { await undoFrom(now).catch(() => {}); await drop(now.tag, now.list.length); throw Object.assign(new Error('it couldn\'t be put back. your library is as it was a moment ago.'), { plain: true, cause: e }) } await prevDo('readwrite', s => s.put(now, 'now')); await drop(p.tag, p.list.length); tell(); return true }
 
   return { MAGIC, VERSION, DBS, LS, index, save, look, restore, previous, putBack, crc, enc, dec, lsRule, strip };
 });
