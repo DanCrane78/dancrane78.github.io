@@ -146,7 +146,7 @@ all of this is chromium on a desktop, at phone sizes. safari has not been run.
 
 ## staging. cloudflare pages.
 
-a pages project called `stitch-song` builds from this repo. a push to `claude/loving-noether-bgu2ym` makes a new staging copy at `claude-loving-noether-bgu2ym.stitch-song.pages.dev`. nothing goes to production by itself: that switch is off until dan turns it on.
+a pages project called `stitch-song` builds from this repo. a push to `claude/loving-noether-bgu2ym` makes a new staging copy at `claude-loving-noether-bgu2ym.stitch-song.pages.dev`. nothing goes to production by itself: dan approves each one.
 - **the password:** in cloudflare, workers & pages, stitch-song, settings, variables and secrets, add a secret named `STITCH_PASSWORD`, 12 letters or more, for preview (and later production). then retry the latest deployment. until then every page says "not open yet."
 - **rollback:** deployments, pick an earlier production one, "rollback to this deployment".
 - **the gate** runs itself in two places. cloudflare runs the quick tests first, and a failure there means no new copy; the old one stays up. github runs every browser test on each push to this branch and on any pull request to `main`, in chromium and in webkit, safari's engine. both have to pass. webkit skips the pinch in sleeve. and filming in take., so those are only proved on a phone.
@@ -164,3 +164,11 @@ real, and fixed. none of these were in the first pass:
 - ident. slid sideways on a 320 phone.
 
 webkit on a server is not an iphone. it has no pinch, no real camera and no share sheet.
+
+## evaluator readiness. 25 december 2026. beta 0.2.
+
+1. **sleeve. before ident.** in every tools menu, next thing. and the stitch song. page. dep. is still first and biggest and the order still locks nothing. press.'s release clock already had the cover before the posts. ident. now takes the cover from a song pack: a tick, off when you already have a picture, and the picture it replaces can be put back. a sleeve. pack with no timed words used to be turned away; now its cover can be used.
+2. **cloudflare pages.** staging builds on each push to the work branch. production builds only when dan says, from `main`, and refuses unless github's gate has passed in both browsers on that very commit. the version, date and build show at the foot of the tools list and of the stitch song. page. **rollback** was proved on a throwaway project in the same account (two production copies, one call back to the first, live again in about a second), then the project was deleted. it has not been done on `stitch-song` itself, which has no production copy yet.
+3. **draft. to a song pack to dep. and back:** `node stitch/tests/roundtrip.e2e.js`. audio byte for byte, words, tapped times, the time of each word, parts, tempo, credits, release, fields no tool knows, look first, not now, what would change, put back, and missing audio by name.
+4. **whole library:** `node stitch/tests/libraryall.e2e.js` puts one of everything every tool keeps into a file, an empty browser and a browser with its own of everything. it also shuts the gate if a tool starts keeping something the library doesn't know. two things fixed: the preview now names everything that could be written over, not the first 12, and replacing keeps draft and sheet numbers. it is still called "whole library": the share sheet save has not been proved on a phone.
+5. **crumbs, make a song:** no 404 found. the link goes to `/song/`, which opens on github pages and on both cloudflare copies. nothing changed.
