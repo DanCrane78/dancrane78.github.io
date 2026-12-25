@@ -1249,6 +1249,10 @@ function demoWords(){const out=[];for(const[bar,w,x]of DEMO_LINES){const t=Math.
   const n=nWords(x),step=Math.min(DEMO_BAR/8,DEMO_BAR*.86/n),lead=w==='ab'?DEMO_BAR/8:0,wt=[];for(let k=0;k<n;k++)wt.push(Math.round((t+lead+k*step)*1000)/1000);out.push({t,x,w,wt})}
  return out}
 function demoNoise(c,len){const b=c.createBuffer(1,Math.round(len*c.sampleRate),c.sampleRate),d=b.getChannelData(0);let s=7;for(let i=0;i<d.length;i++){s=(s*16807)%2147483647;d[i]=s/1073741823.5-1}return b}
+/* rendered half a second at a time. in one go, a browser can't let go of the page until it's finished, so leaving dep. on a first visit froze for seconds.
+   leave part way and it stops there: come back and it carries on, or it's made again next time */
+let leaving=false;const waiting=new Set();addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false;for(const f of waiting)f();waiting.clear()});
+function inBits(c,len){if(c.suspend)for(let t=.5;t<len;t+=.5)try{c.suspend(t).then(()=>{const go=()=>c.resume().catch(()=>{});leaving?waiting.add(go):go()}).catch(()=>{})}catch(e){/* this browser does it in one go */}return c.startRendering()}
 async function demoRender(withVoice){const bars=16,len=bars*DEMO_BAR+2,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new OAC(withVoice?1:2,Math.round(len*DEMO_SR),DEMO_SR),out=c.createGain();out.gain.value=.9;out.connect(c.destination);
  const nz=demoNoise(c,1.2),beat=DEMO_BAR/4,six=DEMO_BAR/16,swing=six*.18,hz=m=>440*Math.pow(2,(m-69)/12);
  const env=(g,t,a,peak,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+d)};
@@ -1260,7 +1264,7 @@ async function demoRender(withVoice){const bars=16,len=bars*DEMO_BAR+2,OAC=windo
      const v=fm[(wi+k)%fm.length];f1.type=f2.type='bandpass';f1.frequency.value=v[0];f2.frequency.value=v[1];f1.Q.value=6;f2.Q.value=8;
      o.connect(f1);o.connect(f2);f1.connect(mix);f2.connect(mix);mix.gain.value=.9;mix.connect(g);g.connect(out);
      g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.55/vs.length,t0+.015);g.gain.setValueAtTime(.5/vs.length,t0+d*.7);g.gain.linearRampToValueAtTime(0,t0+d);o.start(t0);o.stop(t0+d+.02)}});wi++}
-  return c.startRendering()}
+  return inBits(c,len)}
  // drums
  const kick=t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(44,t+.11);o.connect(g);g.connect(out);env(g,t,.002,1,.42);o.start(t);o.stop(t+.5)};
  const snare=t=>{const s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),og=c.createGain();s.buffer=nz;bp.type='bandpass';bp.frequency.value=1900;bp.Q.value=.8;s.connect(bp);bp.connect(g);g.connect(out);env(g,t,.001,.62,.16);s.start(t);s.stop(t+.3);
@@ -1285,7 +1289,7 @@ async function demoRender(withVoice){const bars=16,len=bars*DEMO_BAR+2,OAC=windo
   if(chorus)for(const[s,m]of MEL)lead(t0+s*six+(s%2?swing:0),m-(ci===1?2:ci===2?0:ci===3?-2:0),six*2.4)}
  // a little vinyl crackle all the way through
  {const s=c.createBufferSource(),b=c.createBuffer(2,Math.round(len*DEMO_SR),DEMO_SR);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let r=11+ch;for(let i=0;i<d.length;i++){r=(r*16807)%2147483647;const u=r/2147483647;d[i]=u<.0004?(u*5000-1)*.25:0}}s.buffer=b;s.connect(out);s.start(0)}
- return c.startRendering()}
+ return inBits(c,len)}
 /* 16-bit wav from a rendered buffer (one or two channels) */
 function wavFrom(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,buf=new ArrayBuffer(44+n*ch*2),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
@@ -1683,14 +1687,17 @@ async function addLayerFiles(sg,fs){await audio().catch(()=>{});
 const VROLE=[['full-instrumental','full instrumental'],['backing','backing track'],['guest-verse','without the guest verse'],['full-version','full version'],['custom','another cut']];
 let verWas=null,verTalk={};
 const verKeep=sg=>{verWas={id:sg.id,main:sg.mainLabel,v:JSON.stringify(sg.versions||[])}};
+/* what the song and its versions take up while it's held ready to play: two channels at 16 bits each */
+const verMem=sg=>Math.round([sg,...versOf(sg),...(sg.layers||[]).map(()=>sg)].reduce((a,x)=>a+(+x.dur||+sg.dur||0),0)*(ctx?ctx.sampleRate:48000)*4/1e6);
+const VSAY={ready:'ready for the stage. ',reading:'getting ready. ',out:'loads before the song plays. ',off:'off, so not loaded. '};
 const signed=(n,d)=>(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(d);
 function paintVers(){const sg=ed(),ul=$('#verList');if(!sg)return;const vs=sg.versions||[];ul.innerHTML='';$('#verChk').hidden=$('#verNowL').hidden=!vs.length;$('#verNow').checked=!!sg.verNow;$('#verUndo').hidden=!(verWas&&verWas.id===sg.id);
  const row=(v,main)=>{const li=document.createElement('li'),st=main?'ready':v.muted?'off':verIs(sg,v),t=main?null:verTalk[v.id];
-  li.innerHTML='<input type="text" maxlength="40" aria-label="Version name" value="'+esc(main?sg.mainLabel||'full instrumental':v.name)+'">'+(main?'<span class="dim">the main one. the words and parts are timed to it.</span>':
+  li.innerHTML='<input type="text" maxlength="40" aria-label="Version name" value="'+esc(main?sg.mainLabel||'full instrumental':v.name)+'">'+(main?'<span class="dim">the main one. the words and parts are timed to it. together they take about '+verMem(sg)+' mb of memory while this song is up.'+(verMem(sg)>250?' that\'s a lot for an older phone: run it in rehearsal first, or untick one.':'')+'</span>':
    '<select aria-label="What it is">'+VROLE.map(([k,l])=>'<option value="'+k+'"'+(k===v.role?' selected':'')+'>'+l+'</option>').join('')+'</select><label><input type="checkbox"'+(v.muted?'':' checked')+'> on stage</label>'+
    '<span class="seg" role="group" aria-label="Move it"><button data-a="e">earlier</button><output>'+(v.ofs?signed(v.ofs*1000,0)+' ms':'in line')+'</output><button data-a="l">later</button></span>'+
    '<span class="seg" role="group" aria-label="Its level"><button data-a="q" aria-label="Quieter">−</button><output>'+(v.trim?signed(v.trim,Number.isInteger(v.trim)?0:1):'0')+' db</output><button data-a="u" aria-label="Louder">+</button></span>')+
-   '<button data-a="hear">hear it</button>'+(main?'':'<button data-a="rm" aria-label="Remove '+esc(v.name)+'">×</button><span class="dim vt">'+(st==='bad'?'its audio isn\'t here or won\'t open. remove it and add the file again. ':'')+(t?esc(t.say):'')+'</span>')+(t&&t.fix?'<button data-a="fix">line it up</button>':'')+(t&&t.lev?'<button data-a="lev">match the level</button>':'');
+   '<button data-a="hear">hear it</button>'+(main?'':'<button data-a="rm" aria-label="Remove '+esc(v.name)+'">×</button><span class="dim vt">'+(st==='bad'?'its audio isn\'t here or won\'t open. remove it and add the file again. the song plays on without it. ':VSAY[st]||'')+(t?esc(t.say):'')+'</span>')+(t&&t.fix?'<button data-a="fix">line it up</button>':'')+(t&&t.lev?'<button data-a="lev">match the level</button>':'');
   li.querySelector('input[type=text]').onchange=e=>{const n=e.target.value.trim().toLowerCase();verKeep(sg);if(main)sg.mainLabel=n||undefined;else v.name=n||v.name;saveSong(sg);paintVers()};
   const on=(a,f)=>{const b=li.querySelector('[data-a='+a+']');if(b)b.onclick=f},put=f=>{verKeep(sg);f();v.ofs=clamp(Math.round(v.ofs*1000)/1000,-120,120);v.trim=clamp(v.trim,-24,12);send({t:'vermeta',id:sg.id,vid:v.id,ofs:v.ofs,vg:verGain(v)});saveSong(sg);paintVers()};
   on('hear',async()=>{const p=at.id===sg.id?pos():0;if(!(edPlaying&&at.play))await playEd(p);if(!main){for(let i=0;i<60&&verIs(sg,v)==='reading';i++)await new Promise(r=>setTimeout(r,100));if(verIs(sg,v)!=='ready')return toast(v.muted?'tick on stage first, to load it.':'that version won\'t open. the main one plays on.')}send({t:'ver',id:sg.id,vid:main?'main':v.id,now:true})});
@@ -1710,8 +1717,11 @@ $('#verFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';con
  (sg.versions=sg.versions||[]).push(v);await saveSong(sg);$('#verNote').textContent='';stopEd();reload(sg.id);await load(sg.id).catch(()=>{});paintVers();checkVers()};
 /* does it line up? the hits near the start and near the end are matched against the main track. what differs between the two is drift */
 function hits(b){const sr=b.sampleRate,hop=Math.round(sr/500),L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,n=Math.floor(b.length/hop),o=new Float32Array(n);let was=0;for(let h=0;h<n;h++){let e=0;for(let i=h*hop,j=i+hop;i<j;i++){const s=(L[i]+R[i])*.5;e+=s*s}e=Math.sqrt(e/hop);o[h]=Math.max(0,e-was);was=was*.8+e*.2}return{o,r:sr/hop}}
-function lagAt(a,b,at,len,max,mid){const r=a.r,i0=Math.max(0,Math.floor(at*r)),n=Math.min(Math.floor(len*r),a.o.length-i0),M=Math.round(max*r),C=Math.round(mid*b.r);let ea=0;for(let i=0;i<n;i++)ea+=a.o[i0+i]**2;let best=0,bl=0;
- for(let k=C-M;k<=C+M;k++){let c=0,eb=0;for(let i=0;i<n;i++){const y=b.o[i0+i+k]||0;c+=a.o[i0+i]*y;eb+=y*y}const q=ea&&eb?c/Math.sqrt(ea*eb):0;if(q>best){best=q;bl=k}}return{lag:bl/r,q:best}}
+function lagAt(a,b,at,len,max,mid){const r=a.r,i0=Math.max(0,Math.floor(at*r)),n=Math.min(Math.floor(len*r),a.o.length-i0),M=Math.round(max*r),C=Math.round(mid*b.r);let ea=0;for(let i=0;i<n;i++)ea+=a.o[i0+i]**2;const Q=new Float32Array(2*M+1);let best=0;
+ for(let j=0;j<=2*M;j++){const k=C-M+j;let c=0,eb=0;for(let i=0;i<n;i++){const y=b.o[i0+i+k]||0;c+=a.o[i0+i]*y;eb+=y*y}Q[j]=ea&&eb?c/Math.sqrt(ea*eb):0;if(Q[j]>best)best=Q[j]}
+ /* a looped beat matches itself a beat or a bar away just as well, so of the matches that are as good, the nearest one is the answer */
+ let j=M;if(best)for(let d=0;d<=M;d++){const l=Q[M-d]>=best*.97,u=Q[M+d]>=best*.97;if(l||u){j=l&&(!u||Q[M-d]>=Q[M+d])?M-d:M+d;break}}
+ while(j<2*M&&Q[j+1]>Q[j])j++;while(j>0&&Q[j-1]>Q[j])j--;return{lag:(C-M+j)/r,q:Q[j]}}
 async function checkVers(){const sg=ed();if(!sg||!(sg.versions||[]).length)return;const say=$('#verNote'),btn=$('#verChk');btn.disabled=true;say.textContent='listening to how they line up…';
  try{const ma=await db.get('audio',sg.id);if(!ma)throw 0;const mb=await decode(ma.slice(0)),A=hits(mb),ml=loudness(mb);
   for(const v of sg.versions){const ab=await db.get('audio',v.id).catch(()=>null);let b=null;try{b=ab&&await decode(ab.slice(0))}catch(e){}if(!b){verTalk[v.id]={say:'its audio isn\'t here or won\'t open.'};continue}
@@ -1720,7 +1730,7 @@ async function checkVers(){const sg=ed();if(!sg||!(sg.versions||[]).length)retur
    /* a lag of +x means the version's hits come x later, so it has to start x earlier */
    const want=Math.round(-s.lag*1000)/1000,off=Math.round((v.ofs-want)*1000),drift=Math.round((e.lag-s.lag)*1000),dd=b.duration-mb.duration,out=[];
    if(s.q<.25)out.push('couldn\'t match its beats to the main one. check by ear with hear it.');else{if(Math.abs(off)>8){out.push('comes in '+Math.abs(off)+' ms '+(off>0?'late':'early')+'.');o.fix=want}else out.push('lines up.');
-    if(e.q>=.25)if(Math.abs(drift)>=20)out.push('but it drifts '+Math.abs(drift)+' ms by the end, so it was made at a different speed. export it again from the same project.');else out.push('no drift by the end.')}
+    if(e.q>=.25)if(Math.abs(drift)>=20)out.push('but it drifts '+Math.abs(drift)+' ms or more by the end, so it was made at a different speed. export it again from the same project.');else out.push('no drift by the end.')}
    if(Math.abs(dd)>1)out.push(Math.round(Math.abs(dd))+' s '+(dd>0?'longer: the end past the main one won\'t play.':'shorter: it goes quiet before the end.'));
    if(ml!=null&&vl!=null){const d=vl+v.trim-ml;if(Math.abs(d)>=1.5){out.push(Math.abs(d).toFixed(1)+' db '+(d>0?'louder':'quieter')+' than the main one.');o.lev=clamp(Math.round((ml-vl)*2)/2,-24,12)}}
    o.say=out.join(' ');verTalk[v.id]=o}
