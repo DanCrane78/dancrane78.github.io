@@ -3,8 +3,9 @@
 // are optional, clearly labelled, and never the final logo.
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { bytesToBase64 } from "@hatch/space-sdk/client";
+import { bytesToBase64 } from "../shell/sdk";
 import {
+  appFontUrl,
   ERA_STYLES,
   copyText,
   displayDate,
@@ -79,7 +80,7 @@ export function ensureGoogleFont(family: string) {
   const link = document.createElement("link");
   link.id = id;
   link.rel = "stylesheet";
-  link.href = logoGoogleFontUrl(family);
+  link.href = appFontUrl(family);
   document.head.appendChild(link);
 }
 
@@ -545,7 +546,7 @@ export function LogoGenerator({
       const link = document.createElement("link");
       link.id = id;
       link.rel = "stylesheet";
-      link.href = logoGoogleFontUrl(family);
+      link.href = appFontUrl(family);
       document.head.appendChild(link);
     }
   }, [fontsKey]);

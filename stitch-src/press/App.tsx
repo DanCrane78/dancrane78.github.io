@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
+import { SafeAreaTopScrim } from "../shell/sdk";
 import { api } from "./api";
 import {
+  appFontUrl,
   AUDIENCES,
   BIO_LENGTHS,
   CRAZY_STYLES,
@@ -17,12 +18,10 @@ import {
   buildSheetHtml,
   copyText,
   displayLink,
-  downloadText,
-  exportOutcomeMessage,
+    exportOutcomeMessage,
   shareOrDownloadBlob,
   draftWriting,
   fontStack,
-  googleFontUrl,
   href,
   releaseMeta,
   ruled,
@@ -38,10 +37,11 @@ import {
 } from "./press";
 import { Prep, packDoneCount, packTotal } from "./prep";
 import { LogoGenerator, LogoMark } from "./logo";
-import { effectiveLogo, logoGoogleFontUrl, logoSvg } from "./logo-core";
+import { effectiveLogo, logoSvg } from "./logo-core";
 import { GuideBuilder } from "./guide";
 import { WritingControls } from "./style";
 import { ReleaseRoom } from "./release";
+import { SongPack, StartFromPack } from "./songpack";
 
 type Tab = "sheet" | "pack" | "release";
 
@@ -58,7 +58,7 @@ export function App() {
       setActiveId(sheet.id);
       invalidate();
     },
-    onError: () => setAppError("couldn’t start a new sheet. check your connection and try again."),
+    onError: () => setAppError("couldn’t start a new sheet. this device may be full. try again."),
   });
   const duplicate = useMutation({
     mutationFn: (id: number) => api.duplicateSheet({ id }),
@@ -66,7 +66,7 @@ export function App() {
       setActiveId(sheet.id);
       invalidate();
     },
-    onError: () => setAppError("couldn’t duplicate that sheet. check your connection and try again."),
+    onError: () => setAppError("couldn’t duplicate that sheet. this device may be full. try again."),
   });
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteSheet({ id }),
@@ -74,7 +74,7 @@ export function App() {
       setActiveId(null);
       invalidate();
     },
-    onError: () => setAppError("couldn’t delete that sheet. check your connection and try again."),
+    onError: () => setAppError("couldn’t delete that sheet. this device may be full. try again."),
   });
 
   const sheets = sheetsQuery.data?.sheets ?? [];
@@ -121,7 +121,7 @@ export function App() {
             >
               start a sheet.
             </button>
-
+            <StartFromPack onSheet={setActiveId} />
           </div>
         ) : (
           <Workspace
@@ -135,242 +135,8 @@ export function App() {
             busy={create.isPending || duplicate.isPending || remove.isPending}
           />
         )}
-        <MergePackFooter />
       </main>
     </div>
-  );
-}
-
-// ---- merge pack: exact prototype source for Claude Code ----
-// One quiet collapsed footer at the very bottom, nowhere else.
-// The pack carries this prototype's exact current source in one
-// file, so Claude merges press. into stitch song. instead of
-// rebuilding it. See mergePack.ts for how the source stays
-// current. It builds when the footer is opened, not on page
-// load: the source is big, and nobody who never opens this
-// should pay for it. Built once and kept, so every route out
-// (share, copy, show, download) hands over the same pack, and
-// the share sheet opens straight off the tap.
-function MergePackFooter() {
-  const [text, setText] = useState("");
-  const [shown, setShown] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const cache = useRef("");
-  const areaRef = useRef<HTMLTextAreaElement | null>(null);
-
-  const getPack = async (): Promise<string> => {
-    if (cache.current) return cache.current;
-    setBusy(true);
-    try {
-      const { buildMergePack } = await import("./mergePack");
-      const built = await buildMergePack();
-      cache.current = built;
-      setText(built);
-      return built;
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const failed = () => setMessage("the merge pack didn’t build here. try again.");
-
-  // first choice on iphone: the share sheet, with the pack as a
-  // real file, so "save to files" puts it in files where it can
-  // be found again. a download inside this app may go nowhere.
-  const sharePack = async () => {
-    let pack: string;
-    try {
-      pack = cache.current || (await getPack());
-    } catch {
-      failed();
-      return;
-    }
-    const nav = navigator as Navigator & {
-      canShare?: (data: { files: File[] }) => boolean;
-      share?: (data: { files: File[]; title: string }) => Promise<void>;
-    };
-    if (typeof nav.share !== "function") {
-      setShown(true);
-      setMessage("share isn’t available here. copy the pack, or select it below.");
-      return;
-    }
-    // .md first. some share sheets only take plain text, so the
-    // same pack is offered as plain text, then as a .txt file.
-    // the words inside are identical either way.
-    const candidates = [
-      new File([pack], "press-merge-pack.md", { type: "text/markdown" }),
-      new File([pack], "press-merge-pack.md", { type: "text/plain" }),
-      new File([pack], "press-merge-pack.txt", { type: "text/plain" }),
-    ];
-    const file =
-      typeof nav.canShare === "function"
-        ? candidates.find((candidate) => nav.canShare?.({ files: [candidate] }))
-        : candidates[0];
-    if (!file) {
-      setShown(true);
-      setMessage("share won’t take the file here. copy the pack, or select it below.");
-      return;
-    }
-    try {
-      await nav.share({ files: [file], title: "press. merge pack." });
-      setMessage("shared. if you saved it to files, it is in files now.");
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        setMessage("share cancelled. nothing sent.");
-      } else {
-        setShown(true);
-        setMessage("share didn’t work here. copy the pack, or select it below.");
-      }
-    }
-  };
-
-  const copyPack = async () => {
-    try {
-      const pack = await getPack();
-      await navigator.clipboard.writeText(pack);
-      setMessage("merge pack copied. paste it into claude, or into a note to keep it.");
-    } catch {
-      if (cache.current) {
-        setShown(true);
-        setMessage("copy didn’t work here. the pack is below. tap select all. then copy.");
-      } else {
-        failed();
-      }
-    }
-  };
-
-  const toggleShown = async () => {
-    if (shown) {
-      setShown(false);
-      return;
-    }
-    try {
-      await getPack();
-      setShown(true);
-    } catch {
-      failed();
-    }
-  };
-
-  const selectPack = () => {
-    const area = areaRef.current;
-    if (!area) return;
-    area.focus();
-    area.select();
-    setMessage("all selected. long-press the text and copy.");
-  };
-
-  const downloadPack = async () => {
-    try {
-      const pack = await getPack();
-      downloadText(pack, "press-merge-pack.md", "text/markdown");
-      setMessage("merge pack download started. check it arrived — if it is not in files, use share instead.");
-    } catch {
-      failed();
-    }
-  };
-
-  const buttonClass =
-    "border border-[var(--border)] px-3 py-2 text-sm lowercase text-[var(--dim)] disabled:opacity-40";
-
-  return (
-    <footer className="no-print mt-16 border-t border-[var(--border)] pt-4">
-      <details
-        onToggle={(e) => {
-          if (e.currentTarget.open) void getPack().catch(() => {});
-        }}
-      >
-        <summary className="cursor-pointer text-sm lowercase text-[var(--dim)]">merge pack.</summary>
-        <p className="pt-2 text-sm lowercase leading-snug text-[var(--dim)]">
-          the full current code, one file, for merging into stitch song. share first on iphone, then
-          save to files.
-        </p>
-        <div className="flex flex-wrap gap-2 pt-3">
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={busy}
-            aria-label="share the merge pack. one file with the full current code of this prototype and notes for merging it into stitch song. on iphone, save it to files from the share sheet."
-            onClick={() => void sharePack()}
-          >
-            share merge pack.
-          </button>
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={busy}
-            aria-label="copy the merge pack to the clipboard, ready to paste into claude or a note"
-            onClick={() => void copyPack()}
-          >
-            copy merge pack.
-          </button>
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={busy}
-            aria-expanded={shown}
-            aria-label={
-              shown
-                ? "hide the merge pack text"
-                : "show the merge pack in full, as text you can select and copy"
-            }
-            onClick={() => void toggleShown()}
-          >
-            {shown ? "hide merge pack." : "show merge pack."}
-          </button>
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={busy}
-            aria-label="download the merge pack. one file with the full current code of this prototype and notes for merging it into stitch song."
-            onClick={() => void downloadPack()}
-          >
-            download merge pack.
-          </button>
-        </div>
-        {busy && (
-          <p role="status" className="pt-2 text-sm lowercase text-[var(--dim)]">
-            building the pack.
-          </p>
-        )}
-        {message && (
-          <p role="status" aria-live="polite" className="pt-2 text-sm lowercase text-[var(--dim)]">
-            {message}
-          </p>
-        )}
-        {shown && text && (
-          <div className="pt-4">
-            <label htmlFor="merge-pack-text" className="block text-base lowercase">
-              the merge pack, in full.
-            </label>
-            <textarea
-              id="merge-pack-text"
-              ref={areaRef}
-              readOnly
-              value={text}
-              rows={12}
-              spellCheck={false}
-              aria-label="the merge pack in full. select all of it and copy it."
-              className="mt-2 w-full border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-xs leading-relaxed text-[var(--text)]"
-            />
-            <div className="flex flex-wrap items-center gap-3 pt-3">
-              <button
-                type="button"
-                className={buttonClass}
-                aria-label="select all of the merge pack text"
-                onClick={selectPack}
-              >
-                select all.
-              </button>
-              <p className="text-sm lowercase leading-snug text-[var(--dim)]">
-                select all, long-press, copy.
-              </p>
-            </div>
-          </div>
-        )}
-      </details>
-    </footer>
   );
 }
 
@@ -431,7 +197,7 @@ function Workspace({
       link.rel = "stylesheet";
       document.head.appendChild(link);
     }
-    link.href = googleFontUrl(guide.font);
+    link.href = appFontUrl(guide.font);
   }, [guide.font, guide.fontSource]);
 
   // load the logo font too, when the logo sits on the sheet.
@@ -442,7 +208,7 @@ function Workspace({
     const link = document.createElement("link");
     link.id = id;
     link.rel = "stylesheet";
-    link.href = logoGoogleFontUrl(data.logo.font);
+    link.href = appFontUrl(data.logo.font);
     document.head.appendChild(link);
   }, [data.logo.useOnSheet, data.logo.font, data.logo.fontSource]);
 
@@ -494,7 +260,7 @@ function Workspace({
       const text = JSON.stringify({ ...latest.current, at: Date.now() });
       if (text.length < 1_500_000) localStorage.setItem(draftKey, text);
     } catch {
-      // quota: the server autosave is still the main path.
+      // quota: the autosave is still the main path.
     }
   };
   const clearDraft = () => {
@@ -835,7 +601,7 @@ function Workspace({
                   );
                   say(exportOutcomeMessage(outcome, "backup"));
                 } catch {
-                  say("the backup couldn’t be made. check your connection and try again.");
+                  say("the backup couldn’t be made. this device may be full. try again.");
                 }
               }}
             >
@@ -948,7 +714,7 @@ function Workspace({
                 setPhotoUrl(null);
                 say("photo removed.");
               } catch {
-                say("the photo couldn’t be removed. check your connection and try again.");
+                say("the photo couldn’t be removed. this device may be full. try again.");
               }
             }}
             onMakePack={() => {
@@ -1029,6 +795,18 @@ function Workspace({
 
           {/* the sheet picker lives here, and only here */}
           {sheetPicker}
+          <SongPack
+            sheetId={sheet.id}
+            name={name}
+            data={data}
+            blocked={salvageBlocked || Boolean(conflict) || Boolean(draftFound)}
+            onData={setData}
+            onSheet={(id) => {
+              saveNowRef.current();
+              onSelect(id);
+            }}
+            onUsePhoto={useAsPhoto}
+          />
         </>
       </div>
 
@@ -1320,7 +1098,7 @@ function LookSection({
     const link = document.createElement("link");
     link.id = id;
     link.rel = "stylesheet";
-    link.href = logoGoogleFontUrl(settings.font);
+    link.href = appFontUrl(settings.font);
     document.head.appendChild(link);
   }, [settings.font, settings.fontSource]);
 
@@ -1941,7 +1719,7 @@ function Editor({
                     setPhotoUrl(null);
                     say("photo removed.");
                   } catch {
-                    say("the photo couldn’t be removed. check your connection and try again.");
+                    say("the photo couldn’t be removed. this device may be full. try again.");
                   }
                 }}
                 className="px-1 py-2 text-left text-[var(--dim)] underline"

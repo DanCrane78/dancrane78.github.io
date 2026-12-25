@@ -94,3 +94,17 @@ landed at `/take/`. ident. can now open and save song packs.
 - data preserved: `take-v1` and the unsaved take are read as they are. takes already passed to ident. still open. `/stage/take.html` sends you here.
 - different from the older take. page: it no longer lists dep.'s songs inside take., and no longer writes a take or credits back onto dep.'s song. the pack carries those now.
 - tested: 53 browser checks at 320, 375, 390 and 1280, chromium with a fake camera and mic. that proves the steps, not a real camera, mic, headphones or sync.
+
+## chunk 5. press.
+
+landed at `/press/`.
+- the supplied source, built from `stitch-src/press`: sheet, pack, release. quick start, preview, look and logo maker, picture sizes, templates, the release clock, distributor field order, isrc and upc pull-back, update everywhere, press page, the zip. no upload is pretended and no password is asked for.
+- **saving:** sheets were on a server. they are now on this device, with the server's own limits, clash check and older-shape recovery kept word for word. a deleted sheet's number is never used again. a save that fails says so and keeps the words.
+- **pack in:** each line is shown with what it would replace. blank lines start ticked, lines that would replace your typing start unticked. "put back what was there." brings the sheet back. it can start a sheet of its own.
+- **pack out:** you tick what goes. everything other tools put in the pack goes back out. email, booking, phone and quotes never go in.
+- from sleeve.: the cover shows beside the sheet, to save or to use as the photo. from ident.: the caption and alt text, to copy.
+- changed on the way in: the merge-pack footer is gone. "check your connection" now says the device may be full, because nothing here needs a signal. jost comes from this site. two layout fixes so the logo previews and type sample fit a narrow phone.
+- one server habit not copied: adding a photo no longer counts as a newer version of the words. on the server that would have set off the "changed somewhere else" message at the next autosave.
+- data preserved: nothing was live at this address before. the prototype's sheets are on its own server and do not come across by themselves.
+- tested: 48 browser checks at 320, 375, 390 and 1280, chromium, including two tabs, a full device, an older sheet and print.
+- for dan: opening "pack." asks google for the logo maker's typefaces, as the source does. opening press. itself asks for nothing. the flux button in press. calls cloudflare straight from the page; sleeve.'s own notes say browsers can't do that, so expect it to fail. left as the source has it.

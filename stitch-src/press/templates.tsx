@@ -3,6 +3,7 @@
 
 import { memo, useEffect, useId, useRef, useState } from "react";
 import {
+  appFontUrl,
   CRAZY_STYLES,
   ERA_STYLES,
   copyText,
@@ -13,7 +14,6 @@ import {
   drawTexture,
   eraDef,
   fontStack,
-  googleFontUrl,
   href,
   instagramHandle,
   safeColour,
@@ -375,7 +375,7 @@ function CuratedGrid({
       const link = document.createElement("link");
       link.id = id;
       link.rel = "stylesheet";
-      link.href = googleFontUrl(era.font);
+      link.href = appFontUrl(era.font);
       document.head.appendChild(link);
     }
   }, []);
@@ -490,7 +490,7 @@ export function Templates({
       const link = document.createElement("link");
       link.id = id;
       link.rel = "stylesheet";
-      link.href = googleFontUrl(era.font);
+      link.href = appFontUrl(era.font);
       document.head.appendChild(link);
     }
     document.fonts?.load(`300 40px "${era.font}"`).catch(() => {});

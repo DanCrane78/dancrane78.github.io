@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import {
+  appFontUrl,
   copyText,
   crazyDef,
   downloadBlob,
@@ -323,7 +324,7 @@ function FontChip({
     const link = document.createElement("link");
     link.id = id;
     link.rel = "stylesheet";
-    link.href = googleFontUrl(name);
+    link.href = appFontUrl(name);
     document.head.appendChild(link);
   }, [label]);
   return (

@@ -2,7 +2,7 @@
 // blank is omitted everywhere. nothing is invented: a quote without a
 // source does not appear, a song without a title does not appear.
 
-import { bytesToBase64 } from "@hatch/space-sdk/client";
+import { bytesToBase64 } from "../shell/sdk";
 import type { ApiResponse } from "./api";
 import type { api } from "./api";
 
@@ -555,6 +555,11 @@ const FONT_AXES: Record<string, string> = {
   "DM Serif Display": ":ital@0;1",
 };
 
+/** what this app itself loads. the site's own Jost needs no signal; the other faces come from google only once you pick them. */
+export function appFontUrl(family: string): string {
+  return family === "Jost" ? "/stitch/fonts/jost.css" : googleFontUrl(family);
+}
+
 export function googleFontUrl(family: string): string {
   const axes = FONT_AXES[family] ?? "";
   return `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}${axes}&display=swap`;
@@ -593,6 +598,13 @@ export async function embeddedGoogleFontCss(family: string): Promise<string | nu
   const cached = embeddedFontCache.get(family);
   if (cached) return cached;
   try {
+    if (family === "Jost") {
+      const own = await fetch("/stitch/fonts/jost-latin.woff2");
+      if (!own.ok) return null;
+      const css = `@font-face{font-family:"Jost";font-weight:300 600;src:url(data:font/woff2;base64,${bytesToBase64(new Uint8Array(await own.arrayBuffer()))}) format("woff2");}`;
+      embeddedFontCache.set(family, css);
+      return css;
+    }
     const res = await fetchWithTimeout(googleFontUrl(family), {}, 15000);
     if (!res.ok) return null;
     const text = await res.text();

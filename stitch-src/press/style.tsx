@@ -3,6 +3,7 @@
 
 import { useEffect, useId } from "react";
 import {
+  appFontUrl,
   AUDIENCES,
   BIO_LENGTHS,
   CRAZY_STYLES,
@@ -13,7 +14,6 @@ import {
   WRITING_STYLES,
   crazyDef,
   eraDef,
-  googleFontUrl,
   type SheetData,
   type Writing,
 } from "./press";
@@ -190,7 +190,7 @@ export function EraPreview({
     const link = document.createElement("link");
     link.id = id;
     link.rel = "stylesheet";
-    link.href = googleFontUrl(era.font);
+    link.href = appFontUrl(era.font);
     document.head.appendChild(link);
   }, [era]);
 
