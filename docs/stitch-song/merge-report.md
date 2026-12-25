@@ -143,3 +143,11 @@ found and fixed:
 added: `node stitch/tests/gate.js` runs every suite and ends in "open" or "shut". "beta 0.1" shows at the foot of the tools list. `functions/_middleware.js` puts a password on the cloudflare copy and keeps it shut until one is set. `stitch-src/pages.js` gathers just the stitch song. pages for it, without the visit counter.
 
 all of this is chromium on a desktop, at phone sizes. safari has not been run.
+
+## staging. cloudflare pages.
+
+a pages project called `stitch-song` builds from this repo. a push to `claude/loving-noether-bgu2ym` makes a new staging copy at `claude-loving-noether-bgu2ym.stitch-song.pages.dev`. nothing goes to production by itself: that switch is off until dan turns it on.
+- **the password:** in cloudflare, workers & pages, stitch-song, settings, variables and secrets, add a secret named `STITCH_PASSWORD`, 12 letters or more, for preview (and later production). then retry the latest deployment. until then every page says "not open yet."
+- **rollback:** deployments, pick an earlier production one, "rollback to this deployment".
+- **the gate** is run by hand before a push: `node stitch/tests/gate.js`. cloudflare does not run it, so it does not yet block a deploy by itself.
+- the other address, dep. on `backline`, builds from the `stage` repo and has not been touched.
