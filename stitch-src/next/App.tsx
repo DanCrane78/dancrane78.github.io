@@ -1,7 +1,7 @@
 /* next thing. — the front door of the framework.
    Tools first, any order, nothing locked: dep. play live is the big
    first tile because it gets used most, then draft. write, take.
-   film, ident. post, sleeve. cover, press. present/release. every
+   film, sleeve. cover, ident. post, press. present/release. every
    tile opens its tool, and no song data travels with any tile. Song status moves only
    by explicit export/import (backup. panel). Under the tools,
    next thing. is only a suggestion — the earliest-due unfinished
@@ -20,7 +20,7 @@ import { SafeAreaTopScrim } from "../shell/sdk";
 
 /* ---------- the chain ---------- */
 
-type ToolId = "draft" | "dep" | "take" | "ident" | "sleeve" | "press";
+type ToolId = "draft" | "dep" | "take" | "sleeve" | "ident" | "press";
 
 interface Tool {
   id: ToolId;
@@ -34,8 +34,8 @@ const TOOLS: Tool[] = [
   { id: "draft", name: "draft.", verb: "write.", url: "/draft/" },
   { id: "dep", name: "dep.", verb: "play.", url: "/stage/" },
   { id: "take", name: "take.", verb: "film.", url: "/take/" },
-  { id: "ident", name: "ident.", verb: "post.", url: "/ident/" },
   { id: "sleeve", name: "sleeve.", verb: "cover.", url: "/sleeve/" },
+  { id: "ident", name: "ident.", verb: "post.", url: "/ident/" },
   { id: "press", name: "press.", verb: "present/release.", url: "/press/" },
 ];
 
@@ -44,7 +44,7 @@ const toolById = (id: ToolId): Tool => TOOLS.find((t) => t.id === id) ?? TOOLS[0
 /* display order is use order, not chain order: dep. first and
    biggest, because it gets opened most. the chain order lives in
    JOBS and is only ever a suggestion. */
-const DISPLAY_TOOLS: Tool[] = ["dep", "draft", "take", "ident", "sleeve", "press"].map(
+const DISPLAY_TOOLS: Tool[] = ["dep", "draft", "take", "sleeve", "ident", "press"].map(
   (id) => toolById(id as ToolId),
 );
 
@@ -918,7 +918,7 @@ export function App() {
     setImportError("that is not a next thing. backup or song pack. nothing was imported.");
     return null;
   }
-  /* a song pack from draft., dep., take., ident., sleeve. or press. read only: nothing is saved from here */
+  /* a song pack from draft., dep., take., sleeve., ident. or press. read only: nothing is saved from here */
   async function parseStitchPack(text: string, sourceName: string): Promise<ImportPreview | null> {
     const got = await StitchSpine.read(text);
     if (!got.ok || !got.pack) {
