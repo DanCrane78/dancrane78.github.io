@@ -149,5 +149,5 @@ all of this is chromium on a desktop, at phone sizes. safari has not been run.
 a pages project called `stitch-song` builds from this repo. a push to `claude/loving-noether-bgu2ym` makes a new staging copy at `claude-loving-noether-bgu2ym.stitch-song.pages.dev`. nothing goes to production by itself: that switch is off until dan turns it on.
 - **the password:** in cloudflare, workers & pages, stitch-song, settings, variables and secrets, add a secret named `STITCH_PASSWORD`, 12 letters or more, for preview (and later production). then retry the latest deployment. until then every page says "not open yet."
 - **rollback:** deployments, pick an earlier production one, "rollback to this deployment".
-- **the gate** is run by hand before a push: `node stitch/tests/gate.js`. cloudflare does not run it, so it does not yet block a deploy by itself.
+- **the gate** runs itself in two places. cloudflare runs the quick tests first, and a failure there means no new copy; the old one stays up. github runs every browser test on each push to this branch and on any pull request to `main`, in chromium and in webkit, safari's engine. chromium has to pass. webkit only reports for now.
 - the other address, dep. on `backline`, builds from the `stage` repo and has not been touched.
