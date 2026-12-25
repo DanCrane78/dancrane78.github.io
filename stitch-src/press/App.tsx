@@ -52,6 +52,13 @@ export function App() {
   const [appError, setAppError] = useState("");
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["sheets"] });
+  // two quick taps are one tap: the second can land before the button knows the first is working
+  const tapped = useRef<Record<string, number>>({});
+  const once = (what: string, go: () => void) => {
+    if (Date.now() - (tapped.current[what] ?? 0) < 700) return;
+    tapped.current[what] = Date.now();
+    go();
+  };
   const create = useMutation({
     mutationFn: () => api.saveSheet({ id: null, name: "untitled sheet.", data: blankData() }),
     onSuccess: ({ sheet }) => {
@@ -116,7 +123,7 @@ export function App() {
             <button
               type="button"
               disabled={create.isPending}
-              onClick={() => create.mutate()}
+              onClick={() => once("new", () => create.mutate())}
               className="mt-8 bg-[var(--accent)] px-8 py-4 text-lg text-[var(--on-accent)] disabled:opacity-50"
             >
               start a sheet.
@@ -129,8 +136,8 @@ export function App() {
             sheet={active}
             sheets={sheets}
             onSelect={setActiveId}
-            onNew={() => create.mutate()}
-            onDuplicate={() => duplicate.mutate(active.id)}
+            onNew={() => once("new", () => create.mutate())}
+            onDuplicate={() => once("duplicate", () => duplicate.mutate(active.id))}
             onDelete={() => remove.mutate(active.id)}
             busy={create.isPending || duplicate.isPending || remove.isPending}
           />
@@ -461,7 +468,7 @@ function Workspace({
     "--bg": guide.paper,
     "--surface": guide.paper,
     "--text": guide.ink,
-    "--dim": `${guide.ink}9e`,
+    "--dim": `${guide.ink}ac`,
     "--border": `${guide.ink}47`,
     "--accent": guide.accent,
     "--on-accent": guide.paper,
@@ -1397,7 +1404,7 @@ function SheetPreview({ data, version, photoUrl }: { data: SheetData; version: V
                   }}
                 />
                 {data.photoCredit.trim() && (
-                  <figcaption style={{ fontSize: "2.2cqw", color: `${g.ink}9e`, marginTop: "1cqw" }}>
+                  <figcaption style={{ fontSize: "2.2cqw", color: `${g.ink}ac`, marginTop: "1cqw" }}>
                     photo: {data.photoCredit.trim()}
                     {g.fullStops ? "." : ""}
                   </figcaption>
@@ -1409,7 +1416,7 @@ function SheetPreview({ data, version, photoUrl }: { data: SheetData; version: V
           <div style={{ borderTop: `0.55cqw solid ${g.accent}`, marginTop: "4.5cqw" }} />
 
           {sheetIsBlank(data) && !photoUrl && (
-            <p style={{ fontSize: "3.6cqw", color: `${g.ink}9e`, marginTop: "6cqw", lineHeight: 1.5 }}>
+            <p style={{ fontSize: "3.6cqw", color: `${g.ink}ac`, marginTop: "6cqw", lineHeight: 1.5 }}>
               your sheet is blank. start with your name in the editor — every section you fill appears here, and
               anything left blank stays off the page.
             </p>
@@ -1514,7 +1521,7 @@ function SheetPreview({ data, version, photoUrl }: { data: SheetData; version: V
                 </div>
               ))}
               {data.credits.trim() && (
-                <div style={{ fontSize: "2.4cqw", color: `${g.ink}9e`, marginTop: "1.8cqw" }}>{data.credits.trim()}</div>
+                <div style={{ fontSize: "2.4cqw", color: `${g.ink}ac`, marginTop: "1.8cqw" }}>{data.credits.trim()}</div>
               )}
             </footer>
           )}

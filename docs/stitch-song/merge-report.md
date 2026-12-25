@@ -129,3 +129,17 @@ landed at `/stitch/`. not announced: noindex, not in the sitemap, nothing on the
 - tested: 18 browser checks at 320, 375, 390 and 1280, chromium.
 - for dan, left as written: "this is a prototype of the home screen", "prototypes first, then the real thing", and the optional live link, which only take. has. the address is public to anyone who has it, once this reaches `main`.
 - for dan: the tool pages load the site's visit counter (goatcounter, no cookies), as dep. and ident. always have. the decisions say diagnostics are opt-in. this page doesn't load it.
+
+## chunk 10. hole hunt.
+
+looked for, and held: empty, broken and wrong files; share cancelled; a full device; two tabs; silent, clipped and tiny songs in the levels page; impossible dates in a pasted email; release and gig dates in auckland, los angeles and london; very long names; one pack through sleeve., press. and ident. with nothing lost; the cloud pack into a second browser with press. and sleeve. in it and no key; an older or damaged pack; the page hidden and back; every tool opened with no signal, never having been visited.
+
+found and fixed:
+- press.: two quick taps on "start a sheet." made two sheets. now one.
+- press.: dim text was a shade too faint to pass the contrast check.
+- dep.: the set list told screen readers it was a pick list with a stray button in it. it is now a plain group. the chosen set is marked by its brick border, and its name stays ink so it can be read.
+- song pack questions: tick boxes shrank beside long lines.
+
+added: `node stitch/tests/gate.js` runs every suite and ends in "open" or "shut". "beta 0.1" shows at the foot of the tools list. `functions/_middleware.js` puts a password on the cloudflare copy and keeps it shut until one is set. `stitch-src/pages.js` gathers just the stitch song. pages for it, without the visit counter.
+
+all of this is chromium on a desktop, at phone sizes. safari has not been run.
