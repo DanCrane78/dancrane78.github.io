@@ -1,16 +1,19 @@
 <!doctype html><html lang="en" data-cr-nowhy data-cr-name="ident."><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* the page style: plain for anyone new; a device that used ident. before keeps dan crane's, until changed */try{var _s=JSON.parse(localStorage.getItem("dep-clips")||"null");if(!_s||_s.ui==="plain")document.documentElement.classList.add("plain")}catch(e){document.documentElement.classList.add("plain")}</script>
+<script>/* the page style: plain for anyone new; a device that used ident. before keeps dan crane's, until changed */try{var _s=JSON.parse(localStorage.getItem("dep-clips")||"null");if(_s&&_s.ui==="plain"&&_s.uiPick)document.documentElement.classList.add("plain")}catch(e){document.documentElement.classList.add("plain")}</script>
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/ident/ident.webmanifest">
 <script src="/stats.js" defer></script>
-<script src="/crumbs-access.js" defer></script>
+<script src="/crumbs-access.js" defer></script><script src="/stitch/bar.js" data-tool="ident" data-into=".top .wrap" defer></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/ident/icon-small.svg" type="image/svg+xml"><link rel="icon" href="/ident/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/ident/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ident">
 <title>ident. by dan crane. one song, a week of posts.</title>
 <meta name="description" content="ident: lyric videos from your songs, with the words in time. lots of styles, fonts and backgrounds, made as an mp4 for a story, reel, feed or short.">
 <link rel="preload" href="/ident/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dan-crane-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/display.css">
-<style>@font-face{font-family:"Jost";font-weight:100 900;font-display:swap;src:url("/ident/fonts/jost.woff2") format("woff2")}</style>
+<style>@font-face{font-family:"Jost";font-weight:100 900;font-display:swap;src:url("/ident/fonts/jost.woff2") format("woff2")}details.fold{border-top:1px solid var(--edge)}details.fold[open]{padding-bottom:16px}details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:52px}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:'+';font-size:24px;color:var(--dim)}details.fold[open]>summary::after{content:'−'}details.fold h2{margin:0}
+.qstep select{max-width:none;flex:1}#nonePic{display:block;width:min(56vw,220px);height:auto;margin:16px 0 0}.top .wrap{flex-wrap:nowrap}@media(max-width:640px){.brand span{display:none}}
+#make,#ownBtn2{background:#8a5240;border-color:#8a5240;color:#e8e2d8}
+</style>
 <style>
 /* IDEA ident: a lyric video from a song that's already timed in dep (read from dep's storage on this device), or any audio with a timed .lrc: pick the lines, pick a look, get an mp4
    COLOUR (the page) paper #e8e2d8, ink #231a15, brick #8a5240. the videos themselves can be any colour
@@ -147,10 +150,9 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
 <header class="top g"><div class="wrap">
  <p class="brand">ident. <span>by dan crane.<span class="lg"> one song, a week of posts.</span></span></p>
  <span class="acc" data-cr-access></span>
- <select id="song" aria-label="Which song"></select>
 </div></header>
 <main class="g"><div class="wrap">
- <div class="empty" id="none" hidden>ident makes lyric videos from songs whose words are timed. it uses the songs in <a href="/stage/">dep</a> on this device: add a song there and time its words (or pull them with the lyric pull), and it shows up here. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button id="ownBtn2" class="ink">a track of your own…</button></div></div>
+ <div class="empty" id="none" hidden>ident makes lyric videos from songs whose words are timed. it uses the songs in <a href="/stage/">dep</a> on this device: add a song there and time its words (or pull them with the lyric pull), and it shows up here. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button id="ownBtn2" class="ink">a track of your own…</button></div><canvas id="nonePic" hidden role="img" aria-label="an example: one line of words on a picture frame"></canvas></div>
  <p class="note" id="carryN" hidden></p>
  <div class="cols" id="app" hidden>
   <div class="stagecol">
@@ -161,7 +163,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
   <div id="ctl">
    <section class="quick" id="quick" aria-labelledby="qH">
     <h2 id="qH">three taps.</h2>
-    <div class="qstep"><span class="qn">1. song</span><div class="chips" id="qSong" role="group" aria-label="song"></div></div>
+    <div class="qstep"><span class="qn">1. song</span><select id="song" aria-label="Which song"></select></div>
     <div class="qstep"><span class="qn">2. hook</span><div class="chips" id="qHook" role="group" aria-label="hook"></div></div>
     <div class="qstep"><span class="qn">3. look</span><div class="chips" id="qLook" role="group" aria-label="look"></div></div>
     <p class="note">then make the video. everything below is there if you want it.</p>
@@ -207,8 +209,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <p class="note" id="lookNow"></p>
 
    <h2>layout.</h2>
-   <p class="note">turn on moving, then drag things on the preview. drag the corner square to resize. the pink dashed outline is the social media safe area (with show the safe zones on). blue boxes are the things you can move: solid blue is the one you've picked. none of these outlines are in the video.</p>
-   <div class="bar"><button id="edOn" aria-pressed="false">move things on the preview</button><button data-t="guides" data-g="1">show the safe zones</button></div>
+   <p class="note">turn on moving, then drag things on the preview. drag the corner square to resize. the solid box is the one you've picked. "safe zones", under the preview, shows where the apps put their buttons. none of these outlines are in the video.</p>
+   <div class="bar"><button id="edOn" aria-pressed="false">move things on the preview</button></div>
    <div class="f"><span>layers, top first</span><div class="layers" id="layers"></div></div>
    <div class="f"><span>line up <span id="edName"></span></span><div class="seg" id="edAl"><button data-v="left">left</button><button data-v="center">centre</button><button data-v="right">right</button></div></div>
    <label class="f"><span>size <output id="edSzV"></output></span><input type="range" id="edSz" min="0.06" max="1" step="0.01" value="0.8"></label>
@@ -276,8 +278,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div class="tgl" style="margin-top:10px"><button data-t="move">slow movement</button><button data-t="blur">blur the picture</button><button data-t="grain">film grain</button><button data-t="vignette">dark corners</button></div>
 
    <h2>extras.</h2>
-   <div class="f"><span>this page</span><div class="seg" id="uiStyle"><button data-v="plain">plain</button><button data-v="dan">dan crane</button></div></div>
-   <div class="tgl"><button data-t="title" data-g="1">title at the start</button><button data-t="handle" data-g="1">name in the corner</button><button data-t="bar" data-g="1">progress line</button><button data-t="safe" data-g="1">keep clear of the buttons.</button><button data-t="guides" data-g="1">show the safe zones</button><button data-t="react" data-g="1">background moves with the music</button><button data-t="end" data-g="1">end card</button><button data-t="series" data-g="1">number it as a series</button></div>
+   <div class="f"><span>page colours</span><div class="seg" id="uiStyle"><button data-v="plain">plain</button><button data-v="dan">warm paper</button></div></div>
+   <div class="tgl"><button data-t="title" data-g="1">title at the start</button><button data-t="handle" data-g="1">name in the corner</button><button data-t="bar" data-g="1">progress line</button><button data-t="safe" data-g="1">keep clear of the buttons.</button><button data-t="react" data-g="1">background moves with the music</button><button data-t="end" data-g="1">end card</button><button data-t="series" data-g="1">number it as a series</button></div>
    <p class="note" id="rmNote" hidden>your device asks for less motion, so the preview keeps the music movement still. the video moves as you set it.</p>
    <div class="grid" style="margin-top:10px">
     <label class="f"><span>title</span><input type="text" id="tTitle" maxlength="60" placeholder="the song's name"></label>
@@ -466,8 +468,8 @@ const mk=l=>JSON.parse(JSON.stringify({...BASE,...l,lay:{...((l&&l.lay)||{})}}))
 
 /* ---------- saved: the look, the lines of each song, the extras ---------- */
 const KEY='dep-clips';
-let C={look:{...BASE,...LOOKS[0].l,lay:{}},lookId:'photo',base:'photo',fmt:'9:16',q:'1080',song:null,ranges:{},audio:{},nudge:{},titles:{},artist:'',saved:[],x:{title:false,handle:false,bar:false,safe:true,guides:true,react:false,end:false,series:false},wnudge:{},retime:{},endLine:'',series:{},tags:'',hookW:null,worked:{}};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){C={...C,...s,look:mk(s.look||{}),x:{...C.x,...(s.x||{})}};if(!('base' in s))C.base=s.lookId||null}}catch(e){}
+let C={look:{...BASE,...LOOKS[0].l,lay:{}},lookId:'photo',base:'photo',fmt:'9:16',q:'1080',song:null,ranges:{},audio:{},nudge:{},titles:{},artist:'',saved:[],x:{title:false,handle:false,bar:false,safe:true,guides:false,react:false,end:false,series:false},wnudge:{},retime:{},endLine:'',series:{},tags:'',hookW:null,worked:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){C={...C,...s,look:mk(s.look||{}),x:{...C.x,...(s.x||{})}};if(!('base' in s))C.base=s.lookId||null};/* safe zones start off, once, for everyone. after that they stay as you leave them */if(!C.gz){C.gz=1;C.x.guides=false}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 const L=()=>C.look;
 
@@ -828,10 +830,10 @@ function extras(t,A){const l=L(),x=C.x;
  if(x.bar){const p=clamp((t-CT.cs)/(CT.ce-CT.cs),0,1),y=C.x.safe&&C.fmt==='9:16'?A.y1+U()*.035:H-U()*.02;g.fillStyle=l.fg;g.globalAlpha=.25;g.fillRect(A.x0,y,A.x1-A.x0,Math.max(3,U()*.005));g.globalAlpha=1;g.fillStyle=l.hi;g.fillRect(A.x0,y,(A.x1-A.x0)*p,Math.max(3,U()*.005))}}
 function titleA(t){if(!C.x.title)return 0;if(PREV&&ED.on&&ED.sel==='title')return 1;const first=LINES[CT.a],end=Math.max(first?first.t0-.15:0,CT.cs+1.8);return ease((t-CT.cs)/.35)*clamp((end-t)/.45,0,1)}
 function guides(){if(!C.x.guides)return;const A=area(),S=igSafe();g.save();
- if(S){g.fillStyle='rgba(255,43,214,.16)';g.beginPath();g.rect(0,0,W,H);g.rect(S.x0,S.y0,S.x1-S.x0,S.y1-S.y0);g.fill('evenodd');
-  const px=U()*.028;g.font='500 '+px+'px Jost,sans-serif';if('letterSpacing' in g)g.letterSpacing='0px';g.fillStyle='#ff2bd6';g.textBaseline='middle';
+ if(S){g.fillStyle='rgba(138,82,64,.3)';g.beginPath();g.rect(0,0,W,H);g.rect(S.x0,S.y0,S.x1-S.x0,S.y1-S.y0);g.fill('evenodd');
+  const px=U()*.028;g.font='500 '+px+'px Jost,sans-serif';if('letterSpacing' in g)g.letterSpacing='0px';g.fillStyle='#e8c4b4';g.textBaseline='middle';
   g.fillText('social media safe area.',S.x0,S.y0/2);g.fillText('keep clear of the buttons.',S.x0,(S.y1+H)/2)}
- g.strokeStyle='#ff2bd6';g.lineWidth=Math.max(2,U()*.003);g.setLineDash([U()*.02,U()*.015]);g.strokeRect(A.x0,A.y0,A.x1-A.x0,A.y1-A.y0);g.restore()}
+ g.strokeStyle='#e8c4b4';g.lineWidth=Math.max(2,U()*.003);g.setLineDash([U()*.02,U()*.015]);g.strokeRect(A.x0,A.y0,A.x1-A.x0,A.y1-A.y0);g.restore()}
 
 /* the whole frame at song time t, at scale sc. preview and export both draw with this */
 /* the first frame of a clip is what people see mid-scroll, often with no sound. styles that bring words in one at a time
@@ -985,7 +987,7 @@ async function realtime(OW,OH,fps,buf){if(range().mode==='canvas')throw new Erro
 const songLabel=s=>s.name||'untitled';
 function paintSongs(){const sel=$('#song');sel.innerHTML=songs.map(s=>'<option value="'+esc(s.id)+'">'+esc(songLabel(s))+'</option>').join('')+(own?'<option value="own">'+esc(own.song.name)+' (your own)</option>':'')+TAKES.map(x=>'<option value="'+esc(x.id)+'">'+esc(takeLabel(x))+'</option>').join('');if(SG)sel.value=SG.id}
 async function openSong(id){stop();const tr=TAKES.find(x=>x.id===id)||(!songs.length&&!own&&id!=='own'&&TAKES[0])||null;if(tr){try{await takeLoad(tr)}catch(e){TK=null}}else TK=null;
- SG=TK&&tr?TK.song:id==='own'&&own?own.song:songs.find(s=>s.id===id)||songs[0]||(own&&own.song)||null;if(!SG){$('#none').hidden=false;$('#app').hidden=true;$('#sticky').hidden=true;return}
+ SG=TK&&tr?TK.song:id==='own'&&own?own.song:songs.find(s=>s.id===id)||songs[0]||(own&&own.song)||null;if(!SG){$('#none').hidden=false;$('#app').hidden=true;sampleFrame();$('#sticky').hidden=true;return}
  $('#none').hidden=true;$('#app').hidden=false;$('#sticky').hidden=false;C.song=SG.id;save();$('#song').value=SG.id;LINES=linesOf(retimed(SG));MIX=null;ENV=null;lay.clear();
  paintRange();tPos=still();paintAud();paintTake();$('#tTitle').value=C.titles[SG.id]||'';$('#tTitle').placeholder=SG.name||'the song\'s name';sizePreview();requestAnimationFrame(pinPreview);warm();paintQuick();paintTiming();paintSeries()}
 function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES[i];return '<option value="'+i+'">'+fmtT(l.t0)+'  '+esc(l.x.slice(0,44))+(l.x.length>44?'…':'')+'</option>'};
@@ -1070,10 +1072,10 @@ const edGet=k=>LY()[k]||edDef(k);
 const edShown=k=>k==='words'||(k==='title'?!!C.x.title:!!(LY()[k]&&LY()[k].on));
 const edList=()=>['title','words','logo','cover'].filter(edShown);
 const keepAspect=k=>k==='cover'||k==='logo';
-function edMarks(){if(!ED.on)return;if(ED.sel==='video'&&VID&&L().bgType==='video'){const r=vidRect(VID.videoWidth,VID.videoHeight);g.save();g.strokeStyle='#2b8cff';g.lineWidth=Math.max(2,U()*.004);g.setLineDash([U()*.02,U()*.012]);g.strokeRect(r.x,r.y,r.w,r.h);g.setLineDash([]);g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';const s2='drag to reframe your video';const tw=g.measureText(s2).width+U()*.02;g.fillStyle='#2b8cff';g.fillRect(W/2-tw/2,H*.5-U()*.021,tw,U()*.042);g.fillStyle='#fff';g.fillText(s2,W/2-tw/2+U()*.01,H*.5-U()*.015);g.restore()}g.save();const lw=Math.max(2,U()*.004),hs=U()*.05;g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';if('letterSpacing' in g)g.letterSpacing='0px';
- for(const k of edList()){const b=boxPx(edGet(k)),sel=k===ED.sel;g.strokeStyle=sel?'#2b8cff':'rgba(43,140,255,.7)';g.lineWidth=sel?lw*1.6:lw;g.setLineDash(sel?[]:[U()*.02,U()*.012]);g.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);g.setLineDash([]);
-  const tw=g.measureText(EDN[k]).width+U()*.02;g.fillStyle=sel?'#2b8cff':'rgba(43,140,255,.75)';g.fillRect(b.x0,b.y0,tw,U()*.042);g.fillStyle='#ffffff';g.fillText(EDN[k],b.x0+U()*.01,b.y0+U()*.006);
-  if(sel){g.fillStyle='#2b8cff';g.fillRect(b.x1-hs*.7,b.y1-hs*.7,hs*1.4,hs*1.4);g.fillStyle='#ffffff';g.fillRect(b.x1-hs*.25,b.y1-hs*.25,hs*.5,hs*.5)}}
+function edMarks(){if(!ED.on)return;if(ED.sel==='video'&&VID&&L().bgType==='video'){const r=vidRect(VID.videoWidth,VID.videoHeight);g.save();g.strokeStyle='#8a5240';g.lineWidth=Math.max(2,U()*.004);g.setLineDash([U()*.02,U()*.012]);g.strokeRect(r.x,r.y,r.w,r.h);g.setLineDash([]);g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';const s2='drag to reframe your video';const tw=g.measureText(s2).width+U()*.02;g.fillStyle='#8a5240';g.fillRect(W/2-tw/2,H*.5-U()*.021,tw,U()*.042);g.fillStyle='#fff';g.fillText(s2,W/2-tw/2+U()*.01,H*.5-U()*.015);g.restore()}g.save();const lw=Math.max(2,U()*.004),hs=U()*.05;g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';if('letterSpacing' in g)g.letterSpacing='0px';
+ for(const k of edList()){const b=boxPx(edGet(k)),sel=k===ED.sel;g.strokeStyle=sel?'#8a5240':'rgba(43,140,255,.7)';g.lineWidth=sel?lw*1.6:lw;g.setLineDash(sel?[]:[U()*.02,U()*.012]);g.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);g.setLineDash([]);
+  const tw=g.measureText(EDN[k]).width+U()*.02;g.fillStyle=sel?'#8a5240':'rgba(35,26,21,.75)';g.fillRect(b.x0,b.y0,tw,U()*.042);g.fillStyle='#ffffff';g.fillText(EDN[k],b.x0+U()*.01,b.y0+U()*.006);
+  if(sel){g.fillStyle='#8a5240';g.fillRect(b.x1-hs*.7,b.y1-hs*.7,hs*1.4,hs*1.4);g.fillStyle='#ffffff';g.fillRect(b.x1-hs*.25,b.y1-hs*.25,hs*.5,hs*.5)}}
  g.restore()}
 function edAt(e){const r=cv.getBoundingClientRect();return{fx:(e.clientX-r.left)/r.width,fy:(e.clientY-r.top)/r.height}}
 cv.addEventListener('pointerdown',e=>{if(!ED.on||!SG)return;e.preventDefault();const{fx,fy}=edAt(e),hx=U()*.07/W,hy=U()*.07/H;let k=null,mode='move';
@@ -1095,12 +1097,12 @@ function paintEd(){if(ED.sel==='video'){$('#edOn').setAttribute('aria-pressed',E
 const STYLED_BG={colour:'colour',gradient:'two colours',picture:'your picture',video:'your footage',visual:'moving visuals',wave:'the waveform',dot:'the dot',cover:'cover loop',rule:'house rule',steam:'kettle',desk:'studio desk',snow:'snow'};
 $('#edOn').onclick=()=>{ED.on=!ED.on;if(ED.on&&playing)stop();paintEd();draw()};
 $('#layers').onclick=e=>{const sel=e.target.closest('[data-sel]'),vis=e.target.closest('[data-vis]'),bgo=e.target.closest('[data-bgo]');
- if(bgo){const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('background'));if(h)h.scrollIntoView({behavior:'smooth'});return}
+ if(bgo){const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('background'));if(h){unfold(h);h.scrollIntoView({behavior:'smooth'})};return}
  if(vis){const k=vis.dataset.vis;if(k==='title'){C.x.title=!C.x.title;save();CT=clipTimes();paintRange();MIX=null;if(C.x.title)ED.sel='title';paintLook();lay.clear();draw();return}
   if(k==='cover'&&!PIC){$('#coverFile').dataset.layer='1';return $('#coverFile').click()}
   if(k==='logo'&&!LOGO)return $('#logoFile').click();
   const b=edGet(k);LY()[k]={...b,on:!(LY()[k]&&LY()[k].on)};if(LY()[k].on)ED.sel=k;changed(true);return}
- if(sel){const k=sel.dataset.sel;if(k==='background'){const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('background'));if(h)h.scrollIntoView({behavior:'smooth'});return}
+ if(sel){const k=sel.dataset.sel;if(k==='background'){const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('background'));if(h){unfold(h);h.scrollIntoView({behavior:'smooth'})};return}
   if(!edShown(k))return toast('that layer is hidden. tap shown to bring it back.');ED.sel=k;if(!ED.on){ED.on=true}paintEd();draw()}};
 $('#edAl').onclick=e=>{const v=e.target.closest('button');if(!v)return;if(ED.sel==='video')ED.sel='words';const k=ED.sel,A=safeA(),b=LY()[k]={...edGet(k)};
  b.x=v.dataset.v==='left'?A.x0/W:v.dataset.v==='right'?A.x1/W-b.w:(1-b.w)/2;if(k==='words'||k==='title')L().align=v.dataset.v;changed()};
@@ -1207,7 +1209,7 @@ $('#vCentre').onclick=()=>{VS().x=0;VS().y=0;vSet('zoom',VS().zoom)};
 $('#vAud').onclick=e=>{const b=e.target.closest('button');if(b){vSet('aud',b.dataset.v,1);if(b.dataset.v!=='off')mix().then(()=>paintVid()).catch(()=>{})}};
 $('#vVol').oninput=e=>{VS().vol=+e.target.value;paintVid()};$('#vVol').onchange=()=>vSet('vol',VS().vol,1);
 $('#vStep').onclick=e=>{const b=e.target.closest('button');if(b){vSet('step',b.dataset.v);eFiveNote&&$('#exp').open&&eFiveNote()}};
-$('#vReframe').onclick=()=>{const on=ED.on&&ED.sel==='video';ED.on=!on;ED.sel=on?'words':'video';if(ED.on&&playing)stop();if(ED.on&&!C.x.guides&&C.fmt==='9:16'){C.x.guides=true;save()}paintEd();paintVid();paintLook();draw()};
+$('#vReframe').onclick=()=>{const on=ED.on&&ED.sel==='video';ED.on=!on;ED.sel=on?'words':'video';if(ED.on&&playing)stop();paintEd();paintVid();paintLook();draw()};
 
 /* ---------- gentle motion with the music ---------- */
 /* reduced motion: the preview keeps still; the video still has what you chose */
@@ -1380,13 +1382,11 @@ function hookRank(secs){/* one of each repeated part: the first time it comes */
 function hookNo(){C.hookNo=C.hookNo||{};return C.hookNo[SG.id]||(C.hookNo[SG.id]=[])}
 function hookGuess(secs){if(secs.length<2)return null;const no=hookNo(),r=hookRank(secs);return r.find(x=>!no.includes(hookKey(x)))||r[0]||null}
 function hookLearn(s,good,k){const secs=secsOf(),f=hookF(s,secs),w=hookW(),lr=.2*(k||1)*(good?1:-1);for(const x in f)w[x]=Math.max(-3,Math.min(3,(w[x]||0)+lr*(f[x]-(x==='first'?.2:.5))));C.hookW=w;save()}
-function paintQuick(){if(!SG)return;const all=[...songs.map(s=>({id:s.id,n:songLabel(s)})),...(own?[{id:'own',n:own.song.name+' (your own)'}]:[]),...TAKES.map(x=>({id:x.id,n:takeLabel(x)}))];
- $('#qSong').innerHTML=all.slice(0,8).map(s=>'<button data-id="'+esc(s.id)+'" aria-pressed="'+(s.id===SG.id||(s.id==='own'&&SG===(own&&own.song)))+'">'+esc(s.n)+'</button>').join('')+(all.length>8?'<span class="note" style="margin:6px 0 0">more in the list at the top.</span>':'');
+function paintQuick(){if(!SG)return;
  const secs=secsOf(),h=hookGuess(secs),{a,mode}=range();
  const hk=$('#qHook');hk.innerHTML=secs.map(s=>{const w=LINES[s.a].x.split(/\s+/).slice(0,4).join(' ');return '<button data-a="'+s.a+'" data-b="'+s.b+'" aria-pressed="'+(mode!=='full'&&a===s.a)+'">'+esc(w)+(s===h?' <small>the hook?</small>':'')+'</button>'}).join('')+(h?'<div class="hookfb" role="group" aria-label="is the hook guess right?"><span class="note" style="margin:0">is that the hook?</span><button data-fb="1" data-a="'+h.a+'">yes</button><button data-fb="0" data-a="'+h.a+'">not it</button></div>':'');
  const wk=id=>(C.worked||{})[id]||0;const looks=[...C.saved.slice(-2).reverse(),...STARTERS,...(inPack(C.base)?[lookOf(C.base)]:[])].sort((a,b)=>wk(b.id)-wk(a.id));
  $('#qLook').innerHTML=looks.map(x=>'<button data-look="'+esc(x.id)+'" aria-pressed="'+(x.id===C.lookId)+'">'+esc(x.n)+(wk(x.id)?'<small>worked '+wk(x.id)+'×</small>':'')+'</button>').join('')+'<span class="note" style="margin:6px 0 0">more looks further down.</span>'}
-$('#qSong').onclick=e=>{const b=e.target.closest('button');if(b)openSong(b.dataset.id)};
 $('#qHook').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.fb!=null){const secs=secsOf(),s=secs.find(x=>x.a===+b.dataset.a);if(s){hookLearn(s,b.dataset.fb==='1');const no=hookNo(),k=hookKey(s);if(b.dataset.fb==='1'){const i=no.indexOf(k);if(i>=0)no.splice(i,1);save()}if(b.dataset.fb==='0'){if(!no.includes(k))no.push(k);save();const nx=hookGuess(secs);paintQuick();toast(nx?'noted. trying another part.':'noted.');if(nx)setRange({a:nx.a});return}toast('noted. it learns what you call a hook.');paintQuick()}return}const m=range().mode;setRange(m==='lines'?{a:+b.dataset.a,b:+b.dataset.b}:m==='full'?{mode:'reel',a:+b.dataset.a}:{a:+b.dataset.a})};
 $('#qLook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=document.querySelector('#looks button[data-look="'+b.dataset.look+'"]');if(t)t.click();paintQuick()};
 /* the preview stays in view on a phone: under the header */
@@ -1650,9 +1650,15 @@ $('#eBatch').onclick=e=>{const bp=e.target.closest('[data-bpost]');if(bp){bPick(
 
 /* ---------- start: dep's songs with timed words, then the song named in the link or the last one ---------- */
 /* the page style, kept with everything else */
-if(!C.ui)C.ui=document.documentElement.classList.contains('plain')?'plain':'dan';
+if(!C.ui||!C.uiPick)C.ui=document.documentElement.classList.contains('plain')?'plain':'dan';
 const paintUi=()=>{document.documentElement.classList.toggle('plain',C.ui==='plain');$$('#uiStyle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===C.ui))};paintUi();
-$('#uiStyle').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.ui=b.dataset.v;save();paintUi()};
+$('#uiStyle').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.ui=b.dataset.v;C.uiPick=true;save();paintUi()};
+/* the long list of controls folds up under its own headings. what you leave open stays open */
+function unfold(el){const d=el&&el.closest('details.fold');if(d)d.open=true}
+$$('#ctl>h2').forEach(h=>{const k=h.textContent.trim(),d=document.createElement('details'),s=document.createElement('summary');d.className='fold';d.dataset.k=k;h.before(d);let n=d.nextSibling;s.append(h);d.append(s);n=d.nextSibling;while(n&&!(n.nodeName==='H2')){const x=n.nextSibling;d.append(n);n=x}
+ d.open=!!(C.open&&C.open[k]);d.addEventListener('toggle',()=>{C.open=C.open||{};if(!!C.open[k]===d.open)return;C.open[k]=d.open;save()})});
+/* no timed song yet: one real frame, drawn by the same code as the videos, so the page never opens blank */
+function sampleFrame(){const c=$('#nonePic');if(!c)return;const k=[SG,LINES,CT];try{SG={id:'sample',name:'your song',dur:12,lines:[{t:1,x:'your words go here'},{t:4,x:'in time with the song'}]};LINES=linesOf(SG);CT={cs:0,ce:12,a:0,b:1};[W,H]=FMT['9:16'];c.width=W/2;c.height=H/2;lay.clear();frame(2.4,.5,c.getContext('2d'),true);c.hidden=false}catch(e){c.hidden=true}finally{[SG,LINES,CT]=k;lay.clear()}}
 window.__clips={frame:(t)=>{tPos=t;draw()},state:()=>({C,CT,lines:LINES.length,song:SG&&SG.id,tPos})};
 (async()=>{try{dep=await depDb();songs=((await dget(dep,'songs'))||[]).filter(s=>(s.lines||[]).some(l=>l.t!=null&&l.x)).sort((a,b)=>(a.name||'').localeCompare(b.name||''))}catch(e){songs=[]}
  const rp=await media.get('picture');if(rp)await setPic(rp.blob).catch(()=>{});const rl=await media.get('logo');if(rl)LOGO=await createImageBitmap(rl.blob).catch(()=>null);const rv=await media.get('video');if(rv){await setVid(rv.blob).catch(()=>{});VIDCREDIT=rv.credit||null}

@@ -59,3 +59,14 @@ where notes and source differed, or something was left for dan:
 - its text still says "i'm dan" and "dan. voice." on the stage plot. right for dan, wrong for evaluators. left as written.
 - its slot lengths by gig type are a guess. dep.'s own slot and talking time are used for the real set instead.
 - every version is held in memory, for the song playing and the next one. several long versions in a row on an older phone is the thing to try.
+
+## chunk 9. dep. and ident. subtraction
+
+landed. nothing new, things taken away.
+- **dep.** one row of tabs. the guide keeps its one line and one button, and no longer repeats the tabs or says "step 3 of 5". the first screen is what dep. is, then one brick button, add songs. the draft. and take. buttons on the set list are gone, because the tools list in the header has every tool. each song keeps one plain "open in draft."
+- the old blank writing box is put away. words already left in it still show, and still go on the next track you load. a lyric file can still wait there.
+- timed words, tapping, learn, sets and the gig bag are as they were. the stage screen's markup is byte for byte the same.
+- **ident.** one song list instead of two. safe zones start off, with one button under the preview. the long list folds under its own headings and remembers what you left open. with no songs there is a real frame, drawn by the same code as the videos. warm paper by default; plain is still a choice under extras. the safe zones and handles are warm, not magenta and blue.
+- "this page" is now "page colours". nothing showed made-up history: clips and "this one worked" only ever come from this device.
+- data preserved: saved looks, clips made, what worked, handle and titles checked before and after. two settings start again once: safe zones go off, and anyone who was on the white page without choosing it gets warm paper.
+- tested: 21 browser checks at 320, 375, 768 and 1280, chromium, plus everything from chunks 3 and 8 again.

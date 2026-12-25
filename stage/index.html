@@ -2,7 +2,7 @@
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="dep.">
 <link rel="manifest" href="/stage/dep.webmanifest">
 <script src="/stats.js" defer></script>
-<script src="/crumbs-access.js" defer></script>
+<script src="/crumbs-access.js" defer></script><script src="/stitch/bar.js" data-tool="dep" data-into=".top .wrap" defer></script>
 <script src="/stage/qrcode.js"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml">
@@ -19,7 +19,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/stitch/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/stitch/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/stitch/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/stitch/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}[hidden].pb-steps{display:none!important}
+#addBtn{background:#8a5240;border-color:#8a5240;color:#e8e2d8}
+.ss-home img{filter:none}html.onstage .ss-bar{display:none!important}
+@media (max-width:640px){.top .brand{flex:1 1 auto;flex-basis:auto}.top .acc{position:static!important;order:0}.top .tabs{order:5;flex:1 0 100%}}
+</style>
 <style>
 /* IDEA a backing track player you can trust on a dark stage: big targets, nothing happens by accident, the words in time
    COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding. the stage itself is always the ink (night) theme
@@ -574,16 +578,14 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 <!-- ============ set list ============ -->
 <main class="tabpane g" id="tSet" role="tabpanel" aria-labelledby="tb-set"><div class="wrap">
  <p class="lede">backing tracks, live. words in time. one voice or two.<br>phone, tablet or laptop, straight into the pa. no signal needed. nothing leaves this device.</p>
- <section class="pg night" id="pgSet" hidden aria-labelledby="pgSetH"><p class="k">step 3 of 5</p><h2 id="pgSetH">the set.</h2><p class="fitline" id="pgFit"></p><p class="note">drag a song by its number to put them in order. press <b>skip</b> on any you're leaving out tonight. your slot and how long you talk between songs are just under the list.</p></section>
- <div class="bar" id="pgIn"><button id="pgOpen">getting ready →</button><span class="dim" style="font-size:15px">first song to show-ready set. step by step.</span></div>
+ <section class="pg night" id="pgSet" hidden aria-labelledby="pgSetH"><h2 id="pgSetH">the set.</h2><p class="fitline" id="pgFit"></p><p class="note">drag a song by its number to put them in order. press <b>skip</b> on any you're leaving out tonight. your slot and how long you talk between songs are just under the list.</p></section>
  <div class="instbar" id="instBar" hidden role="region" aria-label="Install dep."><p>install dep. and it opens full screen from its own icon, with no signal.</p><div class="bar"><button class="ink" id="instGo">install dep.</button><button id="instNo">not now</button></div></div>
  <div class="drop" id="drop">
   <p>drop songs here.</p>
   <div class="row"><button id="addBtn" class="ink">add songs</button></div>
   <p style="font-size:15px">mp3, wav, m4a, aiff, flac. stereo backing track. stays here.</p>
  </div>
- <div class="bar" id="draftIn"><button id="draftHome">draft. →</button><span class="dim" style="font-size:15px">still writing the words? a big pad, your beat looping. it stays here.</span></div>
- <div class="bar" id="takeIn"><button id="takeHome">take. →</button><span class="dim" style="font-size:15px">film it over your track, the words on screen. ident. finishes it.</span></div>
+ <div class="bar" id="pgIn"><button id="pgOpen">getting ready →</button><span class="dim" style="font-size:15px">first song to show-ready set. step by step.</span></div>
  <h2 class="sh">your sets <small class="dim" id="setsN"></small></h2>
  <div class="sets" id="setCards" role="listbox" aria-label="Your sets"></div>
  <select id="setSel" aria-label="Which set" hidden></select>
@@ -591,7 +593,6 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <p class="note hint">drag by the number to reorder.</p>
  <ol class="setlist" id="setList"></ol>
  <p class="note" id="setTotal"></p>
- <div class="bar"><button id="draftSet">write a new one in draft.</button></div>
  <div class="bar slotbar"><label>your slot <input type="number" id="slotMin" min="0" max="300" step="1" inputmode="numeric" placeholder="–" aria-label="Your slot in minutes"> min</label><label>talking at each stop, about <input type="number" id="talkS" min="0" max="600" step="5" inputmode="numeric" aria-label="Seconds of talking where a song waits for you"> s</label></div>
  <p class="note" id="slotFit"></p>
  <h2 class="sh" id="libBox">your songs <small class="dim" id="libN"></small></h2>
@@ -610,7 +611,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 <main class="tabpane g" id="tSong" role="tabpanel" aria-labelledby="tb-song" hidden><div class="wrap">
  <div class="bar"><label>song <select id="songSel" aria-label="Which song"></select></label><button id="learnGo">learn the words →</button></div>
  <section class="pg night" id="pgSong" hidden aria-labelledby="pgSongH">
-  <p class="k" id="pgSongK">step 2 of 5 · your songs</p><h2 id="pgSongH">your track.</h2>
+  <p class="k" id="pgSongK">your songs</p><h2 id="pgSongH">your track.</h2>
   <div class="subs" id="pgSubs" role="group" aria-label="This song, step by step"></div>
   <div id="pgBody"></div>
   <p class="note keep" id="pgKeep" hidden></p>
@@ -702,7 +703,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <h2>words</h2>
   <p class="note">paste the words, one line per line, open a .lrc or .srt file, or pull them from the original recording. start a line with <b>1:</b> or <b>2:</b> for which vocalist says it, or <b>1+2:</b> for both. stage notes go in brackets: <b>[breath]</b>, <b>[hands up]</b>, <b>[crowd]</b>. a blank line is a gap where nobody's on.</p>
   <textarea id="lyrText" rows="9" spellcheck="false" aria-label="The words" placeholder="1: first line, said by vocalist 1&#10;2: second line, said by vocalist 2&#10;1+2: [hands up] both of you together&#10;&#10;1: after a gap"></textarea>
-  <div class="bar"><button id="lyrUse" class="ink">use these words</button><button id="lrcIn">open a lyric file</button><button id="lrcOut">save as .lrc</button><button id="aiOpen">pull from the original (ai)</button><button id="draftBtn">write it in draft.</button><button id="takeBtn">film it in take.</button></div>
+  <div class="bar"><button id="lyrUse" class="ink">use these words</button><button id="lrcIn">open a lyric file</button><button id="lrcOut">save as .lrc</button><button id="aiOpen">pull from the original (ai)</button><button id="draftBtn">open in draft.</button><button id="takeBtn">film it in take.</button></div>
   <div class="aibox" id="aiBox" hidden>
    <p class="note" style="margin-top:0">got the original with the vocals? dep lines it up with this instrumental, takes the beat out, listens, and writes down the words with every word timed. then you fix what it got wrong. it all happens on this device: nothing is uploaded. the first time, it downloads the listening model (about 80 mb, or 250 mb for better).</p>
    <div class="bar"><button id="aiPick">choose the original</button><span class="dim" id="aiName">none chosen</span></div>
@@ -970,7 +971,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <div class="pb-r1"><button class="pb-ready" id="pbReady" aria-expanded="false" aria-controls="pbList"></button><button class="pb-x" id="pbX" title="Hide the guide. Getting ready, in the set list, brings it back">hide the guide</button></div>
  <ul class="pb-list" id="pbList" hidden></ul>
  <div class="pb-r2"><button class="pb-say" id="pbSay"></button><button class="pb-go" id="pbGo">that'll do →</button></div>
- <ol class="pb-steps" id="pbSteps"></ol>
+ <ol class="pb-steps" id="pbSteps" hidden></ol>
 </div></nav>
 <input type="file" id="pgFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.aif,.aiff" multiple hidden>
@@ -2970,10 +2971,10 @@ if(bc)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')bcastNow(true);else if(e.da
 /* draft. in dep.: open it on a song, new, or on the demo. never while a song is playing: leaving would stop it */
 function toDraft(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/draft/'+(h?'#'+h:'')}
 async function draftDemo(){if(at.play)return toast('the song is playing. stop it first.');let d=demoSong();if(!d){toast('making the demo song… a few seconds.');try{d=await makeDemo(false)}catch(e){return toast("couldn't make the demo here.")}}toDraft('song='+encodeURIComponent(d.id))}
-$('#draftHome').onclick=()=>toDraft('');$('#draftSet').onclick=()=>toDraft('new');
+
 /* take. in dep. (stage/take.html, the film room): open it plain or on a song. never while a song is playing: leaving would stop it */
 function toTake(h){if(at.play)return toast('the song is playing. stop it first.');location.href='/stage/take.html'+(h?'#'+h:'')}
-$('#takeHome').onclick=()=>toTake('');$('#takeBtn').onclick=()=>{const sg=ed();toTake(sg?'song='+encodeURIComponent(sg.id):'')};
+$('#takeBtn').onclick=()=>{const sg=ed();toTake(sg?'song='+encodeURIComponent(sg.id):'')};
 /* take. adds only a take reference to the song record. this keeps the copy in memory the same, so nothing here saves the song back without it */
 async function takeSent(id){const sg=id&&song(id);if(!sg)return;let f=null;try{f=await db.get('songs',id)}catch(e){}if(f&&f.take)sg.take=f.take;if(f&&f.credits)sg.credits=f.credits;if(f&&f.releaseLink)sg.releaseLink=f.releaseLink}
 addEventListener('storage',e=>{if(e.key==='dep-take-sent'){try{takeSent((JSON.parse(e.newValue||'null')||{}).id)}catch(x){}}});
@@ -3104,7 +3105,7 @@ function paintPath(){const bar=$('#pathBar');if(!bar)return;const h=document.doc
  /* on stage, past the demo, the bar slims down to the count and the steps, and the stage shrinks to sit above it */
  bar.classList.toggle('min',tab==='stage'&&PG.step!=='try');bar.classList.toggle('tight',tab==='stage'&&PG.step==='try');
  const g=!!PG.on&&PG.step==='songs'&&tab==='song'&&!pgFull;h.classList.toggle('pg-song',g);h.dataset.pgsub=PG.sub;$('#pgSong').hidden=!g;if(g)paintPg();
- $('#pgSet').hidden=!(PG.on&&PG.step==='set'&&tab==='set');$('#pgIn').hidden=!!PG.on;if(!$('#pgSet').hidden){const f=$('#pgFit');f.textContent=fitWords();f.classList.toggle('over',/over:/.test(f.textContent))}
+ $('#pgSet').hidden=true;$('#pgIn').hidden=!!PG.on;if(!$('#pgSet').hidden){const f=$('#pgFit');f.textContent=fitWords();f.classList.toggle('over',/over:/.test(f.textContent))}
  if(!vis)return;
  const r=readyState();if(r.ok)PG.done.check=true;
  const rd=$('#pbReady');if(rd.textContent!==r.txt)rd.textContent=r.txt;rd.classList.toggle('go',r.ok);rd.classList.toggle('has',!!r.n);
@@ -3170,7 +3171,7 @@ function pgTo(sub){if(sub===PG.sub)return;if(PG.sub==='words')applyWords();stopE
 function applyWords(){const sg=song(PG.song);if(!sg)return;const t=$('#lyrText').value;if(t.trim()&&t.trim()!==wordsText(sg.lines).trim())$('#lyrUse').click()}
 const subI=()=>SUBS.findIndex(x=>x[0]===PG.sub);
 function paintPg(){const sg=PG.song&&song(PG.song),i=subI();$('#pgAll').hidden=!(PG.song&&songs.has(PG.song));const n=sg?own().sort((a,b)=>(a.added||0)-(b.added||0)).findIndex(s=>s.id===sg.id)+1:own().length+1;
- $('#pgSongK').textContent='step 2 of 5 · song '+n;
+ $('#pgSongK').textContent='song '+n;
  $('#pgSongH').textContent=PG.sub==='fin'?'done.':(SUBS[i]||SUBS[0])[1]+'.';
  $('#pgSubs').hidden=PG.sub==='fin';
  const sb=SUBS.map(([k,l],j)=>'<button data-s="'+k+'"'+(k===PG.sub?' aria-current="step"':'')+(j<i||PG.sub==='fin'?' class="done"':'')+(!sg&&k!=='track'&&k!=='words'?' disabled':'')+'>'+(j+1)+'. '+l+'</button>').join('');
@@ -3181,7 +3182,7 @@ function paintPg(){const sg=PG.song&&song(PG.song),i=subI();$('#pgAll').hidden=!
   else h='<p class="note">got it: <b>'+esc(sg.name)+'</b>. '+fmtT(sg.dur)+' long, about '+Math.round(sg.bpm)+' bpm. '+(S.target!=null&&sg.lufs!=null?'its loudness is evened out to '+String(S.target).replace('-','−')+' lufs automatically.':'')+(sg.layers&&sg.layers.length?' with '+sg.layers.length+' layer'+(sg.layers.length>1?'s':'')+'.':'')+'</p><div class="bar"><button id="pgLoad">use a different file</button><button id="pgStems">add parts (stems) as layers</button></div>';
   if(PG.demoMsg){h+='<p class="note"><b>the demo song\'s out of your set now.</b> it\'s still in your songs if you want to play with it.</p>'}
   h+='<p class="err" id="pgErr" role="alert">'+esc(pgErr)+'</p>'}
- else if(PG.sub==='words'&&!sg)h='<p class="note"><b>no backing track yet? that\'s fine.</b> paste or type the words here, one line per line, or open a lyric file (.lrc, .srt or .txt). they wait here, and go on your track as soon as you load it.</p><textarea id="pgDraft" rows="8" spellcheck="false" aria-label="The words, waiting for a track" placeholder="1: first line\n2: second line\n\n1: after a gap"></textarea><p class="note" id="pgDraftN" aria-live="polite"></p><div class="bar"><button id="pgDraftLrc">open a lyric file</button><button id="pgDraftGo" class="ink">load my backing track →</button></div><p class="note" style="font-size:15px">want to try tapping the words in time first? <button id="pgDemoWords">practise on the demo song</button> it has a track and words already, so you can paste, open a .lrc and tap along without loading anything.</p><p class="note" style="font-size:15px">still writing them? <button id="pgWrite">try draft. on the demo beat</button> a big pad with the beat looping. then put the words on a song.</p>';
+ else if(PG.sub==='words'&&!sg)h='<p class="note"><b>no backing track yet? that\'s fine.</b> write them in draft., then bring them here as a song pack. or open a lyric file (.lrc, .srt or .txt): the words wait here, and go on your track as soon as you load it.</p><textarea id="pgDraft" rows="8" spellcheck="false" aria-label="The words, waiting for a track" placeholder="1: first line\n2: second line\n\n1: after a gap"></textarea><p class="note" id="pgDraftN" aria-live="polite"></p><div class="bar"><button id="pgDraftLrc">open a lyric file</button><button id="pgDraftGo" class="ink">load my backing track →</button></div><p class="note" style="font-size:15px">want to try tapping the words in time first? <button id="pgDemoWords">practise on the demo song</button> it has a track and words already, so you can paste, open a .lrc and tap along without loading anything.</p><p class="note" style="font-size:15px">still writing them? <button id="pgWrite">try draft. on the demo beat</button> a big pad with the beat looping.</p>';
  else if(PG.sub==='words')h='<p class="note">paste or type the words below, one line per line, then press <b>next</b>. or open a lyric file (.lrc, .srt or .txt). no words in this one? press <b>next</b> anyway.</p>';
  else if(PG.sub==='time'){const t=sg?sg.lines.filter(l=>said(l.x)):[],d=t.filter(l=>l.t!=null).length;
   h=t.length?'<p class="note">press <b>start from the top</b>, then tap the big button on the first word of each line as you hear it. <b>back one</b> if you miss.'+(sg.layers&&sg.layers.some(l=>/guide/i.test(l.name))?' switch on <b>guide vocal</b> to hear how it goes.':'')+'</p><p class="fitline">'+d+' of '+t.length+' lines timed.</p>':'<p class="note">no words to time in this one. press <b>next</b>.</p>'}
@@ -3190,7 +3191,7 @@ function paintPg(){const sg=PG.song&&song(PG.song),i=subI();$('#pgAll').hidden=!
  else if(PG.sub==='fin'){h='<p class="note"><b>'+esc(sg?sg.name:'your song')+'</b> is in your set.'+(own().length===1?' that\'s your first one.':'')+'</p><div class="bar"><button id="pgAnother" class="ink big">add another song</button></div><p class="note">or press <b>that\'ll do</b> to put the set in order.</p><div class="side"><button id="pgAll2">all this song\'s settings</button><button id="pgLearn">learn the words</button><button id="pgVid">make a lyric video in ident</button><button id="pgPass">its passport</button></div>'}
  if(body.dataset.h!==h){body.dataset.h=h;body.innerHTML=h;
  const L=$('#pgLoad');if(L)L.onclick=()=>{audio().catch(()=>{});$('#pgFile').click()};
- const dr=$('#pgDraft');if(dr){dr.value=PG.draft||'';const cnt=()=>{const n=parseWords(dr.value).filter(l=>said(l.x)).length,t=PG.draftLines?PG.draftLines.filter(l=>l.t!=null).length:0;$('#pgDraftN').textContent=n?n+' line'+(n>1?'s':'')+' waiting'+(t?', '+t+' of them timed from the file':'')+'. they go on the next track you load.':''};cnt();
+ const dr=$('#pgDraft');if(dr){dr.value=PG.draft||'';const cnt=()=>{dr.hidden=!dr.value.trim()&&document.activeElement!==dr;const n=parseWords(dr.value).filter(l=>said(l.x)).length,t=PG.draftLines?PG.draftLines.filter(l=>l.t!=null).length:0;$('#pgDraftN').textContent=n?n+' line'+(n>1?'s':'')+' waiting'+(t?', '+t+' of them timed from the file':'')+'. they go on the next track you load.':''};cnt();
   dr.oninput=()=>{PG.draft=dr.value;if(PG.draftLines&&dr.value.trim()!==wordsText(PG.draftLines).trim())PG.draftLines=null;save();cnt()};
   $('#pgDraftLrc').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.lrc,.srt,.vtt,.txt,text/plain';f.onchange=async()=>{const x=f.files[0];if(!x)return;const text=await x.text();
    if(dr.value.trim()&&!confirm('replace the words already here with the file\'s? cancel keeps these.'))return toast('kept the words you had.');

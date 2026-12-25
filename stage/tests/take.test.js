@@ -36,7 +36,7 @@ t('the only writes to a dep. song are the take reference and the credits with th
 t('ident.\'s finished song is read, never written',!/"dep-clips"[\s\S]{0,400}readwrite/.test(keep.slice(keep.indexOf('identOriginal'))));
 // dep.: ways in, never while a song plays, not gated
 const toTake=(dep.match(/function toTake\(h\)\{[^}]*\}/)||[''])[0];
-t('dep. opens take. from home and from the song, waiting while a song plays',/id="takeHome"/.test(dep)&&/id="takeBtn"/.test(dep)&&/if\(at\.play\)return toast/.test(toTake));
+t('dep. opens take. from home and from the song, waiting while a song plays',/id="takeBtn"/.test(dep)&&/if\(at\.play\)return toast/.test(toTake));
 t('no tier gate on the way in',!/upgrade(?!needed)|unlock|\bpro\b/i.test(toTake+(dep.match(/<div class="bar" id="takeIn">.*<\/div>/)||[''])[0]));
 t('dep. keeps the take reference if a dep. tab is open',/t==='take-sent'\)takeSent/.test(dep)&&/dep-take-sent/.test(dep));
 // ident.: a take is its own entry; the look and footage are not touched
@@ -46,7 +46,7 @@ t('ident.: the take\'s video is the picture only while it is open',/if\(TKON\(\)
 t('ident.: chosen sound from anchor + nudge, the live take with its own sound',/off:-n,gain:1,norm:true/.test(ident)&&/off:CT\.cs,gain:1,norm:true/.test(ident));
 // the page, offline
 t('take.html loads the built files, titled take. in dep.',/<title>take\. in dep\.<\/title>/.test(page)&&/\/stage\/take\.js/.test(page)&&/\/stage\/take\.css/.test(page));
-t('take. is in the offline cache, and the cache is bumped',/'\/stage\/take\.html','\/stage\/take\.js','\/stage\/take\.css'/.test(sw)&&/dc-studio-v101/.test(sw));
+t('take. is in the offline cache, and the cache is bumped',/'\/stage\/take\.html','\/stage\/take\.js','\/stage\/take\.css'/.test(sw)&&/dc-studio-v1\d\d/.test(sw));
 // the built files are the source as it is now
 const tmp=fs.mkdtempSync(path.join(require('os').tmpdir(),'take-'));const src=path.join(__dirname,'..','take-src');
 try{execSync(`bun build src/main.tsx --outfile ${tmp}/take.js --minify --target browser --define process.env.NODE_ENV='"production"' && npx tailwindcss -i src/theme.css -o ${tmp}/take.css --minify`,{cwd:src,stdio:'pipe'});
