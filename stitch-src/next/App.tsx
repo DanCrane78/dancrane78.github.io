@@ -1,11 +1,8 @@
 /* next thing. — the front door of the framework.
    Tools first, any order, nothing locked: dep. play live is the big
    first tile because it gets used most, then draft. write, take.
-   film, ident. post, sleeve. cover, press. present/release. dep.
-   and ident. are live links and open outside; the rest are
-   prototypes with no public address, so their tiles open the job
-   panel here and say so — they do not pretend to open the tool,
-   and no song data travels with any tile. Song status moves only
+   film, ident. post, sleeve. cover, press. present/release. every
+   tile opens its tool, and no song data travels with any tile. Song status moves only
    by explicit export/import (backup. panel). Under the tools,
    next thing. is only a suggestion — the earliest-due unfinished
    job — and the suggested order is one way through the chain for
@@ -18,7 +15,8 @@
    removable demo, never as the user's song. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
+import type { Pack } from "../shell/spine";
+import { SafeAreaTopScrim } from "../shell/sdk";
 
 /* ---------- the chain ---------- */
 
@@ -28,18 +26,17 @@ interface Tool {
   id: ToolId;
   name: string;
   verb: string;
-  /* live address where one exists; the rest are prototypes here and
-     open inside the merged app, which the job panel says plainly */
-  url?: string;
+  /* every tool has its own address on this site */
+  url: string;
 }
 
 const TOOLS: Tool[] = [
-  { id: "draft", name: "draft.", verb: "write." },
-  { id: "dep", name: "dep.", verb: "play.", url: "https://dancrane78.github.io/stage/" },
-  { id: "take", name: "take.", verb: "film." },
-  { id: "ident", name: "ident.", verb: "post.", url: "https://dancrane78.github.io/ident/" },
-  { id: "sleeve", name: "sleeve.", verb: "cover." },
-  { id: "press", name: "press.", verb: "present/release." },
+  { id: "draft", name: "draft.", verb: "write.", url: "/draft/" },
+  { id: "dep", name: "dep.", verb: "play.", url: "/stage/" },
+  { id: "take", name: "take.", verb: "film.", url: "/take/" },
+  { id: "ident", name: "ident.", verb: "post.", url: "/ident/" },
+  { id: "sleeve", name: "sleeve.", verb: "cover.", url: "/sleeve/" },
+  { id: "press", name: "press.", verb: "present/release.", url: "/press/" },
 ];
 
 const toolById = (id: ToolId): Tool => TOOLS.find((t) => t.id === id) ?? TOOLS[0]!;
@@ -136,6 +133,17 @@ interface Song {
   demo?: boolean;
   jobs: Record<string, JobState>;
   carried: string[];
+  /* what a song pack said, and when it was brought in. a copy: it never updates by itself */
+  pack?: PackNote;
+}
+
+interface PackNote {
+  packId: string;
+  songId: string;
+  at: string;
+  from: string;
+  status: Record<string, string>;
+  deadlines: { label: string; dueAt: string; tool: string }[];
 }
 
 interface Worked {
@@ -229,6 +237,22 @@ function validateJobState(v: unknown): JobState | null {
   }
   return out;
 }
+function validatePackNote(v: unknown): PackNote | null {
+  if (!isRecord(v) || typeof v.packId !== "string" || typeof v.at !== "string") return null;
+  const text = (x: unknown) => (typeof x === "string" ? x.slice(0, 300) : "");
+  return {
+    packId: v.packId,
+    songId: text(v.songId),
+    at: v.at,
+    from: text(v.from),
+    status: isRecord(v.status)
+      ? Object.fromEntries(Object.entries(v.status).filter(([, x]) => typeof x === "string").slice(0, 40)) as Record<string, string>
+      : {},
+    deadlines: Array.isArray(v.deadlines)
+      ? v.deadlines.filter(isRecord).slice(0, 100).map((d) => ({ label: text(d.label), dueAt: text(d.dueAt), tool: text(d.tool) }))
+      : [],
+  };
+}
 function validateSong(v: unknown): Song | null {
   if (!isRecord(v)) return null;
   if (typeof v.id !== "string" || !v.id || v.id.length > 100) return null;
@@ -262,6 +286,7 @@ function validateSong(v: unknown): Song | null {
     demo: !!v.demo,
     jobs,
     carried,
+    ...(validatePackNote(v.pack) ? { pack: validatePackNote(v.pack)! } : {}),
   };
 }
 function validateWorked(v: unknown): Worked | null {
@@ -414,7 +439,7 @@ const GAPS: { title: string; state: string; detail: string }[] = [
   {
     title: "next thing.",
     state: "here now.",
-    detail: "every tool open any time, dep. first because it gets used most, and a suggested next job with its deadline underneath. the order is there if you want it. it never locks anything. dep. and ident. are live links; the other tiles open their job panel here and say so, because those tools are still prototypes. no song data travels with a tile — status moves only when you export and import it by hand.",
+    detail: "every tool open any time, dep. first because it gets used most, and a suggested next job with its deadline underneath. the order is there if you want it. it never locks anything. every tile opens its tool. no song data travels with a tile — status moves only when you export and import it by hand.",
   },
   {
     title: "start from nothing.",
@@ -458,7 +483,11 @@ const GAPS: { title: string; state: string; detail: string }[] = [
 type Panel = null | "song" | "start" | "reuse" | "gaps" | "backup";
 
 interface ImportPreview {
-  kind: "backup" | "song-pack";
+  kind: "backup" | "song-pack" | "stitch-pack";
+  /* a song pack from any tool: the pack itself, the song here it belongs to, and what would change */
+  pack?: Pack;
+  matchId?: string;
+  changes?: string[];
   store?: Store;
   song?: Song;
   worked?: Worked[];
@@ -492,12 +521,8 @@ export function App() {
   const [confirmDeleteCopy, setConfirmDeleteCopy] = useState<string | null>(null);
   const importFileRef = useRef<HTMLInputElement | null>(null);
 
-  /* merge pack */
-  const [mergeShown, setMergeShown] = useState(false);
-  const [mergeText, setMergeText] = useState("");
-  const [mergeBusy, setMergeBusy] = useState(false);
-  const mergeCacheRef = useRef("");
-  const mergeAreaRef = useRef<HTMLTextAreaElement | null>(null);
+  /* the song pack is made before the tap, so the share sheet opens straight off it */
+  const packTextRef = useRef("");
 
   useEffect(() => {
     if (saveBlocked) return;
@@ -508,6 +533,21 @@ export function App() {
       setSaveFailed(true);
     }
   }, [store, saveBlocked]);
+
+  /* the same page open twice: the other one's save is taken in here, never written over */
+  useEffect(() => {
+    const on = (e: StorageEvent) => {
+      if (e.key !== KEY || !e.newValue || saveBlocked) return;
+      try {
+        const other = validateStore(JSON.parse(e.newValue));
+        if (other) setStore((s) => (JSON.stringify(s) === JSON.stringify(other) ? s : other));
+      } catch {
+        /* left as it is */
+      }
+    };
+    addEventListener("storage", on);
+    return () => removeEventListener("storage", on);
+  }, [saveBlocked]);
 
   const song = store.songs.find((s) => s.id === store.activeId) ?? store.songs[0] ?? null;
   const release = parseDate(song?.release ?? iso(addDays(today(), 42)));
@@ -685,28 +725,6 @@ export function App() {
     setPanel(null);
   }
 
-  /* ----- merge pack routes ----- */
-
-  const getMergePack = useCallback(async (): Promise<string> => {
-    if (mergeCacheRef.current) return mergeCacheRef.current;
-    setMergeBusy(true);
-    try {
-      const { buildMergePack } = await import("./mergePack");
-      const text = await buildMergePack();
-      mergeCacheRef.current = text;
-      setMergeText(text);
-      return text;
-    } finally {
-      setMergeBusy(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void getMergePack().catch(() => {
-      /* the buttons say so plainly if it still fails */
-    });
-  }, [getMergePack]);
-
   /* ----- honest file routes -----
      A resolved share only means the share sheet finished; this
      page cannot see where the file landed, and says so. A
@@ -781,48 +799,6 @@ export function App() {
     }
   }
 
-  async function shareMergePack() {
-    let text: string;
-    try {
-      text = mergeCacheRef.current || (await getMergePack());
-    } catch {
-      say("the merge pack did not build here. try again.");
-      return;
-    }
-    await shareTextFile("merge pack", "next-thing-merge-pack.md", text, "text/markdown", () =>
-      setMergeShown(true),
-    );
-  }
-  async function copyMergePack() {
-    let text: string;
-    try {
-      text = await getMergePack();
-    } catch {
-      say("the merge pack did not build here. try again.");
-      return;
-    }
-    await copyText("merge pack", text, () => setMergeShown(true));
-  }
-  async function toggleMergeShown() {
-    if (mergeShown) {
-      setMergeShown(false);
-      return;
-    }
-    try {
-      await getMergePack();
-      setMergeShown(true);
-    } catch {
-      say("the merge pack did not build here. try again.");
-    }
-  }
-  function downloadMergePack() {
-    void getMergePack()
-      .then((text) =>
-        downloadTextFile("merge pack", "next-thing-merge-pack.md", text, "text/markdown"),
-      )
-      .catch(() => say("the merge pack did not build here. try again."));
-  }
-
   /* ----- backup, song pack, recovery -----
      The only way song data or status moves: the user exports a
      file here and imports it there. Nothing is sent to a tool
@@ -840,20 +816,45 @@ export function App() {
       2,
     );
   }
-  function songPackText(): string | null {
-    if (!song) return null;
-    return JSON.stringify(
+  /* the shared song pack: what every tool here opens. anything the pack already carried goes back out with it */
+  async function makeSongPack(): Promise<string> {
+    if (!song) return "";
+    const base = (await StitchSpine.store.base("next-thing", song.id).catch(() => null)) ?? null;
+    const { pack: _note, ...own } = song;
+    const kept = (base?.song.deadlines ?? []).filter((d: { id?: string }) => !String(d.id ?? "").startsWith("next-"));
+    const pack = StitchSpine.write(
+      base,
       {
-        kind: "next-thing-song-pack",
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        song,
-        worked: workedHere,
+        song: {
+          title: song.title,
+          artist: song.artist,
+          release: { date: song.release },
+          deadlines: [
+            ...kept,
+            ...JOBS.map((j) => ({ id: `next-${j.id}`, label: j.job, dueAt: iso(jobDue(j)), tool: j.tool })),
+          ],
+        },
+        status: { "next-thing": `${doneCount} of ${JOBS.length} jobs done` },
+        ext: { song: own, worked: workedHere },
       },
-      null,
-      2,
+      "next-thing",
     );
+    return StitchSpine.contract.serialise(pack);
   }
+  const songPackText = () => packTextRef.current || null;
+  useEffect(() => {
+    packTextRef.current = "";
+    if (panel !== "backup" || !song) return;
+    let live = true;
+    void makeSongPack()
+      .then((t) => {
+        if (live) packTextRef.current = t;
+      })
+      .catch(() => say("the song pack could not be made here. nothing has changed."));
+    return () => {
+      live = false;
+    };
+  }, [panel, store]); // eslint-disable-line react-hooks/exhaustive-deps
   function parseImport(text: string, sourceName: string): ImportPreview | null {
     if (text.length > MAX_IMPORT_CHARS) {
       setImportError("that file is too big to be a next thing. backup. nothing was imported.");
@@ -917,21 +918,96 @@ export function App() {
     setImportError("that is not a next thing. backup or song pack. nothing was imported.");
     return null;
   }
-  function offerImport(text: string, sourceName: string) {
+  /* a song pack from draft., dep., take., ident., sleeve. or press. read only: nothing is saved from here */
+  async function parseStitchPack(text: string, sourceName: string): Promise<ImportPreview | null> {
+    const got = await StitchSpine.read(text);
+    if (!got.ok || !got.pack) {
+      setImportError(`${got.errors.join(" ")} nothing was imported.`);
+      return null;
+    }
+    const p = got.pack;
+    const mine = isRecord(p.extensions["next-thing"]) ? validateSong((p.extensions["next-thing"] as { song?: unknown }).song) : null;
+    const day = validDateString(p.song.release?.date) ? (p.song.release.date as string) : null;
+    const match = store.songs.find((s) => !s.demo && s.pack && (s.pack.packId === p.packId || (!!s.pack.songId && s.pack.songId === p.song.id)));
+    const note: PackNote = {
+      packId: p.packId,
+      songId: p.song.id,
+      at: new Date().toISOString(),
+      from: p.exportedBy,
+      status: p.status as Record<string, string>,
+      deadlines: (p.song.deadlines ?? []).filter((d: { id?: string }) => !String(d.id ?? "").startsWith("next-")).map((d: { label?: string; dueAt?: string; tool?: string }) => ({ label: d.label ?? "", dueAt: d.dueAt ?? "", tool: d.tool ?? "" })),
+    };
+    const next: Song = {
+      id: match?.id ?? uid(),
+      title: p.song.title || match?.title || "",
+      artist: p.song.artist || match?.artist || "",
+      release: day ?? match?.release ?? iso(addDays(today(), 42)),
+      jobs: match?.jobs ?? mine?.jobs ?? {},
+      carried: match?.carried ?? mine?.carried ?? [],
+      pack: validatePackNote(note)!,
+    };
+    const changes: string[] = [];
+    if (match) {
+      if (match.title !== next.title) changes.push(`title: ${match.title || "nothing"} → ${next.title}`);
+      if (match.artist !== next.artist) changes.push(`artist: ${match.artist || "nothing"} → ${next.artist}`);
+      if (match.release !== next.release) changes.push(`release day: ${match.release} → ${next.release}. every deadline moves with it.`);
+      if (JSON.stringify(match.pack?.status) !== JSON.stringify(next.pack?.status)) changes.push("where each tool is up to");
+      if (JSON.stringify(match.pack?.deadlines) !== JSON.stringify(next.pack?.deadlines)) changes.push("deadlines in the pack");
+    }
+    if (!day) changes.push(match ? "no release day in the pack: yours stays." : "no release day in the pack: it starts six weeks out. change it under song.");
+    return { kind: "stitch-pack", pack: p, song: next, matchId: match?.id, changes, sourceName, exportedAt: p.updatedAt };
+  }
+  function applyStitchPack(asNew: boolean) {
+    const preview = importPreview;
+    if (preview?.kind !== "stitch-pack" || !preview.song || !preview.pack) return;
+    const matched = !asNew && preview.matchId ? store.songs.find((s) => s.id === preview.matchId) : undefined;
+    if (matched) {
+      const key = `${BEFORE_IMPORT_PREFIX}${Date.now()}-${uid()}`;
+      try {
+        localStorage.setItem(key, JSON.stringify(store));
+      } catch {
+        setImportError("could not keep a safety copy of what is here now, so nothing was changed. export a backup first.");
+        return;
+      }
+      setKeptCopiesTick((n) => n + 1);
+    }
+    const arriving: Song = matched ? { ...preview.song, id: matched.id, jobs: matched.jobs, carried: matched.carried } : { ...preview.song, id: uid() };
+    void StitchSpine.store.setBase("next-thing", arriving.id, preview.pack).catch(() => {});
+    setStore((s) => ({
+      ...s,
+      songs: matched ? s.songs.map((x) => (x.id === arriving.id ? arriving : x)) : [...s.songs, arriving],
+      activeId: arriving.id,
+    }));
+    finishImport(
+      matched
+        ? `${arriving.title || "the song"} brought up to date. what was here is under backup. kept copies.`
+        : `${arriving.title || "untitled song."} added as a new song. nothing was overwritten.`,
+    );
+  }
+  async function offerImport(text: string, sourceName: string) {
     setImportError("");
     setConfirmReplace(false);
-    const preview = parseImport(text, sourceName);
+    let shape: unknown = null;
+    try {
+      shape = JSON.parse(text);
+    } catch {
+      /* parseImport says so */
+    }
+    const shared =
+      isRecord(shape) &&
+      (shape.format !== undefined || shape.kind === "stitch-song-pack" || shape.kind === "kept-set-song-pack");
+    const preview = shared ? await parseStitchPack(text, sourceName) : parseImport(text, sourceName);
     setImportPreview(preview);
     if (preview) say("read it. check the preview, then choose. nothing imported yet.");
   }
   async function importFromFile(file: File) {
-    if (file.size > MAX_IMPORT_CHARS) {
+    if (file.size > StitchSpine.contract.LIMITS.maxPackChars) {
       setImportError("that file is too big to be a next thing. backup. nothing was imported.");
       setImportPreview(null);
       return;
     }
     try {
-      offerImport(await file.text(), file.name);
+      await offerImport(await file.text(), file.name);
     } catch {
       setImportError("that file could not be read here. nothing was imported.");
       setImportPreview(null);
@@ -1096,11 +1172,8 @@ export function App() {
   );
   const otherTools = DISPLAY_TOOLS.filter((t) => t.id !== "dep");
 
-  /* a tile is honest about where it goes: a real link where the
-     tool is live (opening outside, carrying no song data), its
-     job panel where it is still a prototype here. no tile waits
-     on the suggested order, and none claims to hand the song
-     over — status moves only by explicit export/import. */
+  /* a tile opens its tool. no tile waits on the suggested order, and none
+     hands the song over — status moves only by explicit export/import. */
   const toolTile = (tool: Tool, wide = false) => {
     const jobs = JOBS.filter((j) => j.tool === tool.id);
     const upcoming = jobs.find((j) => !song?.jobs[j.id]?.done);
@@ -1116,35 +1189,18 @@ export function App() {
               ? `${upcoming.job} ${dueWords(jobDue(upcoming))}`
               : "done."}
         </span>
-        <span className="mt-1 block text-sm text-[var(--dim)]">
-          {tool.url
-            ? "live link. opens outside. no song data travels."
-            : "prototype. opens its job panel here, not the tool."}
-        </span>
+        {song?.pack?.status[tool.id] && (
+          <span className="mt-1 block text-sm text-[var(--dim)]">
+            {song.pack.status[tool.id]}. as of {fmtDate(new Date(song.pack.at))}.
+          </span>
+        )}
       </>
     );
     const cls = `${quietBtn} block w-full${wide ? " col-span-2" : ""}`;
-    return tool.url ? (
-      <a
-        key={tool.id}
-        href={tool.url}
-        target="_blank"
-        rel="noreferrer"
-        className={cls}
-        aria-label={`open ${tool.name} ${tool.verb} live link, opens outside, no song data travels`}
-      >
+    return (
+      <a key={tool.id} href={tool.url} className={cls} aria-label={`open ${tool.name} ${tool.verb}`}>
         {inner}
       </a>
-    ) : (
-      <button
-        key={tool.id}
-        type="button"
-        className={cls}
-        aria-label={`${tool.name} ${tool.verb} prototype, open its job panel here`}
-        onClick={() => setJobPanel((upcoming ?? jobs[0])!.id)}
-      >
-        {inner}
-      </button>
     );
   };
 
@@ -1196,59 +1252,6 @@ export function App() {
     </div>
   ) : null;
 
-  const mergeFooter = (
-    <footer className="mt-10 border-t border-[var(--border)] pt-4 pb-safe">
-      <button
-        type="button"
-        className={linkBtn}
-        aria-expanded={mergeShown}
-        onClick={() => void toggleMergeShown()}
-      >
-        merge pack.
-      </button>
-      <p className="text-sm text-[var(--dim)]">
-        exact source of this prototype, for merging into the framework. share
-        it to files before friday. source only — your songs never travel in it.
-      </p>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <button type="button" className={`${quietBtn} text-center`} disabled={mergeBusy} onClick={() => void shareMergePack()}>
-          share pack.
-        </button>
-        <button type="button" className={`${quietBtn} text-center`} disabled={mergeBusy} onClick={() => void copyMergePack()}>
-          copy pack.
-        </button>
-        <button type="button" className={`${quietBtn} text-center`} disabled={mergeBusy} onClick={() => void toggleMergeShown()}>
-          {mergeShown ? "hide pack." : "show pack."}
-        </button>
-        <button type="button" className={`${quietBtn} text-center`} disabled={mergeBusy} onClick={downloadMergePack}>
-          download pack.
-        </button>
-      </div>
-      {mergeShown && (
-        <div className="mt-3">
-          <button
-            type="button"
-            className={linkBtn}
-            onClick={() => {
-              mergeAreaRef.current?.focus();
-              mergeAreaRef.current?.select();
-              say("all selected. long-press the text and copy.");
-            }}
-          >
-            select all.
-          </button>
-          <textarea
-            ref={mergeAreaRef}
-            aria-label="merge pack text"
-            readOnly
-            value={mergeText}
-            className="mt-1 h-64 w-full border border-[var(--border)] bg-[var(--surface)] p-3 text-xs"
-          />
-        </div>
-      )}
-    </footer>
-  );
-
   const backupSheet =
     panel === "backup" ? (
       <Sheet title="backup." onClose={() => setPanel(null)}>
@@ -1297,7 +1300,7 @@ export function App() {
               one song — {song.title || "untitled song."} — with its release day,
               job status, notes and kept notes. this is the only way status
               travels: you export it here and import it where you want it.
-              opening a tool tile sends nothing.
+              opening a tool tile sends nothing. every tool here opens this file.
             </p>
             <div className="mt-3 grid grid-cols-3 gap-3">
               <button
@@ -1305,7 +1308,7 @@ export function App() {
                 className={`${quietBtn} text-center`}
                 onClick={() => {
                   const text = songPackText();
-                  if (text) void shareTextFile("song pack", "next-thing-song-pack.json", text, "application/json", () => {});
+                  if (text) void shareTextFile("song pack", `${StitchSpine.fileName(song.title)}.song.json`, text, "application/json", () => {});
                 }}
               >
                 share.
@@ -1315,7 +1318,7 @@ export function App() {
                 className={`${quietBtn} text-center`}
                 onClick={() => {
                   const text = songPackText();
-                  if (text) downloadTextFile("song pack", "next-thing-song-pack.json", text, "application/json");
+                  if (text) downloadTextFile("song pack", `${StitchSpine.fileName(song.title)}.song.json`, text, "application/json");
                 }}
               >
                 download.
@@ -1336,7 +1339,7 @@ export function App() {
 
         <h3 className="mt-7 text-xl font-medium">import.</h3>
         <p className="mt-1 text-base text-[var(--dim)]">
-          a backup or song pack file, or pasted backup text. you see what is
+          a backup, or a song pack from any tool here, or pasted text. you see what is
           in it before anything changes.
         </p>
         <input
@@ -1376,7 +1379,7 @@ export function App() {
               setImportError("paste the backup text first. nothing was imported.");
               return;
             }
-            offerImport(pasteImport, "pasted text");
+            void offerImport(pasteImport, "pasted text");
           }}
         >
           read pasted backup.
@@ -1450,6 +1453,49 @@ export function App() {
                     </div>
                   </div>
                 )}
+              </>
+            ) : importPreview.kind === "stitch-pack" && importPreview.song && importPreview.pack ? (
+              <>
+                <p className="mt-2 text-base">
+                  {importPreview.song.title || "untitled song."}{" "}
+                  <span className="text-[var(--dim)]">
+                    {importPreview.song.artist} out {fmtDate(parseDate(importPreview.song.release), true)}.{" "}
+                    {StitchSpine.contents(importPreview.pack).join(". ")}.
+                  </span>
+                </p>
+                {Object.entries(importPreview.song.pack?.status ?? {}).map(([k, v]) => (
+                  <p key={k} className="text-base text-[var(--dim)]">
+                    {k}. {v}
+                  </p>
+                ))}
+                {importPreview.matchId && <p className="mt-2 text-base">you have this song already. this would change:</p>}
+                <ul className="mt-1 list-none">
+                  {importPreview.changes!.map((c) => (
+                    <li key={c} className="text-base">
+                      {c}
+                    </li>
+                  ))}
+                  {importPreview.matchId && !importPreview.changes!.length ? <li className="text-base">nothing in it is different.</li> : null}
+                </ul>
+                {importPreview.matchId && (
+                  <button
+                    type="button"
+                    className={`${quietBtn} mt-3 w-full text-center text-lg`}
+                    onClick={() => applyStitchPack(false)}
+                  >
+                    bring this song up to date.
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`${quietBtn} mt-3 w-full text-center text-lg`}
+                  onClick={() => applyStitchPack(true)}
+                >
+                  add as a new song.
+                </button>
+                <p className="mt-2 text-sm text-[var(--dim)]">
+                  a copy, as it is today. your ticks and notes stay. it does not follow the other tools after this.
+                </p>
               </>
             ) : importPreview.song ? (
               <>
@@ -1533,16 +1579,12 @@ export function App() {
           <p className="text-sm text-[var(--dim)]">any order. nothing locked.</p>
         </div>
         <p className="mt-1 text-sm text-[var(--dim)]">
-          dep. and ident. are live links. draft., take., sleeve. and press.
-          are prototypes here, so their tiles open the job panel, not the
-          tool. no tile carries your song anywhere.
+          each one opens on its own. no tile carries your song anywhere.
         </p>
 
         <a
           href={depTool.url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="open dep. play live. most used. live link, opens outside, no song data travels"
+          aria-label="open dep. play live. most used."
           className="mt-3 block bg-[var(--accent)] px-4 py-4 text-[var(--on-accent)]"
         >
           <span className="flex items-baseline justify-between gap-3">
@@ -1555,8 +1597,8 @@ export function App() {
               ? "no song yet."
               : depUpcoming
                 ? `${depUpcoming.job} ${dueWords(jobDue(depUpcoming))}`
-                : "learned. ready to play."}{" "}
-            open dep. live link — your song does not travel with it.
+                : "learned. ready to play."}
+            {song?.pack?.status.dep ? ` ${song.pack.status.dep}. as of ${fmtDate(new Date(song.pack.at))}.` : ""}
           </span>
         </a>
 
@@ -1615,19 +1657,18 @@ export function App() {
             import a backup.
           </button>
           {noticeBox}
-          {mergeFooter}
         </main>
         {backupSheet}
         {panelJob && (
           <Sheet title={`${toolById(panelJob.tool).name} ${toolById(panelJob.tool).verb}`} onClose={() => setJobPanel(null)}>
             <h3 className="text-3xl font-medium leading-tight">{panelJob.job}</h3>
             <p className="mt-4 text-lg leading-relaxed">{panelJob.detail}</p>
-            <p className="mt-6 border border-[var(--border)] px-4 py-3 text-base text-[var(--dim)]">
-              {toolById(panelJob.tool).name} is a prototype with no public
-              address, so this panel is not {toolById(panelJob.tool).name} and
-              cannot open it. start a song above and this job joins its
-              suggested order. nothing is sent anywhere from this panel.
-            </p>
+            <a
+              href={toolById(panelJob.tool).url}
+              className="mt-6 flex min-h-14 w-full items-center justify-center bg-[var(--accent)] px-4 text-xl font-medium text-[var(--on-accent)]"
+            >
+              open {toolById(panelJob.tool).name}
+            </a>
           </Sheet>
         )}
       </div>
@@ -1712,29 +1753,14 @@ export function App() {
             </p>
             <p className="mt-1 text-base text-[var(--dim)]">
               follow it if you want. it never locks the tools above.
-              {nextTool.url
-                ? " the link opens outside and carries no song data."
-                : ` ${nextTool.name} is a prototype here, so this opens its job panel, not the tool.`}
             </p>
 
-            {nextTool.url ? (
-              <a
-                href={nextTool.url}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-5 flex min-h-14 w-full items-center justify-center bg-[var(--text)] px-4 text-xl font-medium text-[var(--bg)]"
-              >
-                open {nextTool.name} live link.
-              </a>
-            ) : (
-              <button
-                type="button"
-                className="mt-5 min-h-14 w-full bg-[var(--text)] px-4 text-xl font-medium text-[var(--bg)]"
-                onClick={() => setJobPanel(next.id)}
-              >
-                see the {nextTool.name} job.
-              </button>
-            )}
+            <a
+              href={nextTool.url}
+              className="mt-5 flex min-h-14 w-full items-center justify-center bg-[var(--text)] px-4 text-xl font-medium text-[var(--bg)]"
+            >
+              open {nextTool.name}
+            </a>
 
             <div className="mt-3 grid grid-cols-2 gap-3">
               <button type="button" className={`${quietBtn} text-center text-lg`} onClick={() => tick(next)}>
@@ -1876,7 +1902,6 @@ export function App() {
           </button>
         </nav>
 
-        {mergeFooter}
       </main>
 
       {/* ---------- panels ---------- */}
@@ -1899,31 +1924,16 @@ export function App() {
               </ul>
             </div>
           )}
-          {toolById(panelJob.tool).url ? (
-            <>
-              <a
-                href={toolById(panelJob.tool).url}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-6 flex min-h-14 w-full items-center justify-center bg-[var(--accent)] px-4 text-xl font-medium text-[var(--on-accent)]"
-              >
-                open {toolById(panelJob.tool).name} live link.
-              </a>
-              <p className="mt-2 text-sm text-[var(--dim)]">
-                opens outside next thing. your song, ticks and notes do not
-                travel with the link. to carry status by hand, export a song
-                pack under backup. and import it where it is read.
-              </p>
-            </>
-          ) : (
-            <p className="mt-6 border border-[var(--border)] px-4 py-3 text-base text-[var(--dim)]">
-              {toolById(panelJob.tool).name} is a prototype with no public
-              address, so this panel is not {toolById(panelJob.tool).name} and
-              cannot open it. do the job in {toolById(panelJob.tool).name} when
-              you have it, then tick it here. nothing is sent anywhere from
-              this panel.
-            </p>
-          )}
+          <a
+            href={toolById(panelJob.tool).url}
+            className="mt-6 flex min-h-14 w-full items-center justify-center bg-[var(--accent)] px-4 text-xl font-medium text-[var(--on-accent)]"
+          >
+            open {toolById(panelJob.tool).name}
+          </a>
+          <p className="mt-2 text-sm text-[var(--dim)]">
+            your song, ticks and notes do not travel with the link. to carry
+            them by hand, export a song pack under backup.
+          </p>
           <label className="mt-6 block text-base" htmlFor="job-note">
             note. what worked, what to remember.
           </label>
@@ -2002,6 +2012,25 @@ export function App() {
               <ul className="mt-1">
                 {song.carried.map((c, i) => (
                   <li key={i} className="text-base text-[var(--dim)]">{c}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {song.pack && (
+            <div className="mt-5 border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+              <p className="text-base font-medium">
+                from a song pack, brought in {fmtDate(new Date(song.pack.at), true)}.
+              </p>
+              <p className="text-sm text-[var(--dim)]">a copy from that day. bring in a newer pack under backup. to update it.</p>
+              <ul className="mt-1">
+                {Object.entries(song.pack.status).map(([k, v]) => (
+                  <li key={k} className="text-base text-[var(--dim)]">{k}. {v}</li>
+                ))}
+                {song.pack.deadlines.map((d, i) => (
+                  <li key={i} className="text-base text-[var(--dim)]">
+                    {d.label} {validDateString(d.dueAt.slice(0, 10)) ? fmtDate(parseDate(d.dueAt.slice(0, 10)), true) : d.dueAt}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -2115,8 +2144,7 @@ export function App() {
           <p className="mt-2 text-sm text-[var(--dim)]">
             name it, pick a release day six weeks out, and a suggested order
             lays itself out backwards from there. follow it or open any tool
-            direct — dep. sits first either way. dep. and ident. open as live
-            links; the prototype tools open their job panel here.
+            direct — dep. sits first either way.
           </p>
           <p className="mt-6 text-base text-[var(--dim)]">
             starting out, busy, independent or lazy — the answer is the same.

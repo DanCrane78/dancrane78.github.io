@@ -70,3 +70,14 @@ landed. nothing new, things taken away.
 - "this page" is now "page colours". nothing showed made-up history: clips and "this one worked" only ever come from this device.
 - data preserved: saved looks, clips made, what worked, handle and titles checked before and after. two settings start again once: safe zones go off, and anyone who was on the white page without choosing it gets warm paper.
 - tested: 21 browser checks at 320, 375, 768 and 1280, chromium, plus everything from chunks 3 and 8 again.
+
+## chunk 2. next thing.
+
+landed at `/next/`.
+- the supplied source, built from `stitch-src/next`. dep. big and first, the other five under it, the suggestion below. nothing locks. every tile opens its tool, with a song or without one.
+- a song pack from any tool can be brought in: it shows what is in it and what would change, then adds a song or brings the matching one up to date. status and deadlines are a copy, with the day they came in. your ticks and notes are never changed by a pack.
+- its own pack out is now the shared song pack. anything the pack already carried goes back out with it.
+- changed on the way in: "prototype" and "live link" wording, because every tool now has an address here. the merge-pack footer is gone. there is no live link to other tools' storage: the brief says optional, and packs cover it.
+- data preserved: same key, `next-thing-v1`. an unreadable save is kept aside and never written over. bringing a song up to date keeps a copy first. the old hub at `/stage/kept-set.html` sends you here. it only ever read dep.'s songs, so nothing was lost with it.
+- tested: 29 browser checks at 320, 375, 390 and 1280, chromium.
+- for dan: the "stay home." demo says 2 february 2027. the decisions list says 16 march 2027. left as the source has it.

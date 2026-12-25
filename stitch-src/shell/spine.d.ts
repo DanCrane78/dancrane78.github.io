@@ -40,7 +40,7 @@ type Spine = {
     get(k: string): Promise<{ k: string; tool: string; name: string; at: number; data: any } | undefined>;
     drop(k: string): Promise<unknown>;
   };
-  contract: { serialise(p: Pack): string; diff(a: Pack | null, b: Pack): any; validate(p: unknown): any; LIMITS: { maxEmbeddedBytesTotal: number } };
+  contract: { serialise(p: Pack): string; diff(a: Pack | null, b: Pack): any; validate(p: unknown): any; LIMITS: { maxEmbeddedBytesTotal: number; maxPackChars: number } };
 };
 declare global {
   const StitchSpine: Spine;

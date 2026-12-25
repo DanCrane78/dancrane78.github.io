@@ -16,6 +16,14 @@ export function SafeAreaTopScrim(_props: Record<string, unknown>) {
   return null;
 }
 export function start(app: ReactNode) {
+  /* the library was put back from a file: open again on it, never save old words over it */
+  try {
+    new BroadcastChannel("stitch-library").onmessage = (e) => {
+      if (e.data?.t === "restored" && !(window as unknown as { stitchBusy?: () => boolean }).stitchBusy?.()) location.reload();
+    };
+  } catch {
+    /* an older browser: it opens on the new copy next time */
+  }
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: 1, refetchOnWindowFocus: false, networkMode: "always" },
