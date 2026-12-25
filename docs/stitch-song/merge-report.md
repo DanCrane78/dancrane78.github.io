@@ -108,3 +108,15 @@ landed at `/press/`.
 - data preserved: nothing was live at this address before. the prototype's sheets are on its own server and do not come across by themselves.
 - tested: 48 browser checks at 320, 375, 390 and 1280, chromium, including two tabs, a full device, an older sheet and print.
 - for dan: opening "pack." asks google for the logo maker's typefaces, as the source does. opening press. itself asks for nothing. the flux button in press. calls cloudflare straight from the page; sleeve.'s own notes say browsers can't do that, so expect it to fail. left as the source has it.
+
+## chunk 6. sleeve.
+
+landed at `/sleeve/`. one part waits on cloudflare: flux.
+- the supplied source, built from `stitch-src/sleeve`: cover first, full screen, drag, pinch, nudge, templates, project backup, 3000 square png or jpg, post and story.
+- **flux:** a browser can't call cloudflare's image api itself, so it needs the small route in `functions/flux.js`. that runs on cloudflare pages, not github pages. here sleeve. checks for the route first, and if it isn't there your key never leaves the phone and it says to copy the prompt. the key is in no backup and no song pack. nobody has made a real picture with it yet.
+- **song pack:** title, artist and credits in, ticked line by line, typed words left alone. the cover goes out as a 3000 square jpg; if the pack's audio leaves no room it goes as 1400, or it says there is no room. one pack holds one cover.
+- the cover typefaces are now on this site with their licences, so covers are right with no signal.
+- changed on the way in: the merge-pack footer is gone.
+- data preserved: same keys as the source. nothing was live at this address before.
+- tested: 40 browser checks at 320, 375, 390 and 1280, chromium, plus the flux route with made-up answers.
+- for dan: a new person's first cover says "dan crane. / stay home." with the house, as the source has it. "try one free sketch" sends the prompt to pollinations.ai when tapped, also from the source.

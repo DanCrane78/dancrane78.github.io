@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SafeAreaTopScrim, bytesToBase64 } from "@hatch/space-sdk/client";
+import { SafeAreaTopScrim, bytesToBase64 } from "../shell/sdk";
+import type { Pack } from "../shell/spine";
 import { api } from "./api";
-import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
-import type { Actions } from "../../server/src/actions";
-
-const FIELDS = actionFields<typeof Actions>();
+import * as songPack from "./pack";
 
 /* sleeve. — cover designer in stitch song. by dan crane.
-   local and on-device: design in localStorage, image in IndexedDB.
-   the merge pack lives in one quiet collapsed footer, nothing more. */
+   local and on-device: design in localStorage, image in IndexedDB. */
 
 type LayerId = "artist" | "title" | "logo";
 type Format = "square" | "story" | "post";
@@ -491,12 +488,12 @@ export function App() {
   const [generating, setGenerating] = useState(false);
   const [variants, setVariants] = useState<Variant[]>([]);
   const [generatedPrompt, setGeneratedPrompt] = useState(INITIAL_SETTINGS.generatedPrompt);
-  /* merge pack routes out of the app: share, copy, show, download.
-     a plain download inside the in-app browser may never land in
-     files on iphone, so share is the first choice there. */
-  const [mergePackText, setMergePackText] = useState("");
-  const [mergePackShown, setMergePackShown] = useState(false);
-  const [mergePackBusy, setMergePackBusy] = useState(false);
+  /* the song pack: what came in stays whole beside the cover, and goes back out */
+  const [packIn, setPackIn] = useState<Pack | null>(null);
+  const [packReady, setPackReady] = useState<{ file: File; of: Design; img: number } | null>(null);
+  const [packBefore, setPackBefore] = useState<string | null>(null);
+  const [packBusy, setPackBusy] = useState(false);
+  const packFileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fsCanvasRef = useRef<HTMLCanvasElement>(null);
   const fsAreaRef = useRef<HTMLDivElement>(null);
@@ -514,8 +511,6 @@ export function App() {
   const blobRef = useRef<Blob | null>(null);
   const imgUrlRef = useRef<string | null>(null);
   const loadToken = useRef(0);
-  const mergePackCacheRef = useRef("");
-  const mergePackAreaRef = useRef<HTMLTextAreaElement | null>(null);
   const fullBtnRef = useRef<HTMLButtonElement>(null);
   const backBtnRef = useRef<HTMLButtonElement>(null);
   const fsDialogRef = useRef<HTMLDivElement>(null);
@@ -1204,128 +1199,105 @@ export function App() {
     await handOver(new Blob([text], { type: "text/plain" }), name);
   }
 
-  /* merge pack: exact prototype source for claude code, so sleeve.
-     is merged into stitch song. instead of rebuilt. see mergePack.ts
-     for how the source stays current. it is built once and kept, so
-     every route out hands over the same pack. source only: the
-     design, the image and the flux key are never read into it. */
-  const getMergePack = useCallback(async (): Promise<string> => {
-    if (mergePackCacheRef.current) return mergePackCacheRef.current;
-    setMergePackBusy(true);
-    try {
-      const { buildMergePack } = await import("./mergePack");
-      const text = await buildMergePack();
-      mergePackCacheRef.current = text;
-      setMergePackText(text);
-      return text;
-    } finally {
-      setMergePackBusy(false);
-    }
-  }, []);
-
-  /* built as soon as the page opens, before any tap: the iphone
-     share sheet only opens off the tap itself, and building the
-     pack after the tap can lose that permission. */
   useEffect(() => {
-    void getMergePack().catch(() => {
-      /* the buttons say so plainly if it still fails */
+    void songPack.base().then(setPackIn);
+    void StitchSpine.store.prevs("sleeve").then((p) => setPackBefore(p[0]?.k ?? null));
+  }, []);
+  const packRun = async (work: () => Promise<string>) => {
+    if (packBusy) return;
+    setPackBusy(true);
+    try { const say = await work(); if (say) setNotice(say); }
+    catch { setNotice("this phone would not save that. nothing changed. free up space and try again."); }
+    finally { setPackBusy(false); }
+  };
+
+  /* a pack only ever offers words. your typed ones stay unless you tick them away */
+  const openSongPack = (file: File) => packRun(async () => {
+    const got = await songPack.read(file);
+    if ("say" in got) return got.say;
+    const { pack } = got, says = songPack.saysIn(pack), w = design.words;
+    const example = (id: "artist" | "title") => w[id].text === DEFAULTS.words[id].text;
+    const now = { artist: w.artist.text, title: w.title.text, credits: design.credits };
+    const free = { artist: example("artist") || !now.artist.trim(), title: example("title") || !now.title.trim(), credits: !now.credits.trim() };
+    const ids = (["title", "artist", "credits"] as const).filter((k) => says[k] && !songPack.same(says[k], now[k]));
+    const ans = await StitchSpine.ask({
+      title: `${pack.song.title || "untitled"}.`,
+      lead: [
+        `${StitchSpine.contents(pack).join(" · ")}.`,
+        ids.length ? "tick the words that go on this cover." : "your cover already says this. the pack is kept with it, so your cover can go back out in it.",
+      ],
+      ticks: ids.map((k) => ({ id: k, on: free[k], label: now[k].trim() ? `${k}: ${now[k].replace(/\s+/g, " ").slice(0, 80)} → ${says[k].slice(0, 80)}` : `${k}: ${says[k].slice(0, 80)}` })),
+      choices: [{ id: "go", label: ids.length ? "use the ticked." : "keep the pack.", go: true }],
     });
-  }, [getMergePack]);
+    if (!ans) return "left as it was.";
+    const k = await StitchSpine.store.keep("sleeve", now.title || "untitled", { words: now, pack: packIn });
+    await songPack.setBase(pack);
+    setPackBefore(k); setPackIn(pack); setPackReady(null);
+    const dot = (v: string) => (/[.!?]$/.test(v) ? v : `${v}.`);
+    setDesign((d) => ({
+      ...d, credits: ans.ticks.credits ? says.credits.slice(0, 4000) : d.credits,
+      words: {
+        ...d.words,
+        artist: ans.ticks.artist ? { ...d.words.artist, text: dot(says.artist).slice(0, 240) } : d.words.artist,
+        title: ans.ticks.title ? { ...d.words.title, text: dot(says.title).slice(0, 240) } : d.words.title,
+      },
+    }));
+    return `${pack.song.title || "the song"} is with this cover. undo brings your words back.`;
+  });
 
-  async function shareMergePack() {
-    let text: string;
-    try {
-      text = mergePackCacheRef.current || (await getMergePack());
-    } catch {
-      setNotice("the merge pack did not build here. try again.");
-      return;
-    }
-    const nav = navigator as Navigator & {
-      canShare?: (data: { files: File[] }) => boolean;
-      share?: (data: { files: File[]; title: string }) => Promise<void>;
-    };
-    if (typeof nav.share !== "function") {
-      setMergePackShown(true);
-      setNotice("share is not available here. copy the pack, or select it below.");
-      return;
-    }
-    /* .md first. some share sheets only take plain text, so the same
-       pack is offered as plain text, then as a .txt file. */
-    const candidates = [
-      new File([text], "sleeve-merge-pack.md", { type: "text/markdown" }),
-      new File([text], "sleeve-merge-pack.md", { type: "text/plain" }),
-      new File([text], "sleeve-merge-pack.txt", { type: "text/plain" }),
-    ];
-    const file = typeof nav.canShare === "function"
-      ? candidates.find((candidate) => nav.canShare?.({ files: [candidate] }))
-      : candidates[0];
-    if (!file) {
-      setMergePackShown(true);
-      setNotice("share will not take the file here. copy the pack, or select it below.");
-      return;
-    }
-    try {
-      await nav.share({ files: [file], title: "sleeve. merge pack." });
-      setNotice("shared. if you saved it to files, it is in files now.");
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") {
-        setNotice("share cancelled. nothing sent.");
-      } else {
-        setMergePackShown(true);
-        setNotice("share did not work here. copy the pack, or select it below.");
-      }
-    }
-  }
+  const packBack = () => packRun(async () => {
+    const p = (await StitchSpine.store.prevs("sleeve"))[0];
+    if (!p) return "there is nothing to put back.";
+    const was = p.data.words as songPack.Said;
+    const ans = await StitchSpine.ask({
+      title: "put back what was there?",
+      lead: [`the words before the song pack: ${was.artist || "no artist"} / ${was.title || "no title"}. the image and look stay as they are now.`],
+      choices: [{ id: "go", label: "put them back.", go: true }],
+    });
+    if (!ans) return "left as it was.";
+    await songPack.setBase(p.data.pack ?? null);
+    await StitchSpine.store.drop(p.k);
+    setPackIn(p.data.pack ?? null); setPackReady(null);
+    setDesign((d) => ({ ...d, credits: was.credits, words: { ...d.words, artist: { ...d.words.artist, text: was.artist }, title: { ...d.words.title, text: was.title } } }));
+    setPackBefore((await StitchSpine.store.prevs("sleeve"))[0]?.k ?? null);
+    return "the words before the pack are back.";
+  });
 
-  async function copyMergePack() {
-    try {
-      const text = await getMergePack();
-      await navigator.clipboard.writeText(text);
-      setNotice("merge pack copied. paste it into claude, or into a note to keep it.");
-    } catch {
-      if (mergePackCacheRef.current) {
-        setMergePackShown(true);
-        setNotice("copy did not work here. the pack is below. tap select all. then copy.");
-      } else {
-        setNotice("the merge pack did not build here. try again.");
-      }
-    }
-  }
-
-  async function toggleMergePackShown() {
-    if (mergePackShown) {
-      setMergePackShown(false);
-      return;
-    }
-    try {
-      await getMergePack();
-      setMergePackShown(true);
-    } catch {
-      setNotice("the merge pack did not build here. try again.");
-    }
-  }
-
-  function selectMergePack() {
-    const area = mergePackAreaRef.current;
-    if (!area) return;
-    area.focus();
-    area.select();
-    setNotice("all selected. long-press the text and copy.");
-  }
-
-  async function downloadMergePack() {
-    try {
-      const text = await getMergePack();
-      const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
-      const a = document.createElement("a");
-      a.href = url; a.download = "sleeve-merge-pack.md";
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 15000);
-      setNotice("merge pack download started. check files or downloads. if it is not there, use share instead.");
-    } catch {
-      setNotice("the merge pack did not build here. try again.");
-    }
-  }
+  /* the cover leaves in the pack as a square jpg. the png export above is still the one for a distributor */
+  const makeSongPack = () => packRun(async () => {
+    const from = packIn, s = from?.song, w = design.words;
+    const now = { title: w.title.text.trim(), artist: w.artist.text.trim(), credits: design.credits.trim() };
+    const was = { title: s?.title ?? "", artist: s?.artist ?? "", credits: s ? songPack.creditLine(s.credits) : "" };
+    const ids = (["title", "artist", "credits"] as const).filter((k) => now[k] && !songPack.same(now[k], was[k]));
+    const old = from?.assets.find((a) => a.kind === "cover");
+    const ans = await StitchSpine.ask({
+      title: "put this cover in a song pack.",
+      lead: [
+        from ? `${from.song.title || "untitled"}, with everything the other tools put in it.` : "a new song pack, from this cover.",
+        old ? "this cover takes the place of the one in it." : "the cover goes in as a 3000 square.",
+        "tick any words that go too.",
+      ],
+      ticks: ids.map((k) => ({ id: k, on: !was[k], label: was[k] ? `${k}: ${was[k].slice(0, 80)} → ${now[k].replace(/\s+/g, " ").slice(0, 80)}` : `${k}: ${now[k].replace(/\s+/g, " ").slice(0, 80)}` })),
+      choices: [{ id: "go", label: "make it.", go: true }],
+      close: "not now.",
+    });
+    if (!ans) return "left as it was.";
+    const imgNow = imgVersion.current;
+    let made = await renderExport({ w: 3000, h: 3000, type: "image/jpeg", label: "3000x3000" }), size = 3000;
+    if (made.blob.size > songPack.room(from)) { made = await renderExport({ w: 1400, h: 1400, type: "image/jpeg", label: "1400x1400" }); size = 1400; }
+    if (made.blob.size > songPack.room(from)) return "there is no room left in that pack beside its audio. export the cover on its own and send it with the pack. nothing changed.";
+    const pack = await songPack.make(from, { blob: made.blob, name: made.name, size },
+      Object.fromEntries(ids.filter((k) => ans.ticks[k]).map((k) => [k, now[k]])),
+      { background: design.bg, colours: { artist: w.artist.color, title: w.title.color }, photoColours: palette, fonts: { artist: w.artist.font, title: w.title.font } });
+    const ok = StitchSpine.contract.validate(pack);
+    if (!ok.ok) return `the pack could not be made: ${ok.errors[0]}. nothing changed.`;
+    await songPack.setBase(pack);
+    setPackIn(pack);
+    setPackReady({ file: StitchSpine.toFile(pack), of: design, img: imgNow });
+    return `the song pack is made${size < 3000 ? ", with a 1400 cover because the audio takes the room" : ""}. send it now.${made.fontMissing ? " one font had not loaded, so a stand-in was used." : ""}`;
+  });
+  /* a pack made before the last change is never sent as if it were this cover */
+  const packFile = packReady && packReady.of === design && packReady.img === imgVersion.current ? packReady.file : null;
 
   const fluxPrompt = fluxPromptEdit ?? [
     fluxSubject.trim() || "a small house with chimney smoke at dusk",
@@ -1457,7 +1429,7 @@ export function App() {
     : designSaving || imageSaving ? "saving…" : "saved on this phone.";
 
   return (
-    <div className="mx-auto flex h-[100dvh] max-w-3xl flex-col overflow-hidden bg-[var(--bg)] text-[var(--text)]">
+    <div className="mx-auto flex h-dvh max-w-3xl flex-col overflow-hidden bg-[var(--bg)] text-[var(--text)]">
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
       <header className="flex items-baseline justify-between px-3 pb-1 pt-2">
         <p className="text-lg leading-none">sleeve.</p>
@@ -1722,7 +1694,7 @@ export function App() {
                 <details className="mt-3 border border-[var(--border)] bg-[var(--surface)] p-3">
                   <summary className="text-lg">the prompt. edit or copy it.</summary>
                   <label className={label} htmlFor="flux-prompt">the prompt.</label>
-                  <textarea id="flux-prompt" aria-label="flux prompt" {...FIELDS.fluxGenerate.prompt} rows={3} className="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-base"
+                  <textarea id="flux-prompt" aria-label="flux prompt" minLength={1} maxLength={2048} rows={3} className="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-base"
                     value={fluxPrompt} onChange={(e) => setFluxPromptEdit(e.target.value)} />
                   <button type="button" className={`${btn} mt-2 w-full`} onClick={() => void copyText(fluxPrompt, "prompt")}>copy prompt.</button>
                 </details>
@@ -1737,10 +1709,10 @@ export function App() {
                   <p className="mt-2 text-base">cloudflare gives every account 10,000 neurons a day free, resetting at midnight utc. one square flux.1 schnell image uses a small slice of that, so roughly 60 to 170 images a day depending on steps. on the free plan, going over just stops until tomorrow. on a paid workers plan, extra use can be billed to you, and sleeve. cannot cap it.</p>
                   <p className="mt-2 text-base">your key is stored only on this phone. it is never built into sleeve. or shared. when you press make, it passes through sleeve.&rsquo;s server to cloudflare, because browsers cannot call cloudflare directly, and it is not stored there. if you would rather it never left the phone, copy the prompt and run it in your cloudflare dashboard, then import the image.</p>
                   <label className={label} htmlFor="cf-account">cloudflare account id.</label>
-                  <input id="cf-account" aria-label="cloudflare account id" {...FIELDS.fluxGenerate.accountId} autoComplete="off" className="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-3 text-base"
+                  <input id="cf-account" aria-label="cloudflare account id" minLength={16} maxLength={64} autoComplete="off" className="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-3 text-base"
                     placeholder="from your cloudflare dashboard" value={cfAccount} onChange={(e) => saveKey(e.target.value, cfToken)} />
                   <label className={label} htmlFor="cf-token">cloudflare api token.</label>
-                  <input id="cf-token" aria-label="cloudflare api token" {...FIELDS.fluxGenerate.token} type={showToken ? "text" : "password"} autoComplete="off" className="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-3 text-base"
+                  <input id="cf-token" aria-label="cloudflare api token" minLength={10} maxLength={256} type={showToken ? "text" : "password"} autoComplete="off" className="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-3 text-base"
                     placeholder="your workers ai token" value={cfToken} onChange={(e) => saveKey(cfAccount, e.target.value)} />
                   <div className="mt-2 flex gap-2">
                     <button type="button" className={`${btn} flex-1`} onClick={() => setShowToken(!showToken)}>{showToken ? "hide token." : "show token."}</button>
@@ -1885,6 +1857,28 @@ export function App() {
                   <button type="button" className={`${btn} flex-1`} onClick={() => void shareText(carryNotes, "sleeve-carry-notes.txt")}>share notes.</button>
                 </div>
             </div>
+            <h3 className="mt-5 border-t border-[var(--border)] pt-3 text-lg">song pack.</h3>
+            <div>
+                <p className="mt-1 text-base">
+                  {packIn
+                    ? `with this cover: ${packIn.song.title || "untitled"}. ${StitchSpine.contents(packIn).join(" · ")}.`
+                    : "one file between the tools. open one for the title, artist and credits. put your cover in one for press. and ident."}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button type="button" disabled={packBusy} className={`${btn} flex-1 py-3 disabled:opacity-50`} onClick={() => packFileRef.current?.click()}>open a song pack.</button>
+                  <button type="button" disabled={packBusy} className={`${btn} flex-1 py-3 disabled:opacity-50`} onClick={() => void makeSongPack()}>
+                    {packBusy ? "working…" : "put the cover in a song pack."}
+                  </button>
+                </div>
+                {packFile && (
+                  <button type="button" className="mt-2 w-full bg-[var(--accent)] px-4 py-3 text-lg text-[var(--on-accent)]" onClick={() => void StitchSpine.send(packFile).then((r) => setNotice(r.say))}>
+                    send the song pack.
+                  </button>
+                )}
+                {packBefore && <button type="button" disabled={packBusy} className="mt-2 px-1 py-2 text-base text-[var(--dim)] underline" onClick={() => void packBack()}>put back what was there.</button>}
+                <input ref={packFileRef} type="file" accept=".json,application/json" aria-label="choose a song pack" className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void openSongPack(f); }} />
+            </div>
             <h3 className="mt-5 border-t border-[var(--border)] pt-3 text-lg">project backup.</h3>
             <div>
                 <p className="mt-1 text-base">one cover lives on this phone. save a project backup to files or icloud and the whole cover travels: words, look, image, variants and settings. your cloudflare key is never in it.</p>
@@ -1927,7 +1921,7 @@ export function App() {
       )}
 
       {/* three big thumb actions. everything else lives in their sheets. */}
-      <nav aria-label="sleeve actions" className="flex-none border-t border-[var(--border)] bg-[var(--bg)]">
+      <nav aria-label="sleeve actions" className="pb-safe flex-none border-t border-[var(--border)] bg-[var(--bg)]">
         <div className="grid grid-cols-3">
           {([
             ["image", "image.", "photo · look · flux"],
@@ -1943,58 +1937,6 @@ export function App() {
           ))}
         </div>
       </nav>
-
-      {/* merge pack. one quiet collapsed footer line, demoted under
-          the thumb actions. not part of making a cover. */}
-      <footer className="flex-none bg-[var(--bg)] pb-safe">
-        <details>
-          <summary aria-label="merge pack" className="cursor-pointer py-1 text-center text-xs leading-6 text-[var(--dim)]">
-            merge pack.
-          </summary>
-          <div className="max-h-[42dvh] overflow-y-auto px-3 pb-3">
-            <p className="text-sm text-[var(--dim)]">
-              the full current code, one file, for merging into stitch song. share first on iphone, then save to files. your design, image and flux key are never in it.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              <button type="button" disabled={mergePackBusy} className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm disabled:opacity-40 active:bg-[var(--accent)] active:text-[var(--on-accent)]"
-                aria-label="share the merge pack. one file with the full current code of this prototype and notes for merging it into stitch song. on iphone, save it to files from the share sheet."
-                onClick={() => void shareMergePack()}>
-                share merge pack.
-              </button>
-              <button type="button" disabled={mergePackBusy} className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm disabled:opacity-40 active:bg-[var(--accent)] active:text-[var(--on-accent)]"
-                aria-label="copy the merge pack to the clipboard, ready to paste into claude or a note"
-                onClick={() => void copyMergePack()}>
-                copy merge pack.
-              </button>
-              <button type="button" disabled={mergePackBusy} aria-expanded={mergePackShown} className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm disabled:opacity-40 active:bg-[var(--accent)] active:text-[var(--on-accent)]"
-                aria-label={mergePackShown ? "hide the merge pack text" : "show the merge pack in full, as text you can select and copy"}
-                onClick={() => void toggleMergePackShown()}>
-                {mergePackShown ? "hide merge pack." : "show merge pack."}
-              </button>
-              <button type="button" disabled={mergePackBusy} className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm disabled:opacity-40 active:bg-[var(--accent)] active:text-[var(--on-accent)]"
-                aria-label="download the merge pack. one file with the full current code of this prototype and notes for merging it into stitch song."
-                onClick={() => void downloadMergePack()}>
-                download merge pack.
-              </button>
-            </div>
-            {mergePackShown && mergePackText && (
-              <div className="pt-3">
-                <label htmlFor="merge-pack-text" className="block text-sm">the merge pack, in full.</label>
-                <textarea id="merge-pack-text" ref={mergePackAreaRef} readOnly value={mergePackText} rows={10} spellCheck={false}
-                  aria-label="the merge pack in full. select all of it and copy it."
-                  className="mt-1 w-full border border-[var(--border)] bg-[var(--surface)] p-2 font-mono text-xs leading-relaxed text-[var(--text)]" />
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <button type="button" className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm active:bg-[var(--accent)] active:text-[var(--on-accent)]"
-                    aria-label="select all of the merge pack text" onClick={selectMergePack}>
-                    select all.
-                  </button>
-                  <p className="text-sm text-[var(--dim)]">select all, long-press, copy.</p>
-                </div>
-              </div>
-            )}
-          </div>
-        </details>
-      </footer>
 
       {/* full screen. the page underneath is untouched, so back lands
           exactly where you were: same sheet, same scroll, same layer. */}
