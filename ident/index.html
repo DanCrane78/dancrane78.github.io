@@ -1,23 +1,26 @@
 <!doctype html><html lang="en" data-cr-nowhy data-cr-name="ident."><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* the page style: plain for anyone new; a device that used ident. before keeps dan crane's, until changed */try{var _s=JSON.parse(localStorage.getItem("dep-clips")||"null");if(!_s||_s.ui==="plain")document.documentElement.classList.add("plain")}catch(e){document.documentElement.classList.add("plain")}</script>
+<script>/* the page style: plain for anyone new; a device that used ident. before keeps dan crane's, until changed */try{var _s=JSON.parse(localStorage.getItem("dep-clips")||"null");if(_s&&_s.ui==="plain"&&_s.uiPick)document.documentElement.classList.add("plain")}catch(e){document.documentElement.classList.add("plain")}</script>
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/ident/ident.webmanifest">
 <script src="/stats.js" defer></script>
-<script src="/crumbs-access.js" defer></script>
+<script src="/crumbs-access.js" defer></script><script src="/stitch/bar.js" data-tool="ident" data-into=".top .wrap" defer></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/ident/icon-small.svg" type="image/svg+xml"><link rel="icon" href="/ident/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/ident/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ident">
 <title>ident. by dan crane. one song, a week of posts.</title>
 <meta name="description" content="ident: lyric videos from your songs, with the words in time. lots of styles, fonts and backgrounds, made as an mp4 for a story, reel, feed or short.">
 <link rel="preload" href="/ident/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dan-crane-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/display.css">
-<style>@font-face{font-family:"Jost";font-weight:100 900;font-display:swap;src:url("/ident/fonts/jost.woff2") format("woff2")}</style>
+<style>@font-face{font-family:"Jost";font-weight:100 900;font-display:swap;src:url("/ident/fonts/jost.woff2") format("woff2")}details.fold{border-top:1px solid var(--edge)}details.fold[open]{padding-bottom:16px}details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:52px}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:'+';font-size:24px;color:var(--dim)}details.fold[open]>summary::after{content:'−'}details.fold h2{margin:0}
+.qstep select{max-width:none;flex:1}#nonePic{display:block;width:min(56vw,220px);height:auto;margin:16px 0 0}.top .wrap{flex-wrap:nowrap}@media(max-width:640px){.brand span{display:none}}
+#make,#ownBtn2{background:#8a5240;border-color:#8a5240;color:#e8e2d8}
+</style>
 <style>
 /* IDEA ident: a lyric video from a song that's already timed in dep (read from dep's storage on this device), or any audio with a timed .lrc: pick the lines, pick a look, get an mp4
    COLOUR (the page) paper #e8e2d8, ink #231a15, brick #8a5240. the videos themselves can be any colour
    TYPE Jost, lowercase. square corners, hairline rules, no shadows or gradients on the page */
 :root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#5f554d;--acc:#8a5240;--ok:#4d6a3a}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#b5aca0;--acc:#d39a83;--ok:#a8c48f}}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{overflow-x:clip}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase;overflow-x:clip;-webkit-text-size-adjust:100%}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -147,10 +150,9 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
 <header class="top g"><div class="wrap">
  <p class="brand">ident. <span>by dan crane.<span class="lg"> one song, a week of posts.</span></span></p>
  <span class="acc" data-cr-access></span>
- <select id="song" aria-label="Which song"></select>
 </div></header>
 <main class="g"><div class="wrap">
- <div class="empty" id="none" hidden>ident makes lyric videos from songs whose words are timed. it uses the songs in <a href="/stage/">dep</a> on this device: add a song there and time its words (or pull them with the lyric pull), and it shows up here. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button id="ownBtn2" class="ink">a track of your own…</button></div></div>
+ <div class="empty" id="none" hidden>ident makes lyric videos from songs whose words are timed. it uses the songs in <a href="/stage/">dep</a> on this device: add a song there and time its words (or pull them with the lyric pull), and it shows up here. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button class="spkIn">open a song pack…</button><button id="ownBtn2" class="ink">a track of your own…</button></div><canvas id="nonePic" hidden role="img" aria-label="an example: one line of words on a picture frame"></canvas></div>
  <p class="note" id="carryN" hidden></p>
  <div class="cols" id="app" hidden>
   <div class="stagecol">
@@ -161,7 +163,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
   <div id="ctl">
    <section class="quick" id="quick" aria-labelledby="qH">
     <h2 id="qH">three taps.</h2>
-    <div class="qstep"><span class="qn">1. song</span><div class="chips" id="qSong" role="group" aria-label="song"></div></div>
+    <div class="qstep"><span class="qn">1. song</span><select id="song" aria-label="Which song"></select></div>
     <div class="qstep"><span class="qn">2. hook</span><div class="chips" id="qHook" role="group" aria-label="hook"></div></div>
     <div class="qstep"><span class="qn">3. look</span><div class="chips" id="qLook" role="group" aria-label="look"></div></div>
     <p class="note">then make the video. everything below is there if you want it.</p>
@@ -179,6 +181,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div class="f"><span>words timing <output id="wnV">as dep has it</output></span><div class="bar" style="margin-top:0"><button id="wnDn">0.05 s sooner</button><button id="wnUp">0.05 s later</button><button id="tapGo">time them by tapping…</button><button id="wnLrc">timing from a .lrc…</button><button id="wnReset" hidden>back to dep's timing</button></div></div>
    <div class="tapbox" id="tapBox" hidden><p class="note" style="margin:0">it plays the clip. tap the big button (or the space bar) as each line starts.</p><p class="now" id="tapNow" aria-live="polite"></p><button id="tapBtn" class="ink">tap as this line starts</button><div class="bar" style="margin:0" id="tapRun"><button id="tapX">stop here</button></div><div id="tapAsk" hidden><p class="note" style="margin:0" id="tapAskN"></p><div class="bar" style="margin:0"><button class="ink" id="tapYes">keep the tapped timing</button><button id="tapNo">throw it away</button></div></div></div><input type="file" id="wnLrcIn" accept=".lrc,.txt,text/plain" hidden>
    <div class="bar"><button id="ownBtn">a track of your own…</button></div>
+   <div class="bar"><button class="spkIn">open a song pack…</button><button id="spkOut">save as a song pack</button><button id="spkBack" hidden>put back the last one</button></div>
+   <p class="note" id="spkSay" role="status">a song pack carries the song between the tools: a take from take., words and audio from dep. or draft. you see what is in it first.</p>
    <!-- a take from take. in dep.: the sound it was sent with, live take or original song, and the sync nudge. only while a take is open -->
    <div id="takeRow" hidden><p class="note" id="takeNote"></p>
     <div class="f"><span>sound</span><div class="seg" id="takeAud"><button data-v="live">live take.</button><button data-v="original">original song.</button></div></div>
@@ -207,8 +211,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <p class="note" id="lookNow"></p>
 
    <h2>layout.</h2>
-   <p class="note">turn on moving, then drag things on the preview. drag the corner square to resize. the pink dashed outline is the social media safe area (with show the safe zones on). blue boxes are the things you can move: solid blue is the one you've picked. none of these outlines are in the video.</p>
-   <div class="bar"><button id="edOn" aria-pressed="false">move things on the preview</button><button data-t="guides" data-g="1">show the safe zones</button></div>
+   <p class="note">turn on moving, then drag things on the preview. drag the corner square to resize. the solid box is the one you've picked. "safe zones", under the preview, shows where the apps put their buttons. none of these outlines are in the video.</p>
+   <div class="bar"><button id="edOn" aria-pressed="false">move things on the preview</button></div>
    <div class="f"><span>layers, top first</span><div class="layers" id="layers"></div></div>
    <div class="f"><span>line up <span id="edName"></span></span><div class="seg" id="edAl"><button data-v="left">left</button><button data-v="center">centre</button><button data-v="right">right</button></div></div>
    <label class="f"><span>size <output id="edSzV"></output></span><input type="range" id="edSz" min="0.06" max="1" step="0.01" value="0.8"></label>
@@ -276,8 +280,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <div class="tgl" style="margin-top:10px"><button data-t="move">slow movement</button><button data-t="blur">blur the picture</button><button data-t="grain">film grain</button><button data-t="vignette">dark corners</button></div>
 
    <h2>extras.</h2>
-   <div class="f"><span>this page</span><div class="seg" id="uiStyle"><button data-v="plain">plain</button><button data-v="dan">dan crane</button></div></div>
-   <div class="tgl"><button data-t="title" data-g="1">title at the start</button><button data-t="handle" data-g="1">name in the corner</button><button data-t="bar" data-g="1">progress line</button><button data-t="safe" data-g="1">keep clear of the buttons.</button><button data-t="guides" data-g="1">show the safe zones</button><button data-t="react" data-g="1">background moves with the music</button><button data-t="end" data-g="1">end card</button><button data-t="series" data-g="1">number it as a series</button></div>
+   <div class="f"><span>page colours</span><div class="seg" id="uiStyle"><button data-v="plain">plain</button><button data-v="dan">warm paper</button></div></div>
+   <div class="tgl"><button data-t="title" data-g="1">title at the start</button><button data-t="handle" data-g="1">name in the corner</button><button data-t="bar" data-g="1">progress line</button><button data-t="safe" data-g="1">keep clear of the buttons.</button><button data-t="react" data-g="1">background moves with the music</button><button data-t="end" data-g="1">end card</button><button data-t="series" data-g="1">number it as a series</button></div>
    <p class="note" id="rmNote" hidden>your device asks for less motion, so the preview keeps the music movement still. the video moves as you set it.</p>
    <div class="grid" style="margin-top:10px">
     <label class="f"><span>title</span><input type="text" id="tTitle" maxlength="60" placeholder="the song's name"></label>
@@ -321,6 +325,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
    <label>hashtags <span class="note" id="tagN" style="margin:0">up to three.</span><textarea id="pTags" style="min-height:44px"></textarea></label>
    <label>alt text, for people who can't see it<textarea id="pAlt"></textarea></label>
    <div class="row"><button type="button" data-copy="pCap">copy the caption</button><button type="button" data-copy="pTags">copy the hashtags</button><button type="button" data-copy="pAlt">copy the alt text</button></div>
+   <div class="row"><button type="button" id="ePack">save these in the song pack</button><span class="note" id="ePackN" role="status" style="margin:0">for press.: the caption and alt text go with the song.</span></div>
    <div class="row"><button type="button" id="eWorked" aria-pressed="false">this one worked</button><span class="note" id="eWorkedNote" style="margin:0"></span></div>
   </div>
   <div class="bar"><button value="cancel" formnovalidate>close</button><button type="button" id="eShare" hidden>send it…</button><button type="button" class="ink" id="eDl" style="margin-left:auto">download</button></div>
@@ -351,6 +356,8 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
  <div class="bar"><button value="cancel" formnovalidate style="margin-left:auto">close</button><button type="button" class="ink" id="oGo">use these</button></div>
 </form></dialog>
 
+<script src="/stitch/pack.js"></script><script src="/stitch/spine.js"></script>
+<input type="file" id="spkFile" accept=".json,application/json,video/*" multiple hidden><input type="file" id="spkVid" accept="video/*" hidden><input type="file" id="spkAud" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac" hidden>
 <script>
 (()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -466,8 +473,8 @@ const mk=l=>JSON.parse(JSON.stringify({...BASE,...l,lay:{...((l&&l.lay)||{})}}))
 
 /* ---------- saved: the look, the lines of each song, the extras ---------- */
 const KEY='dep-clips';
-let C={look:{...BASE,...LOOKS[0].l,lay:{}},lookId:'photo',base:'photo',fmt:'9:16',q:'1080',song:null,ranges:{},audio:{},nudge:{},titles:{},artist:'',saved:[],x:{title:false,handle:false,bar:false,safe:true,guides:true,react:false,end:false,series:false},wnudge:{},retime:{},endLine:'',series:{},tags:'',hookW:null,worked:{}};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){C={...C,...s,look:mk(s.look||{}),x:{...C.x,...(s.x||{})}};if(!('base' in s))C.base=s.lookId||null}}catch(e){}
+let C={look:{...BASE,...LOOKS[0].l,lay:{}},lookId:'photo',base:'photo',fmt:'9:16',q:'1080',song:null,ranges:{},audio:{},nudge:{},titles:{},artist:'',saved:[],x:{title:false,handle:false,bar:false,safe:true,guides:false,react:false,end:false,series:false},wnudge:{},retime:{},endLine:'',series:{},tags:'',hookW:null,worked:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){C={...C,...s,look:mk(s.look||{}),x:{...C.x,...(s.x||{})}};if(!('base' in s))C.base=s.lookId||null};/* safe zones start off, once, for everyone. after that they stay as you leave them */if(!C.gz){C.gz=1;C.x.guides=false}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 const L=()=>C.look;
 
@@ -493,7 +500,7 @@ const TKON=()=>!!(TK&&SG&&SG.id===TK.id);
 const takeVT=t=>clamp(t-CT.cs,0,Math.max(0,((TK&&TK.el.duration)||(TK&&TK.len)||0)-.05));
 const takeSound=()=>SG&&C.audio[SG.id]==='original'?'original':'live';
 const takeNudge=()=>{if(!SG)return 0;const m=(C.tkNudge||{})[SG.id],s=takeSound();if(m&&typeof m[s]==='number')return m[s];return TKON()&&s===(TK.h.soundChoice==='original'?'original':'live')&&typeof C.nudge[SG.id]==='number'?C.nudge[SG.id]:0};
-const baseSrc=()=>TKON()?TK.inst:own&&SG.id==='own'?own.audio:dget(dep,'audio',SG.id);
+const baseSrc=()=>TKON()?TK.inst:own&&SG.id==='own'?own.audio:SG.fromPack?media.get('packaud:'+SG.id).then(r=>r&&r.blob):dget(dep,'audio',SG.id);
 const durOf=b=>new Promise(res=>{if(!b)return res(0);const a=document.createElement('audio'),u=URL.createObjectURL(b);a.preload='metadata';a.onloadedmetadata=()=>{res(isFinite(a.duration)?a.duration:0);URL.revokeObjectURL(u)};a.onerror=()=>{res(0);URL.revokeObjectURL(u)};a.src=u});
 async function takeLoad(tr){const h=tr.handoff||{},an=+((h.anchor||{}).songTimeSec)||0;
  if(TK&&TK.url)URL.revokeObjectURL(TK.url);
@@ -828,10 +835,10 @@ function extras(t,A){const l=L(),x=C.x;
  if(x.bar){const p=clamp((t-CT.cs)/(CT.ce-CT.cs),0,1),y=C.x.safe&&C.fmt==='9:16'?A.y1+U()*.035:H-U()*.02;g.fillStyle=l.fg;g.globalAlpha=.25;g.fillRect(A.x0,y,A.x1-A.x0,Math.max(3,U()*.005));g.globalAlpha=1;g.fillStyle=l.hi;g.fillRect(A.x0,y,(A.x1-A.x0)*p,Math.max(3,U()*.005))}}
 function titleA(t){if(!C.x.title)return 0;if(PREV&&ED.on&&ED.sel==='title')return 1;const first=LINES[CT.a],end=Math.max(first?first.t0-.15:0,CT.cs+1.8);return ease((t-CT.cs)/.35)*clamp((end-t)/.45,0,1)}
 function guides(){if(!C.x.guides)return;const A=area(),S=igSafe();g.save();
- if(S){g.fillStyle='rgba(255,43,214,.16)';g.beginPath();g.rect(0,0,W,H);g.rect(S.x0,S.y0,S.x1-S.x0,S.y1-S.y0);g.fill('evenodd');
-  const px=U()*.028;g.font='500 '+px+'px Jost,sans-serif';if('letterSpacing' in g)g.letterSpacing='0px';g.fillStyle='#ff2bd6';g.textBaseline='middle';
+ if(S){g.fillStyle='rgba(138,82,64,.3)';g.beginPath();g.rect(0,0,W,H);g.rect(S.x0,S.y0,S.x1-S.x0,S.y1-S.y0);g.fill('evenodd');
+  const px=U()*.028;g.font='500 '+px+'px Jost,sans-serif';if('letterSpacing' in g)g.letterSpacing='0px';g.fillStyle='#e8c4b4';g.textBaseline='middle';
   g.fillText('social media safe area.',S.x0,S.y0/2);g.fillText('keep clear of the buttons.',S.x0,(S.y1+H)/2)}
- g.strokeStyle='#ff2bd6';g.lineWidth=Math.max(2,U()*.003);g.setLineDash([U()*.02,U()*.015]);g.strokeRect(A.x0,A.y0,A.x1-A.x0,A.y1-A.y0);g.restore()}
+ g.strokeStyle='#e8c4b4';g.lineWidth=Math.max(2,U()*.003);g.setLineDash([U()*.02,U()*.015]);g.strokeRect(A.x0,A.y0,A.x1-A.x0,A.y1-A.y0);g.restore()}
 
 /* the whole frame at song time t, at scale sc. preview and export both draw with this */
 /* the first frame of a clip is what people see mid-scroll, often with no sound. styles that bring words in one at a time
@@ -868,7 +875,7 @@ async function play(){if(playing)return stop();if(!SG)return;try{ac=ac||new (win
 function stop(){playing=false;cancelAnimationFrame(raf);try{src&&src.stop()}catch(e){}src=null;if(VID)VID.pause();if(TK&&TK.el)TK.el.pause();$('#play').textContent='play'}
 
 /* ---------- the sound: the clip's stretch of the track, mixed, levelled, faded ---------- */
-async function decodeAB(ab){const c=ac||new (window.AudioContext||window.webkitAudioContext)();ac=c;return new Promise((res,rej)=>{const p=c.decodeAudioData(ab.slice(0),res,rej);if(p&&p.then)p.then(res,rej)})}
+async function decodeAB(ab){if(!ab||ab.byteLength<16)throw new Error('empty file');const c=ac||new (window.AudioContext||window.webkitAudioContext)();ac=c;return new Promise((res,rej)=>{const p=c.decodeAudioData(ab.slice(0),res,rej);if(p&&p.then)p.then(res,rej)})}
 const decoded=new Map();
 async function dec(key,getter){if(decoded.has(key))return decoded.get(key);const p=(async()=>{const ab=await getter();if(!ab)throw new Error("this song's sound isn't on this device.");return decodeAB(ab instanceof Blob?await ab.arrayBuffer():ab)})();decoded.set(key,p);p.catch(()=>decoded.delete(key));
  if(decoded.size>6)decoded.delete(decoded.keys().next().value);return p}
@@ -983,9 +990,9 @@ async function realtime(OW,OH,fps,buf){if(range().mode==='canvas')throw new Erro
 
 /* ---------- the page ---------- */
 const songLabel=s=>s.name||'untitled';
-function paintSongs(){const sel=$('#song');sel.innerHTML=songs.map(s=>'<option value="'+esc(s.id)+'">'+esc(songLabel(s))+'</option>').join('')+(own?'<option value="own">'+esc(own.song.name)+' (your own)</option>':'')+TAKES.map(x=>'<option value="'+esc(x.id)+'">'+esc(takeLabel(x))+'</option>').join('');if(SG)sel.value=SG.id}
+function paintSongs(){const sel=$('#song');sel.innerHTML=songs.map(s=>'<option value="'+esc(s.id)+'">'+esc(songLabel(s)+(s.fromPack?' (song pack)':''))+'</option>').join('')+(own?'<option value="own">'+esc(own.song.name)+' (your own)</option>':'')+TAKES.map(x=>'<option value="'+esc(x.id)+'">'+esc(takeLabel(x))+'</option>').join('');if(SG)sel.value=SG.id}
 async function openSong(id){stop();const tr=TAKES.find(x=>x.id===id)||(!songs.length&&!own&&id!=='own'&&TAKES[0])||null;if(tr){try{await takeLoad(tr)}catch(e){TK=null}}else TK=null;
- SG=TK&&tr?TK.song:id==='own'&&own?own.song:songs.find(s=>s.id===id)||songs[0]||(own&&own.song)||null;if(!SG){$('#none').hidden=false;$('#app').hidden=true;$('#sticky').hidden=true;return}
+ SG=TK&&tr?TK.song:id==='own'&&own?own.song:songs.find(s=>s.id===id)||songs[0]||(own&&own.song)||null;if(!SG){$('#none').hidden=false;$('#app').hidden=true;sampleFrame();$('#sticky').hidden=true;return}
  $('#none').hidden=true;$('#app').hidden=false;$('#sticky').hidden=false;C.song=SG.id;save();$('#song').value=SG.id;LINES=linesOf(retimed(SG));MIX=null;ENV=null;lay.clear();
  paintRange();tPos=still();paintAud();paintTake();$('#tTitle').value=C.titles[SG.id]||'';$('#tTitle').placeholder=SG.name||'the song\'s name';sizePreview();requestAnimationFrame(pinPreview);warm();paintQuick();paintTiming();paintSeries()}
 function paintRange(){const {a,b,mode,len}=range();const opt=(i)=>{const l=LINES[i];return '<option value="'+i+'">'+fmtT(l.t0)+'  '+esc(l.x.slice(0,44))+(l.x.length>44?'…':'')+'</option>'};
@@ -1070,10 +1077,10 @@ const edGet=k=>LY()[k]||edDef(k);
 const edShown=k=>k==='words'||(k==='title'?!!C.x.title:!!(LY()[k]&&LY()[k].on));
 const edList=()=>['title','words','logo','cover'].filter(edShown);
 const keepAspect=k=>k==='cover'||k==='logo';
-function edMarks(){if(!ED.on)return;if(ED.sel==='video'&&VID&&L().bgType==='video'){const r=vidRect(VID.videoWidth,VID.videoHeight);g.save();g.strokeStyle='#2b8cff';g.lineWidth=Math.max(2,U()*.004);g.setLineDash([U()*.02,U()*.012]);g.strokeRect(r.x,r.y,r.w,r.h);g.setLineDash([]);g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';const s2='drag to reframe your video';const tw=g.measureText(s2).width+U()*.02;g.fillStyle='#2b8cff';g.fillRect(W/2-tw/2,H*.5-U()*.021,tw,U()*.042);g.fillStyle='#fff';g.fillText(s2,W/2-tw/2+U()*.01,H*.5-U()*.015);g.restore()}g.save();const lw=Math.max(2,U()*.004),hs=U()*.05;g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';if('letterSpacing' in g)g.letterSpacing='0px';
- for(const k of edList()){const b=boxPx(edGet(k)),sel=k===ED.sel;g.strokeStyle=sel?'#2b8cff':'rgba(43,140,255,.7)';g.lineWidth=sel?lw*1.6:lw;g.setLineDash(sel?[]:[U()*.02,U()*.012]);g.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);g.setLineDash([]);
-  const tw=g.measureText(EDN[k]).width+U()*.02;g.fillStyle=sel?'#2b8cff':'rgba(43,140,255,.75)';g.fillRect(b.x0,b.y0,tw,U()*.042);g.fillStyle='#ffffff';g.fillText(EDN[k],b.x0+U()*.01,b.y0+U()*.006);
-  if(sel){g.fillStyle='#2b8cff';g.fillRect(b.x1-hs*.7,b.y1-hs*.7,hs*1.4,hs*1.4);g.fillStyle='#ffffff';g.fillRect(b.x1-hs*.25,b.y1-hs*.25,hs*.5,hs*.5)}}
+function edMarks(){if(!ED.on)return;if(ED.sel==='video'&&VID&&L().bgType==='video'){const r=vidRect(VID.videoWidth,VID.videoHeight);g.save();g.strokeStyle='#8a5240';g.lineWidth=Math.max(2,U()*.004);g.setLineDash([U()*.02,U()*.012]);g.strokeRect(r.x,r.y,r.w,r.h);g.setLineDash([]);g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';const s2='drag to reframe your video';const tw=g.measureText(s2).width+U()*.02;g.fillStyle='#8a5240';g.fillRect(W/2-tw/2,H*.5-U()*.021,tw,U()*.042);g.fillStyle='#fff';g.fillText(s2,W/2-tw/2+U()*.01,H*.5-U()*.015);g.restore()}g.save();const lw=Math.max(2,U()*.004),hs=U()*.05;g.font='600 '+(U()*.03)+'px '+SYS;g.textBaseline='top';if('letterSpacing' in g)g.letterSpacing='0px';
+ for(const k of edList()){const b=boxPx(edGet(k)),sel=k===ED.sel;g.strokeStyle=sel?'#8a5240':'rgba(43,140,255,.7)';g.lineWidth=sel?lw*1.6:lw;g.setLineDash(sel?[]:[U()*.02,U()*.012]);g.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);g.setLineDash([]);
+  const tw=g.measureText(EDN[k]).width+U()*.02;g.fillStyle=sel?'#8a5240':'rgba(35,26,21,.75)';g.fillRect(b.x0,b.y0,tw,U()*.042);g.fillStyle='#ffffff';g.fillText(EDN[k],b.x0+U()*.01,b.y0+U()*.006);
+  if(sel){g.fillStyle='#8a5240';g.fillRect(b.x1-hs*.7,b.y1-hs*.7,hs*1.4,hs*1.4);g.fillStyle='#ffffff';g.fillRect(b.x1-hs*.25,b.y1-hs*.25,hs*.5,hs*.5)}}
  g.restore()}
 function edAt(e){const r=cv.getBoundingClientRect();return{fx:(e.clientX-r.left)/r.width,fy:(e.clientY-r.top)/r.height}}
 cv.addEventListener('pointerdown',e=>{if(!ED.on||!SG)return;e.preventDefault();const{fx,fy}=edAt(e),hx=U()*.07/W,hy=U()*.07/H;let k=null,mode='move';
@@ -1095,12 +1102,12 @@ function paintEd(){if(ED.sel==='video'){$('#edOn').setAttribute('aria-pressed',E
 const STYLED_BG={colour:'colour',gradient:'two colours',picture:'your picture',video:'your footage',visual:'moving visuals',wave:'the waveform',dot:'the dot',cover:'cover loop',rule:'house rule',steam:'kettle',desk:'studio desk',snow:'snow'};
 $('#edOn').onclick=()=>{ED.on=!ED.on;if(ED.on&&playing)stop();paintEd();draw()};
 $('#layers').onclick=e=>{const sel=e.target.closest('[data-sel]'),vis=e.target.closest('[data-vis]'),bgo=e.target.closest('[data-bgo]');
- if(bgo){const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('background'));if(h)h.scrollIntoView({behavior:'smooth'});return}
+ if(bgo){const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('background'));if(h){unfold(h);h.scrollIntoView({behavior:'smooth'})};return}
  if(vis){const k=vis.dataset.vis;if(k==='title'){C.x.title=!C.x.title;save();CT=clipTimes();paintRange();MIX=null;if(C.x.title)ED.sel='title';paintLook();lay.clear();draw();return}
   if(k==='cover'&&!PIC){$('#coverFile').dataset.layer='1';return $('#coverFile').click()}
   if(k==='logo'&&!LOGO)return $('#logoFile').click();
   const b=edGet(k);LY()[k]={...b,on:!(LY()[k]&&LY()[k].on)};if(LY()[k].on)ED.sel=k;changed(true);return}
- if(sel){const k=sel.dataset.sel;if(k==='background'){const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('background'));if(h)h.scrollIntoView({behavior:'smooth'});return}
+ if(sel){const k=sel.dataset.sel;if(k==='background'){const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('background'));if(h){unfold(h);h.scrollIntoView({behavior:'smooth'})};return}
   if(!edShown(k))return toast('that layer is hidden. tap shown to bring it back.');ED.sel=k;if(!ED.on){ED.on=true}paintEd();draw()}};
 $('#edAl').onclick=e=>{const v=e.target.closest('button');if(!v)return;if(ED.sel==='video')ED.sel='words';const k=ED.sel,A=safeA(),b=LY()[k]={...edGet(k)};
  b.x=v.dataset.v==='left'?A.x0/W:v.dataset.v==='right'?A.x1/W-b.w:(1-b.w)/2;if(k==='words'||k==='title')L().align=v.dataset.v;changed()};
@@ -1207,7 +1214,7 @@ $('#vCentre').onclick=()=>{VS().x=0;VS().y=0;vSet('zoom',VS().zoom)};
 $('#vAud').onclick=e=>{const b=e.target.closest('button');if(b){vSet('aud',b.dataset.v,1);if(b.dataset.v!=='off')mix().then(()=>paintVid()).catch(()=>{})}};
 $('#vVol').oninput=e=>{VS().vol=+e.target.value;paintVid()};$('#vVol').onchange=()=>vSet('vol',VS().vol,1);
 $('#vStep').onclick=e=>{const b=e.target.closest('button');if(b){vSet('step',b.dataset.v);eFiveNote&&$('#exp').open&&eFiveNote()}};
-$('#vReframe').onclick=()=>{const on=ED.on&&ED.sel==='video';ED.on=!on;ED.sel=on?'words':'video';if(ED.on&&playing)stop();if(ED.on&&!C.x.guides&&C.fmt==='9:16'){C.x.guides=true;save()}paintEd();paintVid();paintLook();draw()};
+$('#vReframe').onclick=()=>{const on=ED.on&&ED.sel==='video';ED.on=!on;ED.sel=on?'words':'video';if(ED.on&&playing)stop();paintEd();paintVid();paintLook();draw()};
 
 /* ---------- gentle motion with the music ---------- */
 /* reduced motion: the preview keeps still; the video still has what you chose */
@@ -1280,7 +1287,7 @@ function seriesMark(){if(!C.x.series||!SG)return;const A=safeA(),px=U()*.03,s=ca
 /* ---------- words timing for this song, here only: dep's timing is left as it is ---------- */
 /* timing is kept per song. a track of your own is keyed by its name and length, so one track's taps never land on another */
 const tk=sg=>!sg?'':sg.id==='own'?'own:'+(sg.name||'')+':'+Math.round(sg.dur||0):sg.id;
-const srcName=()=>SG&&SG.id==='own'?'the .lrc':'dep';
+const srcName=()=>SG&&SG.id==='own'?'the .lrc':SG&&SG.fromPack?'the song pack':'dep';
 function retimed(sg){if(!sg)return sg;const n=(C.wnudge||{})[tk(sg)]||0,rt=(C.retime||{})[tk(sg)]||{};if(!n&&!Object.keys(rt).length)return sg;
  return{...sg,lines:(sg.lines||[]).map((l,i)=>{if(l.t==null)return rt[i]!=null&&l.x?{...l,t:rt[i]+n}:l;const d=(rt[i]!=null?rt[i]-l.t:0)+n;if(!d)return l;return{...l,t:l.t+d,wt:l.wt?l.wt.map(x=>x==null?x:x+d):l.wt}})}}
 function relines(){if(!SG)return;stop();LINES=linesOf(retimed(SG));lay.clear();paintRange();tPos=still();MIX=null;draw();paintTiming()}
@@ -1316,6 +1323,7 @@ function postText(){if(!SG)return{cap:'',tags:'',alt:''};const lines=LINES.filte
  const d=Math.round(CT.ce-CT.cs),l=L(),said=lines.join(' / ');const alt='A '+d+'-second lyric video'+(nm?' for '+nm:'')+(C.artist?' by '+C.artist:'')+'. The words "'+(said.length>220?said.slice(0,217)+'…':said)+'" '+(STYLED[l.style]||'appear')+', over '+(SCENED[l.bgType]||'a background')+'.';
  const cr=tkCred(),lk=tkLink(),more=(cr.length?'\n\n'+cr.map(r=>r[0]+' '+r[1]).join('. ')+'.':'')+(lk&&!cap.includes(lk)?'\n'+lk:'');
  if(TKON())return{cap:tkStr('caption')||cap+more,tags,alt:tkStr('altText')||alt};
+ if(SG.fromPack)return{cap:SG.caption||cap+more,tags,alt:SG.altText||alt};
  return{cap:cap+more,tags,alt}}
 function paintPost(){const p=postText();$('#pCap').value=p.cap;$('#pTags').value=p.tags;$('#pAlt').value=p.alt;$('#eWorked').setAttribute('aria-pressed','false');$('#eWorkedNote').textContent=''}
 
@@ -1380,13 +1388,11 @@ function hookRank(secs){/* one of each repeated part: the first time it comes */
 function hookNo(){C.hookNo=C.hookNo||{};return C.hookNo[SG.id]||(C.hookNo[SG.id]=[])}
 function hookGuess(secs){if(secs.length<2)return null;const no=hookNo(),r=hookRank(secs);return r.find(x=>!no.includes(hookKey(x)))||r[0]||null}
 function hookLearn(s,good,k){const secs=secsOf(),f=hookF(s,secs),w=hookW(),lr=.2*(k||1)*(good?1:-1);for(const x in f)w[x]=Math.max(-3,Math.min(3,(w[x]||0)+lr*(f[x]-(x==='first'?.2:.5))));C.hookW=w;save()}
-function paintQuick(){if(!SG)return;const all=[...songs.map(s=>({id:s.id,n:songLabel(s)})),...(own?[{id:'own',n:own.song.name+' (your own)'}]:[]),...TAKES.map(x=>({id:x.id,n:takeLabel(x)}))];
- $('#qSong').innerHTML=all.slice(0,8).map(s=>'<button data-id="'+esc(s.id)+'" aria-pressed="'+(s.id===SG.id||(s.id==='own'&&SG===(own&&own.song)))+'">'+esc(s.n)+'</button>').join('')+(all.length>8?'<span class="note" style="margin:6px 0 0">more in the list at the top.</span>':'');
+function paintQuick(){if(!SG)return;
  const secs=secsOf(),h=hookGuess(secs),{a,mode}=range();
  const hk=$('#qHook');hk.innerHTML=secs.map(s=>{const w=LINES[s.a].x.split(/\s+/).slice(0,4).join(' ');return '<button data-a="'+s.a+'" data-b="'+s.b+'" aria-pressed="'+(mode!=='full'&&a===s.a)+'">'+esc(w)+(s===h?' <small>the hook?</small>':'')+'</button>'}).join('')+(h?'<div class="hookfb" role="group" aria-label="is the hook guess right?"><span class="note" style="margin:0">is that the hook?</span><button data-fb="1" data-a="'+h.a+'">yes</button><button data-fb="0" data-a="'+h.a+'">not it</button></div>':'');
  const wk=id=>(C.worked||{})[id]||0;const looks=[...C.saved.slice(-2).reverse(),...STARTERS,...(inPack(C.base)?[lookOf(C.base)]:[])].sort((a,b)=>wk(b.id)-wk(a.id));
  $('#qLook').innerHTML=looks.map(x=>'<button data-look="'+esc(x.id)+'" aria-pressed="'+(x.id===C.lookId)+'">'+esc(x.n)+(wk(x.id)?'<small>worked '+wk(x.id)+'×</small>':'')+'</button>').join('')+'<span class="note" style="margin:6px 0 0">more looks further down.</span>'}
-$('#qSong').onclick=e=>{const b=e.target.closest('button');if(b)openSong(b.dataset.id)};
 $('#qHook').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.fb!=null){const secs=secsOf(),s=secs.find(x=>x.a===+b.dataset.a);if(s){hookLearn(s,b.dataset.fb==='1');const no=hookNo(),k=hookKey(s);if(b.dataset.fb==='1'){const i=no.indexOf(k);if(i>=0)no.splice(i,1);save()}if(b.dataset.fb==='0'){if(!no.includes(k))no.push(k);save();const nx=hookGuess(secs);paintQuick();toast(nx?'noted. trying another part.':'noted.');if(nx)setRange({a:nx.a});return}toast('noted. it learns what you call a hook.');paintQuick()}return}const m=range().mode;setRange(m==='lines'?{a:+b.dataset.a,b:+b.dataset.b}:m==='full'?{mode:'reel',a:+b.dataset.a}:{a:+b.dataset.a})};
 $('#qLook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=document.querySelector('#looks button[data-look="'+b.dataset.look+'"]');if(t)t.click();paintQuick()};
 /* the preview stays in view on a phone: under the header */
@@ -1648,13 +1654,70 @@ $('#eBatch').onclick=e=>{const bp=e.target.closest('[data-bpost]');if(bp){bPick(
  if(d){const o=BOUT[+d.dataset.bdl];const a=document.createElement('a');a.href=o.url;a.download=o.name;document.body.append(a);a.click();a.remove();bPick(+d.dataset.bdl)}
  if(c){const o=BOUT[+c.dataset.bcap];navigator.clipboard.writeText(o.post.cap+'\n\n'+o.post.tags.split(/[\s,]+/).filter(Boolean).slice(0,3).join(' ')).then(()=>{c.textContent='copied.'}).catch(()=>{})}};
 
+/* ---------- song packs. in: a take, or a song with its words and audio. out: the caption and alt text with everything the pack already had.
+   nothing is saved until you have seen what is in it, and the one it replaces is kept ---------- */
+const SP=window.StitchSpine,isTakeA=a=>a.id==='take'||a.kind==='take-video';let spkBusy=false;
+const spkSay=(m,err)=>{const e=$('#spkSay');if(e)e.textContent=m;toast(m)};
+const pick=sel=>new Promise(res=>{const i=$(sel);i.value='';i.onchange=()=>res(i.files[0]||null);i.oncancel=()=>res(null);i.click()});
+const aBlob=a=>{const b=SP.assetBytes(a);return b?new File([b],a.name||a.kind,{type:a.mime}):null};
+const spkHas=async()=>{const n=await SP.store.prevs('ident').catch(()=>[]);const b=$('#spkBack');if(b)b.hidden=!n.length};
+async function takePut(rec){const d=await takeDb();if(!d)throw new Error('no store');await new Promise((res,rej)=>{const t=d.transaction('takes','readwrite');t.objectStore('takes').put(rec);t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error)});TAKES=[rec,...TAKES.filter(x=>x.id!==rec.id)]}
+const packSongs=async()=>((await media.get('packsongs'))||[]).filter(s=>s&&s.id&&Array.isArray(s.lines));
+async function songPut(sg,audio){const all=(await packSongs()).filter(x=>x.id!==sg.id);await media.put('packaud:'+sg.id,{blob:audio,name:audio.name||sg.name});await media.put('packsongs',all.concat(sg));decoded.delete('a:'+sg.id);songs=songs.filter(x=>x.id!==sg.id).concat(sg)}
+/* what take. sent, with whatever other tools have changed in the pack since */
+function handOf(p){const s=p.song,h=JSON.parse(JSON.stringify(((p.extensions||{}).take||{}).handoff||{})),c=s.credits||{},lk=(s.release||{}).link||h.releaseLink||null;
+ if(!Array.isArray(h.lines))h.lines=s.lines.filter(l=>l.text).map(l=>({text:l.text,songTimeSec:l.start,videoTimeSec:l.start}));
+ h.title=s.title||h.title||'untitled';h.credits={...(h.credits||{}),...Object.fromEntries(['writer','producer','featured','release'].filter(k=>c[k]).map(k=>[k,c[k]]))};h.releaseLink=lk;h.endCard={...(h.endCard||{}),text:h.title,link:lk};if(s.caption)h.caption=s.caption;if(s.altText)h.altText=s.altText;return h}
+async function spkOpen(raw,video,videoName){if(spkBusy)return;spkBusy=true;try{
+ const rd=await SP.read(raw);if(!rd.ok)return spkSay('that song pack won\'t open. '+rd.errors.slice(0,2).join(' ')+' nothing has changed.');
+ const p=rd.pack,s=p.song,sid=s.id,ta=p.assets.find(isTakeA),filmed=!!(ta||((p.extensions.take||{}).handoff)),id=(filmed?'take:':'pack:')+sid,was=filmed?TAKES.find(x=>x.id===id):songs.find(x=>x.id===id&&x.fromPack),base=await SP.store.base('ident',sid).catch(()=>null)||null;
+ let vid=video||aBlob(ta),aud=aBlob(SP.mainAsset(p)),orig=aBlob(p.assets.find(a=>a.id==='original'));const timed=s.lines.some(l=>l.start!=null&&l.text);
+ if(!filmed&&!timed)return spkSay('none of the lines in that pack are timed yet, so there is nothing to put on a video. tap them in dep. first. nothing has changed.');
+ const h=filmed?handOf(p):null,say=filmed?['a take'+(ta&&ta.name?', '+ta.name:'')+'. it starts '+fmtT(+((h.anchor||{}).songTimeSec)||0)+' into the song, sound '+(h.soundChoice==='original'?'the original song':'live')+(+h.syncNudgeSec?', nudged '+h.syncNudgeSec+' s':'')+'.']:[];
+ const a=await SP.look(was?base:null,p,{title:(s.title||'untitled')+'.',lead:say.concat(was?['you have this one here already.']:[]),warn:rd.warnings,have:[...(vid&&ta?[ta.id]:[]),...(was?p.assets.map(x=>x.id):[])],choices:[{id:'use',go:true,label:was?'use this one instead.':!vid&&filmed?'choose the take video.':!aud&&!filmed?'choose the audio.':'bring it in.'}],close:'not now.'});
+ if(!a)return spkSay('left as it was.');
+ if(filmed&&!vid){vid=was&&ta&&was.videoName===ta.name?was.video:await pick('#spkVid');if(!vid)return spkSay('no video chosen. nothing has changed.')}
+ if(!filmed&&!aud){aud=was?((await media.get('packaud:'+id))||{}).blob:await pick('#spkAud');if(!aud)return spkSay('no audio chosen. nothing has changed.')}
+ if(!filmed){try{await decodeAB(await aud.arrayBuffer())}catch(e){return spkSay('its audio won\'t open here. nothing has changed.')}}
+ if(was)try{await SP.store.keep('ident',s.title||'untitled',filmed?{rec:was,base}:{song:was,audio:((await media.get('packaud:'+id))||{}).blob,base})}catch(e){return spkSay('this device couldn\'t keep the one you have now, so nothing was changed. free up some space.')}
+ try{if(filmed){const dsg=songs.find(x=>!x.fromPack&&(x.id===sid||x.packSong===sid||(x.pack&&x.pack.song&&x.pack.song.id===sid)));
+   await takePut({id,packSong:sid,song:dsg?dsg.id:null,at:Date.now(),title:h.title,handoff:h,video:vid,videoName:(ta&&ta.name)||videoName||vid.name||'take',instrumental:aud||(was&&was.instrumental)||null,instrumentalName:aud?aud.name:(was&&was.instrumentalName)||null,original:orig||(was&&was.original)||null,originalName:orig?orig.name:(was&&was.originalName)||null,originalFrom:orig||was&&was.original?'file':null})}
+  else{const d=SP.toDep(p).set;await songPut({id,fromPack:true,packSong:sid,name:d.name||'untitled',lines:d.lines||[],sections:d.sections||[],bpm:d.bpm||null,off:d.off||0,dur:await durOf(aud),layers:[],credits:d.credits,releaseLink:d.releaseLink,caption:s.caption||'',altText:s.altText||''},aud)}
+  await SP.store.setBase('ident',sid,SP.slim(p,isTakeA))}catch(e){return spkSay('this device couldn\'t keep it. is it full? nothing was replaced.')}
+ paintSongs();await openSong(id);await spkHas();
+ const miss=filmed?[!TK||!TK.inst?'the instrumental':'',h.soundChoice==='original'&&(!TK||!TK.orig)?'the original song':''].filter(Boolean):[];
+ spkSay((filmed?'your take is in, synced: the sound from '+fmtT(TK?TK.anchor:0)+', the words on their lines.':'"'+(s.title||'untitled')+'" is in, words on their lines.')+(miss.length?' not in the pack: '+miss.join(' and ')+'. add '+(miss.length>1?'them':'it')+' under sound.':''))}
+ catch(e){spkSay('that didn\'t work. nothing was replaced.')}finally{spkBusy=false}}
+$$('.spkIn').forEach(b=>b.onclick=()=>{$('#spkFile').value='';$('#spkFile').click()});
+$('#spkFile').onchange=async e=>{const fs=[...e.target.files],v=fs.find(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v)$/i.test(f.name)),j=fs.filter(f=>f!==v);if(!j.length)return v?spkSay('that\'s the video on its own. choose the song pack, or both together.'):null;
+ if(j[0].size>60e6)return spkSay('that\'s too big to be a song pack. nothing has changed.');spkOpen(await j[0].text(),v||null,v&&v.name)};
+$('#spkBack').onclick=async()=>{const last=(await SP.store.prevs('ident')).sort((a,b)=>b.at-a.at)[0];if(!last)return spkHas();const d=last.data;try{if(d.rec)await takePut({...d.rec,at:Date.now()});else await songPut(d.song,d.audio);await SP.store.setBase('ident',(d.rec||d.song).packSong,d.base||null);await SP.store.drop(last.k)}catch(e){return spkSay('couldn\'t put it back. nothing has changed.')}
+ paintSongs();await openSong((d.rec||d.song).id);await spkHas();spkSay('"'+last.name+'" is back as it was.')};
+/* the pack out. a dep. song's own words, times and audio go with it, read as they are now */
+async function spkMake(post){const id=SG.packSong||(TK&&TKON()&&TK.rec.packSong);let base=id?await SP.store.base('ident',id).catch(()=>null)||null:null;
+ const dsg=!base&&(TKON()?songs.find(x=>x.id===TK.rec.song):!SG.fromPack&&SG.id!=='own'?SG:null);
+ if(dsg){const f={};for(const k of [dsg.id,...(dsg.layers||[]).map(l=>l.id),...(dsg.versions||[]).map(v=>v.id)])f[k]=await dget(dep,'audio',k)||null;base=(await SP.fromDep(dsg,f)).pack}
+ const own2={song:{title:SG.name||'',caption:post.cap,altText:post.alt},assets:[],ext:{tags:post.tags,look:C.lookId||'',format:C.fmt},status:{ident:'caption and alt text ready'}},wh=TKON()?(TK.h.worked||{}).hookLine:workedHook()!=null?LINES[workedHook()].x:'';if(wh)own2.song.workedHook=wh;
+ if(!base){const cr=TKON()?TK.h.credits:SG.credits;Object.assign(own2.song,{id:SP.uid('song'),lines:SP.keepIds((SG.lines||[]).filter(l=>l.x).map(l=>({id:'',text:l.x,section:'',start:l.t==null?null:l.t,end:null,voice:''})),[])});if(cr)own2.song.credits=Object.fromEntries(Object.entries(cr).filter(([,v])=>typeof v==='string'&&v));if(/^https:\/\//.test(tkLink()))own2.song.release={link:tkLink()};own2.song.words=own2.song.lines.map(l=>l.text).join('\n');
+  const b=await baseSrc();if(b)own2.assets.push(await SP.asset('instrumental','instrumental',b.name||SG.name,b.type||'',b.arrayBuffer?await b.arrayBuffer():b))}
+ return SP.write(base,own2,'ident')}
+async function spkSend(post,say){if(!SG)return;say('making the song pack…');try{const p=await spkMake(post),r=await SP.send(SP.toFile(p)),out=p.assets.filter(a=>!a.embedded);say(r.say+(out.length&&r.how!=='cancelled'&&r.how!=='failed'?' not inside it: '+out.map(a=>a.name||a.kind).join(', ')+'.':''))}catch(e){say('couldn\'t make the song pack. nothing has changed.')}}
+$('#spkOut').onclick=()=>spkSend(postText(),spkSay);$('#ePack').onclick=()=>spkSend({cap:$('#pCap').value,tags:$('#pTags').value,alt:$('#pAlt').value},m=>{$('#ePackN').textContent=m});
+
 /* ---------- start: dep's songs with timed words, then the song named in the link or the last one ---------- */
 /* the page style, kept with everything else */
-if(!C.ui)C.ui=document.documentElement.classList.contains('plain')?'plain':'dan';
+if(!C.ui||!C.uiPick)C.ui=document.documentElement.classList.contains('plain')?'plain':'dan';
 const paintUi=()=>{document.documentElement.classList.toggle('plain',C.ui==='plain');$$('#uiStyle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===C.ui))};paintUi();
-$('#uiStyle').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.ui=b.dataset.v;save();paintUi()};
+$('#uiStyle').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.ui=b.dataset.v;C.uiPick=true;save();paintUi()};
+/* the long list of controls folds up under its own headings. what you leave open stays open */
+function unfold(el){const d=el&&el.closest('details.fold');if(d)d.open=true}
+$$('#ctl>h2').forEach(h=>{const k=h.textContent.trim(),d=document.createElement('details'),s=document.createElement('summary');d.className='fold';d.dataset.k=k;h.before(d);let n=d.nextSibling;s.append(h);d.append(s);n=d.nextSibling;while(n&&!(n.nodeName==='H2')){const x=n.nextSibling;d.append(n);n=x}
+ d.open=!!(C.open&&C.open[k]);d.addEventListener('toggle',()=>{C.open=C.open||{};if(!!C.open[k]===d.open)return;C.open[k]=d.open;save()})});
+/* no timed song yet: one real frame, drawn by the same code as the videos, so the page never opens blank */
+function sampleFrame(){const c=$('#nonePic');if(!c)return;const k=[SG,LINES,CT];try{SG={id:'sample',name:'your song',dur:12,lines:[{t:1,x:'your words go here'},{t:4,x:'in time with the song'}]};LINES=linesOf(SG);CT={cs:0,ce:12,a:0,b:1};[W,H]=FMT['9:16'];c.width=W/2;c.height=H/2;lay.clear();frame(2.4,.5,c.getContext('2d'),true);c.hidden=false}catch(e){c.hidden=true}finally{[SG,LINES,CT]=k;lay.clear()}}
 window.__clips={frame:(t)=>{tPos=t;draw()},state:()=>({C,CT,lines:LINES.length,song:SG&&SG.id,tPos})};
 (async()=>{try{dep=await depDb();songs=((await dget(dep,'songs'))||[]).filter(s=>(s.lines||[]).some(l=>l.t!=null&&l.x)).sort((a,b)=>(a.name||'').localeCompare(b.name||''))}catch(e){songs=[]}
+ songs=songs.concat(await packSongs());spkHas();
  const rp=await media.get('picture');if(rp)await setPic(rp.blob).catch(()=>{});const rl=await media.get('logo');if(rl)LOGO=await createImageBitmap(rl.blob).catch(()=>null);const rv=await media.get('video');if(rv){await setVid(rv.blob).catch(()=>{});VIDCREDIT=rv.credit||null}
  if((L().bgType==='picture'&&!PIC)||(L().bgType==='video'&&!VID))L().bgType='colour';
  OWN=((await media.get('fonts'))||[]).filter(x=>x&&x.buf);
@@ -1665,7 +1728,9 @@ window.__clips={frame:(t)=>{tPos=t;draw()},state:()=>({C,CT,lines:LINES.length,s
  $('#tArtist').value=C.artist||'';paintSongs();paintLooks();paintMade();
  const want=decodeURIComponent((location.hash.match(/song=([^&]+)/)||[])[1]||'');const byName=want&&songs.find(s=>s.name===want||s.id===want);
  const wantT=decodeURIComponent((location.hash.match(/take=([^&]+)/)||[])[1]||'');const byTake=wantT&&TAKES.find(x=>x.id===wantT);
- await loadFont(L().font).catch(()=>{});await openSong(byTake?byTake.id:byName?byName.id:C.song);if(byTake)toast('your take is in, synced: the sound from '+fmtT(TK?TK.anchor:0)+', the words on their lines.');thumbsSoon()})();
+ await loadFont(L().font).catch(()=>{});await openSong(byTake?byTake.id:byName?byName.id:C.song);if(byTake)toast('your take is in, synced: the sound from '+fmtT(TK?TK.anchor:0)+', the words on their lines.');thumbsSoon();
+ /* take., on this same phone, left one to pick up: the same look first, and only then is it saved */
+ if(/from=take/.test(location.hash)){history.replaceState(null,'',location.pathname);const q=await new Promise(res=>{const o=indexedDB.open('take-db',1);o.onupgradeneeded=()=>o.result.createObjectStore('media');o.onerror=()=>res(null);o.onsuccess=()=>{const d=o.result,t=d.transaction('media','readwrite'),st=t.objectStore('media'),g=st.get('for-ident');g.onsuccess=()=>st.delete('for-ident');t.oncomplete=()=>{d.close();res(g.result||null)};t.onerror=()=>{d.close();res(null)}}});if(q&&q.pack)await spkOpen(q.pack,q.video,q.name);else spkSay('no take was waiting. open its song pack instead.')}})();
 })();
 </script>
 </body></html>

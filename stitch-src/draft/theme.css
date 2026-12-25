@@ -1,0 +1,306 @@
+@import "tailwindcss" source(none);
+@import "tailwindcss-safe-area";
+@import "../shell/base.css";
+@source "./";
+@source "../shell";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #e8e2d8;
+  --ink: #231a15;
+  --brick: #8a5240;
+  --bg: var(--paper);
+  --surface: var(--paper);
+  --text: var(--ink);
+  --dim: color-mix(in srgb, var(--ink) 68%, var(--paper));
+  --border: color-mix(in srgb, var(--ink) 22%, var(--paper));
+  --accent: var(--brick);
+  --brick-text: var(--brick);
+  --on-accent: var(--paper);
+  --radius: 0px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+html,
+body {
+  background: var(--paper);
+  /* The page itself never scrolls; the pad and the panels do.
+     Without this, a swipe that reaches the end of a panel chains
+     to the page behind the flipped stage and rubber-bands it. */
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: Jost, Futura, "Century Gothic", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  border-radius: 0 !important;
+}
+
+textarea,
+input,
+button {
+  font-family: inherit;
+}
+
+::selection {
+  background: var(--brick);
+  color: var(--paper);
+}
+
+/* Keyboard focus is always visible, in brick, square like
+   everything else. Touch and mouse focus do not trigger it. */
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="slider"]:focus-visible {
+  outline: 2px solid var(--brick);
+  outline-offset: -2px;
+}
+
+/* Number fields at 16px: smaller and iPhone zooms the page in
+   on focus, shoving the dock and waveform off screen. */
+input[type="number"] {
+  font-size: 16px;
+}
+
+/* Night mode: ink page, paper words. The lyric text is set
+   explicitly here, not left to inheritance, because form
+   controls on iPhone do not always inherit colour. Markers
+   keep their lifted brick (--brick-text). Caret is paper,
+   selection flips to paper on ink so both stay visible. */
+.app-night {
+  color-scheme: dark;
+}
+.app-night .pad-line:not(.pad-marker),
+.app-night input,
+.app-night textarea:not(.pad-line) {
+  color: #e8e2d8;
+}
+.app-night input,
+.app-night textarea {
+  caret-color: #e8e2d8;
+}
+.app-night ::selection {
+  background: #e8e2d8;
+  color: #231a15;
+}
+
+@layer base {
+  button,
+  [role="button"],
+  select,
+  summary,
+  input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+}
+
+.app-root {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.waveform-scroll {
+  scrollbar-width: thin;
+}
+.app-pad,
+.app-sheet {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Sheets overlay the stage at the pad's full size. Opening track.
+   or drafts. never squeezes the pad: it stays mounted underneath,
+   same width, same height, same scroll. The track sheet stays
+   mounted while closed (display: none) so its media element keeps
+   playing. */
+.app-sheet {
+  display: none;
+}
+.app-sheet-open {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  background: var(--bg);
+  touch-action: pan-y;
+}
+.app-drafts.app-sheet-open {
+  z-index: 30;
+}
+
+/* Landscape is keyed to .app-landscape, a class the app sets from
+   the measured viewport (width wider than height, short enough to
+   be a phone on its side) or from flip. in drafts. It is
+   deliberately not a bare orientation media query: in-app browsers
+   on iPhone can report a viewport whose height misses a max-height
+   cut-off, or never rotate at all. When flip. is on and the
+   viewport is still portrait, .app-rotated turns the whole page
+   sideways instead, so turning the phone still gets a landscape
+   page. --app-h is the page height in both cases (100dvw once
+   rotated).
+   Sideways with a track loaded (.app-split), the waveform sits
+   beside the pad: that is the one deliberate share, and what flip.
+   is for. Drafts. still overlays. Without a track, track. is a
+   sheet over the pad like portrait. */
+.app-root {
+  --app-h: calc(100dvh - var(--ss-bar, 0px));
+}
+.app-root.app-rotated {
+  --app-h: 100dvw;
+  position: fixed;
+  z-index: 50;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100dvw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  overflow: hidden;
+}
+
+@media (orientation: landscape) and (min-width: 1024px) and (min-height: 721px) {
+  .app-root:not(.app-landscape) .app-inner {
+    max-width: 56rem;
+  }
+}
+
+.app-landscape .app-inner {
+  max-width: 64rem;
+}
+.app-landscape .app-header .app-inner {
+  padding-block: 0.25rem;
+}
+.app-landscape .app-nav button {
+  min-height: 2rem;
+  padding-block: 0.2rem;
+}
+.app-landscape .waveform-box {
+  height: 4rem;
+}
+.app-landscape .pad-line {
+  min-height: 2.25rem;
+  font-size: 20px;
+  line-height: 1.35;
+  padding-block: 0.15rem;
+}
+.app-landscape .app-insert .app-inner {
+  padding-block: 0.3rem;
+  gap: 0.3rem;
+}
+.app-landscape .app-insert button {
+  min-height: 1.9rem;
+  padding-block: 0.15rem;
+}
+.app-landscape .app-write-row .app-inner {
+  padding-block: 0.3rem;
+}
+.app-landscape .app-big-btn {
+  padding-block: 0.45rem;
+}
+.app-landscape .app-big-label {
+  font-size: 1.45rem;
+}
+.app-landscape .app-restart-label {
+  font-size: 1.05rem;
+}
+.app-landscape .app-big-sub {
+  display: none;
+}
+.app-landscape .app-footer .app-inner {
+  padding-block: 0.25rem;
+}
+.app-landscape .app-footer-status {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+}
+
+.app-landscape.app-split .app-stage {
+  display: grid;
+  grid-template-columns: minmax(300px, 44%) minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+.app-landscape.app-split .app-track {
+  position: static;
+  display: block;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+}
+.app-landscape.app-split .app-padwrap {
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+}
+.app-landscape.app-split .app-inner {
+  max-width: none;
+  padding-inline: 0.75rem;
+}
+/* Both columns scroll internally, with momentum on iPhone, and a
+   swipe inside one never chains to the page or the other column.
+   touch-action: pan-y hands vertical drags to the scroller even
+   when they start on a writing line, a button or a slider, which
+   otherwise swallow the gesture (a textarea tries to select or
+   scroll itself). The waveform keeps touch-none: dragging its
+   handles and pinch zoom are gestures of their own. */
+.app-landscape.app-split .app-track,
+.app-landscape.app-split .app-pad {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.app-landscape .pad-line,
+.app-landscape .app-pad textarea,
+.app-landscape .app-track button,
+.app-landscape .app-track input,
+.app-landscape .app-drafts button,
+.app-landscape .app-drafts textarea {
+  touch-action: pan-y;
+}
+.app-landscape.app-split .waveform-box {
+  height: 3.75rem;
+}
+.app-landscape.app-split .detection-box {
+  padding-block: 0.35rem;
+  gap: 0.35rem;
+}
+
+/* a 320 wide phone: the tempo row wraps rather than running off the side */
+@media (max-width: 374px) {
+  .app-footer .app-inner {
+    flex-wrap: wrap;
+  }
+  .app-big-btn {
+    min-width: 0;
+    padding-inline: 0.5rem;
+    gap: 0.4rem;
+  }
+}

@@ -1,0 +1,95 @@
+@import "tailwindcss" source(none);
+@import "tailwindcss-safe-area";
+@import "../shell/base.css";
+@source "./";
+@source "../shell";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+  --font-sans: "Jost", system-ui, -apple-system, sans-serif;
+}
+
+/* dan crane style: paper, ink and brick. as little design as possible.
+   the sheet is paper, so the page stays paper in both system modes. */
+:root {
+  color-scheme: light;
+  --bg: #e8e2d8;
+  --surface: #f1ebdf;
+  --text: #231a15;
+  --dim: rgba(35, 26, 21, 0.67);
+  --border: rgba(35, 26, 21, 0.28);
+  --accent: #8a5240;
+  --on-accent: #e8e2d8;
+  --radius: 0px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+  }
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.5rem;
+  }
+  input, textarea, select {
+    border-radius: 0;
+  }
+}
+
+/* the sheet scales with its container width, like a real page. */
+.sheet-wrap {
+  container-type: inline-size;
+}
+
+/* print: just the sheet, one a4 page. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: #e8e2d8;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .sheet-print {
+    width: 210mm !important;
+    height: 297mm !important;
+    max-height: 297mm;
+    overflow: hidden;
+    border: none !important;
+    margin: 0 !important;
+  }
+}
+
+/* a phone is narrower than the logo previews and the type sample want to be: they give way instead of pushing the page sideways */
+main {
+  overflow-wrap: break-word;
+}
+main figure {
+  min-width: 0;
+}

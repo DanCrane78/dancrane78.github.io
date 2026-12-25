@@ -1,0 +1,6 @@
+// label-content-name-mismatch is off: the tools' names start with the word on the button and leave out the small print under it, so voice control finds them.
+// axe over every tool at phone size: nothing critical or serious. node stitch/tests/a11y.e2e.js (after npm ci in stitch-src)
+const{run,sleep,ROOT}=require('./lib.js'),path=require('path');
+run('a11y',async({t,base,phone})=>{const all=['/stitch/','/stage/','/draft/','/take/','/ident/','/sleeve/','/press/','/next/','/stitch/library/'];
+ await Promise.all(all.map(async u=>{const p=await phone();await p.goto(base+u);await sleep(1800);if(u==='/press/')await p.getByRole('button',{name:'start a sheet.'}).click().then(()=>sleep(800));if(u==='/stage/')await p.click('#wSkip',{timeout:3000}).catch(()=>{});await p.addScriptTag({path:path.join(ROOT,'stitch-src/node_modules/axe-core/axe.min.js')});
+  const v=await p.evaluate(async()=>(await axe.run(document,{resultTypes:['violations'],rules:{'label-content-name-mismatch':{enabled:false}},runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']})).violations.filter(x=>/critical|serious/.test(x.impact)).map(x=>x.id+' '+x.nodes.length+': '+x.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+((n.any[0]||{}).message||'').slice(0,110)).join(' | ')));t(u,!v.length,v);await p.context().close()}))});

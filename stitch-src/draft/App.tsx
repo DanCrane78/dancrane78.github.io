@@ -1,0 +1,8008 @@
+import {
+useEffect,
+useLayoutEffect,
+useMemo,
+useRef,
+useState,
+type CSSProperties,
+type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, basePack, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
+import type { Pack } from "../shell/spine";
+import { fileToBase64 } from "../shell/sdk";
+import { estimateTempo, type TempoEstimate } from "./tempo";
+import {
+  beatHeader,
+  deleteSelection,
+  isFullLineSelection,
+  normalizeSelection,
+  parseBeatHeader,
+  replaceSelection,
+  selectionLineCount,
+  selectionText,
+  shiftLineTimings,
+  trimLineTimings,
+  wholePadSelection,
+  type PadPoint,
+  type PadSelection,
+} from "./padText";
+import {
+  clickLoopSeconds,
+  clickSamples,
+  loopPositionAt,
+  restartPosition,
+  wrapIntoLoop,
+} from "./playback";
+import {
+  analyseSections,
+  bankSize,
+  cleanWord,
+  endWord,
+  findRhymes,
+  internalRhymes,
+  syllablesInLine,
+} from "./rhyme";
+
+
+/* A song pack read back in, normalised for the preview. Null
+   means the pack did not carry it, so the pad keeps its own. */
+type PackPreview = {
+  fileName: string;
+  title: string;
+  body: string;
+  tempo: number | null;
+  beatsPerBar: number | null;
+  loopBars: number | null;
+  sections: { name: string; bars: number | null }[];
+  timingsCount: number;
+  lineTimings: (number | null)[];
+  beatName: string;
+  audioName: string;
+  audioDuration: number;
+  audioEmbedded: { name: string; type: string; dataBase64: string } | null;
+  loop: { whole: boolean; start: number; end: number; beatOffset: number } | null;
+  exportedFrom: string;
+  exportedAt: string;
+  missing: string[];
+};
+
+const LOOP_CHOICES = [1, 2, 4, 8];
+
+/* ---------- words ---------- */
+
+function bodyFromLines(lines: string[]): string {
+  const copy = [...lines];
+  while (copy.length > 0 && (copy[copy.length - 1] ?? "").trim() === "") copy.pop();
+  return copy.join("\n");
+}
+
+function linesFromBody(body: string): string[] {
+  return body === "" ? [""] : body.split("\n");
+}
+
+function lrcTime(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds - mins * 60;
+  return `[${String(mins).padStart(2, "0")}:${secs.toFixed(2).padStart(5, "0")}]`;
+}
+
+/* ---------- sections ---------- */
+
+type Marker = { name: string; kind: string; bars: number | null };
+
+type Section = {
+  start: number;
+  end: number;
+  markerLine: number | null;
+  name: string;
+  kind: string | null;
+  bars: number | null;
+};
+
+function parseMarker(line: string): Marker | null {
+  const outer = line.trim().match(/^\[\s*(.+?)\s*\]$/);
+  if (!outer) return null;
+  const inner = (outer[1] ?? "").match(/^(.*?)(?:\s+(\d+)\s*bars?)?$/i);
+  if (!inner) return null;
+  const name = (inner[1] ?? "").trim().toLowerCase();
+  if (!name) return null;
+  const bars = inner[2] ? Math.min(128, Math.max(1, Number(inner[2]))) : null;
+  return { name, kind: name.split(/\s+/)[0] ?? name, bars };
+}
+
+function markerWithBars(marker: Marker, bars: number): string {
+  return `[${marker.name} ${Math.min(128, Math.max(1, bars))} bars]`;
+}
+
+function parseSections(lines: string[]): Section[] {
+  const sections: Section[] = [];
+  let start = 0;
+  let marker = parseMarker(lines[0] ?? "");
+  for (let i = 1; i < lines.length; i++) {
+    const next = parseMarker(lines[i] ?? "");
+    if (next) {
+      sections.push({
+        start,
+        end: i,
+        markerLine: marker ? start : null,
+        name: marker?.name ?? "",
+        kind: marker?.kind ?? null,
+        bars: marker?.bars ?? null,
+      });
+      start = i;
+      marker = next;
+    }
+  }
+  sections.push({
+    start,
+    end: lines.length,
+    markerLine: marker ? start : null,
+    name: marker?.name ?? "",
+    kind: marker?.kind ?? null,
+    bars: marker?.bars ?? null,
+  });
+  return sections;
+}
+
+function sectionForLine(sections: Section[], lineIndex: number): Section {
+  const found = sections.find((s) => lineIndex >= s.start && lineIndex < s.end);
+  return found ?? sections[sections.length - 1] ?? { start: 0, end: 1, markerLine: null, name: "", kind: null, bars: null };
+}
+
+function sectionDuration(section: Section, loopBars: number): number {
+  return section.bars ?? (section.kind === "instrumental" ? 4 : loopBars);
+}
+
+function sectionLabel(section: Section, sectionCount: number): string {
+  if (section.name) return section.name;
+  return sectionCount <= 1 ? "the draft" : "opening";
+}
+
+function lrcFromLines(
+  lines: string[],
+  tempo: number,
+  beatsPerBar: number,
+  title: string,
+  loopBars: number,
+  beatName: string,
+  lineTimings: (number | null)[],
+): string {
+  const barSeconds = (beatsPerBar * 60) / tempo;
+  const out: string[] = [];
+  if (title.trim()) out.push(`[ti:${title.trim().replace(/[[\]]/g, "")}]`);
+  // The beat and tempo ride in the header tags, the .lrc way of
+  // saying what the words were written over.
+  out.push(`[al:${beatHeader(beatName, tempo).replace(/[[\]]/g, "")}]`);
+  let cursorBars = 0;
+  for (const section of parseSections(lines)) {
+    const duration = sectionDuration(section, loopBars);
+    const lyricIndexes: number[] = [];
+    for (let i = section.start; i < section.end; i++) {
+      if (i === section.markerLine) continue;
+      if ((lines[i] ?? "").trim() === "") continue;
+      lyricIndexes.push(i);
+    }
+    if (section.kind === "instrumental" && section.markerLine != null) {
+      const markerText = (lines[section.markerLine] ?? "").trim() || "[instrumental 4 bars]";
+      const at = lineTimings[section.markerLine];
+      out.push(`${lrcTime(at ?? cursorBars * barSeconds)}${markerText}`);
+    }
+    lyricIndexes.forEach((lineIndex, i) => {
+      const atBars = cursorBars + (duration * i) / Math.max(1, lyricIndexes.length);
+      // A timing that came in with the words wins over the
+      // section-counted estimate.
+      const at = lineTimings[lineIndex] ?? atBars * barSeconds;
+      out.push(`${lrcTime(at)}${(lines[lineIndex] ?? "").trim()}`);
+    });
+    // A marked section takes its bars even before words land in it,
+    // matching the pad's own section timing. Only unmarked empty
+    // space before the first marker takes no time.
+    if (section.markerLine != null || lyricIndexes.length > 0) {
+      cursorBars += duration;
+    }
+  }
+  return out.join("\n");
+}
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // safari asks before it downloads. a slow yes still needs the link
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
+  }
+}
+
+/* ---------- playback helpers ----------
+   While the app is in front of you the beat plays through Web
+   Audio: the decoded instrumental (or a generated click buffer)
+   with loop points, wrapped by the audio clock sample-accurately.
+   That is what makes the loop gapless. A media element looping
+   natively pauses briefly at the boundary on iPhone, which is
+   off-putting mid-line, so the element is no longer the writing
+   engine. It is the background hand-over instead: iOS suspends
+   Web Audio when you leave the app or lock the phone, but a
+   plain media element keeps playing there with lock-screen
+   controls, so on the way out the loop is sliced to a little WAV
+   for the element, and on the way back Web Audio takes over at
+   the same place. Files that would not decode still play through
+   the element in front too, looping by seeking, as before. */
+
+function encodeWav(channels: Float32Array[], sampleRate: number): Blob {
+  const frames = channels[0]?.length ?? 0;
+  const channelCount = Math.max(1, channels.length);
+  const bytes = 44 + frames * channelCount * 2;
+  const buffer = new ArrayBuffer(bytes);
+  const view = new DataView(buffer);
+  const writeText = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
+  };
+  writeText(0, "RIFF");
+  view.setUint32(4, bytes - 8, true);
+  writeText(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, channelCount, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * channelCount * 2, true);
+  view.setUint16(32, channelCount * 2, true);
+  view.setUint16(34, 16, true);
+  writeText(36, "data");
+  view.setUint32(40, frames * channelCount * 2, true);
+  let offset = 44;
+  for (let i = 0; i < frames; i++) {
+    for (let c = 0; c < channelCount; c++) {
+      const sample = Math.max(-1, Math.min(1, channels[c]?.[i] ?? 0));
+      view.setInt16(offset, Math.round(sample * 32767), true);
+      offset += 2;
+    }
+  }
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+function sliceToWav(buffer: AudioBuffer, start: number, end: number): Blob {
+  const from = Math.max(0, Math.floor(start * buffer.sampleRate));
+  const to = Math.min(buffer.length, Math.ceil(end * buffer.sampleRate));
+  const channels: Float32Array[] = [];
+  for (let c = 0; c < Math.min(2, buffer.numberOfChannels); c++) {
+    channels.push(buffer.getChannelData(c).slice(from, Math.max(from + 1, to)));
+  }
+  return encodeWav(channels, buffer.sampleRate);
+}
+
+function clickLoopWav(tempo: number, beatsPerBar: number, bars: number): Blob {
+  const sampleRate = 44100;
+  return encodeWav([clickSamples(tempo, beatsPerBar, bars, sampleRate)], sampleRate);
+}
+
+// Safari 17+: asking for a "playback" audio session is what lets web
+// audio carry on in the background and ignore the silent switch.
+function askForPlaybackSession() {
+  try {
+    const session = (
+      navigator as unknown as { audioSession?: { type: string } }
+    ).audioSession;
+    if (session) session.type = "playback";
+  } catch {
+    /* older browser: carry on without it */
+  }
+}
+
+function fmtTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+function fmtTimeCents(seconds: number): string {
+  const cents = Math.floor((seconds % 1) * 100);
+  return `${fmtTime(seconds)}.${String(cents).padStart(2, "0")}`;
+}
+
+function fileStem(title: string): string {
+  const slug = title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "draft";
+}
+
+
+/* ---------- keeping work safe ----------
+   Three layers, because each one fails differently:
+   - the server draft (words, tempo, loop, first beat, and the
+     instrumental's name) autosaves as before;
+   - a local backup of the pad in localStorage, written on every
+     change, so a failed save or a killed tab loses nothing: on
+     reopen it is offered back, never silently applied;
+   - the instrumental file itself in IndexedDB on this device,
+     keyed by draft, so reopening a draft brings its beat back
+     with its loop. If the file cannot be kept (quota, private
+     browsing), the name, loop and first beat still save, and
+     the app says plainly that the file needs adding again.
+   Destructive moves (delete, clear, replace) also drop a copy
+   into a small recovery list in localStorage, so undo survives
+   a reload, not just the tap. */
+
+type TrackMeta = {
+  trackName: string;
+  trackDuration: number;
+  loopWhole: boolean;
+  loopStart: number;
+  loopEnd: number;
+  beatOffset: number;
+};
+
+type PadSnapshot = {
+  title: string;
+  body: string;
+  tempo: number;
+  loopBars: number;
+  beatsPerBar: number;
+  // Seconds per pad line, null where a line has no timing.
+  // Carried in from a song pack, shown in the margin, saved
+  // with the draft, and sent back out in pack and .lrc.
+  lineTimings: (number | null)[];
+} & TrackMeta;
+
+const EMPTY_TRACK_META: TrackMeta = {
+  trackName: "",
+  trackDuration: 0,
+  loopWhole: true,
+  loopStart: 0,
+  loopEnd: 0,
+  beatOffset: 0,
+};
+
+function clampNumber(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function round3(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+/* Loop and first beat, clamped to the track they belong to.
+   A pack (or an old save) can carry a loop past the end of the
+   file, backwards, or negative; landing it raw would break
+   playback quietly, so it is pulled inside and the caller can
+   say so. */
+function clampTrackMeta(meta: TrackMeta): { meta: TrackMeta; clamped: boolean } {
+  const duration = Number.isFinite(meta.trackDuration)
+    ? clampNumber(meta.trackDuration, 0, 86400)
+    : 0;
+  const cap = duration > 0 ? duration : 86400;
+  let loopStart = Number.isFinite(meta.loopStart)
+    ? clampNumber(meta.loopStart, 0, cap)
+    : 0;
+  let loopEnd = Number.isFinite(meta.loopEnd)
+    ? clampNumber(meta.loopEnd, 0, cap)
+    : 0;
+  let beatOffset = Number.isFinite(meta.beatOffset)
+    ? clampNumber(meta.beatOffset, 0, cap)
+    : 0;
+  if (!meta.loopWhole && loopEnd <= loopStart) {
+    // A backwards or empty region is not a loop. Fall back to the
+    // whole track rather than a region that can never play.
+    loopStart = 0;
+    loopEnd = duration;
+    return {
+      meta: { ...meta, trackDuration: duration, loopWhole: true, loopStart, loopEnd, beatOffset },
+      clamped: true,
+    };
+  }
+  const clamped =
+    duration !== meta.trackDuration ||
+    loopStart !== meta.loopStart ||
+    loopEnd !== meta.loopEnd ||
+    beatOffset !== meta.beatOffset;
+  loopStart = round3(loopStart);
+  loopEnd = round3(loopEnd);
+  beatOffset = round3(beatOffset);
+  return {
+    meta: {
+      trackName: meta.trackName.slice(0, 300),
+      trackDuration: round3(duration),
+      loopWhole: meta.loopWhole,
+      loopStart,
+      loopEnd,
+      beatOffset,
+    },
+    clamped,
+  };
+}
+
+const BACKUP_KEY = "draft-local-backup";
+const RECOVERY_KEY = "draft-recovery";
+
+type LocalBackup = { id: number | null; at: string; pad: PadSnapshot };
+
+type RecoveryEntry = {
+  id: string;
+  label: string;
+  at: string;
+  pad: PadSnapshot;
+  // Where this copy's instrumental file is kept on this device,
+  // so restoring the copy can bring the beat back too.
+  trackKey?: string;
+  // True only for a deleted draft: dismissing that recovery
+  // also deletes its kept instrumental file from this device.
+  ownsTrack?: boolean;
+};
+
+function readLocalBackups(): LocalBackup[] {
+  try {
+    const raw = window.localStorage.getItem(BACKUP_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as LocalBackup[] | LocalBackup;
+    const list = Array.isArray(parsed) ? parsed : [parsed];
+    return list
+      .filter(
+        (backup) =>
+          backup &&
+          typeof backup === "object" &&
+          backup.pad &&
+          typeof backup.pad.body === "string",
+      )
+      .map((backup) => ({
+        ...backup,
+        pad: { ...backup.pad, lineTimings: backup.pad.lineTimings ?? [] },
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalBackup(backup: LocalBackup): boolean {
+  try {
+    const rest = readLocalBackups().filter((b) => b.id !== backup.id);
+    window.localStorage.setItem(
+      BACKUP_KEY,
+      JSON.stringify([backup, ...rest].slice(0, 5)),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function removeLocalBackup(id: number | null, padJson?: string) {
+  try {
+    const rest = readLocalBackups().filter(
+      (b) => !(b.id === id && (padJson == null || JSON.stringify(b.pad) === padJson)),
+    );
+    if (rest.length === 0) window.localStorage.removeItem(BACKUP_KEY);
+    else window.localStorage.setItem(BACKUP_KEY, JSON.stringify(rest));
+  } catch {
+    /* nothing to clear */
+  }
+}
+
+function readRecovery(): RecoveryEntry[] {
+  try {
+    const raw = window.localStorage.getItem(RECOVERY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as RecoveryEntry[];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (entry) =>
+          entry &&
+          typeof entry.id === "string" &&
+          typeof entry.label === "string" &&
+          entry.pad &&
+          typeof entry.pad.body === "string",
+      )
+      .map((entry) => ({
+        ...entry,
+        pad: { ...entry.pad, lineTimings: entry.pad.lineTimings ?? [] },
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function writeRecovery(entries: RecoveryEntry[]) {
+  try {
+    window.localStorage.setItem(RECOVERY_KEY, JSON.stringify(entries.slice(0, 5)));
+  } catch {
+    /* recovery is best-effort on top of confirm + undo in memory */
+  }
+}
+
+/* The instrumental file, kept on this device. Two stores: the
+   blob (big, written once when the file is picked) and its meta
+   (small, rewritten as the loop moves), so dragging a handle
+   never rewrites megabytes. */
+function trackKeyFor(id: number | null): string {
+  return id != null ? `draft-${id}` : "new-draft";
+}
+
+function openTrackDb(): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
+    try {
+      const request = window.indexedDB.open("draft-instrumental", 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains("blobs")) db.createObjectStore("blobs");
+        if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+      request.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function idbRequest<T>(request: IDBRequest<T>): Promise<T | null> {
+  return new Promise((resolve) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+  });
+}
+
+async function idbPut(store: string, key: string, value: unknown): Promise<boolean> {
+  const db = await openTrackDb();
+  if (!db) return false;
+  try {
+    const tx = db.transaction(store, "readwrite");
+    const done = new Promise<boolean>((resolve) => {
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    });
+    tx.objectStore(store).put(value, key);
+    const ok = await done;
+    db.close();
+    return ok;
+  } catch {
+    db.close();
+    return false;
+  }
+}
+
+async function idbGet<T>(store: string, key: string): Promise<T | null> {
+  const db = await openTrackDb();
+  if (!db) return null;
+  try {
+    const value = await idbRequest<T>(
+      db.transaction(store, "readonly").objectStore(store).get(key) as IDBRequest<T>,
+    );
+    db.close();
+    return value == null ? null : await StitchSpine.fresh(value);
+  } catch {
+    db.close();
+    return null;
+  }
+}
+
+async function idbDelete(store: string, key: string): Promise<void> {
+  const db = await openTrackDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(store, "readwrite");
+    tx.objectStore(store).delete(key);
+    await new Promise<void>((resolve) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    });
+  } catch {
+    /* best effort */
+  }
+  db.close();
+}
+
+type StoredTrack = { blob: Blob; name: string; type: string };
+
+async function storeTrackBlob(key: string, file: File): Promise<boolean> {
+  return idbPut("blobs", key, {
+    blob: file,
+    name: file.name,
+    type: file.type,
+  } satisfies StoredTrack);
+}
+
+async function moveTrackEntry(from: string, to: string): Promise<void> {
+  if (from === to) return;
+  const stored = await idbGet<StoredTrack>("blobs", from);
+  const meta = await idbGet<TrackMeta>("meta", from);
+  // the old copy only goes once the new one is really in
+  if (stored && (await idbPut("blobs", to, stored))) await idbDelete("blobs", from);
+  if (meta && (await idbPut("meta", to, meta))) await idbDelete("meta", from);
+}
+
+/* ---------- app ---------- */
+
+export function App() {
+  const queryClient = useQueryClient();
+  const draftsQuery = useQuery({
+    queryKey: ["drafts"],
+    queryFn: () => api.listDrafts({}),
+  });
+
+  const [loaded, setLoaded] = useState(false);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [title, setTitle] = useState("");
+  const [lines, setLines] = useState<string[]>([""]);
+  const [lineTimings, setLineTimings] = useState<(number | null)[]>([]);
+  // Importing an instrumental offers the dep. hand-off: a
+  // preview of the song pack, shared or downloaded only on a
+  // tap. Nothing syncs anywhere by itself.
+  const [depOffer, setDepOffer] = useState(false);
+  // Tapping a section marker offers deleting it: the marker
+  // alone, or the whole section with its lines. Either way it
+  // asks first and keeps an undo.
+  const [confirmDeleteSection, setConfirmDeleteSection] = useState<number | null>(null);
+  // Tapping the loop section on the waveform offers deleting
+  // it: the whole track loops instead, with undo.
+  const [loopDeleteOffer, setLoopDeleteOffer] = useState(false);
+  const [loopUndo, setLoopUndo] = useState<{
+    start: number;
+    end: number;
+  } | null>(null);
+  const [tempo, setTempo] = useState(92);
+  const [loopBars, setLoopBars] = useState(4);
+  const [beatsPerBar, setBeatsPerBar] = useState(4);
+  const [saveStatus, setSaveStatus] = useState("opening.");
+  const [sheet, setSheet] = useState<"write" | "track" | "drafts">("write");
+  const [focusLine, setFocusLine] = useState(0);
+  const [showSyllables, setShowSyllables] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("draft-syllables") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const [showRhymes, setShowRhymes] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("draft-rhymes") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  /* rhyme. help for tricky writing: scheme letters in the
+     margin, and a panel over the insert row with the line's
+     analysis and words that rhyme with its ending. The word
+     bank lives in the app (rhyme.ts); nothing is looked up. */
+  const [rhymeOpen, setRhymeOpen] = useState(false);
+  const [rhymeTarget, setRhymeTarget] = useState<string | null>(null);
+  const [rhymeSyllableFilter, setRhymeSyllableFilter] = useState(0);
+  const [rhymeMsg, setRhymeMsg] = useState("");
+  const [rhymeUndo, setRhymeUndo] = useState<{ index: number; prev: string } | null>(null);
+  /* Multi-line selection. The pad is one textarea per line, so a
+     selection across lines lives here as two points in the lines
+     array (padText.ts), never as a native selection. Ways in:
+     select. in the footer, then tap the first and last line
+     (the phone way); shift+click, shift+arrow keys, dragging
+     across lines with a mouse, or select-all twice (the laptop
+     ways). Cut, copy, paste, delete and typing all act on it,
+     and the cut/paste/delete side keeps an undo. */
+  const [padSelection, setPadSelection] = useState<PadSelection | null>(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectAnchorLine, setSelectAnchorLine] = useState<number | null>(null);
+  const [padUndo, setPadUndo] = useState<{
+    lines: string[];
+    lineTimings: (number | null)[];
+    caret: PadPoint;
+    label: string;
+  } | null>(null);
+  const [padMsg, setPadMsg] = useState("");
+  const padSelectionRef = useRef<PadSelection | null>(null);
+  padSelectionRef.current = padSelection;
+  const selectModeRef = useRef(false);
+  selectModeRef.current = selectMode;
+  const mouseDragRef = useRef<{ line: number; across: boolean } | null>(null);
+  // Lines cut or copied in the pad are kept here too. Reading
+  // the system clipboard back needs permission a phone may not
+  // give, and paste. must work for the lines you just cut.
+  // Long-press paste in the pad still brings in words copied
+  // elsewhere.
+  const padClipboardRef = useRef("");
+  const [clickOn, setClickOn] = useState(true);
+  // Night is remembered: reopening at night must not flash paper.
+  const [night, setNight] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("draft-night") === "on";
+    } catch {
+      return false;
+    }
+  });
+  const [exportMsg, setExportMsg] = useState("");
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  /* import words, e.g. from iPhone Notes: one import, in drafts. */
+  const [importText, setImportText] = useState("");
+  const [importName, setImportName] = useState("");
+  const [importMsg, setImportMsg] = useState("");
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const importFileRef = useRef<HTMLInputElement | null>(null);
+  /* song pack: one file carrying the song to dep., take. or
+     ident., or bringing one back. Nothing connects or syncs:
+     the writer carries the file over and confirms the preview
+     before anything lands in draft. */
+  const [packIncludeAudio, setPackIncludeAudio] = useState(true);
+  const [packBusy, setPackBusy] = useState(false);
+  const [packMsg, setPackMsg] = useState("");
+  const [packPreview, setPackPreview] = useState<PackPreview | null>(null);
+  /* The pack is built before the tap, like the merge pack: the
+     iPhone share sheet only opens off the tap itself, and
+     base64-encoding an instrumental after the tap can lose that
+     permission. packReady says the cached file matches the pad
+     as it stands now. */
+  const [packReady, setPackReady] = useState(false);
+  const packCacheRef = useRef<{ key: string; name: string; text: string } | null>(null);
+  const packBuildTokenRef = useRef(0);
+  /* the whole pack being looked at, for what draft. itself has no use for */
+  const packInRef = useRef<{ pack: Pack; song: string | null } | null>(null);
+  /* Local backup + recovery. backupOffer is an unsaved pad found
+     on this device at open; recovery holds copies dropped by
+     delete, clear and replace, so each one can be undone. */
+  const [backupOffer, setBackupOffer] = useState<LocalBackup | null>(
+    () => readLocalBackups()[0] ?? null,
+  );
+  const [recovery, setRecovery] = useState<RecoveryEntry[]>(() => readRecovery());
+  const [lastRecoveryId, setLastRecoveryId] = useState<string | null>(null);
+  const [trackKeepMsg, setTrackKeepMsg] = useState("");
+  const [confirmRemoveTrack, setConfirmRemoveTrack] = useState(false);
+  const [confirmReplaceTrack, setConfirmReplaceTrack] = useState(false);
+  const undoTrackRef = useRef<{
+    file: File;
+    meta: TrackMeta;
+    tempo: number;
+  } | null>(null);
+  const [undoTrackLabel, setUndoTrackLabel] = useState("");
+  const restoreTokenRef = useRef(0);
+  const [packConfirmReplace, setPackConfirmReplace] = useState(false);
+  const packFileRef = useRef<HTMLInputElement | null>(null);
+  const trackFileRef = useRef<File | null>(null);
+  const [trackFileSize, setTrackFileSize] = useState(0);
+
+  /* Instrumental: the file lives on this device (IndexedDB, keyed
+     by draft); its name, loop and first beat save with the draft.
+     trackName can be set with no trackUrl: that is a reference
+     whose file is not on this device yet, and track. says so. */
+  const [trackName, setTrackName] = useState("");
+  const [trackUrl, setTrackUrl] = useState<string | null>(null);
+  const [trackDuration, setTrackDuration] = useState(0);
+  const [trackTime, setTrackTime] = useState(0);
+  const [trackError, setTrackError] = useState("");
+  const [loopWhole, setLoopWhole] = useState(true);
+  const [loopStart, setLoopStart] = useState(0);
+  const [loopEnd, setLoopEnd] = useState(0);
+  const [trackVolume, setTrackVolume] = useState(0.9);
+  const [beatOffset, setBeatOffset] = useState(0);
+  const [trackClickOn, setTrackClickOn] = useState(false);
+  const [peaks, setPeaks] = useState<number[]>([]);
+  // Snap to whole bars by default: dragging a loop lands on bar lines
+  // straight away, so marking a verse or chorus is one drag.
+  const [snapMode, setSnapMode] = useState<"off" | "beat" | "bar">("bar");
+  const [markMsg, setMarkMsg] = useState("");
+  /* waveform zoom: 1 = whole track fits, up to 32x. waveViewStart
+     is the track time at the left edge of the waveform box. Holding
+     the waveform and pushing slides the track under the fixed loop
+     markers, which can take the view past either end of the file;
+     zooming, the pan slider and fit pull it back inside. */
+  const [waveZoom, setWaveZoom] = useState(1);
+  const [waveViewStart, setWaveViewStart] = useState(0);
+  const [trackDetailsOpen, setTrackDetailsOpen] = useState(false);
+  /* buzz when a loop handle lands on a new bar. Android and some
+     browsers expose navigator.vibrate; iPhone Safari does not, so
+     there the tick falls back to toggling a hidden native switch,
+     which iOS answers with a light haptic where it allows it. */
+  const [hapticsOn, setHapticsOn] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("draft-haptics") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const hapticsOnRef = useRef(hapticsOn);
+  hapticsOnRef.current = hapticsOn;
+  const lastTickRef = useRef(0);
+  const switchLabelRef = useRef<HTMLLabelElement | null>(null);
+  const loopPosRef = useRef({ start: 0, end: 0 });
+  /* landscape flip. The split layout keys off the measured viewport,
+     not an orientation media query alone: in-app browsers can report
+     a height that misses a max-height cut-off, and some never rotate
+     the page at all. flip. forces sideways either way; if the
+     viewport is still portrait the page itself turns (app-rotated),
+     so turning the phone still lands on a landscape page. */
+  const [sideways, setSideways] = useState(false);
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== "undefined" ? window.innerWidth : 390,
+    h: typeof window !== "undefined" ? window.innerHeight : 844,
+  }));
+  useEffect(() => {
+    const measure = () =>
+      setViewport((prev) => {
+        const next = { w: window.innerWidth, h: window.innerHeight };
+        return prev.w === next.w && prev.h === next.h ? prev : next;
+      });
+    const measureSoon = () => {
+      measure();
+      window.requestAnimationFrame(measure);
+      window.setTimeout(measure, 120);
+      window.setTimeout(measure, 400);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measureSoon);
+    window.visualViewport?.addEventListener("resize", measure);
+    const mq = window.matchMedia("(orientation: landscape)");
+    mq.addEventListener?.("change", measureSoon);
+    window.screen?.orientation?.addEventListener?.("change", measureSoon);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measureSoon);
+      window.visualViewport?.removeEventListener("resize", measure);
+      mq.removeEventListener?.("change", measureSoon);
+      window.screen?.orientation?.removeEventListener?.("change", measureSoon);
+    };
+  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("draft-haptics", hapticsOn ? "on" : "off");
+    } catch {
+      /* the toggle still works for this visit */
+    }
+  }, [hapticsOn]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("draft-night", night ? "on" : "off");
+      window.localStorage.setItem(
+        "draft-syllables",
+        showSyllables ? "on" : "off",
+      );
+      window.localStorage.setItem("draft-rhymes", showRhymes ? "on" : "off");
+    } catch {
+      /* the toggles still work for this visit */
+    }
+  }, [night, showSyllables, showRhymes]);
+  const autoLandscape =
+    viewport.w > viewport.h && viewport.h <= 720 && viewport.w >= 600;
+  const effectiveLandscape = sideways || autoLandscape;
+  const rotatedStage = sideways && viewport.w <= viewport.h;
+  const rotatedStageRef = useRef(false);
+  rotatedStageRef.current = rotatedStage;
+  // The track sheet overlays the pad in portrait, so opening it
+  // never squeezes the words. Sideways with a track loaded, the
+  // waveform sits beside the pad instead: that is what flip. is for.
+  const trackSheetOpen = sheet === "track";
+  const effectiveTrackOpen = trackSheetOpen || effectiveLandscape;
+  const splitOpenRef = useRef(false);
+  splitOpenRef.current = effectiveLandscape && Boolean(trackUrl);
+  const [detection, setDetection] = useState<TempoEstimate | null>(null);
+  const [detectionStatus, setDetectionStatus] = useState<
+    "idle" | "listening" | "done" | "failed"
+  >("idle");
+  const [detectionApplied, setDetectionApplied] = useState(false);
+  const [detectionDismissed, setDetectionDismissed] = useState(false);
+  const [tempoBeforeDetection, setTempoBeforeDetection] = useState<{
+    tempo: number;
+    beatOffset: number;
+  } | null>(null);
+  // A tempo the writer set themselves (by hand, by tapping, or saved in
+  // the draft they opened) is never overwritten by detection without
+  // them confirming. Only the untouched default can be replaced.
+  const tempoUserSetRef = useRef(false);
+  const beatOffsetRef = useRef(0);
+  const bufferRef = useRef<AudioBuffer | null>(null);
+  // Playback runs through a media element so iOS keeps it going when
+  // you leave the app or lock the phone. preparedKeyRef says what the
+  // element currently holds (whole track, a sliced loop, or the click
+  // loop); offsetRef maps element time back to track time.
+  const intendedRef = useRef(false);
+  // Which engine is sounding right now: Web Audio in front
+  // (gapless), the media element behind (background-proof), or
+  // neither. wa* describe the sounding Web Audio source so the
+  // playhead can be read off the audio clock.
+  const engineRef = useRef<"webaudio" | "element" | null>(null);
+  const waSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const waGainRef = useRef<GainNode | null>(null);
+  const waStartCtxRef = useRef(0);
+  const waStartPosRef = useRef(0);
+  const waLoopRef = useRef({ start: 0, end: 0, kind: "track" as "track" | "click" });
+  const waKeyRef = useRef("");
+  const clickBufferCacheRef = useRef<{ key: string; buffer: AudioBuffer } | null>(null);
+  const preparedKeyRef = useRef("");
+  const preparedKindRef = useRef<"whole" | "slice" | "seek" | "click" | "">("");
+  const offsetRef = useRef(0);
+  const loopBlobUrlRef = useRef<string | null>(null);
+  const prepareTokenRef = useRef(0);
+  const swappingRef = useRef(false);
+  const desiredPosRef = useRef(0);
+  const [backgroundMsg, setBackgroundMsg] = useState("");
+  const playingRef = useRef(false);
+  const loopRef = useRef({ whole: true, start: 0, end: 0 });
+  const playheadRef = useRef<HTMLDivElement | null>(null);
+  const timelineRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{
+    mode: "start" | "end" | "body";
+    fromX: number;
+    fromY: number;
+    moved: boolean;
+    // For "body": the view and loop as they were when the thumb
+    // landed, so the track slides under markers that stay put on
+    // screen, measured from the grab point with no drift.
+    origViewStart: number;
+    origStart: number;
+    origEnd: number;
+    origWhole: boolean;
+  } | null>(null);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{
+    startDist: number;
+    startZoom: number;
+    centerTime: number;
+  } | null>(null);
+  const trackElRef = useRef<HTMLAudioElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const trackUrlRef = useRef<string | null>(null);
+
+  const [playing, setPlaying] = useState(false);
+  const [playingSectionStart, setPlayingSectionStart] = useState(0);
+
+  const sections = parseSections(lines);
+  const focusSection = sectionForLine(sections, focusLine);
+  // With a track playing, sections advance by bars from the first beat.
+  const syncBarSeconds = (beatsPerBar * 60) / tempo;
+  const structureBars = sections.reduce(
+    (sum, section) => sum + sectionDuration(section, loopBars),
+    0,
+  );
+  const barsIntoTrack = Math.max(0, (trackTime - beatOffset) / syncBarSeconds);
+  const barsIntoStructure =
+    structureBars > 0 ? barsIntoTrack % structureBars : 0;
+  let syncedSection = sections[0];
+  let syncedBarInSection = 0;
+  {
+    let cursor = 0;
+    for (const section of sections) {
+      const duration = sectionDuration(section, loopBars);
+      if (barsIntoStructure < cursor + duration) {
+        syncedSection = section;
+        syncedBarInSection = Math.floor(barsIntoStructure - cursor);
+        break;
+      }
+      cursor += duration;
+    }
+  }
+  // Whole track playing: sections advance with the track. A looped
+  // part repeats inside one section, so the section you pressed
+  // play from stays lit instead of cycling the whole structure.
+  const playingSection =
+    trackUrl && playing && loopWhole && syncedSection
+      ? syncedSection
+      : sectionForLine(sections, playingSectionStart);
+  const activeSection = playing ? playingSection : focusSection;
+  const activeBars = sectionDuration(activeSection, loopBars);
+  const activeLabel = sectionLabel(activeSection, sections.length);
+  const focusMarker = parseMarker(lines[focusLine] ?? "");
+  /* Rhyme analysis of the whole pad: a scheme letter per lyric
+     line (capital rhymes, small is a near rhyme), syllable
+     counts, and each section's scheme and pattern. Recomputed
+     as the words change; the pad is small enough. */
+  const rhymeAnalysis = useMemo(
+    () =>
+      analyseSections(lines, parseSections(lines), (line) =>
+        parseMarker(line) !== null,
+      ),
+    [lines],
+  );
+  const focusSectionIndex = Math.max(
+    0,
+    sections.findIndex((s) => focusLine >= s.start && focusLine < s.end),
+  );
+  const focusSectionRhyme = rhymeAnalysis.sections[focusSectionIndex];
+  const focusLineRhyme = rhymeAnalysis.byLine.get(focusLine);
+  const focusEndWord = endWord(lines[focusLine] ?? "");
+  const rhymeWord = rhymeTarget ?? focusEndWord;
+  const rhymeSuggestions = useMemo(
+    () => findRhymes(rhymeWord, rhymeSyllableFilter),
+    [rhymeWord, rhymeSyllableFilter],
+  );
+  const focusInternalRhymes = useMemo(
+    () => internalRhymes(lines[focusLine] ?? ""),
+    [lines, focusLine],
+  );
+
+  // Tap a suggestion and it ends the line: replacing the ending
+  // it rhymes with, or joining the end if the line ends another
+  // way. Punctuation stays. Undo sits in the panel.
+  function putRhymeWord(word: string) {
+    const value = lines[focusLine] ?? "";
+    if (parseMarker(value)) {
+      setRhymeMsg("that line is a section marker. tap a lyric line first.");
+      return;
+    }
+    const trimmed = value.trimEnd();
+    const punct = trimmed.match(/[.!?…]+$/)?.[0] ?? "";
+    const core = punct ? trimmed.slice(0, -punct.length) : trimmed;
+    let next: string;
+    if (!core.trim()) {
+      next = word;
+    } else if (focusEndWord && cleanWord(rhymeWord) === focusEndWord) {
+      next = core.replace(/[A-Za-z'’]+(?=\s*$)/, word);
+    } else {
+      next = `${core} ${word}`;
+    }
+    next = `${next}${punct}`;
+    setRhymeUndo({ index: focusLine, prev: value });
+    setLine(focusLine, next);
+    setRhymeMsg(`'${word}' ends line ${focusLine + 1} now.`);
+    tick(15, true);
+  }
+  playingRef.current = playing;
+  beatOffsetRef.current = beatOffset;
+  loopRef.current = { whole: loopWhole, start: loopStart, end: loopEnd };
+  loopPosRef.current = { start: loopStart, end: loopEnd };
+
+  const idRef = useRef<number | null>(null);
+  const sessionRef = useRef(0);
+  const lastSavedRef = useRef<string | null>(null);
+  const snapshotRef = useRef("");
+  const rowRefs = useRef(new Map<number, HTMLTextAreaElement>());
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
+  const lineTimingsRef = useRef(lineTimings);
+  lineTimingsRef.current = lineTimings;
+  const focusLineRef = useRef(focusLine);
+  focusLineRef.current = focusLine;
+  const padRef = useRef<HTMLElement | null>(null);
+  const [pendingFocus, setPendingFocus] = useState<{
+    index: number;
+    caret: number;
+    selectTo?: number;
+  } | null>(null);
+
+  const body = bodyFromLines(lines);
+  // The snapshot is everything that saves with the draft: words,
+  // tempo, and the instrumental's name, loop and first beat.
+  // Moving a loop handle is a change worth saving, like a word.
+  const padSnapshot: PadSnapshot = {
+    title,
+    body,
+    lineTimings: trimLineTimings(lineTimings, lines.length),
+    tempo,
+    loopBars,
+    beatsPerBar,
+    trackName: trackName.slice(0, 300),
+    trackDuration: round3(trackDuration),
+    loopWhole,
+    loopStart: round3(loopStart),
+    loopEnd: round3(loopEnd),
+    beatOffset: round3(beatOffset),
+  };
+  const snapshot = JSON.stringify(padSnapshot);
+  snapshotRef.current = snapshot;
+  const padSnapshotRef = useRef(padSnapshot);
+  padSnapshotRef.current = padSnapshot;
+  const titleRef = useRef(title);
+  titleRef.current = title;
+  const recoveryRef = useRef(recovery);
+  recoveryRef.current = recovery;
+
+  /* ----- saving ----- */
+
+  /* Saves run one at a time, in order. Two overlapping saves of a
+     brand-new draft would both arrive with no id and create two
+     drafts; a queued save instead waits, then sends the latest
+     words against the id the first save came back with. A failed
+     save retries on its own until it lands, so "it will retry"
+     is true even if the writer stops typing. */
+  type SaveJob = { session: number; snapshot: string; id: number | null };
+  const saveInFlightRef = useRef(false);
+  const saveQueuedRef = useRef<SaveJob[]>([]);
+  const saveRetryRef = useRef<number | null>(null);
+  // The row id each session's first save came back with, so a
+  // queued save for a draft the writer has already left still
+  // lands on that draft instead of creating a second copy.
+  const sessionIdsRef = useRef(new Map<number, number>());
+
+  const saveMutation = useMutation({
+    mutationFn: (vars: SaveJob) => {
+      const parsed = JSON.parse(vars.snapshot) as PadSnapshot;
+      return api.saveDraft({ id: vars.id, ...parsed }, vars.session);
+    },
+    onSuccess: (data, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ["drafts"] });
+      sessionIdsRef.current.set(vars.session, data.draft.id);
+      // A brand-new draft just got its id: move its kept
+      // instrumental from the new-draft slot to its own key.
+      if (vars.id == null) {
+        void moveTrackEntry(trackKeyFor(null), trackKeyFor(data.draft.id));
+      }
+      if (vars.session === sessionRef.current) {
+        idRef.current = data.draft.id;
+        setActiveId(data.draft.id);
+        lastSavedRef.current = vars.snapshot;
+        if (snapshotRef.current === vars.snapshot) {
+          setSaveStatus("saved.");
+          // The server has these exact words now, so the local
+          // backup of them has done its job.
+          removeLocalBackup(data.draft.id, vars.snapshot);
+          removeLocalBackup(null, vars.snapshot);
+        }
+      }
+    },
+    onError: (error, vars) => {
+      const gone =
+        error instanceof Error && error.message.includes("that draft is gone");
+      if (vars.session === sessionRef.current) {
+        setSaveStatus(
+          gone
+            ? "that draft was deleted. these words are kept on this device, in drafts. recovery."
+            : "not saved yet. your words are kept on this device. it will retry.",
+        );
+        if (gone) {
+          // Never resurrect a deleted draft by saving, but never
+          // lose the words either: they go to recovery.
+          pushRecovery(
+            `words from a deleted draft (${titleRef.current.trim() || "untitled."})`,
+            padSnapshotRef.current,
+          );
+        }
+      }
+      if (!gone && saveRetryRef.current == null) {
+        saveRetryRef.current = window.setTimeout(() => {
+          saveRetryRef.current = null;
+          // Retry the newest words for that session, not the stale
+          // snapshot that failed.
+          if (vars.session === sessionRef.current) {
+            queueSave({
+              session: vars.session,
+              snapshot: snapshotRef.current,
+              id: idRef.current,
+            });
+          } else {
+            queueSave(vars);
+          }
+        }, 3000);
+      }
+    },
+    onSettled: () => {
+      saveInFlightRef.current = false;
+      const next = saveQueuedRef.current.shift();
+      if (next) queueSave(next);
+    },
+  });
+  const saveMutateRef = useRef(saveMutation.mutate);
+  saveMutateRef.current = saveMutation.mutate;
+
+  function queueSave(job: SaveJob) {
+    if (saveInFlightRef.current) {
+      // Keep only the newest queued job per session; an older
+      // queued snapshot for the same draft is already out of date.
+      // Jobs for other drafts (switching mid-save) stay queued.
+      const queue = saveQueuedRef.current;
+      const existing = queue.findIndex((q) => q.session === job.session);
+      if (existing >= 0) queue[existing] = job;
+      else queue.push(job);
+      return;
+    }
+    saveInFlightRef.current = true;
+    // A queued job for the current session may predate the id its
+    // first save returned; send it against the known id instead
+    // of creating a second draft.
+    const id =
+      job.id ??
+      sessionIdsRef.current.get(job.session) ??
+      (job.session === sessionRef.current ? idRef.current : null);
+    saveMutateRef.current({ ...job, id });
+  }
+
+  function flushSave() {
+    if (lastSavedRef.current != null && snapshotRef.current !== lastSavedRef.current) {
+      queueSave({
+        session: sessionRef.current,
+        snapshot: snapshotRef.current,
+        id: idRef.current,
+      });
+    }
+  }
+  const flushSaveRef = useRef(flushSave);
+  flushSaveRef.current = flushSave;
+
+  // Leaving the app or coming back online: get the words saved,
+  // and make sure the local backup holds the newest pad even if
+  // the save never lands.
+  useEffect(() => {
+    const flush = () => {
+      if (snapshotRef.current !== lastSavedRef.current) {
+        writeLocalBackup({
+          id: idRef.current,
+          at: new Date().toISOString(),
+          pad: padSnapshotRef.current,
+        });
+      }
+      flushSaveRef.current();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("online", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("online", flush);
+    };
+  }, []);
+
+
+  /* ----- local backup, recovery, restoring a pad ----- */
+
+  // Every change lands in the local backup first. If the server
+  // save then fails, or the tab is killed, the words are still
+  // on this device and offered back at the next open.
+  useEffect(() => {
+    if (!loaded) return;
+    if (snapshot === lastSavedRef.current) return;
+    // Debounced so dragging a loop handle does not rewrite the
+    // backup on every move; pagehide writes it straight away.
+    const timer = setTimeout(() => {
+      writeLocalBackup({
+        id: idRef.current,
+        at: new Date().toISOString(),
+        pad: padSnapshotRef.current,
+      });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [snapshot, loaded]);
+
+  function pushRecovery(
+    label: string,
+    pad: PadSnapshot,
+    options?: { trackKey?: string; ownsTrack?: boolean },
+  ): RecoveryEntry {
+    const entry: RecoveryEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      label,
+      at: new Date().toISOString(),
+      pad,
+      trackKey: options?.trackKey ?? trackKeyFor(idRef.current),
+      ownsTrack: options?.ownsTrack ?? false,
+    };
+    const next = [entry, ...recoveryRef.current].slice(0, 5);
+    recoveryRef.current = next;
+    setRecovery(next);
+    writeRecovery(next);
+    setLastRecoveryId(entry.id);
+    return entry;
+  }
+
+  function dropRecovery(id: string) {
+    const dropped = recoveryRef.current.find((entry) => entry.id === id);
+    if (dropped?.ownsTrack && dropped.trackKey) {
+      void idbDelete("blobs", dropped.trackKey);
+      void idbDelete("meta", dropped.trackKey);
+    }
+    const next = recoveryRef.current.filter((entry) => entry.id !== id);
+    recoveryRef.current = next;
+    setRecovery(next);
+    writeRecovery(next);
+    if (lastRecoveryId === id) setLastRecoveryId(null);
+  }
+
+  // Put a whole pad (words, tempo, loop, first beat, track
+  // reference) into the editor, bringing its kept instrumental
+  // back from this device when it is here.
+  function applyPad(pad: PadSnapshot, sourceTrackKey?: string) {
+    const { meta } = clampTrackMeta(pad);
+    setTitle(pad.title.slice(0, 120));
+    setLines(linesFromBody(pad.body));
+    setLineTimings(trimLineTimings(pad.lineTimings ?? [], linesFromBody(pad.body).length));
+    clearPadSelectionState();
+    setTempo(clampNumber(Math.round(pad.tempo) || 92, 40, 240));
+    tempoUserSetRef.current = true;
+    setLoopBars(clampNumber(Math.round(pad.loopBars) || 4, 1, 16));
+    setBeatsPerBar(clampNumber(Math.round(pad.beatsPerBar) || 4, 2, 6));
+    setFocusLine(0);
+    if (trackFileRef.current && meta.trackName && meta.trackName === trackName) {
+      // Same instrumental already loaded: only its loop moves.
+      setLoopWhole(meta.loopWhole);
+      setLoopStart(meta.loopStart);
+      setLoopEnd(meta.loopEnd);
+      setBeatOffset(meta.beatOffset);
+      if (meta.trackDuration > 0) setTrackDuration(meta.trackDuration);
+      return;
+    }
+    clearLoadedTrack();
+    setTrackName(meta.trackName);
+    setTrackDuration(meta.trackDuration);
+    setLoopWhole(meta.loopWhole);
+    setLoopStart(meta.loopStart);
+    setLoopEnd(meta.loopEnd);
+    setBeatOffset(meta.beatOffset);
+    void restoreKeptTrack(meta, sourceTrackKey);
+  }
+
+  async function restoreKeptTrack(meta: TrackMeta, sourceTrackKey?: string) {
+    const token = ++restoreTokenRef.current;
+    const session = sessionRef.current;
+    const targetKey = trackKeyFor(idRef.current);
+    const sourceKey = sourceTrackKey ?? targetKey;
+    const stored =
+      (await idbGet<StoredTrack>("blobs", sourceKey)) ??
+      (sourceKey === targetKey && meta.trackName ? await borrowedTrack(idRef.current, meta.trackName) : null);
+    if (token !== restoreTokenRef.current || session !== sessionRef.current) return;
+    const usable =
+      stored &&
+      stored.blob &&
+      (sourceTrackKey != null ||
+        (meta.trackName !== "" && stored.name === meta.trackName));
+    if (usable && stored) {
+      const file = new File([stored.blob], stored.name || meta.trackName || "instrumental", {
+        type: stored.type || stored.blob.type || "audio/mpeg",
+      });
+      if (sourceKey !== targetKey) {
+        void storeTrackBlob(targetKey, file);
+        void idbPut("meta", targetKey, meta);
+      }
+      setTrackKeepMsg("");
+      await pickTrack(file, {
+        stayOnWrite: true,
+        loopWhole: meta.loopWhole,
+        loopStart: meta.loopStart,
+        loopEnd: meta.loopEnd,
+        beatOffset: meta.beatOffset,
+        restored: true,
+      });
+      return;
+    }
+    if (meta.trackName) {
+      setTrackKeepMsg(
+        `${meta.trackName} belongs to this draft, but the file is not on this device. add it in track. and its loop and first beat come back.`,
+      );
+    } else {
+      setTrackKeepMsg("");
+    }
+  }
+
+  // Copy a track file into a recovery entry's own slot, so the
+  // copy survives the draft's slot being overwritten or deleted.
+  function stashTrackForRecovery(entry: RecoveryEntry, file: File) {
+    const recoveryKey = `recovery-${entry.id}`;
+    void storeTrackBlob(recoveryKey, file);
+    updateRecoveryTrackKey(entry.id, recoveryKey);
+  }
+
+  function restoreRecovery(entry: RecoveryEntry, mode: "here" | "new") {
+    if (mode === "new") {
+      flushSave();
+      loadDraft(null);
+    }
+    applyPad(entry.pad, entry.trackKey);
+    dropRecovery(entry.id);
+    setSheet("write");
+    setPendingFocus({ index: 0, caret: 0 });
+    setBackgroundMsg(
+      mode === "new"
+        ? "recovered as a new draft. it saves itself."
+        : "put back. it saves itself.",
+    );
+  }
+
+  function restoreBackup(backup: LocalBackup) {
+    const existing =
+      backup.id != null
+        ? (draftsQuery.data?.drafts ?? []).find((d) => d.id === backup.id)
+        : undefined;
+    if (existing) {
+      loadDraft(existing);
+    } else {
+      loadDraft(null);
+    }
+    applyPad(backup.pad, trackKeyFor(backup.id));
+    setBackupOffer(null);
+    setSheet("write");
+    setBackgroundMsg("kept words put back. they save themselves now.");
+  }
+
+  useEffect(() => {
+    if (!loaded || lastSavedRef.current == null) return;
+    if (snapshot === lastSavedRef.current) {
+      // changed and changed back: it is already saved, so say so
+      setSaveStatus((was) => (was === "saving." ? "saved." : was));
+      return;
+    }
+    if (body.length > 50000) {
+      setSaveStatus(
+        "too long to save as a draft. kept on this device. copy it out from drafts.",
+      );
+      return;
+    }
+    setSaveStatus("saving.");
+    const session = sessionRef.current;
+    const timer = setTimeout(() => {
+      queueSave({ session, snapshot, id: idRef.current });
+    }, 700);
+    return () => clearTimeout(timer);
+    // queueSave is rebuilt every render; snapshot is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot, loaded, body.length]);
+
+  /* ----- loading / switching drafts ----- */
+
+  function padFromDraft(draft: Draft): PadSnapshot {
+    const { meta } = clampTrackMeta({
+      trackName: draft.trackName,
+      trackDuration: draft.trackDuration,
+      loopWhole: draft.loopWhole,
+      loopStart: draft.loopStart,
+      loopEnd: draft.loopEnd,
+      beatOffset: draft.beatOffset,
+    });
+    return {
+      title: draft.title,
+      body: draft.body,
+      lineTimings: draft.lineTimings,
+      tempo: draft.tempo,
+      loopBars: draft.loopBars,
+      beatsPerBar: draft.beatsPerBar,
+      ...meta,
+    };
+  }
+
+  function loadDraft(draft: Draft | null) {
+    sessionRef.current += 1;
+    restoreTokenRef.current += 1;
+    const next: PadSnapshot = draft
+      ? padFromDraft(draft)
+      : {
+          title: "",
+          body: "",
+          lineTimings: [],
+          tempo,
+          loopBars,
+          beatsPerBar,
+          ...EMPTY_TRACK_META,
+        };
+    idRef.current = draft ? draft.id : null;
+    if (draft) sessionIdsRef.current.set(sessionRef.current, draft.id);
+    setActiveId(draft ? draft.id : null);
+    setTitle(next.title);
+    setLines(linesFromBody(next.body));
+    setLineTimings(trimLineTimings(next.lineTimings ?? [], linesFromBody(next.body).length));
+    setDepOffer(false);
+    clearPadSelectionState();
+    setTempo(next.tempo);
+    if (draft) tempoUserSetRef.current = true;
+    setLoopBars(next.loopBars);
+    setBeatsPerBar(next.beatsPerBar);
+    setFocusLine(0);
+    // The previous draft's instrumental never carries over. This
+    // draft's own comes back from this device if it is kept here;
+    // if not, its name, loop and first beat still land, and
+    // track. asks for the file.
+    clearLoadedTrack();
+    setTrackName(next.trackName);
+    setTrackDuration(next.trackDuration);
+    setLoopWhole(next.loopWhole);
+    setLoopStart(next.loopStart);
+    setLoopEnd(next.loopEnd);
+    setBeatOffset(next.beatOffset);
+    setTrackKeepMsg("");
+    setConfirmRemoveTrack(false);
+    setConfirmReplaceTrack(false);
+    undoTrackRef.current = null;
+    setUndoTrackLabel("");
+    lastSavedRef.current = JSON.stringify(next);
+    setSaveStatus(draft ? "saved." : "new draft.");
+    setConfirmDeleteId(null);
+    setConfirmClear(false);
+    if (draft) void restoreKeptTrack(next);
+  }
+
+  useEffect(() => {
+    if (loaded || !draftsQuery.data) return;
+    const first = draftsQuery.data.drafts[0];
+    loadDraft(first ?? null);
+    // A local backup that the server does not have yet (a save
+    // failed, or the tab died) is offered back, not applied
+    // silently and not thrown away.
+    const offer = readLocalBackups().find((backup) => {
+      const match =
+        backup.id != null
+          ? draftsQuery.data.drafts.find((d) => d.id === backup.id)
+          : undefined;
+      if (match) return JSON.stringify(padFromDraft(match)) !== JSON.stringify(backup.pad);
+      return backup.pad.body.trim() !== "" || backup.pad.title.trim() !== "";
+    });
+    if (offer) {
+      setBackupOffer(offer);
+    } else {
+      setBackupOffer(null);
+      for (const backup of readLocalBackups()) removeLocalBackup(backup.id);
+    }
+    setLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftsQuery.data, loaded]);
+
+  // "open in draft." on a dep. song. it is read, shown, and waits.
+  useEffect(() => {
+    if (!loaded) return;
+    const asked = () =>
+      void songAsked().then((hit) => {
+        if (!hit) return;
+        if ("draftId" in hit) {
+          const draft = (draftsQuery.data?.drafts ?? []).find((d) => d.id === hit.draftId);
+          if (draft && draft.id !== idRef.current) {
+            flushSave();
+            loadDraft(draft);
+          }
+          setSheet("write");
+          return;
+        }
+        setSheet("drafts");
+        if ("say" in hit) setPackMsg(hit.say);
+        else void pickPackFile(hit.pack, hit.song);
+      });
+    if (location.hash === "#new") {
+      history.replaceState(null, "", location.pathname);
+      flushSave();
+      loadDraft(null);
+    } else asked();
+    window.addEventListener("hashchange", asked);
+    return () => window.removeEventListener("hashchange", asked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+
+  const pendingDeleteRecoveryRef = useRef(new Map<number, string>());
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => api.deleteDraft({ id }),
+    onSuccess: (_data, id) => {
+      void queryClient.invalidateQueries({ queryKey: ["drafts"] });
+      removeLocalBackup(id);
+      if (id === idRef.current) {
+        const rest = (draftsQuery.data?.drafts ?? []).filter((d) => d.id !== id);
+        loadDraft(rest[0] ?? null);
+      }
+      setConfirmDeleteId(null);
+      setBackgroundMsg("deleted. undo is below, and a copy stays in drafts. recovery.");
+    },
+    onError: (_error, id) => {
+      const entryId = pendingDeleteRecoveryRef.current.get(id);
+      if (entryId) dropRecovery(entryId);
+      pendingDeleteRecoveryRef.current.delete(id);
+      setExportMsg("couldn't delete that one. it is still here.");
+    },
+  });
+
+  function deleteDraftWithRecovery(draft: Draft) {
+    const label =
+      draft.title.trim() ||
+      draft.body.split("\n").find((l) => l.trim())?.trim() ||
+      "untitled.";
+    // The copy (and its kept instrumental) go to recovery before
+    // the server row goes, so delete is undoable after a reload.
+    const entry = pushRecovery(`deleted draft: ${label}`, padFromDraft(draft), {
+      trackKey: trackKeyFor(draft.id),
+      ownsTrack: true,
+    });
+    pendingDeleteRecoveryRef.current.set(draft.id, entry.id);
+    if (draft.id === activeId) stopLoop();
+    deleteMutation.mutate(draft.id);
+  }
+
+  /* ----- the pad ----- */
+
+  const displayCount = Math.max(12, lines.length + 2);
+
+  function setLine(index: number, value: string) {
+    setPadUndo(null);
+    setPadMsg("");
+    setLines((prev) => {
+      const next = [...prev];
+      while (next.length <= index) next.push("");
+      next[index] = value;
+      return next;
+    });
+  }
+
+
+  /* ----- selecting, cutting and pasting across lines ----- */
+
+  function clearPadSelectionState() {
+    setPadSelection(null);
+    setSelectMode(false);
+    setSelectAnchorLine(null);
+    setPadUndo(null);
+    setPadMsg("");
+  }
+
+  function clearPadSelection() {
+    setPadSelection(null);
+    setSelectAnchorLine(null);
+  }
+
+  // Every multi-line edit lands the same way: the pad as it was
+  // is kept for undo, the new lines go in (autosave picks them
+  // up like any typing), and the caret lands where the edit left
+  // it. Sections are lines, so they travel with the words.
+  function applyPadEdit(
+    nextLines: string[],
+    caret: PadPoint,
+    label: string,
+    message: string,
+  ) {
+    setPadUndo({
+      lines: linesRef.current,
+      lineTimings: lineTimingsRef.current,
+      caret: { line: focusLineRef.current, offset: 0 },
+      label,
+    });
+    // Timings shift with the lines they belong to.
+    const nextTimings = shiftLineTimings(
+      linesRef.current,
+      nextLines,
+      lineTimingsRef.current,
+    );
+    lineTimingsRef.current = nextTimings;
+    setLineTimings(nextTimings);
+    // Refs move now, not at the next render, so a second event
+    // in the same tick (keydown then beforeinput, say) sees the
+    // edit already landed and does not apply it twice.
+    linesRef.current = nextLines;
+    padSelectionRef.current = null;
+    setLines(nextLines);
+    clearPadSelection();
+    setFocusLine(caret.line);
+    setPendingFocus({ index: caret.line, caret: caret.offset });
+    setPadMsg(message);
+  }
+
+  function undoPadEdit() {
+    if (!padUndo) return;
+    const undo = padUndo;
+    setPadUndo(null);
+    setLines(undo.lines);
+    setLineTimings(undo.lineTimings);
+    clearPadSelection();
+    setFocusLine(undo.caret.line);
+    setPendingFocus({ index: undo.caret.line, caret: undo.caret.offset });
+    setPadMsg("put back.");
+  }
+
+  function selectWholeLines(anchorLine: number, line: number) {
+    const last = Math.max(0, linesRef.current.length - 1);
+    const anchor = Math.min(Math.max(0, anchorLine), last);
+    const focus = Math.min(Math.max(0, line), last);
+    const start = Math.min(anchor, focus);
+    const end = Math.max(anchor, focus);
+    setPadSelection({
+      anchor: { line: start, offset: 0 },
+      focus: { line: end, offset: (linesRef.current[end] ?? "").length },
+    });
+    setFocusLine(focus);
+  }
+
+  // Select mode, the phone way in: tap the first line, tap the
+  // last line. Tapping again moves the far end, so the range can
+  // be stretched or shrunk before cutting.
+  function tapSelectLine(index: number) {
+    const last = Math.max(0, linesRef.current.length - 1);
+    const line = Math.min(Math.max(0, index), last);
+    if (selectAnchorLine == null) {
+      setSelectAnchorLine(line);
+      selectWholeLines(line, line);
+      setPadMsg("tap the last line, or cut or copy this one.");
+    } else {
+      selectWholeLines(selectAnchorLine, line);
+      const count = Math.abs(line - selectAnchorLine) + 1;
+      setPadMsg(
+        `${count} ${count === 1 ? "line" : "lines"} selected. cut, copy, or tap another line.`,
+      );
+    }
+    tick(15, true);
+  }
+
+  function cutPadSelection() {
+    const selection = padSelectionRef.current;
+    if (!selection) return;
+    setSelectMode(false);
+    padClipboardRef.current = selectionText(linesRef.current, selection);
+    const count = selectionLineCount(linesRef.current, selection);
+    const { lines: next, caret } = deleteSelection(linesRef.current, selection);
+    applyPadEdit(
+      next,
+      caret,
+      `cut ${count} ${count === 1 ? "line" : "lines"}`,
+      `cut ${count} ${count === 1 ? "line" : "lines"}. tap where they go, then paste. undo is here too.`,
+    );
+    tick(15, true);
+  }
+
+  async function copyPadSelection() {
+    const selection = padSelectionRef.current;
+    if (!selection) return;
+    const count = selectionLineCount(linesRef.current, selection);
+    const text = selectionText(linesRef.current, selection);
+    const ok = await copyText(text);
+    if (ok) {
+      padClipboardRef.current = text;
+      setSelectMode(false);
+    }
+    setPadMsg(
+      ok
+        ? `copied ${count} ${count === 1 ? "line" : "lines"}. tap where they go, then paste.`
+        : "copy didn't work here. long-press the words and copy instead.",
+    );
+    if (ok) tick(15, true);
+  }
+
+  async function cutPadSelectionToClipboard() {
+    const selection = padSelectionRef.current;
+    if (!selection) return;
+    // Only cut once the words are safely on the clipboard.
+    const ok = await copyText(selectionText(linesRef.current, selection));
+    if (!ok) {
+      setPadMsg("cut didn't reach the clipboard, so nothing was cut. try copy first.");
+      return;
+    }
+    cutPadSelection();
+  }
+
+  // Paste lands on the selection if there is one, otherwise at
+  // the caret. A block of lines pasted at the start of a line
+  // drops in above it whole; pasted mid-line it merges at the
+  // edges like ordinary text. Either way the line breaks and
+  // any section markers inside it stay exactly as copied.
+  function pasteIntoPad(text: string, targetOverride?: PadSelection, baseLines?: string[]) {
+    if (!text) {
+      setPadMsg("nothing to paste. copy some lines first.");
+      return;
+    }
+    const selection = padSelectionRef.current;
+    let target: PadSelection;
+    if (targetOverride) {
+      target = targetOverride;
+    } else if (selection) {
+      target = selection;
+    } else {
+      const line = Math.min(focusLineRef.current, Math.max(0, linesRef.current.length - 1));
+      const el = rowRefs.current.get(line);
+      const offset = el && document.activeElement === el
+        ? (el.selectionStart ?? (linesRef.current[line] ?? "").length)
+        : 0;
+      target = { anchor: { line, offset }, focus: { line, offset } };
+    }
+    const { lines: next, caret } = replaceSelection(baseLines ?? linesRef.current, target, text);
+    const pastedCount = text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n").length;
+    applyPadEdit(
+      next,
+      caret,
+      "paste",
+      `pasted ${pastedCount} ${pastedCount === 1 ? "line" : "lines"}. undo is here if that was the wrong place.`,
+    );
+    tick(15, true);
+  }
+
+  async function pasteFromPadClipboard() {
+    // The system clipboard first, so words copied elsewhere
+    // since are the ones that land. Only when the phone will
+    // not hand it over do the lines cut or copied here stand in.
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        pasteIntoPad(text);
+        return;
+      }
+    } catch {
+      /* fall through to the lines kept here */
+    }
+    if (padClipboardRef.current) {
+      pasteIntoPad(padClipboardRef.current);
+      return;
+    }
+    setPadMsg(
+      "the phone would not hand over the clipboard. long-press in the pad and tap paste.",
+    );
+  }
+
+  // The offset a mouse click lands at inside a line, where the
+  // browser will say. Inside a textarea some browsers will not,
+  // so the caller falls back to the near end of the line.
+  function caretOffsetFromPoint(clientX: number, clientY: number): number | null {
+    try {
+      const doc = document as Document & {
+        caretPositionFromPoint?: (x: number, y: number) => { offset: number } | null;
+        caretRangeFromPoint?: (x: number, y: number) => Range | null;
+      };
+      const pos = doc.caretPositionFromPoint?.(clientX, clientY);
+      if (pos && typeof pos.offset === "number") return pos.offset;
+      const range = doc.caretRangeFromPoint?.(clientX, clientY);
+      if (range && typeof range.startOffset === "number") return range.startOffset;
+    } catch {
+      /* fall back to the line end */
+    }
+    return null;
+  }
+
+  function setMarkerBars(lineIndex: number, bars: number) {
+    const marker = parseMarker(lines[lineIndex] ?? "");
+    if (marker) setLine(lineIndex, markerWithBars(marker, bars));
+  }
+
+  function insertMarker(
+    kind: "verse" | "chorus" | "bridge" | "instrumental",
+    bars?: number,
+  ) {
+    const markerText =
+      bars != null
+        ? `[${kind} ${Math.min(128, Math.max(1, Math.round(bars)))} bars]`
+        : kind === "instrumental"
+          ? "[instrumental 4 bars]"
+          : `[${kind}]`;
+    let next = [...lines];
+    let markerIndex: number;
+    const current = lines[focusLine];
+    if (current !== undefined && current.trim() === "") {
+      // A blank line becomes the marker.
+      markerIndex = focusLine;
+      next[markerIndex] = markerText;
+    } else if (focusLine < lines.length) {
+      // Otherwise the marker goes after the line you're on.
+      markerIndex = focusLine + 1;
+      next.splice(markerIndex, 0, markerText);
+    } else {
+      // Cursor is in the empty rows below the writing: append after the words.
+      let lastContent = -1;
+      lines.forEach((line, i) => {
+        if (line.trim() !== "") lastContent = i;
+      });
+      markerIndex = lastContent + 1;
+      next = lines.slice(0, markerIndex);
+      next.push(markerText);
+    }
+    if (kind !== "instrumental") {
+      // The line after a new marker is where writing starts, so it
+      // is blank: never land the caret at the start of an existing
+      // lyric and merge the new words into it.
+      const after = next[markerIndex + 1];
+      if (after === undefined) next.push("");
+      else if (after.trim() !== "") next.splice(markerIndex + 1, 0, "");
+    }
+    setLineTimings(shiftLineTimings(linesRef.current, next, lineTimingsRef.current));
+    setLines(next);
+    clearPadSelection();
+    setPadUndo(null);
+    const focusIndex = kind === "instrumental" ? markerIndex : markerIndex + 1;
+    setFocusLine(focusIndex);
+    // Marking a loop from the track sheet must not steal focus
+    // (and pop the keyboard) over the sheet. Sideways, the pad is
+    // beside the waveform and focus is welcome. write. lands the
+    // caret here either way.
+    if (sheet === "write" || splitOpenRef.current) {
+      setPendingFocus({
+        index: focusIndex,
+        caret: kind === "instrumental" ? markerText.length : 0,
+      });
+    }
+  }
+
+  function deleteSection(mode: "marker" | "section") {
+    const section = focusSection;
+    if (section.markerLine == null) return;
+    const markerLine = section.markerLine;
+    const name = section.name || "section";
+    const next =
+      mode === "marker"
+        ? linesRef.current.filter((_, i) => i !== markerLine)
+        : linesRef.current.filter((_, i) => i < section.start || i >= section.end);
+    const safeNext = next.length > 0 ? next : [""];
+    const caretLine = Math.min(
+      mode === "marker" ? markerLine : section.start,
+      safeNext.length - 1,
+    );
+    const removedLines =
+      mode === "marker" ? 1 : section.end - section.start;
+    setConfirmDeleteSection(null);
+    setSelectMode(false);
+    applyPadEdit(
+      safeNext,
+      { line: Math.max(0, caretLine), offset: 0 },
+      mode === "marker" ? `delete ${name} marker` : `delete ${name} section`,
+      mode === "marker"
+        ? `${name} marker deleted. its lines stay, in the section above. undo is here.`
+        : `${name} section deleted, ${removedLines} ${removedLines === 1 ? "line" : "lines"} with it. undo is here.`,
+    );
+    // Playback returns sensibly: the beat keeps playing, and
+    // the section it belongs to now is the one the caret landed
+    // in. A click whose bar count changed re-loops at the new
+    // length from where it is; a picked loop region is untouched.
+    const nextSections = parseSections(safeNext);
+    setPlayingSectionStart(
+      sectionForLine(nextSections, Math.max(0, caretLine)).start,
+    );
+    tick(15, true);
+  }
+
+  function onLineKeyDown(index: number, event: ReactKeyboardEvent<HTMLTextAreaElement>) {
+    // Enter that confirms an IME composition is not a new line.
+    if (event.nativeEvent.isComposing) return;
+    const el = event.currentTarget;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
+    const selection = padSelectionRef.current;
+    const mod = event.metaKey || event.ctrlKey;
+
+    if (mod && !event.shiftKey && event.key.toLowerCase() === "a") {
+      // First select-all takes the line, the native way. With the
+      // line already taken (or a multi-line selection up), it
+      // takes the whole pad, markers and all.
+      const value = lines[index] ?? "";
+      if (selection || (start === 0 && end === value.length)) {
+        event.preventDefault();
+        const whole = wholePadSelection(linesRef.current);
+        setPadSelection(whole);
+        setPadMsg(
+          `${linesRef.current.length} ${linesRef.current.length === 1 ? "line" : "lines"} selected. the whole pad.`,
+        );
+        focusSelectionLine(whole);
+      }
+      return;
+    }
+    if (mod && !event.shiftKey && event.key.toLowerCase() === "z" && padUndo) {
+      event.preventDefault();
+      undoPadEdit();
+      return;
+    }
+    if (event.key === "Escape" && (selection || selectModeRef.current)) {
+      event.preventDefault();
+      clearPadSelection();
+      setSelectMode(false);
+      setPadMsg("");
+      return;
+    }
+
+    // Stretching a selection across lines from the keyboard.
+    if (event.shiftKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      const last = Math.max(0, linesRef.current.length - 1);
+      const anchor = selection?.anchor ?? { line: Math.min(index, last), offset: start };
+      const focus = selection?.focus ?? anchor;
+      const targetLine = Math.min(
+        last,
+        Math.max(0, focus.line + (event.key === "ArrowDown" ? 1 : -1)),
+      );
+      let next: PadSelection;
+      if (selection && isFullLineSelection(linesRef.current, selection)) {
+        const from = Math.min(anchor.line, targetLine);
+        const to = Math.max(anchor.line, targetLine);
+        next = {
+          anchor: { line: from, offset: 0 },
+          focus: { line: to, offset: (linesRef.current[to] ?? "").length },
+        };
+        // Keep the moving end where the keys are pushing it.
+        if (targetLine < anchor.line) {
+          next = {
+            anchor: { line: to, offset: (linesRef.current[to] ?? "").length },
+            focus: { line: from, offset: 0 },
+          };
+        }
+      } else {
+        next = {
+          anchor,
+          focus: {
+            line: targetLine,
+            offset: Math.min(focus.offset, (linesRef.current[targetLine] ?? "").length),
+          },
+        };
+      }
+      setPadSelection(next);
+      focusSelectionLine(next);
+      return;
+    }
+    if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      const dir = event.key === "ArrowLeft" ? -1 : 1;
+      if (!selection) {
+        // Inside the line the native selection does it. At the
+        // edge, the selection steps into the next line instead.
+        const value = lines[index] ?? "";
+        const atEdge = dir < 0 ? start === 0 && end === 0 : start === value.length && end === value.length;
+        if (!atEdge) return;
+        const targetLine = index + dir;
+        if (targetLine < 0 || targetLine > linesRef.current.length - 1) return;
+        event.preventDefault();
+        const next: PadSelection = {
+          anchor: { line: index, offset: start },
+          focus: {
+            line: targetLine,
+            offset: dir < 0 ? (linesRef.current[targetLine] ?? "").length : 0,
+          },
+        };
+        setPadSelection(next);
+        focusSelectionLine(next);
+        return;
+      }
+      event.preventDefault();
+      const focus = { ...selection.focus };
+      focus.offset += dir;
+      if (focus.offset < 0 && focus.line > 0) {
+        focus.line -= 1;
+        focus.offset = (linesRef.current[focus.line] ?? "").length;
+      } else if (
+        focus.offset > (linesRef.current[focus.line] ?? "").length &&
+        focus.line < linesRef.current.length - 1
+      ) {
+        focus.line += 1;
+        focus.offset = 0;
+      }
+      focus.offset = Math.min(
+        Math.max(0, focus.offset),
+        (linesRef.current[focus.line] ?? "").length,
+      );
+      const next = { anchor: selection.anchor, focus };
+      setPadSelection(next);
+      focusSelectionLine(next);
+      return;
+    }
+
+    // With lines selected, enter, backspace and delete act on
+    // the selection, not on the one line holding the caret.
+    if (selection && event.key === "Enter") {
+      event.preventDefault();
+      pasteIntoPad("\n");
+      return;
+    }
+    if (selection && (event.key === "Backspace" || event.key === "Delete")) {
+      event.preventDefault();
+      const count = selectionLineCount(linesRef.current, selection);
+      const { lines: next, caret } = deleteSelection(linesRef.current, selection);
+      applyPadEdit(
+        next,
+        caret,
+        `delete ${count} ${count === 1 ? "line" : "lines"}`,
+        `deleted ${count} ${count === 1 ? "line" : "lines"}. undo is here.`,
+      );
+      return;
+    }
+    if (
+      selection &&
+      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"].includes(event.key)
+    ) {
+      // A plain caret move collapses the selection, as usual.
+      clearPadSelection();
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      setPadUndo(null);
+      const value = lines[index] ?? "";
+      const before = value.slice(0, start);
+      const after = value.slice(end);
+      const next = [...linesRef.current];
+      while (next.length <= index) next.push("");
+      next[index] = before;
+      next.splice(index + 1, 0, after);
+      setLineTimings(shiftLineTimings(linesRef.current, next, lineTimingsRef.current));
+      setLines(next);
+      setPendingFocus({ index: index + 1, caret: 0 });
+    } else if (event.key === "Backspace" && start === 0 && end === 0 && index > 0) {
+      event.preventDefault();
+      setPadUndo(null);
+      const prevValue = lines[index - 1] ?? "";
+      const value = lines[index] ?? "";
+      const next = [...linesRef.current];
+      while (next.length <= index) next.push("");
+      next[index - 1] = prevValue + value;
+      next.splice(index, 1);
+      setLineTimings(shiftLineTimings(linesRef.current, next, lineTimingsRef.current));
+      setLines(next);
+      setPendingFocus({ index: index - 1, caret: prevValue.length });
+    } else if (event.key === "ArrowUp" && index > 0) {
+      event.preventDefault();
+      setPendingFocus({ index: index - 1, caret: Math.min(start, (lines[index - 1] ?? "").length) });
+    } else if (event.key === "ArrowDown" && index < displayCount - 1) {
+      event.preventDefault();
+      setPendingFocus({ index: index + 1, caret: Math.min(start, (lines[index + 1] ?? "").length) });
+    }
+  }
+
+  // Typing over a multi-line selection replaces it. beforeinput
+  // is where phone keyboards and laptop keys agree, so the
+  // replacement happens here rather than in keydown.
+  function onLineBeforeInput(event: React.FormEvent<HTMLTextAreaElement>) {
+    const selection = padSelectionRef.current;
+    if (!selection) return;
+    const native = event.nativeEvent as InputEvent;
+    if (native.inputType === "insertText" && native.data) {
+      event.preventDefault();
+      pasteIntoPad(native.data);
+    } else if (
+      native.inputType === "insertParagraph" ||
+      native.inputType === "insertLineBreak"
+    ) {
+      event.preventDefault();
+      pasteIntoPad("\n");
+    } else if (
+      native.inputType === "deleteContentBackward" ||
+      native.inputType === "deleteContentForward"
+    ) {
+      event.preventDefault();
+      const count = selectionLineCount(linesRef.current, selection);
+      const { lines: next, caret } = deleteSelection(linesRef.current, selection);
+      applyPadEdit(
+        next,
+        caret,
+        `delete ${count} ${count === 1 ? "line" : "lines"}`,
+        `deleted ${count} ${count === 1 ? "line" : "lines"}. undo is here.`,
+      );
+    }
+  }
+
+  function onLinePaste(index: number, event: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const text = event.clipboardData.getData("text");
+    const selection = padSelectionRef.current;
+    // A single line pasted into a line with nothing selected is
+    // ordinary typing. Anything with line breaks, or anything
+    // pasted over selected lines, goes through the pad edit so
+    // breaks and markers survive and undo can take it back.
+    if (!selection && !text.includes("\n")) return;
+    event.preventDefault();
+    if (selection) {
+      pasteIntoPad(text);
+      return;
+    }
+    const el = event.currentTarget;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
+    const base = [...linesRef.current];
+    while (base.length <= index) base.push("");
+    pasteIntoPad(
+      text,
+      { anchor: { line: index, offset: start }, focus: { line: index, offset: end } },
+      base,
+    );
+  }
+
+  function onLinePointerDown(
+    index: number,
+    event: React.PointerEvent<HTMLTextAreaElement>,
+  ) {
+    if (selectModeRef.current) {
+      // Tapping lines picks them; it must not focus the line and
+      // pop the keyboard over the selection. The click that
+      // follows does the picking, so a scroll drag picks nothing.
+      event.preventDefault();
+      return;
+    }
+    if (event.pointerType !== "mouse" || event.button !== 0) {
+      // A tap places the caret and collapses any selection, the
+      // usual way. Paste then lands at that caret.
+      if (padSelectionRef.current) clearPadSelection();
+      return;
+    }
+    if (event.shiftKey) {
+      event.preventDefault();
+      const last = Math.max(0, linesRef.current.length - 1);
+      const line = Math.min(index, last);
+      const selection = padSelectionRef.current;
+      const anchorEl = rowRefs.current.get(focusLineRef.current);
+      const anchor =
+        selection?.anchor ??
+        ({
+          line: Math.min(focusLineRef.current, last),
+          offset: anchorEl?.selectionStart ?? 0,
+        } satisfies PadPoint);
+      const offset =
+        caretOffsetFromPoint(event.clientX, event.clientY) ??
+        (line >= anchor.line ? (linesRef.current[line] ?? "").length : 0);
+      const next: PadSelection = { anchor, focus: { line, offset } };
+      setPadSelection(next);
+      focusSelectionLine(next);
+      return;
+    }
+    if (padSelectionRef.current) clearPadSelection();
+    const el = event.currentTarget;
+    mouseDragRef.current = { line: index, across: false };
+    // The caret the drag starts from, read once the click lands.
+    window.setTimeout(() => {
+      const drag = mouseDragRef.current as { line: number; across: boolean; offset?: number } | null;
+      if (drag && drag.line === index && drag.offset == null) {
+        drag.offset = el.selectionStart ?? 0;
+      }
+    }, 0);
+  }
+
+  function onLinePointerEnter(
+    index: number,
+    event: React.PointerEvent<HTMLTextAreaElement>,
+  ) {
+    const drag = mouseDragRef.current as
+      | { line: number; across: boolean; offset?: number }
+      | null;
+    if (!drag || event.pointerType !== "mouse" || !(event.buttons & 1)) return;
+    if (index === drag.line && !drag.across) return;
+    const last = Math.max(0, linesRef.current.length - 1);
+    const line = Math.min(index, last);
+    const anchor: PadPoint = {
+      line: Math.min(drag.line, last),
+      offset: drag.offset ?? rowRefs.current.get(drag.line)?.selectionStart ?? 0,
+    };
+    const offset =
+      caretOffsetFromPoint(event.clientX, event.clientY) ??
+      (line >= anchor.line ? (linesRef.current[line] ?? "").length : 0);
+    drag.across = true;
+    const next: PadSelection = { anchor, focus: { line, offset } };
+    setPadSelection(next);
+    setFocusLine(line);
+  }
+
+  function onLineClick(index: number) {
+    if (selectModeRef.current) tapSelectLine(index);
+  }
+
+  // Copy and cut keys act on the multi-line selection wherever
+  // the focus sits, as long as it is not inside another field
+  // (the title, the import box) with a selection of its own.
+  useEffect(() => {
+    const inOtherField = (target: EventTarget | null) => {
+      const el = target as HTMLElement | null;
+      if (!el || el === document.body) return false;
+      if (el.classList?.contains("pad-line")) return false;
+      return (
+        el.tagName === "TEXTAREA" ||
+        el.tagName === "INPUT" ||
+        el.isContentEditable
+      );
+    };
+    const onCopy = (event: ClipboardEvent) => {
+      const selection = padSelectionRef.current;
+      if (!selection || inOtherField(event.target)) return;
+      event.preventDefault();
+      const text = selectionText(linesRef.current, selection);
+      event.clipboardData?.setData("text/plain", text);
+      padClipboardRef.current = text;
+      const count = selectionLineCount(linesRef.current, selection);
+      setSelectMode(false);
+      setPadMsg(
+        `copied ${count} ${count === 1 ? "line" : "lines"}. tap where they go, then paste.`,
+      );
+    };
+    const onCut = (event: ClipboardEvent) => {
+      const selection = padSelectionRef.current;
+      if (!selection || inOtherField(event.target)) return;
+      event.preventDefault();
+      event.clipboardData?.setData(
+        "text/plain",
+        selectionText(linesRef.current, selection),
+      );
+      cutPadSelection();
+    };
+    const onPaste = (event: ClipboardEvent) => {
+      const selection = padSelectionRef.current;
+      if (!selection || inOtherField(event.target)) return;
+      const el = event.target as HTMLElement | null;
+      // Inside a pad line, the line's own paste handler has it.
+      if (el?.classList?.contains("pad-line")) return;
+      const text = event.clipboardData?.getData("text") ?? "";
+      if (!text) return;
+      event.preventDefault();
+      pasteIntoPad(text);
+    };
+    const onPointerUp = () => {
+      const drag = mouseDragRef.current;
+      mouseDragRef.current = null;
+      const selection = padSelectionRef.current;
+      if (drag?.across && selection) focusSelectionLine(selection);
+    };
+    document.addEventListener("copy", onCopy);
+    document.addEventListener("cut", onCut);
+    document.addEventListener("paste", onPaste);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      document.removeEventListener("copy", onCopy);
+      document.removeEventListener("cut", onCut);
+      document.removeEventListener("paste", onPaste);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+    // Handlers read refs and state setters only, so they stay
+    // correct for the life of the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Scroll a line into view by moving the pad itself, never the
+  // page. scrollIntoView on the flipped (rotated) stage makes iOS
+  // try to scroll the outer page sideways and leaves the pad where
+  // it was; offsetTop is in the pad's own coordinates either way up.
+  function scrollLineIntoPad(index: number, block: "nearest" | "center") {
+    const pad = padRef.current;
+    const el = rowRefs.current.get(index);
+    if (!pad || !el) return;
+    let top = 0;
+    let node: HTMLElement | null = el;
+    while (node && node !== pad) {
+      top += node.offsetTop;
+      node = node.offsetParent as HTMLElement | null;
+    }
+    if (node !== pad) return;
+    const viewTop = pad.scrollTop;
+    const viewBottom = viewTop + pad.clientHeight;
+    if (block === "center") {
+      pad.scrollTop = Math.max(
+        0,
+        top - Math.max(0, (pad.clientHeight - el.offsetHeight) / 2),
+      );
+    } else if (top < viewTop) {
+      pad.scrollTop = top;
+    } else if (top + el.offsetHeight > viewBottom) {
+      pad.scrollTop = top + el.offsetHeight - pad.clientHeight;
+    }
+  }
+
+  function focusLineEl(index: number, caret: number, selectTo?: number) {
+    const el = rowRefs.current.get(index);
+    if (!el) return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch {
+      el.focus();
+    }
+    const at = Math.min(caret, el.value.length);
+    const to = Math.min(selectTo ?? caret, el.value.length);
+    el.setSelectionRange(Math.min(at, to), Math.max(at, to));
+  }
+
+  // Focus a line with the part of the multi-line selection that
+  // falls inside it selected natively, so cmd/ctrl+c and +x have
+  // a selection to act on. The row highlight shows the rest.
+  function focusSelectionLine(selection: PadSelection) {
+    const { start, end } = normalizeSelection(linesRef.current, selection);
+    const line = Math.min(
+      Math.max(0, selection.focus.line),
+      Math.max(0, linesRef.current.length - 1),
+    );
+    const from = line === start.line ? start.offset : 0;
+    const to =
+      line === end.line ? end.offset : (linesRef.current[line] ?? "").length;
+    setFocusLine(line);
+    setPendingFocus({ index: line, caret: from, selectTo: to });
+  }
+
+  useEffect(() => {
+    if (!pendingFocus) return;
+    focusLineEl(pendingFocus.index, pendingFocus.caret, pendingFocus.selectTo);
+    scrollLineIntoPad(pendingFocus.index, "nearest");
+    setPendingFocus(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingFocus, lines]);
+
+  const resizeRows = () => {
+    rowRefs.current.forEach((el) => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    });
+  };
+  // Flipping changes the pad's width without resizing the window,
+  // so the line heights have to be remeasured then too, or wrapped
+  // lines clip and the pad's scroll height is wrong.
+  useLayoutEffect(resizeRows, [
+    lines,
+    displayCount,
+    night,
+    effectiveLandscape,
+    rotatedStage,
+  ]);
+  useEffect(() => {
+    window.addEventListener("resize", resizeRows);
+    return () => window.removeEventListener("resize", resizeRows);
+  }, []);
+
+  /* ----- playback: media element, so it keeps going off-app ----- */
+
+  const audioRef = useRef<AudioContext | null>(null);
+  const tempoRef = useRef(tempo);
+  tempoRef.current = tempo;
+  const beatsRef = useRef(beatsPerBar);
+  beatsRef.current = beatsPerBar;
+  const sectionBarsRef = useRef(activeBars);
+  sectionBarsRef.current = activeBars;
+  const clickRef = useRef(clickOn);
+  clickRef.current = clickOn;
+  const volumeRef = useRef(trackVolume);
+  volumeRef.current = trackVolume;
+  const trackUrlStateRef = useRef(trackUrl);
+  trackUrlStateRef.current = trackUrl;
+
+  // The synced click over a track, scheduled on the audio clock
+  // a fraction ahead of the playhead. Only while the app is in
+  // front of you, like the rest of Web Audio here.
+  function click(time: number, accent: boolean, loopStart: boolean, force = false) {
+    const ctx = audioRef.current;
+    if (!ctx || (!force && !clickRef.current)) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = loopStart ? 1568 : accent ? 1175 : 784;
+    gain.gain.setValueAtTime(accent ? 0.22 : 0.13, time);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(time);
+    osc.stop(time + 0.07);
+  }
+
+  /* ----- the gapless engine, and the background hand-over -----
+     In front of you: Web Audio. The decoded instrumental plays
+     as a buffer with loop points, so the audio clock wraps it
+     sample-accurately: no restart, no timer, no brief pause at
+     the boundary. The click is a generated buffer looped the
+     same way. Behind you (app left, phone locked) iOS suspends
+     Web Audio, so playback hands over to the media element,
+     which keeps going with lock-screen controls, and hands
+     back at the same place when you return. A file that would
+     not decode has no buffer, so it stays on the element in
+     front too, looping by seeking as it always did. */
+
+  function masterGain(ctx: AudioContext): GainNode {
+    if (!waGainRef.current) {
+      waGainRef.current = ctx.createGain();
+      waGainRef.current.connect(ctx.destination);
+    }
+    return waGainRef.current;
+  }
+
+  function clickBuffer(ctx: AudioContext): AudioBuffer {
+    const key = `click:${tempoRef.current}:${beatsRef.current}:${sectionBarsRef.current}:${ctx.sampleRate}`;
+    if (clickBufferCacheRef.current?.key === key) {
+      return clickBufferCacheRef.current.buffer;
+    }
+    const samples = clickSamples(
+      tempoRef.current,
+      beatsRef.current,
+      sectionBarsRef.current,
+      ctx.sampleRate,
+    );
+    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+    clickBufferCacheRef.current = { key, buffer };
+    return buffer;
+  }
+
+  function desiredWebAudio(ctx: AudioContext): {
+    key: string;
+    kind: "track" | "click";
+    buffer: AudioBuffer;
+    loopStart: number;
+    loopEnd: number;
+  } | null {
+    if (trackUrlStateRef.current) {
+      const buffer = bufferRef.current;
+      if (!buffer) return null;
+      const loop = loopRef.current;
+      if (loop.whole || loop.end <= loop.start) {
+        return {
+          key: `wa-whole:${trackUrlStateRef.current}`,
+          kind: "track",
+          buffer,
+          loopStart: 0,
+          loopEnd: buffer.duration,
+        };
+      }
+      return {
+        key: `wa-slice:${trackUrlStateRef.current}:${loop.start.toFixed(3)}:${loop.end.toFixed(3)}`,
+        kind: "track",
+        buffer,
+        loopStart: Math.min(loop.start, buffer.duration),
+        loopEnd: Math.min(loop.end, buffer.duration),
+      };
+    }
+    const buffer = clickBuffer(ctx);
+    return {
+      key: `wa-click:${tempoRef.current}:${beatsRef.current}:${sectionBarsRef.current}`,
+      kind: "click",
+      buffer,
+      loopStart: 0,
+      loopEnd: buffer.duration,
+    };
+  }
+
+  function stopWebAudio() {
+    const source = waSourceRef.current;
+    waSourceRef.current = null;
+    if (source) {
+      try {
+        source.stop();
+      } catch {
+        /* already stopped */
+      }
+      try {
+        source.disconnect();
+      } catch {
+        /* already gone */
+      }
+    }
+    if (engineRef.current === "webaudio") engineRef.current = null;
+  }
+
+  // Start (or restart) the buffer at a position. The start is
+  // scheduled a breath ahead on the audio clock so the first
+  // transient is never clipped, and every loop boundary after
+  // that is the clock wrapping the buffer, exactly one loop
+  // length apart, for as long as it plays.
+  function startWebAudio(
+    ctx: AudioContext,
+    wa: NonNullable<ReturnType<typeof desiredWebAudio>>,
+    pos: number,
+  ) {
+    stopWebAudio();
+    const source = ctx.createBufferSource();
+    source.buffer = wa.buffer;
+    source.loop = true;
+    source.loopStart = wa.loopStart;
+    source.loopEnd = wa.loopEnd;
+    const gain = masterGain(ctx);
+    gain.gain.value =
+      wa.kind === "click" ? (clickRef.current ? 1 : 0) : volumeRef.current;
+    source.connect(gain);
+    const startPos = wrapIntoLoop(pos, wa.loopStart, wa.loopEnd);
+    const when = ctx.currentTime + 0.03;
+    source.start(when, startPos);
+    waSourceRef.current = source;
+    waStartCtxRef.current = when;
+    waStartPosRef.current = startPos;
+    waLoopRef.current = { start: wa.loopStart, end: wa.loopEnd, kind: wa.kind };
+    waKeyRef.current = wa.key;
+    engineRef.current = "webaudio";
+  }
+
+  function currentTrackPos(): number {
+    const ctx = audioRef.current;
+    if (engineRef.current === "webaudio" && waSourceRef.current && ctx) {
+      return loopPositionAt(
+        waStartPosRef.current,
+        ctx.currentTime - waStartCtxRef.current,
+        waLoopRef.current.start,
+        waLoopRef.current.end,
+      );
+    }
+    const el = trackElRef.current;
+    if (el && preparedKeyRef.current) {
+      if (preparedKindRef.current === "click") return el.currentTime;
+      return offsetRef.current + el.currentTime;
+    }
+    return desiredPosRef.current;
+  }
+
+  // What the element should hold right now, and a key for it. A loop
+  // region becomes a sliced WAV the element loops natively; a region
+  // too long to slice (or a file that would not decode) falls back to
+  // seeking back at the end, which iOS may pause in the background.
+  function desiredPlayback(): {
+    key: string;
+    kind: "whole" | "slice" | "seek" | "click";
+  } {
+    if (trackUrlStateRef.current) {
+      const loop = loopRef.current;
+      if (loop.whole || loop.end <= loop.start) {
+        return { key: `whole:${trackUrlStateRef.current}`, kind: "whole" };
+      }
+      if (bufferRef.current && loop.end - loop.start <= 120) {
+        return {
+          key: `slice:${trackUrlStateRef.current}:${loop.start.toFixed(3)}:${loop.end.toFixed(3)}`,
+          kind: "slice",
+        };
+      }
+      return { key: `seek:${trackUrlStateRef.current}`, kind: "seek" };
+    }
+    return {
+      key: `click:${tempoRef.current}:${beatsRef.current}:${sectionBarsRef.current}`,
+      kind: "click",
+    };
+  }
+
+  // Point the element at the right source, keeping the playhead where
+  // it is in the track (or at the same point in the click loop).
+  async function preparePlayback(): Promise<boolean> {
+    const el = trackElRef.current;
+    if (!el) return false;
+    const { key, kind } = desiredPlayback();
+    if (key === preparedKeyRef.current && el.src) return true;
+    const token = ++prepareTokenRef.current;
+    const wasClick = preparedKindRef.current === "click";
+    const clickFraction =
+      wasClick && el.duration > 0 ? el.currentTime / el.duration : 0;
+    let src = "";
+    let offset = 0;
+    if (kind === "whole" || kind === "seek") {
+      src = trackUrlStateRef.current ?? "";
+    } else if (kind === "slice" && bufferRef.current) {
+      const loop = loopRef.current;
+      const blob = sliceToWav(bufferRef.current, loop.start, loop.end);
+      src = URL.createObjectURL(blob);
+      offset = loop.start;
+    } else {
+      const blob = clickLoopWav(
+        tempoRef.current,
+        beatsRef.current,
+        sectionBarsRef.current,
+      );
+      src = URL.createObjectURL(blob);
+    }
+    if (token !== prepareTokenRef.current) {
+      if (src.startsWith("blob:") && src !== trackUrlStateRef.current) {
+        URL.revokeObjectURL(src);
+      }
+      return false;
+    }
+    swappingRef.current = true;
+    const oldBlob = loopBlobUrlRef.current;
+    loopBlobUrlRef.current =
+      src.startsWith("blob:") && src !== trackUrlStateRef.current ? src : null;
+    preparedKeyRef.current = key;
+    preparedKindRef.current = kind;
+    offsetRef.current = offset;
+    el.loop = true;
+    el.volume = kind === "click" ? (clickRef.current ? 1 : 0) : volumeRef.current;
+    el.src = src;
+    el.load();
+    if (kind === "click") {
+      const loopSeconds = clickLoopSeconds(
+        tempoRef.current,
+        beatsRef.current,
+        sectionBarsRef.current,
+      );
+      el.currentTime = Math.min(
+        Math.max(0, clickFraction * loopSeconds),
+        Math.max(0, loopSeconds - 0.01),
+      );
+    } else {
+      const loop = loopRef.current;
+      let pos = desiredPosRef.current;
+      if (!loop.whole && loop.end > loop.start && (pos >= loop.end || pos < loop.start)) {
+        pos = loop.start;
+      }
+      el.currentTime = Math.max(0, pos - offset);
+      desiredPosRef.current = pos;
+    }
+    if (oldBlob && oldBlob !== src) URL.revokeObjectURL(oldBlob);
+    window.setTimeout(() => {
+      swappingRef.current = false;
+    }, 60);
+    return true;
+  }
+
+  function seekElementTo(pos: number) {
+    const el = trackElRef.current;
+    if (!el || !preparedKeyRef.current) return;
+    if (preparedKindRef.current === "click") {
+      const loopSeconds = clickLoopSeconds(
+        tempoRef.current,
+        beatsRef.current,
+        sectionBarsRef.current,
+      );
+      el.currentTime = wrapIntoLoop(pos, 0, loopSeconds);
+    } else {
+      el.currentTime = Math.max(0, pos - offsetRef.current);
+    }
+  }
+
+  async function playElement(): Promise<boolean> {
+    const el = trackElRef.current;
+    if (!el) return false;
+    askForPlaybackSession();
+    engineRef.current = "element";
+    try {
+      await el.play();
+      setPlaying(true);
+      setBackgroundMsg("");
+      setTrackError("");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Play from a position on whichever engine fits: Web Audio in
+  // front of you, the element behind you or when there is no
+  // decoded buffer to loop.
+  async function beginPlayback(pos: number): Promise<boolean> {
+    askForPlaybackSession();
+    if (document.visibilityState === "visible") {
+      const ctx = ensureAudioCtx();
+      const wa = ctx ? desiredWebAudio(ctx) : null;
+      if (ctx && wa) {
+        try {
+          await ctx.resume();
+        } catch {
+          /* fall through to the element */
+        }
+        if (!intendedRef.current) return false;
+        if (ctx.state === "running") {
+          trackElRef.current?.pause();
+          startWebAudio(ctx, wa, pos);
+          setPlaying(true);
+          setBackgroundMsg("");
+          setTrackError("");
+          return true;
+        }
+      }
+    }
+    await preparePlayback();
+    if (!intendedRef.current) return false;
+    seekElementTo(pos);
+    return playElement();
+  }
+
+  function failPlayback() {
+    intendedRef.current = false;
+    setPlaying(false);
+    setTrackError(
+      trackUrlStateRef.current
+        ? "couldn't play that file. try mp3, wav or m4a."
+        : "couldn't start the click. tap play again.",
+    );
+  }
+
+  function stopLoop() {
+    intendedRef.current = false;
+    const pos = currentTrackPos();
+    stopWebAudio();
+    trackElRef.current?.pause();
+    engineRef.current = null;
+    if (trackUrlStateRef.current) {
+      desiredPosRef.current = pos;
+      setTrackTime(pos);
+    } else {
+      // The click stops back at bar one.
+      desiredPosRef.current = 0;
+      if (trackElRef.current && preparedKindRef.current === "click") {
+        trackElRef.current.currentTime = 0;
+      }
+      setTrackTime(0);
+    }
+    setPlaying(false);
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+  }
+
+  function startLoop() {
+    intendedRef.current = true;
+    setPlayingSectionStart(focusSection.start);
+    let pos = desiredPosRef.current;
+    if (trackUrlStateRef.current) {
+      const loop = loopRef.current;
+      if (!loop.whole && loop.end > loop.start) {
+        pos = wrapIntoLoop(pos, loop.start, loop.end);
+      } else if (trackDuration > 0 && pos >= trackDuration) {
+        pos = 0;
+      }
+      desiredPosRef.current = pos;
+      setTrackTime(pos);
+    }
+    void beginPlayback(pos).then((ok) => {
+      if (!ok && intendedRef.current) failPlayback();
+    });
+  }
+
+  // Start again.: the beat goes back to the start of the
+  // section the cursor is in, or the top of the song when no
+  // section is marked. A picked loop region is that section's
+  // beat, so it goes back to the loop start; the whole track
+  // goes to the section's first bar counted from the first
+  // beat; the click goes to bar one. Playing stays playing,
+  // paused starts playing: one tap and you hear the section
+  // from its top, on phone and laptop alike.
+  function restartSection() {
+    const section = focusSection;
+    const sectionIndex = sections.findIndex(
+      (s) => section.start >= s.start && section.start < s.end,
+    );
+    const barsBeforeSection = sections
+      .slice(0, Math.max(0, sectionIndex))
+      .reduce((sum, s) => sum + sectionDuration(s, loopBars), 0);
+    const pos = restartPosition({
+      hasTrack: Boolean(trackUrlStateRef.current),
+      loopWhole: loopRef.current.whole,
+      loopStart: loopRef.current.start,
+      loopEnd: loopRef.current.end,
+      beatOffset: beatOffsetRef.current,
+      barsBeforeSection,
+      barSeconds: syncBarSeconds,
+      trackDuration,
+      hasSections: sections.some((s) => s.markerLine != null),
+    });
+    // The click's bar count follows the section straight away,
+    // not a render later, so restarting into a longer or shorter
+    // section does not re-prepare mid-beat.
+    sectionBarsRef.current = sectionDuration(section, loopBars);
+    setPlayingSectionStart(section.start);
+    intendedRef.current = true;
+    desiredPosRef.current = pos;
+    setTrackTime(pos);
+    tick(15, true);
+    void beginPlayback(pos).then((ok) => {
+      if (!ok && intendedRef.current) failPlayback();
+    });
+  }
+
+  // Leaving the app: the element takes over at the same place,
+  // so the beat keeps going off-app and on the lock screen.
+  function handoverToElement() {
+    if (engineRef.current !== "webaudio" || !intendedRef.current) return;
+    const pos = currentTrackPos();
+    desiredPosRef.current = pos;
+    stopWebAudio();
+    engineRef.current = "element";
+    void (async () => {
+      await preparePlayback();
+      if (!intendedRef.current || engineRef.current !== "element") return;
+      seekElementTo(pos);
+      const ok = await playElement();
+      if (!ok) {
+        // Nothing is sounding now. Coming back to the app picks
+        // it up again; the message there says so plainly.
+        engineRef.current = null;
+        setPlaying(false);
+      }
+    })();
+  }
+
+  // Back in front of you: Web Audio takes over again, gapless,
+  // at the place the element had reached.
+  function handoverToWebAudio() {
+    if (engineRef.current !== "element" || !intendedRef.current) return;
+    const pos = currentTrackPos();
+    desiredPosRef.current = pos;
+    trackElRef.current?.pause();
+    engineRef.current = null;
+    void beginPlayback(pos).then((ok) => {
+      if (!ok && intendedRef.current) failPlayback();
+    });
+  }
+
+  const startLoopRef = useRef(startLoop);
+  startLoopRef.current = startLoop;
+  const stopLoopRef = useRef(stopLoop);
+  stopLoopRef.current = stopLoop;
+  const restartSectionRef = useRef(restartSection);
+  restartSectionRef.current = restartSection;
+
+  useEffect(() => stopLoop, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== "Space") return;
+      const target = event.target as HTMLElement | null;
+      // Space belongs to whatever is focused: a button, a slider,
+      // a handle. Only bare page space toggles play.
+      if (
+        target &&
+        (target.tagName === "TEXTAREA" ||
+          target.tagName === "INPUT" ||
+          target.tagName === "BUTTON" ||
+          target.tagName === "SELECT" ||
+          target.tagName === "A" ||
+          target.isContentEditable ||
+          target.getAttribute("role") === "slider" ||
+          target.getAttribute("role") === "button")
+      )
+        return;
+      event.preventDefault();
+      if (playing) stopLoop();
+      else startLoop();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, focusLine, lines, trackUrl, loopWhole, loopStart, loopEnd, trackVolume]);
+
+  const tapsRef = useRef<number[]>([]);
+  function tapTempo() {
+    // Tapping while the track plays also marks that moment as a downbeat.
+    if (trackUrl && playing) {
+      setBeatOffset(currentTrackPos());
+    }
+    const now = performance.now();
+    const taps = tapsRef.current.filter((t) => now - t < 2200);
+    taps.push(now);
+    tapsRef.current = taps.slice(-6);
+    if (taps.length >= 2) {
+      const intervals: number[] = [];
+      for (let i = 1; i < taps.length; i++) {
+        const a = taps[i - 1];
+        const b = taps[i];
+        if (a != null && b != null) intervals.push(b - a);
+      }
+      const avg = intervals.reduce((s, v) => s + v, 0) / intervals.length;
+      tempoUserSetRef.current = true;
+      setTempo(Math.min(240, Math.max(40, Math.round(60000 / avg))));
+    }
+  }
+
+  /* ----- tempo detection + back to writing ----- */
+
+  function setTempoManual(next: number | ((t: number) => number)) {
+    tempoUserSetRef.current = true;
+    setTempo(next);
+  }
+
+  function acceptDetection() {
+    if (!detection) return;
+    setTempoBeforeDetection({
+      tempo: tempoRef.current,
+      beatOffset: beatOffsetRef.current,
+    });
+    tempoUserSetRef.current = true;
+    setTempo(detection.bpm);
+    setBeatOffset(detection.firstBeat);
+    setDetectionApplied(true);
+    setDetectionDismissed(false);
+  }
+
+  function scaleDetection(factor: number) {
+    if (!detection) return;
+    const next = Math.min(240, Math.max(40, Math.round(detection.bpm * factor)));
+    if (next === detection.bpm) return;
+    setDetection({ ...detection, bpm: next });
+    if (detectionApplied) setTempo(next);
+  }
+
+  function nudgeDetectionFirstBeat(delta: number) {
+    if (!detection) return;
+    const cap = trackDuration > 0 ? trackDuration : Infinity;
+    const next = Math.min(cap, Math.max(0, detection.firstBeat + delta));
+    setDetection({ ...detection, firstBeat: next });
+    if (detectionApplied) setBeatOffset(next);
+  }
+
+  function revertDetection() {
+    if (!tempoBeforeDetection) return;
+    tempoUserSetRef.current = true;
+    setTempo(tempoBeforeDetection.tempo);
+    setBeatOffset(tempoBeforeDetection.beatOffset);
+    setDetectionApplied(false);
+    // The panel stays, offering the heard tempo again; keep. is
+    // the way to dismiss it for good.
+    setDetectionDismissed(false);
+  }
+
+  // The big way back: close the sheet, land in the pad.
+  // Playback is untouched, the track keeps playing and looping.
+  function goWrite() {
+    setSheet("write");
+    const index = focusLine;
+    const caret = (lines[index] ?? "").length;
+    setPendingFocus({ index, caret });
+    window.setTimeout(() => {
+      focusLineEl(index, caret);
+      scrollLineIntoPad(index, "center");
+    }, 90);
+  }
+
+  /* ----- instrumental ----- */
+
+  function ensureAudioCtx(): AudioContext | null {
+    if (!audioRef.current) {
+      const AC =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return null;
+      audioRef.current = new AC();
+    }
+    void audioRef.current.resume();
+    return audioRef.current;
+  }
+
+  function seekTrack(pos: number) {
+    let next = Math.max(0, trackDuration > 0 ? Math.min(trackDuration, pos) : pos);
+    if (!loopWhole && loopEnd > loopStart) {
+      next = Math.min(loopEnd - 0.01, Math.max(loopStart, next));
+    }
+    desiredPosRef.current = next;
+    setTrackTime(next);
+    if (engineRef.current === "webaudio" && intendedRef.current) {
+      // Restart the buffer at the new place; the loop points
+      // themselves do not move.
+      const ctx = audioRef.current;
+      const wa = ctx ? desiredWebAudio(ctx) : null;
+      if (ctx && wa) startWebAudio(ctx, wa, next);
+    } else if (preparedKindRef.current !== "click") {
+      seekElementTo(next);
+    }
+  }
+
+  async function pickTrack(
+    file: File | undefined,
+    restore?: {
+      stayOnWrite?: boolean;
+      loopWhole?: boolean;
+      loopStart?: number;
+      loopEnd?: number;
+      beatOffset?: number;
+      // Restored from this device, a pack, or undo: tempo, loop
+      // and first beat are already settled, so no detection and
+      // no undo/recovery capture of the track it replaces.
+      restored?: boolean;
+      fromUndo?: boolean;
+    },
+  ) {
+    if (!file) return;
+    if (!restore?.restored || restore?.fromUndo) {
+      // A hand-picked file cancels any restore still in flight,
+      // and the track it replaces stays undoable (and, unless
+      // this is itself an undo, recoverable after a reload).
+      restoreTokenRef.current += 1;
+      const previous = trackFileRef.current;
+      if (previous && previous !== file) {
+        const pad = padSnapshotRef.current;
+        undoTrackRef.current = {
+          file: previous,
+          meta: {
+            trackName: pad.trackName,
+            trackDuration: pad.trackDuration,
+            loopWhole: pad.loopWhole,
+            loopStart: pad.loopStart,
+            loopEnd: pad.loopEnd,
+            beatOffset: pad.beatOffset,
+          },
+          tempo,
+        };
+        setUndoTrackLabel(previous.name);
+        if (!restore?.fromUndo && !restore?.restored) {
+          const entry = pushRecovery(
+            `draft before replacing ${previous.name}`,
+            pad,
+            { ownsTrack: true },
+          );
+          const recoveryKey = `recovery-${entry.id}`;
+          void storeTrackBlob(recoveryKey, previous);
+          updateRecoveryTrackKey(entry.id, recoveryKey);
+        }
+      }
+    }
+    setConfirmReplaceTrack(false);
+    setConfirmRemoveTrack(false);
+    setTrackKeepMsg("");
+    trackFileRef.current = file;
+    // Keep the file on this device under this draft, so reopening
+    // the draft brings the beat back. Very large files are not
+    // kept: the name, loop and first beat still save, and the
+    // writer is told the file itself will need adding again.
+    if (file.size > 120_000_000) {
+      setTrackKeepMsg(
+        "this file is too big to keep on this device. its name, loop and first beat save with the draft; add the file again next time.",
+      );
+    } else {
+      void storeTrackBlob(trackKeyFor(idRef.current), file).then((ok) => {
+        if (!ok) {
+          setTrackKeepMsg(
+            "couldn't keep the instrumental file on this device. its name, loop and first beat save with the draft; add the file again next time.",
+          );
+        }
+      });
+    }
+    setTrackFileSize(file.size);
+    // A hand-imported instrumental offers the dep. hand-off.
+    // Restored files (kept, pack, undo) do not: they already
+    // arrived from somewhere.
+    if (!restore?.restored) setDepOffer(true);
+    stopLoop();
+    preparedKeyRef.current = "";
+    preparedKindRef.current = "";
+    offsetRef.current = 0;
+    desiredPosRef.current = 0;
+    if (loopBlobUrlRef.current) URL.revokeObjectURL(loopBlobUrlRef.current);
+    loopBlobUrlRef.current = null;
+    if (trackUrlRef.current) URL.revokeObjectURL(trackUrlRef.current);
+    const url = URL.createObjectURL(file);
+    trackUrlRef.current = url;
+    bufferRef.current = null;
+    setPeaks([]);
+    setTrackUrl(url);
+    setTrackName(file.name);
+    setTrackDuration(0);
+    setTrackTime(0);
+    setLoopWhole(restore?.loopWhole ?? true);
+    setLoopStart(restore?.loopStart ?? 0);
+    setLoopEnd(restore?.loopEnd ?? 0);
+    setBeatOffset(restore?.beatOffset ?? 0);
+    setTrackError("");
+    if (!restore?.stayOnWrite) setSheet("track");
+    setDetection(null);
+    setDetectionStatus("listening");
+    setDetectionApplied(false);
+    setDetectionDismissed(false);
+    setMarkMsg("");
+    setWaveZoom(1);
+    setWaveViewStart(0);
+    setTempoBeforeDetection(null);
+    // A very large file decoded whole can get the tab killed on a
+    // phone. Past this size, play it plainly through the element:
+    // no waveform, no tempo guess, loop by seeking. Tap tempo and
+    // the seconds boxes still work.
+    if (file.size > 120_000_000) {
+      setDetectionStatus("failed");
+      setTrackError(
+        "big file. playing it without a waveform or tempo guess, so the phone does not choke. tap tempo below.",
+      );
+      return;
+    }
+    // Decode locally for the waveform and seamless region looping.
+    // If the format won't decode, the plain audio element still plays it.
+    try {
+      const ctx = ensureAudioCtx();
+      if (!ctx) {
+        setDetectionStatus("failed");
+        return;
+      }
+      const bytes = await file.arrayBuffer();
+      // safari never answers when it is given an empty file
+      if (bytes.byteLength < 16) throw new Error("empty file");
+      const buffer = await ctx.decodeAudioData(bytes.slice(0));
+      if (trackUrlRef.current !== url) return;
+      bufferRef.current = buffer;
+      setTrackDuration(buffer.duration);
+      // A restored loop or first beat can point past the end of
+      // this file (a different take, a trimmed export). Pull it
+      // inside the file instead of landing it raw.
+      setLoopStart((prev) => clampNumber(prev, 0, buffer.duration));
+      setBeatOffset((prev) => clampNumber(prev, 0, buffer.duration));
+      setLoopEnd((prev) =>
+        prev > 0 ? clampNumber(prev, 0, buffer.duration) : buffer.duration,
+      );
+      if (
+        restore &&
+        restore.loopWhole === false &&
+        (restore.loopEnd ?? 0) <= (restore.loopStart ?? 0)
+      ) {
+        setLoopWhole(true);
+      }
+      // Peaks from every channel, so a track panned hard to one
+      // side does not draw as silence.
+      const channels: Float32Array[] = [];
+      for (let c = 0; c < Math.min(2, buffer.numberOfChannels); c++) {
+        channels.push(buffer.getChannelData(c));
+      }
+      const channel = channels[0] ?? new Float32Array(0);
+      const buckets = 720;
+      const per = Math.max(1, Math.floor(channel.length / buckets));
+      const nextPeaks: number[] = [];
+      for (let i = 0; i < buckets; i++) {
+        let peak = 0;
+        const from = i * per;
+        const step = Math.max(1, Math.floor(per / 64));
+        for (const data of channels) {
+          for (let j = from; j < Math.min(data.length, from + per); j += step) {
+            peak = Math.max(peak, Math.abs(data[j] ?? 0));
+          }
+        }
+        nextPeaks.push(peak);
+      }
+      const max = Math.max(...nextPeaks, 0.01);
+      setPeaks(nextPeaks.map((p) => p / max));
+      // Listen for the tempo. Yield first so "listening" can paint.
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      if (trackUrlRef.current !== url) return;
+      if (restore?.restored) {
+        // The pack, the kept file or undo brought tempo, loop and
+        // first beat with it. Listening again would only argue.
+        setDetectionStatus("idle");
+        return;
+      }
+      const estimate = estimateTempo(buffer);
+      if (!estimate) {
+        setDetectionStatus("failed");
+        return;
+      }
+      setDetection(estimate);
+      setDetectionStatus("done");
+      if (!tempoUserSetRef.current) {
+        // Nobody has set a tempo yet, so use the heard one straight
+        // away. The panel still offers half, double and the way back.
+        setTempoBeforeDetection({
+          tempo: tempoRef.current,
+          beatOffset: beatOffsetRef.current,
+        });
+        setTempo(estimate.bpm);
+        setBeatOffset(estimate.firstBeat);
+        setDetectionApplied(true);
+      }
+    } catch {
+      /* element fallback: plays, but no waveform and no tempo guess */
+      if (trackUrlRef.current === url) setDetectionStatus("failed");
+    }
+  }
+
+  // Stop and unload the media, without touching the draft's
+  // reference to it (name, loop, first beat). Callers decide
+  // whether the reference stays (switching drafts, restoring)
+  // or goes (remove, confirmed in the UI first).
+  function clearLoadedTrack() {
+    setDepOffer(false);
+    stopLoop();
+    preparedKeyRef.current = "";
+    preparedKindRef.current = "";
+    offsetRef.current = 0;
+    desiredPosRef.current = 0;
+    if (loopBlobUrlRef.current) URL.revokeObjectURL(loopBlobUrlRef.current);
+    loopBlobUrlRef.current = null;
+    if (trackElRef.current) {
+      trackElRef.current.removeAttribute("src");
+      trackElRef.current.load();
+    }
+    bufferRef.current = null;
+    trackFileRef.current = null;
+    setTrackFileSize(0);
+    setPeaks([]);
+    if (trackUrlRef.current) URL.revokeObjectURL(trackUrlRef.current);
+    trackUrlRef.current = null;
+    setTrackUrl(null);
+    setTrackTime(0);
+    setTrackError("");
+    setDetection(null);
+    setDetectionStatus("idle");
+    setDetectionApplied(false);
+    setDetectionDismissed(false);
+    setMarkMsg("");
+    setWaveZoom(1);
+    setWaveViewStart(0);
+    setTempoBeforeDetection(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function updateRecoveryTrackKey(entryId: string, trackKey: string) {
+    const next = recoveryRef.current.map((entry) =>
+      entry.id === entryId ? { ...entry, trackKey } : entry,
+    );
+    recoveryRef.current = next;
+    setRecovery(next);
+    writeRecovery(next);
+  }
+
+  async function removeTrack() {
+    const previous = trackFileRef.current;
+    const pad = padSnapshotRef.current;
+    restoreTokenRef.current += 1;
+    if (previous) {
+      undoTrackRef.current = {
+        file: previous,
+        meta: {
+          trackName: pad.trackName,
+          trackDuration: pad.trackDuration,
+          loopWhole: pad.loopWhole,
+          loopStart: pad.loopStart,
+          loopEnd: pad.loopEnd,
+          beatOffset: pad.beatOffset,
+        },
+        tempo,
+      };
+      setUndoTrackLabel(previous.name);
+      // A copy of the draft and the file go to recovery, so remove
+      // is undoable after a reload too. The draft's own kept
+      // copy is deleted: removed means removed.
+      const entry = pushRecovery(
+        `draft before removing ${previous.name}`,
+        pad,
+        { ownsTrack: true },
+      );
+      const recoveryKey = `recovery-${entry.id}`;
+      await storeTrackBlob(recoveryKey, previous);
+      updateRecoveryTrackKey(entry.id, recoveryKey);
+    }
+    await idbDelete("blobs", trackKeyFor(idRef.current));
+    await idbDelete("meta", trackKeyFor(idRef.current));
+    clearLoadedTrack();
+    setTrackName("");
+    setTrackDuration(0);
+    setLoopWhole(true);
+    setLoopStart(0);
+    setLoopEnd(0);
+    setBeatOffset(0);
+    setTrackKeepMsg("");
+    setConfirmRemoveTrack(false);
+    setSheet("track");
+    setBackgroundMsg(
+      previous
+        ? `instrumental removed. undo below, or recover it from drafts. recovery.`
+        : "instrumental removed.",
+    );
+  }
+
+  function undoTrackChange() {
+    const undo = undoTrackRef.current;
+    if (!undo) return;
+    undoTrackRef.current = null;
+    setUndoTrackLabel("");
+    setTempo(undo.tempo);
+    tempoUserSetRef.current = true;
+    void pickTrack(undo.file, {
+      loopWhole: undo.meta.loopWhole,
+      loopStart: undo.meta.loopStart,
+      loopEnd: undo.meta.loopEnd,
+      beatOffset: undo.meta.beatOffset,
+      restored: true,
+      fromUndo: true,
+    });
+    setBackgroundMsg(`${undo.file.name} is back, with its loop.`);
+  }
+
+  // Keep this draft's track meta on the device as the loop moves,
+  // beside the blob. The server copy is the one that travels;
+  // this is the fallback if a save never landed.
+  useEffect(() => {
+    if (!loaded || !trackName) return;
+    const timer = setTimeout(() => {
+      void idbPut("meta", trackKeyFor(idRef.current), {
+        trackName,
+        trackDuration: round3(trackDuration),
+        loopWhole,
+        loopStart: round3(loopStart),
+        loopEnd: round3(loopEnd),
+        beatOffset: round3(beatOffset),
+      } satisfies TrackMeta);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [loaded, trackName, trackDuration, loopWhole, loopStart, loopEnd, beatOffset]);
+
+  useEffect(() => {
+    const el = trackElRef.current;
+    if (el && preparedKindRef.current !== "click") el.volume = trackVolume;
+    if (waGainRef.current && waLoopRef.current.kind === "track") {
+      waGainRef.current.gain.value = trackVolume;
+    }
+  }, [trackVolume]);
+
+  useEffect(() => {
+    const el = trackElRef.current;
+    if (el && preparedKindRef.current === "click") el.volume = clickOn ? 1 : 0;
+    if (waGainRef.current && waLoopRef.current.kind === "click") {
+      waGainRef.current.gain.value = clickOn ? 1 : 0;
+    }
+  }, [clickOn]);
+
+  // When the loop selection (or the click's tempo, beats or bars)
+  // changes under a playing beat, move the sounding loop to match.
+  // Debounced so dragging a handle does not restart on every move;
+  // playback carries on from the same place in the track. A change
+  // that does not move the loop (the section readout advancing
+  // over a whole track, say) restarts nothing: the key says so.
+  useEffect(() => {
+    if (!intendedRef.current) return;
+    const timer = setTimeout(() => {
+      if (!intendedRef.current) return;
+      if (engineRef.current === "webaudio") {
+        const ctx = audioRef.current;
+        const wa = ctx ? desiredWebAudio(ctx) : null;
+        if (ctx && wa && wa.key !== waKeyRef.current) {
+          startWebAudio(ctx, wa, currentTrackPos());
+        }
+        return;
+      }
+      if (engineRef.current === "element") {
+        void (async () => {
+          const pos = currentTrackPos();
+          desiredPosRef.current = pos;
+          await preparePlayback();
+          if (!intendedRef.current || engineRef.current !== "element") return;
+          seekElementTo(pos);
+          await playElement();
+        })();
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trackUrl, loopWhole, loopStart, loopEnd, tempo, beatsPerBar, activeBars]);
+
+  // Playhead + time readout while the track plays.
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    let lastState = 0;
+    const tick = (now: number) => {
+      const pos = currentTrackPos();
+      if (playheadRef.current && trackDuration > 0) {
+        playheadRef.current.style.left = `${(pos / trackDuration) * 100}%`;
+      }
+      if (now - lastState > 200) {
+        lastState = now;
+        setTrackTime(pos);
+        desiredPosRef.current = pos;
+        // Lock-screen position while Web Audio is sounding; the
+        // element reports its own through timeupdate.
+        if (
+          engineRef.current === "webaudio" &&
+          "mediaSession" in navigator
+        ) {
+          const loop = waLoopRef.current;
+          const duration = loop.end - loop.start;
+          if (duration > 0) {
+            try {
+              navigator.mediaSession.setPositionState({
+                duration,
+                playbackRate: 1,
+                position: Math.min(Math.max(0, pos - loop.start), duration),
+              });
+            } catch {
+              /* position state is optional */
+            }
+          }
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, trackUrl, trackDuration]);
+
+  // Lock-screen and headphone controls, where the phone offers them.
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    try {
+      session.metadata = new MediaMetadata({
+        title: trackName || title.trim() || "draft. beat",
+        artist: "draft.",
+        album: trackName ? "instrumental, looping" : `${tempo} bpm click, looping`,
+      });
+    } catch {
+      /* metadata is a nicety, never a blocker */
+    }
+    session.playbackState = playing ? "playing" : "paused";
+    const set = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler | null,
+    ) => {
+      try {
+        session.setActionHandler(action, handler);
+      } catch {
+        /* unsupported action on this phone */
+      }
+    };
+    set("play", () => startLoopRef.current());
+    set("pause", () => stopLoopRef.current());
+    set("stop", () => stopLoopRef.current());
+    // Previous-track on headphones or the lock screen is start
+    // again.: back to the top of the section.
+    set("previoustrack", () => restartSectionRef.current());
+    set("seekbackward", (details) => {
+      seekTrack(currentTrackPos() - (details.seekOffset ?? 10));
+    });
+    set("seekforward", (details) => {
+      seekTrack(currentTrackPos() + (details.seekOffset ?? 10));
+    });
+    set("seekto", (details) => {
+      if (details.seekTime == null) return;
+      if (engineRef.current === "webaudio") {
+        seekTrack(waLoopRef.current.start + details.seekTime);
+      } else if (preparedKindRef.current !== "slice") {
+        seekTrack(offsetRef.current + details.seekTime);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, trackName, title, tempo]);
+
+  // Moving off the app: save the words, hand the beat to the
+  // media element so it keeps going behind you and on the lock
+  // screen. Coming back: Web Audio takes over again at the same
+  // place, gapless. If iOS stopped everything anyway, pick it up
+  // once; if the phone still says no, say so plainly instead of
+  // pretending.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        flushSave();
+        handoverToElement();
+        return;
+      }
+      void audioRef.current?.resume().catch(() => undefined);
+      if (!intendedRef.current) return;
+      if (engineRef.current === "element") {
+        const el = trackElRef.current;
+        if (el && !el.paused) {
+          handoverToWebAudio();
+          return;
+        }
+      }
+      if (engineRef.current === "webaudio" && waSourceRef.current) return;
+      void beginPlayback(desiredPosRef.current).then((ok) => {
+        if (!ok && intendedRef.current) {
+          intendedRef.current = false;
+          setPlaying(false);
+          setBackgroundMsg(
+            "ios stopped the beat while you were away. tap play and it picks up where it left off.",
+          );
+        }
+      });
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pageshow", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pageshow", onVisibility);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Click locked to the track position at the synced tempo.
+  useEffect(() => {
+    if (!playing || !trackUrl || !trackClickOn) return;
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const beatSec = 60 / tempo;
+    let nextBeat = Math.floor((currentTrackPos() - beatOffset) / beatSec) + 1;
+    const timer = setInterval(() => {
+      const pos = currentTrackPos();
+      let beatTime = beatOffset + nextBeat * beatSec;
+      if (beatTime < pos - 0.2 || beatTime > pos + 1) {
+        nextBeat = Math.floor((pos - beatOffset) / beatSec) + 1;
+        beatTime = beatOffset + nextBeat * beatSec;
+      }
+      while (beatTime < pos + 0.15) {
+        if (beatTime >= pos - 0.02) {
+          const barBeat = ((nextBeat % beatsPerBar) + beatsPerBar) % beatsPerBar;
+          click(ctx.currentTime + Math.max(0, beatTime - pos), barBeat === 0, barBeat === 0, true);
+        }
+        nextBeat += 1;
+        beatTime = beatOffset + nextBeat * beatSec;
+      }
+    }, 25);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, trackUrl, trackClickOn, tempo, beatsPerBar, beatOffset]);
+
+  /* ----- buzz on bars ----- */
+
+  function tick(pattern: number | number[] = 15, force = false) {
+    if (!hapticsOnRef.current) return;
+    const now = performance.now();
+    // A fast drag crosses bars quicker than a phone can buzz
+    // distinctly; one tick per crossing, throttled, reads as a
+    // ratchet instead of a continuous hum.
+    if (!force && now - lastTickRef.current < 60) return;
+    lastTickRef.current = now;
+    try {
+      if (typeof navigator.vibrate === "function") {
+        if (navigator.vibrate(pattern)) return;
+      }
+    } catch {
+      /* fall through to the switch tick */
+    }
+    // iPhone Safari has no Vibration API. Toggling a native switch
+    // control is the one haptic iOS gives web pages; where the
+    // in-app browser does not allow it, this stays silent.
+    try {
+      switchLabelRef.current?.click();
+    } catch {
+      /* silent is fine */
+    }
+  }
+
+  function barIndexAt(time: number): number {
+    if (syncBarSeconds <= 0) return 0;
+    const bars = (time - beatOffset) / syncBarSeconds;
+    return snapMode === "bar" ? Math.round(bars) : Math.floor(bars);
+  }
+
+  // One tick when the selection's start bar, end bar or bar count
+  // changes, whichever the drag just did.
+  function tickForLoopMove(
+    prevStart: number,
+    prevEnd: number,
+    nextStart: number,
+    nextEnd: number,
+  ) {
+    if (syncBarSeconds <= 0) return;
+    const prevBars = Math.round((prevEnd - prevStart) / syncBarSeconds);
+    const nextBars = Math.round((nextEnd - nextStart) / syncBarSeconds);
+    if (
+      barIndexAt(prevStart) !== barIndexAt(nextStart) ||
+      barIndexAt(prevEnd) !== barIndexAt(nextEnd) ||
+      prevBars !== nextBars
+    ) {
+      tick(15);
+    }
+  }
+
+  function setLoopSelection(start: number, end: number) {
+    tickForLoopMove(loopPosRef.current.start, loopPosRef.current.end, start, end);
+    loopPosRef.current = { start, end };
+    setLoopStart(start);
+    setLoopEnd(end);
+  }
+
+  function snapUnitFor(mode: "off" | "beat" | "bar"): number {
+    return mode === "bar" ? syncBarSeconds : mode === "beat" ? 60 / tempo : 0;
+  }
+
+  function snapTime(value: number): number {
+    const unit = snapUnitFor(snapMode);
+    if (!unit) return value;
+    return beatOffset + Math.round((value - beatOffset) / unit) * unit;
+  }
+
+  // Snap a whole selection onto the grid. A start in the pickup before
+  // bar one lands on bar one, and an end past the last bar line lands
+  // on that line, so the loop is always whole bars (or beats).
+  function snappedSelection(
+    start: number,
+    end: number,
+    unit: number,
+  ): [number, number] {
+    if (!unit || trackDuration <= 0) return [start, end];
+    const snap = (v: number) =>
+      beatOffset + Math.round((v - beatOffset) / unit) * unit;
+    let a = snap(start);
+    if (a < beatOffset) a = beatOffset;
+    let b = snap(end);
+    if (b > trackDuration) {
+      b = beatOffset + Math.floor((trackDuration - beatOffset) / unit) * unit;
+    }
+    if (b - a < unit) {
+      b = a + unit;
+      if (b > trackDuration) {
+        b = beatOffset + Math.floor((trackDuration - beatOffset) / unit) * unit;
+        a = Math.max(beatOffset, b - unit);
+      }
+    }
+    return [Math.max(0, a), Math.min(trackDuration, b)];
+  }
+
+  // Switching snap on re-snaps the current loop straight away, so the
+  // toggle visibly does something instead of only affecting next drag.
+  function applySnapMode(mode: "off" | "beat" | "bar") {
+    setSnapMode(mode);
+    if (loopWhole || trackDuration <= 0) return;
+    const [a, b] = snappedSelection(loopStart, loopEnd, snapUnitFor(mode));
+    setLoopSelection(a, b);
+  }
+
+  function snapLoopToBars() {
+    if (loopWhole || trackDuration <= 0) return;
+    const [a, b] = snappedSelection(loopStart, loopEnd, syncBarSeconds);
+    setLoopSelection(a, b);
+  }
+
+  // Pointer position along an element's own x-axis, in pixels. On
+  // the rotated stage the page's x-axis runs down the screen, so
+  // screen y is what moves a handle along the waveform.
+  function localX(clientX: number, clientY: number, rect: DOMRect): number {
+    return rotatedStageRef.current ? clientY - rect.top : clientX - rect.left;
+  }
+
+  // Track time under a screen point in the waveform box, through
+  // the current zoom and view offset.
+  function timelineTime(clientX: number, clientY = 0): number {
+    const el = timelineRef.current;
+    if (!el || trackDuration <= 0) return 0;
+    const rect = el.getBoundingClientRect();
+    const span = rotatedStageRef.current ? rect.height : rect.width;
+    const ratio =
+      span > 0
+        ? Math.min(1, Math.max(0, localX(clientX, clientY, rect) / span))
+        : 0;
+    return waveViewStart + ratio * (trackDuration / waveZoom);
+  }
+
+  // Where a screen point sits across the waveform box, 0 to 1.
+  function timelineFrac(clientX: number, clientY = 0): number {
+    const el = timelineRef.current;
+    if (!el) return 0.5;
+    const rect = el.getBoundingClientRect();
+    const span = rotatedStageRef.current ? rect.height : rect.width;
+    return span > 0
+      ? Math.min(1, Math.max(0, localX(clientX, clientY, rect) / span))
+      : 0.5;
+  }
+
+  // One entry point for every waveform touch, handles included, so
+  // the gestures never fight: a handle touch registers here first
+  // and wins over the waveform underneath it, and a second finger
+  // anywhere turns the touch into a pinch zoom and cancels whatever
+  // drag was under way.
+  function beginWavePointer(
+    e: React.PointerEvent,
+    mode: "start" | "end" | "body",
+  ) {
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    timelineRef.current?.setPointerCapture(e.pointerId);
+    if (pointersRef.current.size === 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      if (a && b) {
+        pinchRef.current = {
+          startDist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
+          startZoom: waveZoom,
+          centerTime: timelineTime((a.x + b.x) / 2, (a.y + b.y) / 2),
+        };
+        dragRef.current = null;
+      }
+      return;
+    }
+    dragRef.current = {
+      mode,
+      fromX: e.clientX,
+      fromY: e.clientY,
+      moved: mode === "start" || mode === "end",
+      origViewStart: waveViewStart,
+      origStart: loopStart,
+      origEnd: loopEnd,
+      origWhole: loopWhole,
+    };
+  }
+
+  /* ----- waveform zoom + pan -----
+     The track layer is waveZoom times the visible width, offset by
+     waveViewStart; the selection and handles are an overlay on the
+     box itself. That split is what lets a body drag slide the
+     track while the markers stay put on screen. Pinch, the +/-
+     buttons and zoom-to-selection anchor on a track time so the
+     spot under your fingers stays put, and zooming pulls the view
+     back inside the file. */
+  function zoomWaveform(next: number, anchorTime?: number, anchorFrac = 0.5) {
+    const clamped = Math.min(32, Math.max(1, next));
+    if (trackDuration > 0) {
+      const span = trackDuration / clamped;
+      const anchor =
+        anchorTime ?? waveViewStart + anchorFrac * (trackDuration / waveZoom);
+      const maxStart = Math.max(0, trackDuration - span);
+      setWaveViewStart(
+        Math.min(maxStart, Math.max(0, anchor - anchorFrac * span)),
+      );
+    }
+    setWaveZoom(clamped);
+  }
+
+  function zoomToSelection() {
+    if (loopWhole || loopEnd <= loopStart || trackDuration <= 0) return;
+    zoomWaveform(
+      (trackDuration / (loopEnd - loopStart)) * 0.94,
+      (loopStart + loopEnd) / 2,
+      0.5,
+    );
+  }
+
+  function resetWaveZoom() {
+    setWaveZoom(1);
+    setWaveViewStart(0);
+  }
+
+  // Ctrl/cmd + wheel zooms on desktop, anchored at the pointer.
+  const zoomWaveformRef = useRef(zoomWaveform);
+  zoomWaveformRef.current = zoomWaveform;
+  const waveZoomRef = useRef(waveZoom);
+  waveZoomRef.current = waveZoom;
+  const timelineFracRef = useRef(timelineFrac);
+  timelineFracRef.current = timelineFrac;
+  useEffect(() => {
+    const box = timelineRef.current;
+    if (!box) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      zoomWaveformRef.current(
+        waveZoomRef.current * Math.exp(-event.deltaY * 0.01),
+        undefined,
+        timelineFracRef.current(event.clientX, event.clientY),
+      );
+    };
+    box.addEventListener("wheel", onWheel, { passive: false });
+    return () => box.removeEventListener("wheel", onWheel);
+  }, [trackUrl, effectiveTrackOpen]);
+
+  useEffect(
+    () => () => {
+      if (trackUrlRef.current) URL.revokeObjectURL(trackUrlRef.current);
+    },
+    [],
+  );
+
+  const barSeconds = (beatsPerBar * 60) / tempo;
+  const loopBarsCount =
+    loopEnd > loopStart ? (loopEnd - loopStart) / barSeconds : 0;
+  // With snap on, a loop is at least one whole bar (or beat) long.
+  const minLoopLength =
+    snapMode === "bar" ? syncBarSeconds : snapMode === "beat" ? 60 / tempo : 0.5;
+
+  function clampLoopStart(value: number) {
+    // In bar mode the earliest start is bar one, not the pickup.
+    const floor =
+      snapMode === "bar" && beatOffset > 0 && beatOffset < loopEnd
+        ? beatOffset
+        : 0;
+    const max = Math.max(floor, (loopEnd || trackDuration) - minLoopLength);
+    const next = Math.min(
+      max,
+      Math.max(floor, Number.isFinite(value) ? value : floor),
+    );
+    tickForLoopMove(loopPosRef.current.start, loopPosRef.current.end, next, loopEnd);
+    loopPosRef.current = { start: next, end: loopEnd };
+    setLoopStart(next);
+  }
+
+  function clampLoopEnd(value: number) {
+    const min = loopStart + minLoopLength;
+    // In bar mode the latest end is the last whole bar line, so the
+    // loop never ends mid-bar at the end of the file.
+    let cap = trackDuration;
+    if (snapMode === "bar" && trackDuration > beatOffset) {
+      const lastBarLine =
+        beatOffset +
+        Math.floor((trackDuration - beatOffset) / syncBarSeconds) *
+          syncBarSeconds;
+      if (lastBarLine >= min) cap = lastBarLine;
+    }
+    const capped = cap > 0 ? Math.min(cap, value) : value;
+    const next = Math.max(min, Number.isFinite(capped) ? capped : min);
+    tickForLoopMove(loopPosRef.current.start, loopPosRef.current.end, loopStart, next);
+    loopPosRef.current = { start: loopStart, end: next };
+    setLoopEnd(next);
+  }
+
+  /* ----- bar grid + marking the loop as a section ----- */
+
+  const selectionWholeBars =
+    loopBarsCount > 0 && Math.abs(loopBarsCount - Math.round(loopBarsCount)) < 0.01;
+  const selectionStartBar =
+    Math.round((loopStart - beatOffset) / barSeconds) + 1;
+  const selectionEndBar = selectionStartBar + Math.round(loopBarsCount) - 1;
+  // What "mark this as" would write: the selected loop, or the whole
+  // track counted from bar one when the whole track is looping.
+  const markBarsExact = loopWhole
+    ? Math.max(0, trackDuration - beatOffset) / barSeconds
+    : loopBarsCount;
+  const markBars = Math.min(128, Math.max(1, Math.round(markBarsExact)));
+
+  function changeLoopBars(delta: number) {
+    const bars = Math.max(1, Math.round(loopBarsCount) + delta);
+    if (snapMode === "bar") {
+      const [a, b] = snappedSelection(
+        loopStart,
+        loopStart + bars * syncBarSeconds,
+        syncBarSeconds,
+      );
+      setLoopSelection(a, b);
+    } else {
+      clampLoopEnd(loopStart + bars * syncBarSeconds);
+    }
+  }
+
+  /* ----- thumb-first section selection -----
+     Tap a bar and the loop starts there, length unchanged. Hold
+     the waveform and push left or right and the track slides under
+     the markers, which stay put on screen; only the big in/out
+     handles move the markers themselves. The big steppers move
+     the start bar and the length a bar at a time, and the presets
+     set 2/4/8/16 bars in one tap. Every move lands on the snap grid
+     (whole bars by default) and ticks the buzz as bars change. */
+
+  // The last time a loop may end: the last whole bar line in bar
+  // mode, otherwise the end of the file.
+  function loopEndCap(): number {
+    if (snapMode === "bar" && trackDuration > beatOffset) {
+      const lastBarLine =
+        beatOffset +
+        Math.floor((trackDuration - beatOffset) / syncBarSeconds) *
+          syncBarSeconds;
+      if (lastBarLine > beatOffset) return lastBarLine;
+    }
+    return trackDuration;
+  }
+
+  function loopFloor(): number {
+    return snapMode === "bar" ? beatOffset : 0;
+  }
+
+  // Place a loop of `length` seconds starting as near `wantedStart`
+  // as the track allows, snapped, shifting back from the end rather
+  // than shrinking when it would run off the file.
+  function placeLoop(wantedStart: number, length: number) {
+    if (trackDuration <= 0) return;
+    const cap = loopEndCap();
+    const floor = loopFloor();
+    const fitLength = Math.min(length, Math.max(minLoopLength, cap - floor));
+    const start = Math.min(
+      Math.max(floor, snapTime(wantedStart)),
+      Math.max(floor, cap - fitLength),
+    );
+    setLoopWhole(false);
+    setLoopSelection(start, Math.min(cap, start + fitLength));
+  }
+
+  function currentLoopLength(): number {
+    return !loopWhole && loopEnd > loopStart
+      ? loopEnd - loopStart
+      : loopBars * syncBarSeconds;
+  }
+
+  // Tap a bar: the loop starts at that bar's line, same length as
+  // before. From whole-track looping this creates the loop at the
+  // tapped bar. Floored, not rounded: tapping anywhere inside bar
+  // five means bar five.
+  function deleteLoopSection() {
+    if (loopWhole || loopEnd <= loopStart) return;
+    setLoopUndo({ start: loopStart, end: loopEnd });
+    setLoopDeleteOffer(false);
+    setLoopWhole(true);
+    setMarkMsg(
+      "loop section deleted. the whole track loops now, from where it is. undo is under the waveform.",
+    );
+    tick(15, true);
+  }
+
+  function undoLoopSection() {
+    if (!loopUndo) return;
+    setLoopStart(loopUndo.start);
+    setLoopEnd(loopUndo.end);
+    setLoopWhole(false);
+    setLoopUndo(null);
+    setMarkMsg("loop section back. it loops where it did.");
+    tick(15, true);
+  }
+
+  function tapBarSetStart(rawTime: number) {
+    const unit = snapUnitFor(snapMode);
+    const start = unit
+      ? beatOffset + Math.floor((rawTime - beatOffset) / unit) * unit
+      : rawTime;
+    placeLoop(start, currentLoopLength());
+  }
+
+  // Start stepper: shift the whole loop a bar, length unchanged.
+  function shiftLoopBars(delta: number) {
+    if (loopWhole) {
+      placeLoop(beatOffset + delta * syncBarSeconds, currentLoopLength());
+      return;
+    }
+    placeLoop(loopStart + delta * syncBarSeconds, loopEnd - loopStart);
+  }
+
+  // Length presets: 2/4/8/16 bars from the current start (bar one
+  // when the whole track was looping).
+  function setLoopLengthBars(bars: number) {
+    const start = loopWhole ? beatOffset : loopStart;
+    placeLoop(start, bars * syncBarSeconds);
+  }
+
+  // Hold the waveform and push: the track slides under the loop
+  // markers, which stay exactly where they are on screen. Pushing
+  // left brings later bars under the markers, pushing right brings
+  // earlier ones, a whole bar at a time with the buzz when snap is
+  // on. The view and the loop shift by the same amount, so the
+  // markers never move; the loop stops at bar one and at the last
+  // bar line, and the track stops with it. With the whole track
+  // looping there are no markers yet, so the push just pans the
+  // view along the file.
+  function slideTrackUnderMarkers(
+    drag: NonNullable<typeof dragRef.current>,
+    clientX: number,
+    clientY: number,
+  ) {
+    const el = timelineRef.current;
+    if (!el || trackDuration <= 0) return;
+    const rect = el.getBoundingClientRect();
+    const spanPx = rotatedStageRef.current ? rect.height : rect.width;
+    if (spanPx <= 0) return;
+    const deltaPx = rotatedStageRef.current
+      ? clientY - drag.fromY
+      : clientX - drag.fromX;
+    const deltaTime = (-deltaPx / spanPx) * (trackDuration / waveZoom);
+    if (drag.origWhole || drag.origEnd <= drag.origStart) {
+      const maxStart = Math.max(0, trackDuration - trackDuration / waveZoom);
+      setWaveViewStart(
+        Math.min(maxStart, Math.max(0, drag.origViewStart + deltaTime)),
+      );
+      return;
+    }
+    const length = drag.origEnd - drag.origStart;
+    const floor = loopFloor();
+    const cap = loopEndCap();
+    const wanted = snapTime(drag.origStart + deltaTime);
+    const start = Math.min(
+      Math.max(floor, wanted),
+      Math.max(floor, cap - length),
+    );
+    setWaveViewStart(drag.origViewStart + (start - drag.origStart));
+    setLoopSelection(start, start + length);
+  }
+
+  function markLoopAs(kind: "verse" | "chorus" | "bridge" | "instrumental") {
+    if (trackDuration <= 0) return;
+    // Insert at the cursor in the pad. The loop, and playback, stay
+    // exactly as they are.
+    insertMarker(kind, markBars);
+    tick([25, 50, 25], true);
+    setMarkMsg(
+      `marked [${kind} ${markBars} bars] in the pad at your cursor. loop unchanged. tap write. to see it.`,
+    );
+  }
+
+  const barLineCount =
+    trackDuration > beatOffset
+      ? Math.floor((trackDuration - beatOffset) / syncBarSeconds) + 1
+      : 0;
+  // Visible window at the current zoom and offset, so the grid can
+  // show every bar when zoomed in and only render what is on
+  // screen. The offset can sit past either end of the file after
+  // the track has been pushed under the markers.
+  const viewSpan = trackDuration > 0 ? trackDuration / waveZoom : 0;
+  const viewStart = trackDuration > 0 ? waveViewStart : 0;
+  const viewEnd = viewStart + viewSpan;
+  // Pan slider position, 0 to 1 across the file.
+  const wavePan =
+    trackDuration > viewSpan && viewSpan > 0
+      ? Math.min(1, Math.max(0, viewStart / (trackDuration - viewSpan)))
+      : 0;
+  // Where a track time sits across the waveform box, in percent.
+  // The selection and handles use this, so they stay put on screen
+  // while the track layer slides underneath them.
+  const pctInView = (time: number) =>
+    viewSpan > 0 ? ((time - viewStart) / viewSpan) * 100 : 0;
+  const visibleBars = viewSpan > 0 ? viewSpan / syncBarSeconds : barLineCount;
+  const barLineStep =
+    visibleBars > 320 ? Math.ceil(visibleBars / 320) : 1;
+  const barLabelEvery =
+    visibleBars <= 16
+      ? 1
+      : visibleBars <= 32
+        ? 2
+        : visibleBars <= 64
+          ? 4
+          : visibleBars <= 128
+            ? 8
+            : 16;
+  const barLines = Array.from(
+    { length: Math.ceil(barLineCount / barLineStep) },
+    (_, i) => {
+      const k = i * barLineStep;
+      return { bar: k + 1, time: beatOffset + k * syncBarSeconds };
+    },
+  ).filter(
+    (line) =>
+      line.time >= 0 &&
+      line.time <= trackDuration &&
+      line.time >= viewStart - syncBarSeconds &&
+      line.time <= viewEnd + syncBarSeconds,
+  );
+  const beatSec = 60 / tempo;
+  const beatLineCount =
+    snapMode === "beat" && trackDuration > beatOffset
+      ? Math.floor((trackDuration - beatOffset) / beatSec) + 1
+      : 0;
+  // 720 rects, memoised: the app re-renders five times a second
+  // while playing and on every keystroke, and the waveform itself
+  // only changes when a new track decodes.
+  const waveformSvg = useMemo(
+    () => (
+      <svg
+        className="absolute inset-0 h-full w-full"
+        viewBox={`0 0 ${Math.max(1, peaks.length || 120)} 100`}
+        preserveAspectRatio="none"
+      >
+        {(peaks.length > 0
+          ? peaks
+          : Array.from({ length: 120 }, () => 0.12)
+        ).map((peak, i) => {
+          const h = Math.max(4, peak * 92);
+          return (
+            <rect
+              key={i}
+              x={i + 0.15}
+              y={(100 - h) / 2}
+              width={0.7}
+              height={h}
+              fill="color-mix(in srgb, var(--text) 45%, transparent)"
+            />
+          );
+        })}
+      </svg>
+    ),
+    [peaks],
+  );
+  const beatLines =
+    beatLineCount > 0 && viewSpan / beatSec <= 600
+      ? Array.from({ length: beatLineCount }, (_, k) => ({
+          beat: k,
+          time: beatOffset + k * beatSec,
+        })).filter(
+          (line) =>
+            line.beat % beatsPerBar !== 0 &&
+            line.time >= viewStart - beatSec &&
+            line.time <= viewEnd + beatSec,
+        )
+      : [];
+
+  /* ----- export ----- */
+
+  // Copying or sharing words out, the first line is the beat
+  // being written to and the tempo, so a note in Notes still
+  // says what the words were written over.
+  const beatLine = beatHeader(trackName, tempo);
+  const plainText = [beatLine, "", ...(title.trim() ? [title.trim(), ""] : []), body].join("\n");
+  const lrcText = lrcFromLines(lines, tempo, beatsPerBar, title, loopBars, trackName, lineTimings);
+
+  async function doCopy(text: string, label: string) {
+    if (!text.trim()) {
+      setExportMsg("nothing to copy yet.");
+      return;
+    }
+    setExportMsg((await copyText(text)) ? `${label} copied.` : "copy didn't work here. use download.");
+  }
+
+  function doDownload(name: string, text: string) {
+    if (!text.trim()) {
+      setExportMsg("nothing to download yet.");
+      return;
+    }
+    download(name, text);
+    setExportMsg(
+      "download started. check downloads or files for it. if it is not there, use share instead.",
+    );
+  }
+
+  // Share first on a phone: a download inside this app may never
+  // land in Files, the share sheet's save to files does.
+  async function doShare(name: string, text: string, label: string) {
+    if (!text.trim()) {
+      setExportMsg("nothing to share yet.");
+      return;
+    }
+    if (typeof navigator.share !== "function") {
+      setExportMsg(
+        (await copyText(text))
+          ? `share isn't available here. ${label} copied instead.`
+          : "share isn't available here. use copy or download.",
+      );
+      return;
+    }
+    const file = new File([text], name, { type: "text/plain" });
+    try {
+      if (
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({ files: [file], title: name });
+      } else {
+        await navigator.share({ title: name, text });
+      }
+      setExportMsg(
+        "share sheet finished. if you chose save to files, check files for it.",
+      );
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        setExportMsg("share cancelled. nothing sent.");
+      } else {
+        setExportMsg("share didn't work here. use copy or download.");
+      }
+    }
+  }
+
+  /* ----- import words, e.g. from iPhone Notes ----- */
+
+  // Words coming back in: a first line that is the beat header
+  // (name · tempo bpm.) is lifted out of the lyrics and its
+  // tempo and beat name come with it, and .lrc timing stamps
+  // become line timings in the margin instead of words.
+  function parseImportedWords(text: string): {
+    lines: string[];
+    lineTimings: (number | null)[];
+    header: { beat: string; tempo: number } | null;
+  } {
+    const normalized = text
+      .replace(/^\uFEFF/, "")
+      .replace(/\r\n?/g, "\n")
+      .replace(/\u00a0/g, " ");
+    const raw = normalized.split("\n");
+    while (raw.length > 0 && (raw[raw.length - 1] ?? "").trim() === "") raw.pop();
+    while (raw.length > 0 && (raw[0] ?? "").trim() === "") raw.shift();
+    let header: { beat: string; tempo: number } | null = null;
+    if (raw.length > 0) {
+      header = parseBeatHeader(raw[0] ?? "");
+      if (header) {
+        raw.shift();
+        while (raw.length > 0 && (raw[0] ?? "").trim() === "") raw.shift();
+      }
+    }
+    const lines: string[] = [];
+    const timings: (number | null)[] = [];
+    for (const rawLine of raw) {
+      const stamp = rawLine.match(/^\[(\d+):(\d{2}(?:\.\d+)?)\]\s?(.*)$/);
+      if (stamp) {
+        lines.push(stamp[3] ?? "");
+        timings.push(Number(stamp[1]) * 60 + Number(stamp[2]));
+        continue;
+      }
+      // .lrc header tags are metadata, not lyrics. The album tag
+      // is where draft. puts the beat and tempo.
+      const tag = rawLine.match(/^\[(ti|ar|al|by|length|offset|re|ve):(.*)\]$/i);
+      if (tag) {
+        if ((tag[1] ?? "").toLowerCase() === "al" && !header) {
+          header = parseBeatHeader((tag[2] ?? "").trim());
+        }
+        continue;
+      }
+      lines.push(rawLine);
+      timings.push(null);
+    }
+    while (lines.length > 0 && (lines[lines.length - 1] ?? "").trim() === "") {
+      lines.pop();
+      timings.pop();
+    }
+    return { lines, lineTimings: trimLineTimings(timings, lines.length), header };
+  }
+
+  async function pickImportFile(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setImportMsg("that file is too big for draft. a .txt or .md note is plenty.");
+      return;
+    }
+    try {
+      const text = await file.text();
+      if (!text.trim()) {
+        setImportMsg("that file looks empty. nothing imported.");
+        return;
+      }
+      setImportText(text);
+      setImportName(file.name.replace(/\.(txt|md|markdown)$/i, ""));
+      setConfirmReplace(false);
+      setImportMsg(
+        `read ${file.name}. check it below, then choose where it goes. nothing is in draft yet.`,
+      );
+    } catch {
+      setImportMsg("couldn't read that file. try copy and paste from the note instead.");
+    }
+  }
+
+  async function pasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        setImportMsg("the clipboard looks empty. copy the note first, then tap paste again.");
+        return;
+      }
+      setImportText(text);
+      setImportName("");
+      setConfirmReplace(false);
+      setImportMsg("pasted. check it below, then choose where it goes.");
+    } catch {
+      setImportMsg(
+        "the phone would not hand over the clipboard. long-press in the box below and tap paste.",
+      );
+    }
+  }
+
+  function doImport(mode: "append" | "new" | "replace") {
+    const parsed = parseImportedWords(importText);
+    const incoming = parsed.lines;
+    if (incoming.length === 0) {
+      setImportMsg("nothing to import yet. paste the note, or open its file, first.");
+      return;
+    }
+    const hasWords = body.trim() !== "";
+    const resultingLength =
+      mode === "append" && hasWords
+        ? body.length + 2 + bodyFromLines(incoming).length
+        : bodyFromLines(incoming).length;
+    if (resultingLength > 50000) {
+      setImportMsg(
+        `that is ${resultingLength.toLocaleString("en-GB")} characters. a draft holds 50,000, so nothing was imported or cut. import it in two parts.`,
+      );
+      return;
+    }
+    if (mode === "replace" && hasWords && !confirmReplace) {
+      setConfirmReplace(true);
+      setImportMsg("replace throws away the words in this draft. tap replace again if that is what you want.");
+      return;
+    }
+    if (mode === "replace" && hasWords) {
+      pushRecovery(
+        `draft before import replaced it (${title.trim() || "untitled."})`,
+        padSnapshotRef.current,
+      );
+    }
+    let focusIndex = 0;
+    if (mode === "new") {
+      flushSave();
+      loadDraft(null);
+      if (importName.trim()) setTitle(importName.trim().slice(0, 120));
+      setLines(incoming);
+      setLineTimings(parsed.lineTimings);
+      if (parsed.header) {
+        setTempo(parsed.header.tempo);
+        tempoUserSetRef.current = true;
+        if (parsed.header.beat && parsed.header.beat !== "click") {
+          // The beat is named, not loaded: add the file in
+          // track. and it completes the draft.
+          setTrackName(parsed.header.beat.slice(0, 300));
+          setTrackKeepMsg(
+            `${parsed.header.beat} is named in this draft, but the file is not on this device. add it in track.`,
+          );
+        }
+      }
+      focusIndex = 0;
+    } else if (mode === "append" && hasWords) {
+      const base = [...lines];
+      while (base.length > 0 && (base[base.length - 1] ?? "").trim() === "") base.pop();
+      focusIndex = base.length + 1;
+      setLines([...base, "", ...incoming]);
+      setLineTimings([
+        ...trimLineTimings(lineTimings, base.length),
+        ...new Array(Math.max(0, base.length + 1 - trimLineTimings(lineTimings, base.length).length)).fill(null),
+        ...parsed.lineTimings,
+      ]);
+    } else {
+      setLines(incoming);
+      setLineTimings(parsed.lineTimings);
+      if (parsed.header && mode === "replace") {
+        setTempo(parsed.header.tempo);
+        tempoUserSetRef.current = true;
+      }
+      focusIndex = 0;
+    }
+    clearPadSelectionState();
+    setConfirmReplace(false);
+    setSheet("write");
+    setImportMsg("");
+    setBackgroundMsg(
+      (mode === "new"
+        ? "imported as a new draft. it saves itself."
+        : mode === "append"
+          ? "imported at the end of the draft. it saves itself."
+          : "imported. the draft it replaced is in recovery, undo below. it saves itself.") +
+        (mode === "new" && importName.trim().length > 120
+          ? " the title was longer than 120 characters, so it was shortened to fit."
+          : "") +
+        (parsed.header
+          ? ` first line was the beat: ${beatHeader(parsed.header.beat, parsed.header.tempo)}`
+          : "") +
+        (parsed.lineTimings.some((t) => t != null)
+          ? ` ${parsed.lineTimings.filter((t) => t != null).length} line timings came with the words and sit in the margin.`
+          : ""),
+    );
+    setFocusLine(focusIndex);
+    setPendingFocus({ index: focusIndex, caret: 0 });
+  }
+
+
+  /* ----- song pack: the song as one file, for dep./take./ident. -----
+     draft. stands alone. A pack is how a song travels: words,
+     sections, tempo, timings and, if the writer includes it,
+     the instrumental itself. Nothing connects, nothing syncs.
+     Import always previews first and waits for a tap. */
+
+  const PACK_AUDIO_CAP = 20_000_000;
+
+  function packTimings() {
+    const barSeconds = (beatsPerBar * 60) / tempo;
+    const out: {
+      line: number;
+      section: string;
+      bar: number;
+      seconds: number;
+      text: string;
+    }[] = [];
+    let cursorBars = 0;
+    for (const section of sections) {
+      const duration = sectionDuration(section, loopBars);
+      const lyricIndexes: number[] = [];
+      for (let i = section.start; i < section.end; i++) {
+        if (i === section.markerLine) continue;
+        if ((lines[i] ?? "").trim() === "") continue;
+        lyricIndexes.push(i);
+      }
+      lyricIndexes.forEach((lineIndex, i) => {
+        const atBars = cursorBars + (duration * i) / Math.max(1, lyricIndexes.length);
+        // A timing carried in from dep. (or an .lrc import) is
+        // the line's real timing; the section count is only the
+        // estimate for lines that arrived without one.
+        const preserved = lineTimings[lineIndex];
+        const seconds =
+          preserved != null ? preserved : atBars * barSeconds;
+        out.push({
+          line: lineIndex + 1,
+          section: section.name,
+          bar: Math.round((seconds / barSeconds) * 100) / 100,
+          seconds: Math.round(seconds * 100) / 100,
+          text: (lines[lineIndex] ?? "").trim(),
+        });
+      });
+      if (section.markerLine != null || lyricIndexes.length > 0) {
+        cursorBars += duration;
+      }
+    }
+    return out;
+  }
+
+  async function buildSongPack(): Promise<string> {
+    const trackFile = trackFileRef.current;
+    let embedded: { name: string; type: string; dataBase64: string } | null = null;
+    // Why the audio is named only, when it is. The receiving tool
+    // (and the writer, reading the pack) should not have to guess.
+    let embeddedOmittedReason: string | null = null;
+    if (trackName && !packIncludeAudio) {
+      embeddedOmittedReason = "the writer unticked putting the instrumental inside.";
+    } else if (trackName && !trackFile) {
+      embeddedOmittedReason =
+        "the instrumental file is not on this device, so the pack names it only.";
+    } else if (trackFile && trackFile.size > PACK_AUDIO_CAP) {
+      embeddedOmittedReason =
+        "the instrumental is over 20 mb, so the pack names it only. carry the audio file separately.";
+    }
+    if (packIncludeAudio && trackFile && trackFile.size <= PACK_AUDIO_CAP) {
+      const encoded = await fileToBase64(trackFile);
+      embedded = {
+        name: trackFile.name,
+        type: trackFile.type || encoded.mimeType || "audio/mpeg",
+        dataBase64: encoded.dataBase64,
+      };
+    }
+    const pack = {
+      kind: "stitch-song-pack",
+      version: 1,
+      exportedFrom: "draft.",
+      exportedAt: new Date().toISOString(),
+      title: title.trim(),
+      // The beat being written to, named with its tempo, the
+      // same first line the words carry when copied out.
+      beat: {
+        name: trackName || "click",
+        tempo,
+        header: beatLine,
+      },
+      tempo,
+      beatsPerBar,
+      loopBars,
+      body,
+      lines: linesFromBody(body),
+      sections: sections.map((section, index) => ({
+        name: section.name,
+        kind: section.kind,
+        bars: sectionDuration(section, loopBars),
+        startLine: section.start + 1,
+        endLine: section.end,
+        rhymeScheme: rhymeAnalysis.sections[index]?.scheme ?? "",
+        syllables: rhymeAnalysis.sections[index]?.syllablePattern ?? [],
+      })),
+      timings: packTimings(),
+      lrc: lrcText,
+      audio: trackName
+        ? {
+            name: trackName,
+            duration: Math.round(trackDuration * 100) / 100,
+            loopWhole,
+            loopStart: Math.round(loopStart * 100) / 100,
+            loopEnd: Math.round(loopEnd * 100) / 100,
+            beatOffset: Math.round(beatOffset * 1000) / 1000,
+            embedded,
+            embeddedOmittedReason,
+          }
+        : null,
+    };
+    // out as the shared song pack: anything another tool put in the
+    // pack this draft came from goes back out with it.
+    const made = await StitchSpine.fromDraft(pack, {
+      base: await basePack(idRef.current, sessionRef.current),
+      lineTimings: trimLineTimings(lineTimings, lines.length),
+    });
+    return StitchSpine.contract.serialise(made.pack);
+  }
+
+  /* The pack is built before the tap, while drafts. is open, and
+     rebuilt whenever the pad changes. Base64-encoding the
+     instrumental after a tap on share can lose the iPhone share
+     sheet's permission, so share only ever hands over a pack
+     that is already built; if it is still building, it says so
+     and the next tap shares. */
+  const packKey = `${snapshot}|${packIncludeAudio ? "audio" : "named"}|${trackFileSize}`;
+  const packKeyRef = useRef(packKey);
+  packKeyRef.current = packKey;
+
+  useEffect(() => {
+    if (sheet !== "drafts" && !depOffer) return;
+    if (!body.trim() && !trackName) {
+      packCacheRef.current = null;
+      setPackReady(false);
+      return;
+    }
+    if (packCacheRef.current?.key === packKey) {
+      setPackReady(true);
+      return;
+    }
+    setPackReady(false);
+    const token = ++packBuildTokenRef.current;
+    const timer = setTimeout(() => {
+      setPackBusy(true);
+      void buildSongPack()
+        .then((text) => {
+          if (token !== packBuildTokenRef.current) return;
+          packCacheRef.current = {
+            key: packKey,
+            name: `${fileStem(title)}.song.json`,
+            text,
+          };
+          setPackReady(packKeyRef.current === packKey);
+        })
+        .catch(() => {
+          if (token !== packBuildTokenRef.current) return;
+          setPackReady(false);
+          setPackMsg(
+            "the pack didn't build here. try again, or untick the instrumental.",
+          );
+        })
+        .finally(() => {
+          if (token === packBuildTokenRef.current) setPackBusy(false);
+        });
+    }, 300);
+    return () => clearTimeout(timer);
+    // buildSongPack reads the pad as it stands; packKey is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheet, packKey, depOffer]);
+
+  function shareSongPack() {
+    if (!body.trim() && !trackName) {
+      setPackMsg("nothing to pack yet. write a line or add the instrumental first.");
+      return;
+    }
+    const cached = packCacheRef.current;
+    if (!cached || cached.key !== packKeyRef.current) {
+      setPackMsg(
+        "the pack is still building. give it a moment, then tap share again.",
+      );
+      return;
+    }
+    if (typeof navigator.share !== "function") {
+      setPackMsg("share isn't available here. tap download pack instead.");
+      return;
+    }
+    const file = new File([cached.text], cached.name, {
+      type: "application/json",
+    });
+    if (
+      typeof navigator.canShare === "function" &&
+      !navigator.canShare({ files: [file] })
+    ) {
+      setPackMsg("share won't take the file here. tap download pack instead.");
+      return;
+    }
+    // No await before this call: the share sheet opens off the tap.
+    navigator
+      .share({ files: [file], title: cached.name })
+      .then(() => {
+        setPackMsg(
+          "share sheet finished. if you chose save to files, check files, then open it in dep., take. or ident.",
+        );
+      })
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === "AbortError") {
+          setPackMsg("share cancelled. nothing sent.");
+        } else {
+          setPackMsg("share didn't work here. tap download pack instead.");
+        }
+      });
+  }
+
+  async function downloadSongPack() {
+    if (!body.trim() && !trackName) {
+      setPackMsg("nothing to pack yet. write a line or add the instrumental first.");
+      return;
+    }
+    setPackBusy(true);
+    try {
+      const cached = packCacheRef.current;
+      const text =
+        cached && cached.key === packKeyRef.current
+          ? cached.text
+          : await buildSongPack();
+      download(`${fileStem(title)}.song.json`, text);
+      setPackMsg(
+        "pack download started. check downloads or files for it. if it is not there, use share instead.",
+      );
+    } catch {
+      setPackMsg("the pack didn't build here. try again, or untick the instrumental.");
+    } finally {
+      setPackBusy(false);
+    }
+  }
+
+  /* Reading a pack is strict about the contract and plain about
+     every fix-up. Wrong kind or version, wrong field types, and
+     words too long to hold are refused with the reason, never
+     silently cut. Values that can be pulled into range (tempo,
+     loop points past the end of the track) are clamped and the
+     preview says so before anything lands in draft. */
+  function readSongPack(
+    text: string,
+    fileName: string,
+  ): { preview: PackPreview } | { error: string } {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return { error: "that file is not readable as a song pack. nothing opened, nothing changed." };
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return { error: "that doesn't look like a song pack. nothing opened, nothing changed." };
+    }
+    const pack = raw as Record<string, unknown>;
+    if (pack.kind !== "stitch-song-pack") {
+      return {
+        error: `that file says it is ${typeof pack.kind === "string" ? `"${pack.kind}"` : "not a stitch song pack"}. draft. only opens stitch song packs. nothing changed.`,
+      };
+    }
+    if (pack.version !== 1) {
+      return {
+        error: `that pack is version ${typeof pack.version === "number" ? pack.version : "unknown"}. this draft. opens version 1 packs. nothing changed.`,
+      };
+    }
+    const notes: string[] = [];
+    const knownFields = new Set([
+      "kind", "version", "exportedFrom", "exportedAt", "title", "tempo",
+      "bpm", "beatsPerBar", "loopBars", "body", "lyrics", "words", "lines",
+      "sections", "timings", "lrc", "audio", "beat",
+    ]);
+    const unknownFields = Object.keys(pack).filter((key) => !knownFields.has(key));
+    if (unknownFields.length > 0) {
+      notes.push(
+        `the pack carries fields draft. does not use: ${unknownFields.join(", ")}. they will not carry if you export it again from here.`,
+      );
+    }
+    const asString = (value: unknown) => (typeof value === "string" ? value : "");
+    const asNumber = (value: unknown) =>
+      typeof value === "number" && Number.isFinite(value) ? value : null;
+
+    if (pack.title != null && typeof pack.title !== "string") {
+      return { error: "the pack's title is not text. nothing opened, nothing changed." };
+    }
+    const rawTitle = asString(pack.title);
+    if (rawTitle.length > 120) {
+      notes.push(
+        `the title is ${rawTitle.length} characters. it will be shortened to 120 to fit a draft.`,
+      );
+    }
+    for (const field of ["body", "lyrics", "words"] as const) {
+      if (pack[field] != null && typeof pack[field] !== "string") {
+        return { error: `the pack's ${field} is not text. nothing opened, nothing changed.` };
+      }
+    }
+    let packLines: string[] = [];
+    if (pack.lines != null) {
+      if (!Array.isArray(pack.lines)) {
+        return { error: "the pack's lines are not a list. nothing opened, nothing changed." };
+      }
+      const badLines = pack.lines.filter((l) => typeof l !== "string").length;
+      if (badLines > 0) {
+        return {
+          error: `${badLines} of the pack's lines are not text. nothing opened, nothing changed.`,
+        };
+      }
+      packLines = pack.lines as string[];
+    }
+    const packBody =
+      asString(pack.body) ||
+      asString(pack.lyrics) ||
+      asString(pack.words) ||
+      packLines.join("\n");
+    if (packBody.length > 50000) {
+      return {
+        error: `the pack's words are ${packBody.length.toLocaleString("en-GB")} characters. a draft holds 50,000, so nothing was opened or cut. split the song, or trim it in the tool that made the pack.`,
+      };
+    }
+    if (!packBody.trim() && !pack.audio) {
+      return { error: "that pack has no words and no instrumental in it. nothing changed." };
+    }
+
+    const clampedField = (
+      label: string,
+      value: number | null,
+      min: number,
+      max: number,
+    ): number | null => {
+      if (value == null) return null;
+      const rounded = Math.round(value);
+      const clamped = clampNumber(rounded, min, max);
+      if (clamped !== rounded) {
+        notes.push(`the pack's ${label} is ${rounded}. it will land as ${clamped}, the nearest draft. can hold.`);
+      }
+      return clamped;
+    };
+    if (pack.tempo != null && asNumber(pack.tempo) == null) {
+      return { error: "the pack's tempo is not a number. nothing opened, nothing changed." };
+    }
+    if (pack.bpm != null && asNumber(pack.bpm) == null) {
+      return { error: "the pack's tempo is not a number. nothing opened, nothing changed." };
+    }
+    const tempoValue = asNumber(pack.tempo) ?? asNumber(pack.bpm);
+    if (tempoValue == null) notes.push("no tempo in the pack. yours stays.");
+
+    let packSections: { name: string; bars: number | null }[] = [];
+    if (pack.sections != null && !Array.isArray(pack.sections)) {
+      notes.push("the pack's sections are not a list, so they were ignored. markers in the words still land.");
+    } else if (Array.isArray(pack.sections)) {
+      let badSections = 0;
+      packSections = pack.sections.flatMap((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+          badSections += 1;
+          return [];
+        }
+        const section = entry as Record<string, unknown>;
+        const bars = asNumber(section.bars);
+        return [
+          {
+            name: asString(section.name) || asString(section.kind),
+            bars: bars == null ? null : clampNumber(Math.round(bars), 1, 128),
+          },
+        ];
+      });
+      if (badSections > 0) {
+        notes.push(`${badSections} section ${badSections === 1 ? "entry" : "entries"} in the pack could not be read and ${badSections === 1 ? "was" : "were"} ignored.`);
+      }
+    } else {
+      packSections = parseSections(linesFromBody(packBody)).map((section) => ({
+        name: section.name,
+        bars: section.bars,
+      }));
+    }
+
+    // The beat the words were written to, named with its tempo.
+    // dep. packs carry it as beat { name, tempo, header }; older
+    // packs name it only inside audio.
+    const beatRaw =
+      pack.beat && typeof pack.beat === "object" && !Array.isArray(pack.beat)
+        ? (pack.beat as Record<string, unknown>)
+        : null;
+    const beatName = beatRaw ? asString(beatRaw.name) : "";
+    const beatTempo = beatRaw ? asNumber(beatRaw.tempo) : null;
+
+    // Line timings land in the pad margin and save with the
+    // draft, so a pack from dep. keeps its timings through
+    // draft. and back out again. Entries are
+    // { line (1-based), section, bar, seconds, text }; lineIndex
+    // (0-based), time and at are tolerated spellings, and a
+    // bar-only entry converts at the pack's tempo.
+    const packLineCount = linesFromBody(packBody).length;
+    const parsedLineTimings: (number | null)[] = new Array(packLineCount).fill(null);
+    let timingsCount = 0;
+    if (pack.timings != null && !Array.isArray(pack.timings)) {
+      notes.push("the pack's timings are not a list, so they were ignored. sections and tempo still land.");
+    } else if (Array.isArray(pack.timings)) {
+      const packBarSeconds =
+        (clampNumber(Math.round(asNumber(pack.beatsPerBar) ?? 4), 2, 6) * 60) /
+        (tempoValue ?? beatTempo ?? 92);
+      let badTimings = 0;
+      pack.timings.forEach((entry, entryIndex) => {
+        let lineIndex: number | null = null;
+        let seconds: number | null = null;
+        if (typeof entry === "number" && Number.isFinite(entry)) {
+          lineIndex = entryIndex;
+          seconds = entry;
+        } else if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+          const timing = entry as Record<string, unknown>;
+          const line = asNumber(timing.line);
+          const zeroBased = asNumber(timing.lineIndex) ?? asNumber(timing.index);
+          lineIndex =
+            line != null ? Math.round(line) - 1 : zeroBased != null ? Math.round(zeroBased) : null;
+          seconds =
+            asNumber(timing.seconds) ?? asNumber(timing.time) ?? asNumber(timing.at);
+          const bar = asNumber(timing.bar);
+          if (seconds == null && bar != null) seconds = bar * packBarSeconds;
+          if (lineIndex == null && asString(timing.text)) {
+            const wanted = asString(timing.text).trim();
+            const found = linesFromBody(packBody).findIndex(
+              (l, i) => l.trim() === wanted && parsedLineTimings[i] == null,
+            );
+            if (found >= 0) lineIndex = found;
+          }
+        }
+        if (
+          lineIndex == null ||
+          seconds == null ||
+          lineIndex < 0 ||
+          lineIndex >= packLineCount ||
+          seconds < 0 ||
+          seconds > 86400
+        ) {
+          badTimings += 1;
+          return;
+        }
+        parsedLineTimings[lineIndex] = Math.round(seconds * 100) / 100;
+      });
+      timingsCount = parsedLineTimings.filter((t) => t != null).length;
+      if (badTimings > 0) {
+        notes.push(
+          `${badTimings} timing ${badTimings === 1 ? "entry" : "entries"} in the pack could not be placed on a line and ${badTimings === 1 ? "was" : "were"} ignored. the rest land in the pad margin.`,
+        );
+      }
+    } else {
+      notes.push("no timings in the pack. sections and tempo still land.");
+    }
+
+    let audio: Record<string, unknown> | null = null;
+    if (pack.audio != null) {
+      if (typeof pack.audio !== "object" || Array.isArray(pack.audio)) {
+        return { error: "the pack's instrumental entry is not readable. nothing opened, nothing changed." };
+      }
+      audio = pack.audio as Record<string, unknown>;
+      if (audio.name != null && typeof audio.name !== "string") {
+        return { error: "the pack's instrumental name is not text. nothing opened, nothing changed." };
+      }
+      for (const field of ["duration", "loopStart", "loopEnd", "beatOffset"] as const) {
+        if (audio[field] != null && asNumber(audio[field]) == null) {
+          return {
+            error: `the pack's instrumental ${field} is not a number. nothing opened, nothing changed.`,
+          };
+        }
+        if (asNumber(audio[field]) != null && (asNumber(audio[field]) ?? 0) < 0) {
+          notes.push(`the pack's instrumental ${field} is negative. it will land as 0.`);
+        }
+      }
+    }
+
+    let embedded: PackPreview["audioEmbedded"] = null;
+    const embeddedRaw =
+      audio?.embedded && typeof audio.embedded === "object" && !Array.isArray(audio.embedded)
+        ? (audio.embedded as Record<string, unknown>)
+        : null;
+    if (audio && audio.embedded != null && !embeddedRaw) {
+      notes.push("the instrumental inside the pack could not be read. it is named only; add the file in track. after opening.");
+    } else if (embeddedRaw) {
+      const dataBase64 = embeddedRaw.dataBase64;
+      const type = asString(embeddedRaw.type) || "audio/mpeg";
+      const name =
+        (asString(embeddedRaw.name) || asString(audio?.name) || "instrumental")
+          .split(/[\\/]/)
+          .pop() || "instrumental";
+      if (typeof dataBase64 !== "string" || dataBase64 === "") {
+        notes.push("the instrumental inside the pack is empty. it is named only; add the file in track. after opening.");
+      } else if (!/^[A-Za-z0-9+/]+={0,2}$/.test(dataBase64.replace(/\s/g, ""))) {
+        notes.push("the instrumental inside the pack is damaged. it is named only; add the file in track. after opening.");
+      } else if (!type.startsWith("audio/")) {
+        notes.push(`the file inside the pack says it is ${type}, not audio, so it will not be opened as an instrumental. add the real file in track.`);
+      } else if (Math.floor((dataBase64.length * 3) / 4) > PACK_AUDIO_CAP) {
+        notes.push("the instrumental inside the pack is over 20 mb, too big to open here. it is named only; add the file in track. after opening.");
+      } else {
+        embedded = { name, type, dataBase64 };
+      }
+    }
+    if (!audio) notes.push("no instrumental in the pack.");
+    else if (!embedded) {
+      const reason = asString(audio.embeddedOmittedReason);
+      notes.push(
+        reason
+          ? `the instrumental is named, not inside: ${asString(audio.name) || "unnamed"}. ${reason} add it in track. after opening.`
+          : `the instrumental is named, not inside: ${asString(audio.name) || "unnamed"}. add it in track. after opening.`,
+      );
+    }
+
+    const { meta: loopMeta, clamped: loopClamped } = clampTrackMeta({
+      trackName: audio ? asString(audio.name) : "",
+      trackDuration: audio ? (asNumber(audio.duration) ?? 0) : 0,
+      loopWhole: audio ? audio.loopWhole !== false : true,
+      loopStart: audio ? (asNumber(audio.loopStart) ?? 0) : 0,
+      loopEnd: audio ? (asNumber(audio.loopEnd) ?? 0) : 0,
+      beatOffset: audio ? (asNumber(audio.beatOffset) ?? 0) : 0,
+    });
+    if (audio && loopClamped) {
+      notes.push(
+        loopMeta.loopWhole && audio.loopWhole === false
+          ? "the pack's loop did not make sense (it ends before it starts), so the whole instrumental will loop instead."
+          : "the pack's loop or first beat pointed past the end of the instrumental, so it was pulled inside the track.",
+      );
+    }
+
+    const exportedAtRaw = asString(pack.exportedAt);
+    const exportedAt =
+      exportedAtRaw && !Number.isNaN(Date.parse(exportedAtRaw)) ? exportedAtRaw : "";
+    if (exportedAtRaw && !exportedAt) {
+      notes.push("the pack's export date could not be read, so it is not shown.");
+    }
+
+    return {
+      preview: {
+        fileName,
+        title: rawTitle.slice(0, 120),
+        body: packBody,
+        tempo: clampedField("tempo", tempoValue ?? beatTempo, 40, 240),
+        beatsPerBar: clampedField("beats per bar", asNumber(pack.beatsPerBar), 2, 6),
+        loopBars: clampedField("loop bars", asNumber(pack.loopBars), 1, 16),
+        sections: packSections,
+        timingsCount,
+        lineTimings: trimLineTimings(parsedLineTimings, packLineCount),
+        beatName: beatName || loopMeta.trackName,
+        audioName: loopMeta.trackName || (beatName && beatName !== "click" ? beatName : ""),
+        audioDuration: loopMeta.trackDuration,
+        audioEmbedded: embedded,
+        loop: audio
+          ? {
+              whole: loopMeta.loopWhole,
+              start: loopMeta.loopStart,
+              end: loopMeta.loopEnd,
+              beatOffset: loopMeta.beatOffset,
+            }
+          : null,
+        exportedFrom: asString(pack.exportedFrom),
+        exportedAt,
+        missing: notes,
+      },
+    };
+  }
+
+  async function pickPackFile(file: File | undefined, song: string | null = null) {
+    if (!file) return;
+    if (file.size > 45_000_000) {
+      setPackMsg("that pack is too big to open here. a pack with the instrumental inside is the big kind.");
+      return;
+    }
+    try {
+      const shared = await StitchSpine.read(await file.text());
+      if (!shared.ok || !shared.pack) {
+        setPackPreview(null);
+        packInRef.current = null;
+        setPackMsg(`${shared.errors[0] ?? "that pack can't be read."} nothing changed.`);
+        return;
+      }
+      packInRef.current = { pack: shared.pack, song };
+      const result = readSongPack(JSON.stringify(StitchSpine.toDraft(shared.pack)), file.name);
+      if (!("error" in result)) result.preview.missing.push(...shared.warnings);
+      if ("error" in result) {
+        setPackPreview(null);
+        setPackMsg(result.error);
+        return;
+      }
+      setPackPreview(result.preview);
+      setPackConfirmReplace(false);
+      setPackMsg("pack read. check the preview, then choose where it goes. nothing is in draft yet.");
+    } catch {
+      setPackMsg("couldn't read that file. nothing changed.");
+    }
+  }
+
+  function applySongPack(mode: "new" | "replace") {
+    const preview = packPreview;
+    if (!preview) return;
+    if (mode === "replace" && body.trim() !== "" && !packConfirmReplace) {
+      setPackConfirmReplace(true);
+      setPackMsg("replace throws away the words in this draft. tap replace again if that is what you want.");
+      return;
+    }
+    stopLoop();
+    if (mode === "replace" && body.trim() !== "") {
+      const entry = pushRecovery(
+        `draft before a song pack replaced it (${title.trim() || "untitled."})`,
+        padSnapshotRef.current,
+        { ownsTrack: Boolean(trackFileRef.current) },
+      );
+      if (trackFileRef.current) stashTrackForRecovery(entry, trackFileRef.current);
+    }
+    if (mode === "new") {
+      flushSave();
+      loadDraft(null);
+    }
+    if (packInRef.current)
+      void keepPack(idRef.current, sessionRef.current, packInRef.current.pack, packInRef.current.song).catch(() => {
+        setPackMsg("this draft has the words. what other tools put in the pack couldn't be kept here.");
+      });
+    packInRef.current = null;
+    setTitle(preview.title);
+    setLines(linesFromBody(preview.body));
+    setLineTimings(preview.lineTimings);
+    clearPadSelectionState();
+    if (preview.tempo != null) {
+      setTempo(preview.tempo);
+      tempoUserSetRef.current = true;
+    }
+    if (preview.beatsPerBar != null) setBeatsPerBar(preview.beatsPerBar);
+    if (preview.loopBars != null) setLoopBars(preview.loopBars);
+    setFocusLine(0);
+    setPackPreview(null);
+    setPackConfirmReplace(false);
+    setSheet("write");
+    setPendingFocus({ index: 0, caret: 0 });
+    const undoNote =
+      mode === "replace" ? " the draft it replaced is in recovery, undo below." : "";
+    if (preview.audioEmbedded) {
+      try {
+        const binary = atob(preview.audioEmbedded.dataBase64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const file = new File([bytes], preview.audioEmbedded.name, {
+          type: preview.audioEmbedded.type,
+        });
+        void pickTrack(file, {
+          stayOnWrite: true,
+          loopWhole: preview.loop?.whole ?? true,
+          loopStart: preview.loop?.start ?? 0,
+          loopEnd: preview.loop?.end ?? 0,
+          beatOffset: preview.loop?.beatOffset ?? 0,
+          restored: true,
+        });
+        setBackgroundMsg(
+          `pack opened${mode === "new" ? " as a new draft" : ""}. words, tempo and the instrumental came with it. it saves itself.${undoNote}`,
+        );
+      } catch {
+        setBackgroundMsg(
+          `pack opened, but the instrumental inside it wouldn't unpack. add it in track.${undoNote}`,
+        );
+      }
+    } else if (preview.audioName) {
+      // Named only: the reference, loop and first beat land with
+      // the words, so adding the file in track. completes it.
+      // The old instrumental does not stay behind pretending to
+      // belong to this song.
+      clearLoadedTrack();
+      setTrackName(preview.audioName);
+      setTrackDuration(preview.audioDuration);
+      setLoopWhole(preview.loop?.whole ?? true);
+      setLoopStart(preview.loop?.start ?? 0);
+      setLoopEnd(preview.loop?.end ?? 0);
+      setBeatOffset(preview.loop?.beatOffset ?? 0);
+      setTrackKeepMsg(
+        `${preview.audioName} is named in this draft, but the file is not on this device. add it in track. and its loop and first beat come back.`,
+      );
+      setBackgroundMsg(
+        `pack opened${mode === "new" ? " as a new draft" : ""}. the instrumental (${preview.audioName}) was named, not inside. add it in track.${undoNote}`,
+      );
+    } else {
+      if (mode === "replace") {
+        clearLoadedTrack();
+        setTrackName("");
+        setTrackDuration(0);
+        setLoopWhole(true);
+        setLoopStart(0);
+        setLoopEnd(0);
+        setBeatOffset(0);
+        setTrackKeepMsg("");
+        void idbDelete("blobs", trackKeyFor(idRef.current));
+        void idbDelete("meta", trackKeyFor(idRef.current));
+      }
+      setBackgroundMsg(
+        `pack opened${mode === "new" ? " as a new draft" : ""}. it saves itself.${undoNote}`,
+      );
+    }
+    setPackMsg("");
+  }
+
+
+  /* ----- render ----- */
+
+  const rootStyle = {
+    "--bg": night ? "#231a15" : "#e8e2d8",
+    "--text": night ? "#e8e2d8" : "#231a15",
+    // Dim words still have to read: 68% ink on paper is about
+    // 5.3:1, where 55% was 3.6:1 and failed small text.
+    "--dim": night
+      ? "color-mix(in srgb, #e8e2d8 62%, #231a15)"
+      : "color-mix(in srgb, #231a15 68%, #e8e2d8)",
+    "--border": night
+      ? "color-mix(in srgb, #e8e2d8 24%, #231a15)"
+      : "color-mix(in srgb, #231a15 20%, #e8e2d8)",
+    // Brick as text: plain brick on ink is too dark to read at
+    // night, so brick words (section markers included) lift
+    // toward paper. Brick fills and borders stay brick.
+    "--brick-text": night
+      ? "color-mix(in srgb, #8a5240 45%, #e8e2d8)"
+      : "#8a5240",
+  } as CSSProperties;
+
+  const drafts = draftsQuery.data?.drafts ?? [];
+  const detectionConfidenceWord = !detection
+    ? ""
+    : detection.confidence >= 0.65
+      ? "pretty sure."
+      : detection.confidence >= 0.4
+        ? "fairly sure."
+        : "not sure. check it by ear.";
+
+  if (!loaded && draftsQuery.isPending) {
+    return (
+      <div style={rootStyle} className="flex h-dvh items-center justify-center bg-[var(--bg)] text-[var(--text)]">
+        <p className="text-lg">opening.</p>
+      </div>
+    );
+  }
+
+  if (!loaded && draftsQuery.isError) {
+    return (
+      <div style={rootStyle} className="flex h-dvh flex-col items-center justify-center gap-4 bg-[var(--bg)] px-6 text-center text-[var(--text)]">
+        <p className="text-lg">couldn't open your drafts.</p>
+        {backupOffer && (
+          <p className="max-w-md text-base">
+            words kept on this device are safe:{" "}
+            {backupOffer.pad.title.trim() || "untitled."},{" "}
+            {linesFromBody(backupOffer.pad.body).filter((l) => l.trim()).length}{" "}
+            lines. write anyway opens them.
+          </p>
+        )}
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="border border-[var(--text)] px-4 py-2"
+            onClick={() => void draftsQuery.refetch()}
+          >
+            try again.
+          </button>
+          <button
+            type="button"
+            className="bg-[var(--text)] px-4 py-2 text-[var(--bg)]"
+            onClick={() => {
+              if (backupOffer) restoreBackup(backupOffer);
+              else loadDraft(null);
+              setLoaded(true);
+            }}
+          >
+            write anyway.
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const smallButton =
+    "border border-[var(--border)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]";
+  const toggleButton = (on: boolean) =>
+    `border px-3 py-2 text-sm ${
+      on
+        ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
+        : "border-[var(--border)] text-[var(--text)]"
+    }`;
+  // Section selector controls: at least 48px tall, thumb-sized.
+  const bigStepButton =
+    "flex min-h-12 min-w-12 flex-1 items-center justify-center border border-[var(--border)] text-2xl leading-none text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)] disabled:opacity-35";
+
+  // Sideways with a track, waveform and pad share the stage.
+  // Everywhere else a sheet overlays the pad at its full size.
+  const splitOpen = effectiveLandscape && Boolean(trackUrl);
+  const loopState = trackUrl
+    ? loopWhole
+      ? "loop whole track."
+      : `loop ${
+          selectionWholeBars
+            ? `${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}`
+            : `${loopBarsCount.toFixed(1)} bars`
+        }, ${fmtTime(loopStart)}–${fmtTime(loopEnd)}.`
+    : trackName
+      ? `${trackName} named, not loaded.`
+      : "click.";
+  const selectionRange = padSelection
+    ? normalizeSelection(lines, padSelection)
+    : null;
+  const hasMarkedSections = sections.some((section) => section.markerLine != null);
+  const restartSub = !trackUrl
+    ? hasMarkedSections
+      ? `${sectionLabel(focusSection, sections.length)}.`
+      : "bar one."
+    : !loopWhole
+      ? "loop start."
+      : hasMarkedSections
+        ? `${sectionLabel(focusSection, sections.length)}.`
+        : "from the top.";
+  const sectionState = playing
+    ? trackUrl && loopWhole
+      ? `${activeLabel}. bar ${Math.min(activeBars, syncedBarInSection + 1)} of ${activeBars}.`
+      : trackUrl
+        ? `${activeLabel}. bar ${
+            (Math.floor(Math.max(0, trackTime - loopStart) / barSeconds) %
+              activeBars) +
+            1
+          } of ${activeBars}.`
+        : `${activeLabel}. bar ${(Math.floor(trackTime / barSeconds) % activeBars) + 1} of ${activeBars}.`
+    : `${activeLabel}. ${activeBars} ${activeBars === 1 ? "bar" : "bars"}.`;
+
+  return (
+    <div
+      style={rootStyle}
+      className={`app-root flex h-dvh flex-col bg-[var(--bg)] text-[var(--text)] ${
+        night ? "app-night" : ""
+      } ${effectiveLandscape ? "app-landscape" : ""} ${rotatedStage ? "app-rotated" : ""} ${
+        splitOpen ? "app-split" : ""
+      }`}
+    >
+      {/* The iPhone haptic fallback: a native switch iOS ticks when
+          toggled. Never seen, never focused, only clicked by tick(). */}
+      <label
+        ref={switchLabelRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 h-px w-px overflow-hidden opacity-0"
+      >
+        <input
+          type="checkbox"
+          tabIndex={-1}
+          aria-hidden="true"
+          ref={(el) => {
+            el?.setAttribute("switch", "");
+          }}
+        />
+      </label>
+      {/* title + saved state */}
+      <header className="app-header pt-safe shrink-0 border-b border-[var(--border)]">
+        <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-3 px-4 py-2">
+          <input
+            aria-label="draft title"
+            value={title}
+            maxLength={120}
+            placeholder="untitled."
+            onChange={(e) => setTitle(e.target.value)}
+            className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-[var(--dim)]"
+          />
+          <p aria-live="polite" className="shrink-0 text-sm text-[var(--dim)]">
+            {saveStatus}
+          </p>
+        </div>
+      </header>
+
+      {/* three destinations. write. is the pad itself; track. and
+          drafts. are sheets over it, never squeezing it. */}
+      <nav aria-label="draft" className="app-nav shrink-0 border-b border-[var(--border)]">
+        <div className="mx-auto grid w-full app-inner max-w-3xl grid-cols-3 px-3 sm:px-4">
+          {(
+            [
+              ["write", "write."],
+              ["track", "track."],
+              ["drafts", "drafts."],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-current={sheet === key ? "page" : undefined}
+              aria-label={
+                key === "track"
+                  ? trackUrl
+                    ? `track. ${trackName}`
+                    : "track. add an instrumental."
+                  : key === "drafts"
+                    ? "drafts. saved drafts, song pack, import words, take it with you."
+                    : "write. the pad."
+              }
+              className={`relative py-2.5 text-base ${
+                sheet === key
+                  ? "bg-[var(--text)] text-[var(--bg)]"
+                  : "text-[var(--text)]"
+              }`}
+              onClick={() => (key === "write" ? goWrite() : setSheet(key))}
+            >
+              {label}
+              {key === "track" && playing && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-3 top-1/2 h-2 w-2 -translate-y-1/2 bg-[var(--brick)]"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      </nav>
+      <div className="app-state shrink-0 border-b border-[var(--border)]">
+        <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-3 px-3 py-1 sm:px-4">
+          <p aria-live="polite" className="min-w-0 flex-1 truncate text-sm">
+            <span className="text-[var(--brick-text)]">{sectionState}</span>{" "}
+            {loopState} {tempo} bpm.
+            {trackUrl && (
+              <span className="text-[var(--dim)]">
+                {" "}
+                {playing ? `${fmtTime(trackTime)} of ${fmtTime(trackDuration)}. ` : ""}
+                {trackName}
+              </span>
+            )}
+            {detection && !detectionApplied && !detectionDismissed && (
+              <span className="text-[var(--dim)]">
+                {" "}
+                heard {detection.bpm} bpm. track. to use it.
+              </span>
+            )}
+          </p>
+          <div aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
+            {Array.from({ length: beatsPerBar }, (_, i) => (
+              <span
+                key={i}
+                className="block h-2.5 w-2.5"
+                style={{
+                  background:
+                    playing &&
+                    i ===
+                      (trackUrl
+                        ? ((Math.floor((trackTime - beatOffset) / (60 / tempo)) %
+                            beatsPerBar) +
+                            beatsPerBar) %
+                          beatsPerBar
+                        : ((Math.floor(trackTime / (60 / tempo)) % beatsPerBar) + beatsPerBar) % beatsPerBar)
+                      ? "var(--brick)"
+                      : "color-mix(in srgb, var(--text) 25%, transparent)",
+                }}
+              />
+            ))}
+          </div>
+        </div>
+        {backgroundMsg && (
+          <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1.5 sm:px-4">
+            <p aria-live="polite" className="min-w-0 flex-1 text-sm text-[var(--brick-text)]">
+              {backgroundMsg}
+            </p>
+            {(() => {
+              const entry = recovery.find((r) => r.id === lastRecoveryId);
+              return entry ? (
+                <button
+                  type="button"
+                  aria-label={`undo. ${entry.label}`}
+                  className="shrink-0 border border-[var(--text)] px-3 py-1 text-sm"
+                  onClick={() =>
+                    restoreRecovery(
+                      entry,
+                      entry.label.startsWith("deleted draft") ? "new" : "here",
+                    )
+                  }
+                >
+                  undo.
+                </button>
+              ) : null;
+            })()}
+            {undoTrackLabel && (
+              <button
+                type="button"
+                aria-label={`undo track change. bring back ${undoTrackLabel}`}
+                className="shrink-0 border border-[var(--text)] px-3 py-1 text-sm"
+                onClick={undoTrackChange}
+              >
+                undo track.
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="dismiss message"
+              className="shrink-0 px-2 py-1 text-sm text-[var(--dim)]"
+              onClick={() => setBackgroundMsg("")}
+            >
+              dismiss.
+            </button>
+          </div>
+        )}
+        {backupOffer && loaded && (
+          <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1.5 sm:px-4">
+            <p aria-live="polite" className="min-w-0 flex-1 text-sm">
+              words kept on this device were not saved last time:{" "}
+              {backupOffer.pad.title.trim() || "untitled."},{" "}
+              {linesFromBody(backupOffer.pad.body).filter((l) => l.trim()).length}{" "}
+              lines, {new Date(backupOffer.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.
+            </p>
+            <button
+              type="button"
+              aria-label="put back the words kept on this device"
+              className="shrink-0 bg-[var(--text)] px-3 py-1.5 text-sm text-[var(--bg)]"
+              onClick={() => restoreBackup(backupOffer)}
+            >
+              put them back.
+            </button>
+            <button
+              type="button"
+              aria-label="discard the words kept on this device"
+              className="shrink-0 px-2 py-1 text-sm text-[var(--dim)]"
+              onClick={() => {
+                removeLocalBackup(backupOffer.id);
+                setBackupOffer(null);
+              }}
+            >
+              discard.
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="app-stage relative min-h-0 flex-1">
+      {/* track sheet. Always mounted, so the one media element in
+          here keeps playing with the sheet closed. */}
+      <section
+        aria-label="track"
+        className={`app-track app-sheet ${trackSheetOpen || splitOpen ? "app-sheet-open" : ""}`}
+      >
+        <div className="mx-auto w-full app-inner max-w-3xl px-3 py-2 sm:px-4">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac"
+            aria-label="choose an instrumental audio file"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file && !trackUrl && trackName) {
+                // Adding the file this draft already names: its
+                // loop and first beat come back with it. A
+                // different file keeps the loop points, clamped
+                // to its length, and tempo detection may offer.
+                void pickTrack(file, {
+                  loopWhole,
+                  loopStart,
+                  loopEnd,
+                  beatOffset,
+                  restored: file.name === trackName,
+                });
+              } else {
+                void pickTrack(file);
+              }
+              e.target.value = "";
+            }}
+          />
+          {/* The one media element: the background hand-over, so
+              the beat keeps going when you leave the app or lock
+              the phone, with lock-screen play and pause. In front
+              of you Web Audio loops the buffer gaplessly. */}
+          <audio
+            ref={trackElRef}
+            preload="auto"
+            playsInline
+            aria-hidden="true"
+            className="hidden"
+            onLoadedMetadata={(e) => {
+              const d = e.currentTarget.duration;
+              if (
+                preparedKindRef.current === "whole" &&
+                Number.isFinite(d) &&
+                d > 0
+              ) {
+                setTrackDuration((prev) => (prev > 0 ? prev : d));
+                setLoopStart((prev) => clampNumber(prev, 0, d));
+                setBeatOffset((prev) => clampNumber(prev, 0, d));
+                setLoopEnd((prev) => (prev > 0 ? clampNumber(prev, 0, d) : d));
+              }
+            }}
+            onTimeUpdate={(e) => {
+              // Only the sounding engine reports position. While
+              // Web Audio plays in front, the element is paused
+              // and its stale time must not overwrite the beat.
+              if (engineRef.current !== "element") return;
+              const el = e.currentTarget;
+              // Fallback region loop for files that would not decode
+              // into a slice: seek back at the end of the region.
+              if (
+                preparedKindRef.current === "seek" &&
+                !loopWhole &&
+                loopEnd > loopStart &&
+                el.currentTime >= loopEnd
+              ) {
+                el.currentTime = loopStart;
+              }
+              const pos = currentTrackPos();
+              desiredPosRef.current = pos;
+              setTrackTime(pos);
+              if (
+                "mediaSession" in navigator &&
+                Number.isFinite(el.duration) &&
+                el.duration > 0
+              ) {
+                try {
+                  navigator.mediaSession.setPositionState({
+                    duration: el.duration,
+                    playbackRate: 1,
+                    position: Math.min(el.currentTime, el.duration),
+                  });
+                } catch {
+                  /* position state is optional */
+                }
+              }
+            }}
+            onPlay={() => {
+              if (engineRef.current === "element") setPlaying(true);
+            }}
+            onPause={() => {
+              if (engineRef.current === "element" && !swappingRef.current) {
+                setPlaying(false);
+              }
+            }}
+            onEnded={(e) => {
+              if (engineRef.current !== "element") return;
+              if (intendedRef.current) {
+                e.currentTarget.currentTime = 0;
+                void playElement();
+              } else {
+                setPlaying(false);
+              }
+            }}
+            onError={() => {
+              if (engineRef.current !== "element") return;
+              if (!preparedKeyRef.current || swappingRef.current) return;
+              setPlaying(false);
+              if (intendedRef.current) {
+                intendedRef.current = false;
+                setTrackError("couldn't play that file. try mp3, wav or m4a.");
+              }
+            }}
+          />
+          {!trackUrl ? (
+            <div className="flex flex-col items-start gap-2 py-4">
+              {trackName ? (
+                <>
+                  <p className="text-base">
+                    <span className="text-[var(--brick-text)]">instrumental.</span>{" "}
+                    {trackName}
+                    {trackDuration > 0 ? `, ${fmtTime(trackDuration)}` : ""}.{" "}
+                    {loopWhole
+                      ? "whole track loops."
+                      : `loop ${fmtTime(loopStart)}–${fmtTime(loopEnd)}.`}{" "}
+                    first beat {fmtTimeCents(beatOffset)}. {tempo} bpm.
+                  </p>
+                  <p aria-live="polite" className="text-sm text-[var(--dim)]">
+                    {trackKeepMsg ||
+                      "the file is not on this device. add it and its loop and first beat come back."}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-[var(--dim)]">
+                    mp3, wav or m4a. kept on this device with this draft, so
+                    reopening brings the beat back. no track, play. is the click.
+                  </p>
+                  <p className="text-sm text-[var(--dim)]">
+                    then pick a loop on the waveform, mark it verse or chorus, and
+                    write over it.
+                  </p>
+                </>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-label={trackName ? `add the instrumental file ${trackName} again` : "add instrumental"}
+                  className="bg-[var(--text)] px-4 py-3 text-base text-[var(--bg)]"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {trackName ? "add it again." : "+ add instrumental."}
+                </button>
+                {trackName &&
+                  (confirmRemoveTrack ? (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="confirm forget this instrumental reference"
+                        className="bg-[var(--brick)] px-4 py-3 text-base text-[#e8e2d8]"
+                        onClick={() => void removeTrack()}
+                      >
+                        forget it for good.
+                      </button>
+                      <button
+                        type="button"
+                        className={smallButton}
+                        onClick={() => setConfirmRemoveTrack(false)}
+                      >
+                        keep it.
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label="forget this instrumental reference"
+                      className={smallButton}
+                      onClick={() => setConfirmRemoveTrack(true)}
+                    >
+                      forget this reference.
+                    </button>
+                  ))}
+                {undoTrackLabel && (
+                  <button
+                    type="button"
+                    aria-label={`undo track change. bring back ${undoTrackLabel}`}
+                    className={smallButton}
+                    onClick={undoTrackChange}
+                  >
+                    undo. bring back {undoTrackLabel}.
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <p className="min-w-0 flex-1 truncate text-base" title={trackName}>
+                  <span className="text-[var(--brick-text)]">instrumental.</span> {trackName}
+                </p>
+                <span className="shrink-0 text-sm tabular-nums text-[var(--dim)]">
+                  {fmtTime(trackTime)} / {fmtTime(trackDuration)}
+                </span>
+                <button
+                  type="button"
+                  aria-label={
+                    confirmReplaceTrack
+                      ? "confirm replace instrumental. choose the new file."
+                      : "replace instrumental"
+                  }
+                  className={`${confirmReplaceTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]" : smallButton} shrink-0`}
+                  onClick={() => {
+                    if (confirmReplaceTrack) {
+                      setConfirmReplaceTrack(false);
+                      fileInputRef.current?.click();
+                    } else {
+                      setConfirmReplaceTrack(true);
+                      setConfirmRemoveTrack(false);
+                    }
+                  }}
+                >
+                  {confirmReplaceTrack ? "replace for good." : "replace."}
+                </button>
+                <button
+                  type="button"
+                  aria-label={
+                    confirmRemoveTrack
+                      ? "confirm remove instrumental"
+                      : "remove instrumental"
+                  }
+                  className={`${confirmRemoveTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]" : smallButton} shrink-0`}
+                  onClick={() => {
+                    if (confirmRemoveTrack) void removeTrack();
+                    else {
+                      setConfirmRemoveTrack(true);
+                      setConfirmReplaceTrack(false);
+                    }
+                  }}
+                >
+                  {confirmRemoveTrack ? "remove for good." : "remove."}
+                </button>
+              </div>
+              {(confirmReplaceTrack || confirmRemoveTrack) && (
+                <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
+                  {confirmReplaceTrack
+                    ? `replacing ${trackName} drops its loop. the draft and the file go to recovery, and undo brings it back. tap replace for good to choose the new file.`
+                    : `removing ${trackName} forgets its loop and deletes its kept copy from this device. a recovery copy stays in drafts. tap remove for good if that is what you want.`}
+                </p>
+              )}
+              {trackKeepMsg && (
+                <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
+                  {trackKeepMsg}
+                </p>
+              )}
+              {undoTrackLabel && (
+                <div>
+                  <button
+                    type="button"
+                    aria-label={`undo track change. bring back ${undoTrackLabel}`}
+                    className={smallButton}
+                    onClick={undoTrackChange}
+                  >
+                    undo. bring back {undoTrackLabel}.
+                  </button>
+                </div>
+              )}
+
+              {depOffer && (
+                <div
+                  aria-label="take this beat to dep"
+                  className="flex flex-col gap-2 border border-[var(--text)] px-3 py-2"
+                >
+                  <p className="text-base">take this beat to dep. too?</p>
+                  <p aria-live="polite" className="text-sm">
+                    the song pack carries {beatLine}{" "}
+                    {loopWhole
+                      ? "whole track loops."
+                      : `loop ${fmtTime(loopStart)}–${fmtTime(loopEnd)}.`}{" "}
+                    {linesFromBody(body).filter((l) => l.trim()).length} lines,{" "}
+                    {packTimings().length} timed{" "}
+                    {packTimings().length === 1 ? "line" : "lines"}
+                    {lineTimings.some((t) => t != null)
+                      ? ` (${lineTimings.filter((t) => t != null).length} with timings from draft)`
+                      : ""}
+                    .{" "}
+                    {trackFileSize > PACK_AUDIO_CAP
+                      ? "the instrumental is over 20 mb, so the pack names it only."
+                      : packIncludeAudio
+                        ? "the instrumental travels inside the pack."
+                        : "the pack names the instrumental only."}{" "}
+                    <span className="text-[var(--dim)]">
+                      nothing syncs. the pack only leaves when you share or
+                      download it, and dep. opens it there.
+                    </span>
+                  </p>
+                  {packMsg && (
+                    <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
+                      {packMsg}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      aria-label={`share the song pack for dep. ${beatLine} words, sections, timings and the instrumental if included.`}
+                      className="bg-[var(--text)] px-4 py-2.5 text-base text-[var(--bg)]"
+                      onClick={() => shareSongPack()}
+                    >
+                      {packBusy ? "building pack." : "share pack for dep."}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={packBusy}
+                      aria-label="download the song pack for dep as a file"
+                      className={`${smallButton} disabled:opacity-40`}
+                      onClick={() => void downloadSongPack()}
+                    >
+                      download pack.
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="not now. keep the beat in draft only."
+                      className="px-2 py-1 text-sm text-[var(--dim)]"
+                      onClick={() => setDepOffer(false)}
+                    >
+                      not now.
+                    </button>
+                  </div>
+                </div>
+              )}
+              {detectionStatus === "listening" && (
+                <p aria-live="polite" className="border border-[var(--border)] px-3 py-2 text-base">
+                  listening for the tempo.
+                </p>
+              )}
+              {detectionStatus === "failed" && (
+                <div className="flex flex-wrap items-center gap-2 border border-[var(--border)] px-3 py-2">
+                  <p aria-live="polite" className="min-w-0 flex-1 text-base">
+                    couldn't hear a tempo in that file. tap it instead, or set it below.
+                  </p>
+                  <button type="button" className={smallButton} onClick={tapTempo}>
+                    tap tempo.
+                  </button>
+                </div>
+              )}
+              {detection && !detectionDismissed && (
+                <div
+                  aria-live="polite"
+                  className="detection-box flex flex-col gap-2 border border-[var(--text)] px-3 py-2"
+                >
+                  <p className={detectionApplied ? "text-base" : "text-lg"}>
+                    heard about {detection.bpm} bpm.{" "}
+                    {detectionApplied ? (
+                      <span className="text-sm text-[var(--dim)]">
+                        using it. half or double if it heard the wrong level.
+                      </span>
+                    ) : (
+                      <>
+                        {detectionConfidenceWord}{" "}
+                        <span className="text-sm text-[var(--dim)]">
+                          {Math.round(detection.confidence * 100)}% sure. tempo now {tempo} bpm.
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  {!detectionApplied && (
+                    <p className="text-sm text-[var(--dim)]">
+                      your tempo is still {tempo} bpm. nothing changes until you say so.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!detectionApplied && (
+                      <button
+                        type="button"
+                        aria-label={`use heard tempo ${detection.bpm} bpm`}
+                        className="bg-[var(--text)] px-4 py-3 text-base text-[var(--bg)]"
+                        onClick={acceptDetection}
+                      >
+                        use {detection.bpm} bpm.
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-label="half the heard tempo"
+                      className={smallButton}
+                      disabled={Math.round(detection.bpm / 2) < 40}
+                      onClick={() => scaleDetection(0.5)}
+                    >
+                      half. {Math.round(detection.bpm / 2)}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="double the heard tempo"
+                      className={smallButton}
+                      disabled={detection.bpm * 2 > 240}
+                      onClick={() => scaleDetection(2)}
+                    >
+                      double. {detection.bpm * 2}
+                    </button>
+                    {!detectionApplied && (
+                      <button type="button" className={smallButton} onClick={tapTempo}>
+                        tap instead.
+                      </button>
+                    )}
+                    {detectionApplied && tempoBeforeDetection ? (
+                      <button type="button" className={smallButton} onClick={revertDetection}>
+                        back to {tempoBeforeDetection.tempo} bpm.
+                      </button>
+                    ) : (
+                      !detectionApplied && (
+                        <button
+                          type="button"
+                          className={smallButton}
+                          onClick={() => setDetectionDismissed(true)}
+                        >
+                          keep {tempo} bpm.
+                        </button>
+                      )
+                    )}
+                    {!detectionApplied && (
+                    <label className="flex items-center gap-1 text-sm">
+                      or set it
+                      <input
+                        key={tempo}
+                        type="number"
+                        aria-label="set tempo yourself in bpm"
+                        min={40}
+                        max={240}
+                        defaultValue={tempo}
+                        style={{ minHeight: 0 }}
+                        className="w-16 border border-[var(--border)] bg-transparent px-1 py-1 tabular-nums"
+                        onBlur={(e) => {
+                          const value = Number(e.target.value);
+                          if (Number.isFinite(value) && value > 0) {
+                            setTempoManual(Math.min(240, Math.max(40, Math.round(value))));
+                          } else {
+                            e.target.value = String(tempo);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") e.currentTarget.blur();
+                        }}
+                      />
+                      bpm.
+                    </label>
+                    )}
+                  </div>
+                  {!detectionApplied && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span>
+                      first beat about {fmtTimeCents(detection.firstBeat)}.
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="nudge first beat earlier"
+                      className={`${smallButton} w-10`}
+                      onClick={() => nudgeDetectionFirstBeat(-0.02)}
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="nudge first beat later"
+                      className={`${smallButton} w-10`}
+                      onClick={() => nudgeDetectionFirstBeat(0.02)}
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="shift first beat one beat earlier"
+                      className={smallButton}
+                      onClick={() => nudgeDetectionFirstBeat(-60 / detection.bpm)}
+                    >
+                      one beat earlier.
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="shift first beat one beat later"
+                      className={smallButton}
+                      onClick={() => nudgeDetectionFirstBeat(60 / detection.bpm)}
+                    >
+                      one beat later.
+                    </button>
+                  </div>
+                  )}
+                </div>
+              )}
+              <div
+                ref={timelineRef}
+                role="slider"
+                aria-label="instrumental timeline. tap a bar to start the loop there, tap the loop section itself to delete it, hold and push left or right to slide the track under the loop markers, drag the in and out handles to trim it, pinch to zoom the waveform."
+                aria-valuemin={0}
+                aria-valuemax={Math.round(trackDuration)}
+                aria-valuenow={Math.round(trackTime)}
+                aria-valuetext={`${fmtTime(trackTime)} of ${fmtTime(trackDuration)}`}
+                tabIndex={0}
+                className="waveform-box relative h-24 w-full cursor-grab touch-none select-none overflow-hidden border border-[var(--border)] active:cursor-grabbing"
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    seekTrack(trackTime - (e.shiftKey ? syncBarSeconds : 1));
+                  } else if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    seekTrack(trackTime + (e.shiftKey ? syncBarSeconds : 1));
+                  } else if (e.key === "+" || e.key === "=") {
+                    e.preventDefault();
+                    zoomWaveform(waveZoom * 1.6);
+                  } else if (e.key === "-") {
+                    e.preventDefault();
+                    zoomWaveform(waveZoom / 1.6);
+                  } else if (e.key === "0") {
+                    e.preventDefault();
+                    resetWaveZoom();
+                  } else if (
+                    (e.key === "Delete" || e.key === "Backspace") &&
+                    !loopWhole
+                  ) {
+                    e.preventDefault();
+                    setLoopDeleteOffer(true);
+                  }
+                }}
+                onDoubleClick={(e) => {
+                  zoomWaveform(
+                    waveZoom > 1 ? 1 : 4,
+                    undefined,
+                    timelineFrac(e.clientX, e.clientY),
+                  );
+                }}
+                onPointerDown={(e) => {
+                  // The waveform body: a tap sets the loop start at
+                  // that bar, a hold and push slides the track
+                  // under the markers. The in/out handles sit on
+                  // top and take their own touches before this
+                  // ever sees them.
+                  beginWavePointer(e, "body");
+                }}
+                onPointerMove={(e) => {
+                  if (pointersRef.current.has(e.pointerId)) {
+                    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                  }
+                  const pinch = pinchRef.current;
+                  if (pinch && pointersRef.current.size >= 2) {
+                    const [a, b] = [...pointersRef.current.values()];
+                    if (a && b) {
+                      const dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
+                      zoomWaveform(
+                        pinch.startZoom * (dist / pinch.startDist),
+                        pinch.centerTime,
+                        timelineFrac((a.x + b.x) / 2, (a.y + b.y) / 2),
+                      );
+                    }
+                    return;
+                  }
+                  const drag = dragRef.current;
+                  if (!drag || trackDuration <= 0) return;
+                  if (drag.mode === "start") {
+                    clampLoopStart(
+                      Math.max(0, snapTime(timelineTime(e.clientX, e.clientY))),
+                    );
+                  } else if (drag.mode === "end") {
+                    clampLoopEnd(
+                      Math.min(
+                        trackDuration,
+                        snapTime(timelineTime(e.clientX, e.clientY)),
+                      ),
+                    );
+                  } else {
+                    if (
+                      Math.hypot(e.clientX - drag.fromX, e.clientY - drag.fromY) > 8
+                    )
+                      drag.moved = true;
+                    if (drag.moved) {
+                      slideTrackUnderMarkers(drag, e.clientX, e.clientY);
+                    }
+                  }
+                }}
+                onPointerUp={(e) => {
+                  pointersRef.current.delete(e.pointerId);
+                  if (pointersRef.current.size < 2) pinchRef.current = null;
+                  const drag = dragRef.current;
+                  dragRef.current = null;
+                  if (drag && drag.mode === "body" && !drag.moved) {
+                    // A tap, not a push. Tapping the loop section
+                    // itself offers deleting it. Tapping elsewhere
+                    // starts the loop at that bar, length
+                    // unchanged. Taps on the blank past either
+                    // end of the file do nothing.
+                    const t = timelineTime(e.clientX, e.clientY);
+                    if (t >= 0 && t <= trackDuration) {
+                      if (!loopWhole && t >= loopStart && t <= loopEnd) {
+                        setLoopDeleteOffer(true);
+                        tick(15, true);
+                      } else {
+                        setLoopDeleteOffer(false);
+                        tapBarSetStart(t);
+                      }
+                    }
+                  }
+                }}
+                onPointerCancel={(e) => {
+                  pointersRef.current.delete(e.pointerId);
+                  if (pointersRef.current.size < 2) pinchRef.current = null;
+                  dragRef.current = null;
+                }}
+              >
+                {/* track layer: waveform, bar grid and playhead.
+                    This is the part that moves when you hold the
+                    visual and push; the selection and handles
+                    below are an overlay on the box and stay put. */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0"
+                  style={{
+                    width: `${waveZoom * 100}%`,
+                    left: `${viewSpan > 0 ? -(viewStart / viewSpan) * 100 : 0}%`,
+                  }}
+                >
+                  {waveformSvg}
+                  {/* bar grid, from the first beat at the set tempo */}
+                  {trackDuration > 0 && (
+                    <div className="absolute inset-0">
+                      {beatLines.map((line) => (
+                        <span
+                          key={`beat-${line.beat}`}
+                          className="absolute bottom-0 h-1/3 w-px"
+                          style={{
+                            left: `${(line.time / trackDuration) * 100}%`,
+                            background:
+                              "color-mix(in srgb, var(--text) 22%, transparent)",
+                          }}
+                        />
+                      ))}
+                      {barLines.map((line) => (
+                        <span
+                          key={`bar-${line.bar}`}
+                          className="absolute inset-y-0 w-px"
+                          style={{
+                            left: `${(line.time / trackDuration) * 100}%`,
+                            background:
+                              (line.bar - 1) % 4 === 0
+                                ? "color-mix(in srgb, var(--brick) 65%, transparent)"
+                                : "color-mix(in srgb, var(--text) 32%, transparent)",
+                          }}
+                        >
+                          {(line.bar - 1) % barLabelEvery === 0 && (
+                            <span
+                              className="absolute left-0.5 top-0.5 text-[9px] leading-none tabular-nums"
+                              style={{
+                                color:
+                                  (line.bar - 1) % 4 === 0
+                                    ? "var(--brick-text)"
+                                    : "var(--dim)",
+                              }}
+                            >
+                              {line.bar}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {/* playhead, riding with the track */}
+                  <div
+                    ref={playheadRef}
+                    className="absolute inset-y-0 w-0.5 bg-[var(--brick)]"
+                    style={{
+                      left: `${trackDuration > 0 ? (trackTime / trackDuration) * 100 : 0}%`,
+                    }}
+                  />
+                </div>
+                {/* selection: fixed to the box, not the track, so
+                    pushing the waveform slides bars underneath it */}
+                {!loopWhole && trackDuration > 0 && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 flex items-end justify-center border-x-2 border-[var(--brick)] pb-1"
+                    style={{
+                      left: `${pctInView(loopStart)}%`,
+                      width: `${Math.max(0, pctInView(loopEnd) - pctInView(loopStart))}%`,
+                      background: "color-mix(in srgb, var(--brick) 18%, transparent)",
+                    }}
+                  >
+                    {pctInView(loopEnd) - pctInView(loopStart) > 9 && (
+                      <span className="whitespace-nowrap bg-[var(--brick)] px-2 py-1 text-xs leading-none text-[#e8e2d8]">
+                        {selectionWholeBars
+                          ? `${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}`
+                          : `${loopBarsCount.toFixed(1)} bars`}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {/* in / out handles: a 56px thumb target each, full
+                    height, sitting over the selection so they win
+                    the touch. These are the only drag that moves
+                    the markers on screen. The out handle is on
+                    top, so a narrow loop can always be pulled
+                    wider first. */}
+                {!loopWhole && trackDuration > 0 && (
+                  <>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-label="loop start handle. drag, or arrow keys move it a bar."
+                      className="absolute inset-y-0 z-10 flex w-14 min-w-14 -translate-x-1/2 cursor-ew-resize touch-none items-center justify-center"
+                      style={{ left: `${pctInView(loopStart)}%` }}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                          e.preventDefault();
+                          const unit = snapUnitFor(snapMode) || syncBarSeconds;
+                          const delta =
+                            (e.key === "ArrowRight" ? unit : -unit) *
+                            (e.shiftKey ? 4 : 1);
+                          clampLoopStart(snapTime(loopStart + delta));
+                        }
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        beginWavePointer(e, "start");
+                      }}
+                    >
+                      <span className="flex h-14 w-9 flex-col items-center justify-center gap-0.5 bg-[var(--brick)] text-sm leading-none text-[#e8e2d8]">
+                        <span aria-hidden="true">◂</span>
+                        <span className="text-[10px]">in</span>
+                      </span>
+                    </div>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-label="loop end handle. drag, or arrow keys move it a bar."
+                      className="absolute inset-y-0 z-20 flex w-14 min-w-14 -translate-x-1/2 cursor-ew-resize touch-none items-center justify-center"
+                      style={{ left: `${pctInView(loopEnd)}%` }}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                          e.preventDefault();
+                          const unit = snapUnitFor(snapMode) || syncBarSeconds;
+                          const delta =
+                            (e.key === "ArrowRight" ? unit : -unit) *
+                            (e.shiftKey ? 4 : 1);
+                          clampLoopEnd(snapTime(loopEnd + delta));
+                        }
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        beginWavePointer(e, "end");
+                      }}
+                    >
+                      <span className="flex h-14 w-9 flex-col items-center justify-center gap-0.5 bg-[var(--brick)] text-sm leading-none text-[#e8e2d8]">
+                        <span aria-hidden="true">▸</span>
+                        <span className="text-[10px]">out</span>
+                      </span>
+                    </div>
+                  </>
+                )}
+                {peaks.length === 0 && detectionStatus === "failed" && (
+                  <span className="pointer-events-none absolute bottom-1 left-2 z-30 bg-[var(--bg)] px-1 text-xs text-[var(--dim)]">
+                    no waveform for this file. the bar grid and handles still work.
+                  </span>
+                )}
+              </div>
+
+              {/* tapping the loop section on the waveform offers
+                  deleting it here; undo sits in the same place */}
+              {loopDeleteOffer && !loopWhole && (
+                <div
+                  aria-label="delete loop section"
+                  className="flex flex-wrap items-center gap-2 border border-[var(--brick)] px-3 py-2"
+                >
+                  <p aria-live="polite" className="min-w-0 flex-1 text-sm">
+                    this loop section:{" "}
+                    {selectionWholeBars
+                      ? `${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}`
+                      : `about ${loopBarsCount.toFixed(1)} bars`}
+                    , {fmtTime(loopStart)}–{fmtTime(loopEnd)}. delete it and
+                    the whole track loops instead.
+                  </p>
+                  <button
+                    type="button"
+                    aria-label="delete this loop section. the whole track loops instead."
+                    className="bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]"
+                    onClick={deleteLoopSection}
+                  >
+                    delete loop section.
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="keep this loop section"
+                    className="px-2 py-1 text-sm text-[var(--dim)]"
+                    onClick={() => setLoopDeleteOffer(false)}
+                  >
+                    keep it.
+                  </button>
+                </div>
+              )}
+              {loopUndo && loopWhole && (
+                <div
+                  aria-label="loop section deleted"
+                  className="flex flex-wrap items-center gap-2 border border-[var(--border)] px-3 py-2"
+                >
+                  <p aria-live="polite" className="min-w-0 flex-1 text-sm">
+                    loop section deleted. the whole track loops.
+                  </p>
+                  <button
+                    type="button"
+                    aria-label={`undo. put the loop section ${fmtTime(loopUndo.start)} to ${fmtTime(loopUndo.end)} back.`}
+                    className={smallButton}
+                    onClick={undoLoopSection}
+                  >
+                    undo.
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="dismiss loop section deleted"
+                    className="px-2 py-1 text-sm text-[var(--dim)]"
+                    onClick={() => setLoopUndo(null)}
+                  >
+                    done.
+                  </button>
+                </div>
+              )}
+              {/* section selector: big steppers and length presets,
+                  right under the waveform where the thumb already is */}
+              <div className="flex flex-col gap-2 border border-[var(--border)] px-3 py-2">
+                {loopWhole ? (
+                  <p className="text-base">
+                    pick a section.{" "}
+                    <span className="text-sm text-[var(--dim)]">
+                      tap a bar, or pick a length.
+                    </span>
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-col gap-1.5 border border-[var(--border)] px-2 py-2">
+                      <p className="flex items-baseline justify-between text-sm">
+                        start.
+                        <span aria-live="polite" className="text-base tabular-nums">
+                          bar {Math.max(1, selectionStartBar)}
+                        </span>
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          aria-label="move loop start one bar earlier"
+                          className={bigStepButton}
+                          disabled={loopStart <= loopFloor() + 0.01}
+                          onClick={() => shiftLoopBars(-1)}
+                        >
+                          −
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="move loop start one bar later"
+                          className={bigStepButton}
+                          disabled={loopEnd >= loopEndCap() - 0.01}
+                          onClick={() => shiftLoopBars(1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1.5 border border-[var(--border)] px-2 py-2">
+                      <p className="flex items-baseline justify-between text-sm">
+                        length.
+                        <span aria-live="polite" className="text-base tabular-nums">
+                          {selectionWholeBars
+                            ? `${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}`
+                            : `${loopBarsCount.toFixed(1)} bars`}
+                        </span>
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          aria-label="loop one bar shorter"
+                          className={bigStepButton}
+                          disabled={loopBarsCount <= 1.01}
+                          onClick={() => changeLoopBars(-1)}
+                        >
+                          −
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="loop one bar longer"
+                          className={bigStepButton}
+                          disabled={loopEnd >= loopEndCap() - 0.01}
+                          onClick={() => changeLoopBars(1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div className="grid grid-cols-4 gap-2">
+                  {[2, 4, 8, 16].map((bars) => {
+                    const active =
+                      !loopWhole &&
+                      selectionWholeBars &&
+                      Math.round(loopBarsCount) === bars;
+                    const fits =
+                      bars * syncBarSeconds <=
+                      loopEndCap() - loopFloor() + 0.01;
+                    return (
+                      <button
+                        key={bars}
+                        type="button"
+                        aria-pressed={active}
+                        aria-label={
+                          loopWhole
+                            ? `loop ${bars} bars from bar one`
+                            : `set loop length to ${bars} bars`
+                        }
+                        disabled={!fits}
+                        className={`min-h-12 border px-2 text-base tabular-nums disabled:opacity-35 ${
+                          active
+                            ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
+                            : "border-[var(--border)] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+                        }`}
+                        onClick={() => setLoopLengthBars(bars)}
+                      >
+                        {bars} bars.
+                      </button>
+                    );
+                  })}
+                </div>
+                {!loopWhole && selectionWholeBars && loopStart >= beatOffset - 0.01 && (
+                  <p aria-live="polite" className="text-sm text-[var(--dim)]">
+                    bars {Math.max(1, selectionStartBar)}–{Math.max(1, selectionEndBar)}.
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+                <span className="text-base">zoom.</span>
+                <button
+                  type="button"
+                  aria-label="zoom waveform out"
+                  className={`${smallButton} w-10 text-base`}
+                  disabled={waveZoom <= 1}
+                  onClick={() => zoomWaveform(waveZoom / 1.6)}
+                >
+                  −
+                </button>
+                <span aria-live="polite" className="min-w-12 text-center tabular-nums">
+                  {waveZoom < 1.05 ? "whole track." : `${waveZoom.toFixed(1)}×`}
+                </span>
+                <button
+                  type="button"
+                  aria-label="zoom waveform in"
+                  className={`${smallButton} w-10 text-base`}
+                  disabled={waveZoom >= 32}
+                  onClick={() => zoomWaveform(waveZoom * 1.6)}
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  aria-label="zoom waveform to selection"
+                  className={smallButton}
+                  disabled={loopWhole || loopEnd <= loopStart}
+                  onClick={zoomToSelection}
+                >
+                  zoom to selection.
+                </button>
+                <button
+                  type="button"
+                  aria-label="reset waveform zoom, fit whole track"
+                  className={smallButton}
+                  disabled={waveZoom <= 1 && Math.abs(waveViewStart) < 0.01}
+                  onClick={resetWaveZoom}
+                >
+                  fit whole track.
+                </button>
+                {waveZoom > 1 && (
+                  <label className="flex min-w-36 flex-1 items-center gap-2">
+                    pan.
+                    <input
+                      type="range"
+                      aria-label="pan waveform"
+                      min={0}
+                      max={1000}
+                      value={Math.round(wavePan * 1000)}
+                      style={{ minHeight: 0 }}
+                      className="min-w-0 flex-1 accent-[#8a5240]"
+                      onChange={(e) => {
+                        const frac = Number(e.target.value) / 1000;
+                        setWaveViewStart(
+                          frac * Math.max(0, trackDuration - viewSpan),
+                        );
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+                <span className="text-base">snap.</span>
+                <button
+                  type="button"
+                  aria-pressed={snapMode === "off"}
+                  aria-label="snap off"
+                  className={toggleButton(snapMode === "off")}
+                  onClick={() => applySnapMode("off")}
+                >
+                  off.
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={snapMode === "beat"}
+                  aria-label="snap to beat"
+                  className={toggleButton(snapMode === "beat")}
+                  onClick={() => applySnapMode("beat")}
+                >
+                  beat.
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={snapMode === "bar"}
+                  aria-label="snap to bar"
+                  className={toggleButton(snapMode === "bar")}
+                  onClick={() => applySnapMode("bar")}
+                >
+                  bar.
+                </button>
+                <span className="text-[var(--dim)]">
+                  {snapMode === "bar"
+                    ? "handles land on whole bars."
+                    : snapMode === "beat"
+                      ? "handles land on beats. small ticks are beats."
+                      : "handles land anywhere."}
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={hapticsOn}
+                  aria-label="buzz when a loop handle lands on a new bar"
+                  className={toggleButton(hapticsOn)}
+                  onClick={() => setHapticsOn((v) => !v)}
+                >
+                  buzz on bars {hapticsOn ? "on." : "off."}
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+                <button
+                  type="button"
+                  aria-pressed={loopWhole}
+                  aria-label="loop the whole instrumental"
+                  className={toggleButton(loopWhole)}
+                  onClick={() => setLoopWhole(true)}
+                >
+                  loop whole track.
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!loopWhole}
+                  aria-label="loop part of the instrumental"
+                  className={toggleButton(!loopWhole)}
+                  onClick={() => {
+                    setLoopWhole(false);
+                    const end =
+                      loopEnd > loopStart
+                        ? loopEnd
+                        : trackDuration || loopStart + 1;
+                    const [a, b] = snappedSelection(
+                      loopStart,
+                      end,
+                      snapUnitFor(snapMode),
+                    );
+                    setLoopSelection(a, b);
+                  }}
+                >
+                  loop part.
+                </button>
+                {!loopWhole && (
+                  <>
+                    <label className="flex items-center gap-1">
+                      from
+                      <input
+                        type="number"
+                        aria-label="loop start in seconds"
+                        min={0}
+                        max={trackDuration || undefined}
+                        step={0.1}
+                        value={Number(loopStart.toFixed(1))}
+                        style={{ minHeight: 0 }}
+                        className="w-16 border border-[var(--border)] bg-transparent px-1 py-1 tabular-nums"
+                        onChange={(e) => clampLoopStart(Number(e.target.value))}
+                      />
+                      s
+                    </label>
+                    <button
+                      type="button"
+                      aria-label="set loop start to now"
+                      className={smallButton}
+                      onClick={() => clampLoopStart(snapTime(trackTime))}
+                    >
+                      start here.
+                    </button>
+                    <label className="flex items-center gap-1">
+                      to
+                      <input
+                        type="number"
+                        aria-label="loop end in seconds"
+                        min={0}
+                        max={trackDuration || undefined}
+                        step={0.1}
+                        value={Number(loopEnd.toFixed(1))}
+                        style={{ minHeight: 0 }}
+                        className="w-16 border border-[var(--border)] bg-transparent px-1 py-1 tabular-nums"
+                        onChange={(e) => clampLoopEnd(Number(e.target.value))}
+                      />
+                      s
+                    </label>
+                    <button
+                      type="button"
+                      aria-label="set loop end to now"
+                      className={smallButton}
+                      onClick={() => clampLoopEnd(snapTime(trackTime))}
+                    >
+                      end here.
+                    </button>
+                    <span aria-live="polite" className="text-base">
+                      {selectionWholeBars
+                        ? `${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}`
+                        : `about ${loopBarsCount.toFixed(1)} bars`}
+                      {selectionWholeBars && loopStart >= beatOffset - 0.01 && (
+                        <span className="text-[var(--dim)]">
+                          {" "}
+                          · bars {Math.max(1, selectionStartBar)}–{Math.max(1, selectionEndBar)}
+                        </span>
+                      )}{" "}
+                      <span className="text-sm text-[var(--dim)]">
+                        {fmtTime(loopStart)}–{fmtTime(loopEnd)} at {tempo} bpm.
+                      </span>
+                    </span>
+                    {snapMode === "bar" && !selectionWholeBars && (
+                      <button
+                        type="button"
+                        aria-label="snap this loop to whole bars"
+                        className={smallButton}
+                        onClick={snapLoopToBars}
+                      >
+                        snap to bars.
+                      </button>
+                    )}
+                  </>
+                )}
+                {!loopWhole && (
+                  <button
+                    type="button"
+                    aria-label="delete this loop section. the whole track loops instead."
+                    className={smallButton}
+                    onClick={deleteLoopSection}
+                  >
+                    delete loop.
+                  </button>
+                )}
+                <label className="ml-auto flex items-center gap-1">
+                  volume
+                  <input
+                    type="range"
+                    aria-label="instrumental volume"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={trackVolume}
+                    style={{ minHeight: 0 }}
+                    className="w-20 accent-[#8a5240]"
+                    onChange={(e) => setTrackVolume(Number(e.target.value))}
+                  />
+                </label>
+              </div>
+              <div className="flex flex-col gap-2 border border-[var(--border)] px-3 py-2">
+                <p className="text-base">
+                  mark this {loopWhole ? "track" : "loop"} as.{" "}
+                  <span className="text-sm text-[var(--dim)]">
+                    {Math.abs(markBarsExact - markBars) < 0.01
+                      ? `${markBars} ${markBars === 1 ? "bar" : "bars"}`
+                      : `about ${markBarsExact.toFixed(1)} bars, marked as ${markBars}`}
+                    {!loopWhole &&
+                    selectionWholeBars &&
+                    loopStart >= beatOffset - 0.01
+                      ? `, bars ${Math.max(1, selectionStartBar)}–${Math.max(1, selectionEndBar)}`
+                      : ""}
+                    . goes in the pad at your cursor.
+                  </span>
+                </p>
+                <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
+                  {(
+                    ["verse", "chorus", "bridge", "instrumental"] as const
+                  ).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-label={`mark this ${loopWhole ? "track" : "loop"} as ${kind}, ${markBars} bars`}
+                      className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+                      onClick={() => markLoopAs(kind)}
+                    >
+                      {kind}.
+                    </button>
+                  ))}
+                </div>
+                {markMsg && (
+                  <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
+                    {markMsg}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+                <span className="text-base tabular-nums">
+                  {tempo} <span className="text-[var(--dim)]">bpm.</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="tempo down"
+                  className={`${smallButton} w-10`}
+                  onClick={() => setTempoManual((t) => Math.max(40, t - 1))}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  aria-label="tempo up"
+                  className={`${smallButton} w-10`}
+                  onClick={() => setTempoManual((t) => Math.min(240, t + 1))}
+                >
+                  +
+                </button>
+                <button type="button" className={smallButton} onClick={tapTempo}>
+                  tap tempo.
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={trackClickOn}
+                  aria-label="synced click over the track"
+                  className={toggleButton(trackClickOn)}
+                  onClick={() => setTrackClickOn((v) => !v)}
+                >
+                  click over track {trackClickOn ? "on." : "off."}
+                </button>
+                {detection && detectionDismissed && !detectionApplied && (
+                  <button
+                    type="button"
+                    className={smallButton}
+                    aria-label={`use heard tempo ${detection.bpm} bpm`}
+                    onClick={() => {
+                      setDetectionDismissed(false);
+                      acceptDetection();
+                    }}
+                  >
+                    use heard {detection.bpm} bpm.
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-expanded={trackDetailsOpen}
+                  className={toggleButton(trackDetailsOpen)}
+                  onClick={() => setTrackDetailsOpen((v) => !v)}
+                >
+                  {trackDetailsOpen ? "less detail." : "first beat."}
+                </button>
+              </div>
+              {trackDetailsOpen && (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+                <span>
+                  first beat at {fmtTime(beatOffset)}
+                  <span className="text-[var(--dim)]">
+                    .{(Math.floor((beatOffset % 1) * 100)).toString().padStart(2, "0")}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="nudge first beat earlier"
+                  className={`${smallButton} w-10`}
+                  onClick={() => setBeatOffset((o) => Math.max(0, o - 0.02))}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  aria-label="nudge first beat later"
+                  className={`${smallButton} w-10`}
+                  onClick={() =>
+                    setBeatOffset((o) =>
+                      trackDuration > 0
+                        ? Math.min(trackDuration, o + 0.02)
+                        : o + 0.02,
+                    )
+                  }
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  className={smallButton}
+                  onClick={() => setBeatOffset(currentTrackPos())}
+                >
+                  first beat here.
+                </button>
+              </div>
+              )}
+            </div>
+          )}
+          {trackError && (
+            <p aria-live="polite" className="pt-1 text-sm text-[var(--brick-text)]">
+              {trackError}
+            </p>
+          )}
+          <div className="mt-4 border-t border-[var(--border)] pt-3">
+            <h2 className="mb-2 text-base">beat.</h2>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={toggleButton(beatsPerBar === 4)} onClick={() => setBeatsPerBar(4)}>
+                4 beats a bar.
+              </button>
+              <button type="button" className={toggleButton(beatsPerBar === 3)} onClick={() => setBeatsPerBar(3)}>
+                3 beats a bar.
+              </button>
+              {!trackUrl && (
+                <button type="button" className={smallButton} onClick={tapTempo}>
+                  tap tempo.
+                </button>
+              )}
+              <button
+                type="button"
+                aria-pressed={clickOn}
+                aria-label="click when there is no track"
+                className={toggleButton(clickOn)}
+                onClick={() => setClickOn((v) => !v)}
+              >
+                click alone {clickOn ? "on." : "off."}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* the pad. first thing on the first screen, full size under
+          any sheet. */}
+      <div className="app-padwrap flex h-full min-h-0 min-w-0 flex-col">
+      {/* the pad */}
+      <main ref={padRef} className="app-pad relative min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full app-inner max-w-3xl px-2 py-2 sm:px-4">
+          {Array.from({ length: displayCount }, (_, i) => {
+            const value = lines[i] ?? "";
+            const marker = parseMarker(value);
+            const count = showSyllables && !marker ? syllablesInLine(value) : 0;
+            const lineTiming = lineTimings[i] ?? null;
+            const hasTimings = lineTimings.some((t) => t != null);
+            const lineRhyme = showRhymes && !marker ? rhymeAnalysis.byLine.get(i) : undefined;
+            const inPlayingSection =
+              playing && i >= playingSection.start && i < playingSection.end;
+            const inSelection =
+              selectionRange != null &&
+              i >= selectionRange.start.line &&
+              i <= selectionRange.end.line;
+            return (
+              <div
+                key={i}
+                className={`grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : showSyllables || showRhymes ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
+                  marker && i > 0 ? "mt-5" : ""
+                }`}
+                style={
+                  inSelection
+                    ? { background: "color-mix(in srgb, var(--brick) 22%, transparent)" }
+                    : inPlayingSection
+                      ? { background: "color-mix(in srgb, var(--brick) 13%, transparent)" }
+                      : i === focusLine
+                        ? { background: "color-mix(in srgb, var(--text) 4%, transparent)" }
+                        : undefined
+                }
+              >
+                <textarea
+                  ref={(el) => {
+                    if (el) rowRefs.current.set(i, el);
+                    else rowRefs.current.delete(i);
+                  }}
+                  aria-label={`${marker ? `${marker.name} marker, line ${i + 1}` : `line ${i + 1}`}${lineTiming != null ? `, timed at ${fmtTime(lineTiming)}` : ""}${inSelection ? ", selected" : ""}`}
+                  value={value}
+                  rows={1}
+                  placeholder={i === 0 ? "write here. however it comes." : undefined}
+                  onChange={(e) => setLine(i, e.target.value.replace(/\n/g, " "))}
+                  onKeyDown={(e) => onLineKeyDown(i, e)}
+                  onBeforeInput={onLineBeforeInput}
+                  onPaste={(e) => onLinePaste(i, e)}
+                  onPointerDown={(e) => onLinePointerDown(i, e)}
+                  onPointerEnter={(e) => onLinePointerEnter(i, e)}
+                  onClick={() => onLineClick(i)}
+                  onFocus={() => setFocusLine(i)}
+                  className={`pad-line min-h-[2.75rem] w-full resize-none overflow-hidden bg-transparent px-3 py-1 text-[22px] leading-[1.45] outline-none placeholder:text-[var(--dim)] ${selectMode ? "cursor-pointer" : ""} ${
+                    marker
+                      ? "pad-marker font-medium tracking-wide text-[var(--brick-text)]"
+                      : "text-[var(--text)]"
+                  }`}
+                />
+                {(showSyllables || showRhymes || hasTimings) && (
+                  <span
+                    aria-hidden="true"
+                    title={
+                      [
+                        lineTiming != null ? `timed at ${fmtTime(lineTiming)}` : "",
+                        count ? `${count} syllables` : "",
+                        lineRhyme
+                          ? lineRhyme.familySize > 1
+                            ? lineRhyme.slant
+                              ? `near rhyme, scheme ${lineRhyme.letter}`
+                              : `rhymes, scheme ${lineRhyme.letter}`
+                            : `scheme ${lineRhyme.letter}, no rhyme yet`
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(". ") || undefined
+                    }
+                    className="flex items-baseline gap-1.5 pt-2 text-left text-xs tabular-nums"
+                  >
+                    {hasTimings && (
+                      <span className="text-[var(--brick-text)]">
+                        {lineTiming != null ? fmtTime(lineTiming) : ""}
+                      </span>
+                    )}
+                    {showSyllables && (
+                      <span className="text-[var(--dim)]">{count > 0 ? count : ""}</span>
+                    )}
+                    {lineRhyme && (
+                      <span
+                        className={
+                          lineRhyme.familySize > 1
+                            ? "font-medium text-[var(--brick-text)]"
+                            : "text-[var(--dim)]"
+                        }
+                      >
+                        {lineRhyme.letter}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </main>
+
+
+      {/* cut, copy and paste across lines. Up only while selecting
+          or just after a multi-line edit, so the pad keeps its
+          height the rest of the time. */}
+      {(selectMode || padSelection || padMsg) && (
+        <section
+          aria-label="selected lines"
+          className="app-selectbar shrink-0 border-t border-[var(--border)] bg-[var(--bg)]"
+        >
+          <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+            <p aria-live="polite" className="min-w-0 basis-full text-sm sm:flex-1 sm:basis-auto">
+              {padMsg ||
+                (selectMode
+                  ? "tap the first line, then the last line."
+                  : "")}
+            </p>
+            <button
+              type="button"
+              aria-label="cut the selected lines"
+              disabled={!padSelection}
+              className={`${smallButton} disabled:opacity-35`}
+              onClick={() => void cutPadSelectionToClipboard()}
+            >
+              cut.
+            </button>
+            <button
+              type="button"
+              aria-label="copy the selected lines"
+              disabled={!padSelection}
+              className={`${smallButton} disabled:opacity-35`}
+              onClick={() => void copyPadSelection()}
+            >
+              copy.
+            </button>
+            <button
+              type="button"
+              aria-label={
+                padSelection
+                  ? "paste over the selected lines"
+                  : "paste at the cursor"
+              }
+              className={smallButton}
+              onClick={() => void pasteFromPadClipboard()}
+            >
+              paste.
+            </button>
+            {padUndo && (
+              <button
+                type="button"
+                aria-label={`undo. ${padUndo.label}.`}
+                className={smallButton}
+                onClick={undoPadEdit}
+              >
+                undo.
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="done selecting lines"
+              className="shrink-0 px-2 py-1 text-sm text-[var(--dim)]"
+              onClick={() => {
+                setSelectMode(false);
+                clearPadSelection();
+                setPadMsg("");
+              }}
+            >
+              done.
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* rhyme. help, over the insert row: this section's scheme
+          and syllable pattern, this line picked apart, and words
+          that rhyme with its ending for the tricky ones. */}
+      {rhymeOpen && (
+        <section
+          aria-label="rhyme and syllable help"
+          className="app-rhyme max-h-[52dvh] shrink-0 overflow-y-auto border-t border-[var(--border)]"
+        >
+          <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
+            <div className="flex items-baseline gap-2">
+              <h2 className="text-base">rhyme.</h2>
+              <p aria-live="polite" className="min-w-0 flex-1 truncate text-sm text-[var(--dim)]">
+                {focusSectionRhyme && focusSectionRhyme.scheme
+                  ? `${sectionLabel(focusSection, sections.length)}. ${focusSectionRhyme.scheme}. syllables ${focusSectionRhyme.syllablePattern.join(" · ")}.`
+                  : "write a line and its scheme lands here."}
+              </p>
+              <button
+                type="button"
+                aria-label="close rhyme help"
+                className="shrink-0 px-2 py-1 text-sm text-[var(--dim)]"
+                onClick={() => setRhymeOpen(false)}
+              >
+                close.
+              </button>
+            </div>
+
+            {sections.length > 1 && (
+              <div className="flex flex-wrap gap-1.5" aria-label="every section's rhyme scheme">
+                {sections.map((section, index) => {
+                  const info = rhymeAnalysis.sections[index];
+                  if (!info || !info.scheme) return null;
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      aria-label={`go to ${sectionLabel(section, sections.length)}. scheme ${info.scheme}. syllables ${info.syllablePattern.join(", ")}.`}
+                      aria-current={index === focusSectionIndex ? "true" : undefined}
+                      className={`border px-2 py-1 text-sm ${
+                        index === focusSectionIndex
+                          ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
+                          : "border-[var(--border)] text-[var(--text)]"
+                      }`}
+                      onClick={() => {
+                        const target = info.lineIndexes[0] ?? section.start;
+                        setFocusLine(target);
+                        window.setTimeout(() => scrollLineIntoPad(target, "center"), 30);
+                      }}
+                    >
+                      {sectionLabel(section, sections.length)}. {info.scheme}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <p aria-live="polite" className="text-sm">
+              {focusMarker
+                ? `line ${focusLine + 1} is the ${focusMarker.name} marker. tap a lyric line to pick it apart.`
+                : focusLineRhyme
+                  ? [
+                      `line ${focusLine + 1}. ends '${focusLineRhyme.endWord}'. ${focusLineRhyme.syllables} ${focusLineRhyme.syllables === 1 ? "syllable" : "syllables"}.`,
+                      focusLineRhyme.rhymesWith.length > 0
+                        ? `${
+                            focusLineRhyme.slant ||
+                            focusLineRhyme.rhymesWith.some(
+                              (m) => rhymeAnalysis.byLine.get(m)?.slant,
+                            )
+                              ? "rhymes or near-rhymes"
+                              : "rhymes"
+                          } with ${focusLineRhyme.rhymesWith.map((m) => `line ${m + 1}`).join(", ")}.`
+                        : "no rhyme in this section yet.",
+                      focusLineRhyme.sameEndWordAs.length > 0
+                        ? `same end word as ${focusLineRhyme.sameEndWordAs.map((m) => `line ${m + 1}`).join(", ")}.`
+                        : "",
+                      focusInternalRhymes.length > 0
+                        ? `inside the line: ${focusInternalRhymes.map((g) => g.join(" / ")).join(". ")}.`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                  : `line ${focusLine + 1} is blank. end it with a tricky word and rhyme. helps.`}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-sm text-[var(--dim)]" htmlFor="rhyme-word-box">
+                rhyme with
+              </label>
+              <input
+                id="rhyme-word-box"
+                aria-label="word to find rhymes for"
+                value={rhymeWord}
+                placeholder="a tricky word."
+                autoCapitalize="none"
+                autoCorrect="off"
+                onChange={(e) => setRhymeTarget(e.target.value.toLowerCase())}
+                className="min-w-0 flex-1 border border-[var(--border)] bg-transparent px-3 py-2 text-lg outline-none placeholder:text-[var(--dim)]"
+              />
+              {rhymeTarget !== null && focusEndWord && (
+                <button
+                  type="button"
+                  className={smallButton}
+                  onClick={() => setRhymeTarget(null)}
+                >
+                  use end word.
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5" aria-label="syllables in the suggestion">
+              <span className="text-sm text-[var(--dim)]">syllables.</span>
+              {(
+                [
+                  [0, "any."],
+                  [1, "1."],
+                  [2, "2."],
+                  [3, "3+."],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={rhymeSyllableFilter === value}
+                  aria-label={
+                    value === 0
+                      ? "suggestions of any syllable length"
+                      : value === 3
+                        ? "suggestions of three or more syllables"
+                        : `suggestions of ${value} ${value === 1 ? "syllable" : "syllables"}`
+                  }
+                  className={`border px-3 py-1.5 text-sm ${
+                    rhymeSyllableFilter === value
+                      ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
+                      : "border-[var(--border)] text-[var(--text)]"
+                  }`}
+                  onClick={() => setRhymeSyllableFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
+              <span className="text-sm text-[var(--dim)]">
+                tap a word to end line {focusLine + 1} with it.
+              </span>
+            </div>
+
+            {cleanWord(rhymeWord) === "" ? (
+              <p className="text-sm text-[var(--dim)]">
+                type the tricky word, or tap a line with an ending.
+              </p>
+            ) : (
+              <>
+                <div>
+                  <h3 className="mb-1 text-sm text-[var(--brick-text)]">
+                    perfect{focusEndWord && cleanWord(rhymeWord) === focusEndWord ? ` for '${focusEndWord}'` : ""}.
+                  </h3>
+                  {rhymeSuggestions.perfect.length === 0 ? (
+                    <p className="text-sm text-[var(--dim)]">
+                      no perfect rhymes in the bank for '{cleanWord(rhymeWord)}'.
+                      near ones can still land, or bend the ending.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {rhymeSuggestions.perfect.map((suggestion) => (
+                        <button
+                          key={suggestion.word}
+                          type="button"
+                          aria-label={`put ${suggestion.word} at the end of line ${focusLine + 1}. ${suggestion.syllables} ${suggestion.syllables === 1 ? "syllable" : "syllables"}.`}
+                          className="border border-[var(--border)] px-2.5 py-1.5 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+                          onClick={() => putRhymeWord(suggestion.word)}
+                        >
+                          {suggestion.word}{" "}
+                          <span className="text-[11px] text-[var(--dim)]">{suggestion.syllables}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {rhymeSuggestions.near.length > 0 && (
+                  <div>
+                    <h3 className="mb-1 text-sm text-[var(--dim)]">near. slant rhymes.</h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {rhymeSuggestions.near.map((suggestion) => (
+                        <button
+                          key={suggestion.word}
+                          type="button"
+                          aria-label={`put ${suggestion.word} at the end of line ${focusLine + 1}. near rhyme. ${suggestion.syllables} ${suggestion.syllables === 1 ? "syllable" : "syllables"}.`}
+                          className="border border-[var(--border)] px-2.5 py-1.5 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+                          onClick={() => putRhymeWord(suggestion.word)}
+                        >
+                          {suggestion.word}{" "}
+                          <span className="text-[11px] text-[var(--dim)]">{suggestion.syllables}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {rhymeMsg && (
+              <p aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm text-[var(--brick-text)]">
+                <span>{rhymeMsg}</span>
+                {rhymeUndo && (
+                  <button
+                    type="button"
+                    aria-label={`undo. put line ${rhymeUndo.index + 1} back as it was.`}
+                    className="border border-[var(--border)] px-2 py-1 text-sm text-[var(--text)]"
+                    onClick={() => {
+                      setLine(rhymeUndo.index, rhymeUndo.prev);
+                      setRhymeUndo(null);
+                      setRhymeMsg("put back.");
+                    }}
+                  >
+                    undo.
+                  </button>
+                )}
+              </p>
+            )}
+            <p className="text-sm text-[var(--dim)]">
+              capital letter rhymes. small letter is a near rhyme. the number is
+              syllables, about. word bank of {bankSize().toLocaleString("en-GB")} lives
+              in the app, no connection needed. your ear wins.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* insert a section */}
+      <div className="app-insert shrink-0 border-t border-[var(--border)]">
+        <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
+          {focusMarker && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="min-w-0 flex-1 truncate text-[var(--brick-text)]">
+                {focusMarker.name}. bars.
+              </span>
+              <button
+                type="button"
+                aria-label={`one bar fewer for ${focusMarker.name}`}
+                disabled={sectionDuration(focusSection, loopBars) <= 1}
+                className={`${smallButton} w-10 disabled:opacity-35`}
+                onClick={() => {
+                  setMarkerBars(focusLine, sectionDuration(focusSection, loopBars) - 1);
+                  tick(15, true);
+                }}
+              >
+                −
+              </button>
+              <span className="w-8 text-center tabular-nums">
+                {sectionDuration(focusSection, loopBars)}
+              </span>
+              <button
+                type="button"
+                aria-label={`one bar more for ${focusMarker.name}`}
+                disabled={sectionDuration(focusSection, loopBars) >= 128}
+                className={`${smallButton} w-10 disabled:opacity-35`}
+                onClick={() => {
+                  setMarkerBars(focusLine, sectionDuration(focusSection, loopBars) + 1);
+                  tick(15, true);
+                }}
+              >
+                +
+              </button>
+              {confirmDeleteSection !== focusLine ? (
+                <button
+                  type="button"
+                  aria-label={`delete the ${focusMarker.name} section marker`}
+                  className={smallButton}
+                  onClick={() => setConfirmDeleteSection(focusLine)}
+                >
+                  delete section.
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    aria-label={`delete the ${focusMarker.name} marker only, keep its lines`}
+                    className="bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]"
+                    onClick={() => deleteSection("marker")}
+                  >
+                    marker only.
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`delete the whole ${focusMarker.name} section and its ${focusSection.end - focusSection.start} lines`}
+                    className="bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]"
+                    onClick={() => deleteSection("section")}
+                  >
+                    section + {focusSection.end - focusSection.start}{" "}
+                    {focusSection.end - focusSection.start === 1 ? "line" : "lines"}.
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="keep the section"
+                    className="px-2 py-1 text-sm text-[var(--dim)]"
+                    onClick={() => setConfirmDeleteSection(null)}
+                  >
+                    keep it.
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              aria-label="insert verse marker"
+              className="flex-1 whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              onClick={() => insertMarker("verse")}
+            >
+              + verse.
+            </button>
+            <button
+              type="button"
+              aria-label="insert chorus marker"
+              className="flex-1 whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              onClick={() => insertMarker("chorus")}
+            >
+              + chorus.
+            </button>
+            <button
+              type="button"
+              aria-label="insert bridge marker"
+              className="flex-1 whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              onClick={() => insertMarker("bridge")}
+            >
+              + bridge.
+            </button>
+            <button
+              type="button"
+              aria-label="insert instrumental marker"
+              className="flex-[1.6] whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              onClick={() => insertMarker("instrumental")}
+            >
+              + instrumental.
+            </button>
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+      {/* drafts sheet: saved drafts, the one import, take it with
+          you, pad settings, and the merge pack demoted at the end. */}
+      {sheet === "drafts" && (
+        <section aria-label="drafts" className="app-drafts app-sheet app-sheet-open">
+          <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-5 px-4 py-4">
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="text-base">
+                  drafts.{" "}
+                  <span className="text-sm text-[var(--dim)]">
+                    {draftsQuery.data
+                      ? `${draftsQuery.data.total} saved, all shown.`
+                      : ""}
+                  </span>
+                </h2>
+                <button
+                  type="button"
+                  className={smallButton}
+                  onClick={() => {
+                    stopLoop();
+                    flushSave();
+                    loadDraft(null);
+                    setSheet("write");
+                    setPendingFocus({ index: 0, caret: 0 });
+                  }}
+                >
+                  new draft.
+                </button>
+              </div>
+              {drafts.length === 0 ? (
+                <p className="text-sm text-[var(--dim)]">nothing saved yet. start writing and it saves itself.</p>
+              ) : (
+                <ul className="flex flex-col">
+                  {drafts.map((draft) => {
+                    const label =
+                      draft.title.trim() ||
+                      draft.body.split("\n").find((l) => l.trim())?.trim() ||
+                      "untitled.";
+                    const when = new Date(draft.updatedAt).toLocaleString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    });
+                    return (
+                      <li
+                        key={draft.id}
+                        className="flex items-center gap-2 border-b border-[var(--border)] py-1"
+                      >
+                        <button
+                          type="button"
+                          aria-label={`open draft ${label}`}
+                          className="min-w-0 flex-1 truncate py-2 text-left text-base"
+                          onClick={() => {
+                            if (draft.id !== activeId) {
+                              stopLoop();
+                              flushSave();
+                              loadDraft(draft);
+                            }
+                            setSheet("write");
+                          }}
+                        >
+                          <span className={draft.id === activeId ? "text-[var(--brick-text)]" : undefined}>
+                            {label}
+                          </span>{" "}
+                          <span className="text-sm text-[var(--dim)]">{when}.</span>
+                        </button>
+                        {confirmDeleteId === draft.id ? (
+                          <>
+                            <button
+                              type="button"
+                              aria-label={`confirm delete ${label}`}
+                              className="shrink-0 bg-[var(--text)] px-3 py-2 text-sm text-[var(--bg)]"
+                              onClick={() => deleteDraftWithRecovery(draft)}
+                            >
+                              delete for good.
+                            </button>
+                            <button
+                              type="button"
+                              className={`${smallButton} shrink-0`}
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              keep.
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-label={`delete draft ${label}`}
+                            className="shrink-0 px-2 py-2 text-sm text-[var(--dim)]"
+                            onClick={() => setConfirmDeleteId(draft.id)}
+                          >
+                            delete.
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            {recovery.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <h2 className="text-base">recovery.</h2>
+                <p className="text-sm text-[var(--dim)]">
+                  copies kept on this device when a draft was deleted, the pad
+                  was cleared, or words or the instrumental were replaced. the
+                  newest five stay here until you put one back or discard it.
+                </p>
+                <ul className="flex flex-col">
+                  {recovery.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] py-2"
+                    >
+                      <p className="min-w-0 flex-1 text-sm">
+                        {entry.label}{" "}
+                        <span className="text-[var(--dim)]">
+                          {linesFromBody(entry.pad.body).filter((l) => l.trim()).length}{" "}
+                          lines
+                          {entry.pad.trackName ? `, ${entry.pad.trackName}` : ""},{" "}
+                          {new Date(entry.at).toLocaleString("en-GB", {
+                            day: "numeric",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          .
+                        </span>
+                      </p>
+                      <button
+                        type="button"
+                        aria-label={`restore ${entry.label} as a new draft`}
+                        className={smallButton}
+                        onClick={() => restoreRecovery(entry, "new")}
+                      >
+                        restore as new draft.
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`discard recovery copy ${entry.label}`}
+                        className="px-2 py-2 text-sm text-[var(--dim)]"
+                        onClick={() => dropRecovery(entry.id)}
+                      >
+                        discard.
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2">
+              <h2 className="text-base">song pack.</h2>
+              <p className="text-sm text-[var(--dim)]">
+                one file for dep., take. or ident. words, sections, tempo and
+                timings, and the instrumental if you include it. draft. stands
+                alone: nothing connects or syncs, you carry the file over.
+              </p>
+              <p aria-live="polite" className="text-sm">
+                {title.trim() || "untitled."} {linesFromBody(body).filter((l) => l.trim()).length}{" "}
+                lines.{" "}
+                {sections.filter((s) => s.name).length > 0
+                  ? `${sections.filter((s) => s.name).map((s) => s.name).join(", ")}. `
+                  : ""}
+                {beatLine} {packTimings().length} timed {packTimings().length === 1 ? "line" : "lines"}.
+                {trackName
+                  ? ` instrumental: ${trackName}${trackFileSize ? `, ${(trackFileSize / 1_000_000).toFixed(1)} mb` : trackUrl ? "" : ", named only, file not on this device"}.`
+                  : " no instrumental added."}{" "}
+                <span className="text-[var(--dim)]">
+                  {body.trim() || trackName
+                    ? packReady
+                      ? "pack built and ready to share."
+                      : "building the pack."
+                    : ""}
+                </span>
+              </p>
+              {trackName && !trackUrl && (
+                <p className="text-sm text-[var(--brick-text)]">
+                  the pack will name {trackName} only. add the file in track.
+                  first if it should travel inside the pack.
+                </p>
+              )}
+              {trackName && trackUrl && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={packIncludeAudio && trackFileSize <= PACK_AUDIO_CAP}
+                    disabled={trackFileSize > PACK_AUDIO_CAP}
+                    onChange={(e) => setPackIncludeAudio(e.target.checked)}
+                    className="h-5 w-5 shrink-0 accent-[#8a5240]"
+                  />
+                  <span>
+                    put the instrumental inside the pack.
+                    {trackFileSize > PACK_AUDIO_CAP
+                      ? " this one is over 20 mb, so the pack names it instead. carry the audio file separately."
+                      : " bigger file, but the song arrives whole."}
+                  </span>
+                </label>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  aria-label="share the song pack. one file with words, sections, tempo, timings and the instrumental if included. save it to files from the share sheet."
+                  className="bg-[var(--text)] px-2 py-2.5 text-base text-[var(--bg)]"
+                  onClick={() => shareSongPack()}
+                >
+                  {packBusy ? "building pack." : "share song pack."}
+                </button>
+                <button
+                  type="button"
+                  disabled={packBusy}
+                  aria-label="download the song pack as a file"
+                  className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)] disabled:opacity-40"
+                  onClick={() => void downloadSongPack()}
+                >
+                  download pack.
+                </button>
+              </div>
+              <input
+                ref={packFileRef}
+                type="file"
+                accept=".json,.songpack,application/json"
+                aria-label="choose a song pack file from dep, take or ident"
+                className="hidden"
+                onChange={(e) => {
+                  void pickPackFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                aria-label="open a song pack file. you preview it before anything lands in draft."
+                className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)]"
+                onClick={() => packFileRef.current?.click()}
+              >
+                open a song pack.
+              </button>
+              {packPreview && (
+                <div className="flex flex-col gap-2 border border-[var(--border)] p-3">
+                  <p className="text-base">
+                    {packPreview.title || "untitled."}{" "}
+                    <span className="text-sm text-[var(--dim)]">
+                      from {packPreview.fileName}
+                      {packPreview.exportedFrom ? `, made in ${packPreview.exportedFrom}` : ""}
+                      {packPreview.exportedAt
+                        ? `, ${new Date(packPreview.exportedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                        : ""}
+                      .
+                    </span>
+                  </p>
+                  <p className="text-sm">
+                    {linesFromBody(packPreview.body).filter((l) => l.trim()).length} lines.
+                    {packPreview.sections.filter((s) => s.name).length > 0
+                      ? ` ${packPreview.sections.filter((s) => s.name).map((s) => (s.bars ? `${s.name} ${s.bars} bars` : s.name)).join(", ")}.`
+                      : ""}
+                    {packPreview.beatName
+                      ? ` beat: ${beatHeader(packPreview.beatName, packPreview.tempo ?? tempo)}`
+                      : packPreview.tempo != null
+                        ? ` ${packPreview.tempo} bpm.`
+                        : ""}
+                    {packPreview.timingsCount > 0
+                      ? ` ${packPreview.timingsCount} timed ${packPreview.timingsCount === 1 ? "line" : "lines"}, shown in the pad margin and kept when you export again.`
+                      : ""}
+                    {packPreview.audioName
+                      ? ` instrumental: ${packPreview.audioName}${packPreview.audioDuration ? `, ${fmtTime(packPreview.audioDuration)}` : ""}${packPreview.audioEmbedded ? ", inside the pack" : ", named only"}.`
+                      : ""}
+                  </p>
+                  <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap border border-[var(--border)] p-2 font-sans text-sm leading-relaxed">
+                    {packPreview.body
+                      .split("\n")
+                      .slice(0, 12)
+                      .map((line, i) => {
+                        const at = packPreview.lineTimings[i];
+                        return at != null ? `[${fmtTime(at)}] ${line}` : line;
+                      })
+                      .join("\n") || "(no words in this pack.)"}
+                  </pre>
+                  {packPreview.missing.map((note) => (
+                    <p key={note} className="text-sm text-[var(--brick-text)]">
+                      {note}
+                    </p>
+                  ))}
+                  <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
+                    <button
+                      type="button"
+                      aria-label="open this pack as a new draft"
+                      className="bg-[var(--text)] px-3 py-3 text-base text-[var(--bg)]"
+                      onClick={() => applySongPack("new")}
+                    >
+                      open as new draft.
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="replace this draft with this pack"
+                      className={`px-3 py-3 text-base ${
+                        packConfirmReplace
+                          ? "bg-[var(--brick)] text-[#e8e2d8]"
+                          : "border border-[var(--border)] text-[var(--text)]"
+                      }`}
+                      onClick={() => applySongPack("replace")}
+                    >
+                      {packConfirmReplace ? "replace for good." : "replace this draft."}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="cancel opening this pack"
+                      className="border border-[var(--border)] px-3 py-3 text-base text-[var(--text)]"
+                      onClick={() => {
+                        setPackPreview(null);
+                        setPackConfirmReplace(false);
+                        setPackMsg("pack closed. nothing changed.");
+                      }}
+                    >
+                      keep writing.
+                    </button>
+                  </div>
+                </div>
+              )}
+              {packMsg && (
+                <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
+                  {packMsg}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <h2 className="text-base">import words.</h2>
+              <p className="text-sm text-[var(--dim)]">
+                notes: share, save to files, open it here. or paste below.
+              </p>
+              <input
+                ref={importFileRef}
+                type="file"
+                accept=".txt,.md,.markdown,text/plain,text/markdown"
+                aria-label="choose a text or markdown file exported from notes"
+                className="hidden"
+                onChange={(e) => {
+                  void pickImportFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  aria-label="open a txt or md file from notes"
+                  className="bg-[var(--text)] px-2 py-2.5 text-base text-[var(--bg)]"
+                  onClick={() => importFileRef.current?.click()}
+                >
+                  open .txt / .md file.
+                </button>
+                <button
+                  type="button"
+                  aria-label="paste words from the clipboard"
+                  className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)]"
+                  onClick={() => void pasteFromClipboard()}
+                >
+                  paste from clipboard.
+                </button>
+              </div>
+              <label className="text-sm text-[var(--dim)]" htmlFor="import-words-box">
+                or paste the note here.
+              </label>
+              <textarea
+                id="import-words-box"
+                aria-label="paste words to import"
+                value={importText}
+                rows={4}
+                placeholder="paste your note here."
+                onChange={(e) => {
+                  setImportText(e.target.value);
+                  setConfirmReplace(false);
+                }}
+                className="w-full resize-y border border-[var(--border)] bg-transparent px-3 py-2 text-lg leading-[1.4] outline-none placeholder:text-[var(--dim)]"
+              />
+              {importText.trim() && (
+                <p aria-live="polite" className="app-footer-status min-w-0 text-sm text-[var(--dim)]">
+                  {parseImportedWords(importText).lines.length}{" "}
+                  {parseImportedWords(importText).lines.length === 1 ? "line" : "lines"} ready
+                  {importName ? `, from ${importName}` : ""}. markers like [verse] come
+                  across as sections.
+                </p>
+              )}
+              {importMsg && (
+                <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
+                  {importMsg}
+                </p>
+              )}
+              <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
+                <button
+                  type="button"
+                  aria-label="import as a new draft"
+                  className="border border-[var(--border)] px-3 py-3 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+                  onClick={() => doImport("new")}
+                >
+                  import as new draft.
+                </button>
+                <button
+                  type="button"
+                  aria-label="append imported words to this draft"
+                  className="border border-[var(--border)] px-3 py-3 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+                  onClick={() => doImport("append")}
+                >
+                  add to this pad.
+                </button>
+                <button
+                  type="button"
+                  aria-label="replace this draft with imported words"
+                  className={`px-3 py-3 text-base ${
+                    confirmReplace
+                      ? "bg-[var(--text)] text-[var(--bg)]"
+                      : "border border-[var(--border)] text-[var(--text)]"
+                  }`}
+                  onClick={() => doImport("replace")}
+                >
+                  {confirmReplace ? "replace for good." : "replace this draft."}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="mb-2 text-base">draft.</h2>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-pressed={showSyllables}
+                  className={toggleButton(showSyllables)}
+                  onClick={() => setShowSyllables((v) => !v)}
+                >
+                  syllables {showSyllables ? "on." : "off."}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showRhymes}
+                  aria-label="rhyme scheme letters in the margin"
+                  className={toggleButton(showRhymes)}
+                  onClick={() => setShowRhymes((v) => !v)}
+                >
+                  rhyme letters {showRhymes ? "on." : "off."}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={night}
+                  className={toggleButton(night)}
+                  onClick={() => setNight((v) => !v)}
+                >
+                  night {night ? "on." : "off."}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={hapticsOn}
+                  aria-label="buzz when a loop handle lands on a new bar"
+                  className={toggleButton(hapticsOn)}
+                  onClick={() => setHapticsOn((v) => !v)}
+                >
+                  buzz on bars {hapticsOn ? "on." : "off."}
+                </button>
+                <button
+                  type="button"
+                  aria-label="test the buzz"
+                  disabled={!hapticsOn}
+                  className={`${smallButton} disabled:opacity-40`}
+                  onClick={() => tick([25, 50, 25], true)}
+                >
+                  test buzz.
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={sideways}
+                  aria-label="flip sideways. waveform beside the pad."
+                  className={toggleButton(sideways)}
+                  onClick={() => setSideways((v) => !v)}
+                >
+                  flip {sideways ? "on." : "off."}
+                </button>
+                {confirmClear ? (
+                  <>
+                    <button
+                      type="button"
+                      className="bg-[var(--text)] px-3 py-2 text-sm text-[var(--bg)]"
+                      onClick={() => {
+                        stopLoop();
+                        if (body.trim() !== "") {
+                          pushRecovery(
+                            `draft before it was cleared (${title.trim() || "untitled."})`,
+                            padSnapshotRef.current,
+                          );
+                        }
+                        setLines([""]);
+                        setLineTimings([]);
+                        clearPadSelectionState();
+                        setFocusLine(0);
+                        setConfirmClear(false);
+                        setSheet("write");
+                        setPendingFocus({ index: 0, caret: 0 });
+                        setBackgroundMsg(
+                          "draft cleared. undo below, or recover it from drafts. recovery.",
+                        );
+                      }}
+                    >
+                      clear every line.
+                    </button>
+                    <button type="button" className={smallButton} onClick={() => setConfirmClear(false)}>
+                      keep writing.
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className={smallButton} onClick={() => setConfirmClear(true)}>
+                    clear the draft.
+                  </button>
+                )}
+              </div>
+              <p className="mt-2 text-sm text-[var(--dim)]">
+                flip. is sideways, waveform beside the pad.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="mb-2 text-base">take it with you.</h2>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={smallButton}
+                  aria-label={`share the words as a text file, starting with ${beatLine} on iphone, save it to files from the share sheet.`}
+                  onClick={() => void doShare(`${fileStem(title)}.txt`, plainText, "words")}
+                >
+                  share words.
+                </button>
+                <button
+                  type="button"
+                  className={smallButton}
+                  aria-label={`copy the words, starting with ${beatLine}`}
+                  onClick={() => void doCopy(plainText, "words")}
+                >
+                  copy words.
+                </button>
+                <button
+                  type="button"
+                  className={smallButton}
+                  onClick={() => doDownload(`${fileStem(title)}.txt`, plainText)}
+                >
+                  download .txt
+                </button>
+                <button
+                  type="button"
+                  className={smallButton}
+                  aria-label="share the timed words as an .lrc file. on iphone, save it to files from the share sheet."
+                  onClick={() => void doShare(`${fileStem(title)}.lrc`, lrcText, "timed words")}
+                >
+                  share .lrc
+                </button>
+                <button type="button" className={smallButton} onClick={() => void doCopy(lrcText, "timed words")}>
+                  copy .lrc
+                </button>
+                <button
+                  type="button"
+                  className={smallButton}
+                  onClick={() => doDownload(`${fileStem(title)}.lrc`, lrcText)}
+                >
+                  download .lrc
+                </button>
+              </div>
+              <p className="mt-2 text-sm text-[var(--dim)]">
+                words start with the beat and tempo: {beatLine} .lrc and the
+                song pack carry the line timings
+                {lineTimings.some((t) => t != null)
+                  ? ` (${lineTimings.filter((t) => t != null).length} timed ${lineTimings.filter((t) => t != null).length === 1 ? "line" : "lines"} in the margin)`
+                  : ""}
+                . ready for dep. or ident.
+              </p>
+              {exportMsg && (
+                <p aria-live="polite" className="mt-1 text-sm text-[var(--brick-text)]">
+                  {exportMsg}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      </div>
+
+      {/* tempo and loop length, one quiet row above the dock */}
+      <div className="app-footer shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+        <div className="mx-auto flex w-full app-inner max-w-3xl items-stretch gap-2 px-3 py-1.5 sm:px-4">
+          <div className="flex items-stretch border border-[var(--border)]">
+            <button
+              type="button"
+              aria-label="tempo down"
+              className="w-9 text-lg"
+              onClick={() => setTempoManual((t) => Math.max(40, t - 1))}
+            >
+              −
+            </button>
+            <div className="flex w-12 flex-col items-center justify-center leading-none">
+              <span className="text-lg tabular-nums">{tempo}</span>
+              <span className="text-[11px] text-[var(--dim)]">bpm.</span>
+            </div>
+            <button
+              type="button"
+              aria-label="tempo up"
+              className="w-9 text-lg"
+              onClick={() => setTempoManual((t) => Math.min(240, t + 1))}
+            >
+              +
+            </button>
+          </div>
+          <button
+            type="button"
+            aria-label={`section length ${activeBars} bars. tap to change.`}
+            className="flex min-w-[4rem] flex-col items-center justify-center border border-[var(--border)] px-2 leading-none"
+            onClick={() => {
+              const next = LOOP_CHOICES.find((choice) => choice > activeBars) ?? LOOP_CHOICES[0] ?? 4;
+              if (activeSection.markerLine != null) {
+                setMarkerBars(activeSection.markerLine, next);
+              } else {
+                setLoopBars(next);
+              }
+            }}
+          >
+            <span className="text-[11px] text-[var(--dim)]">section.</span>
+            <span className="text-base">
+              {activeBars} {activeBars === 1 ? "bar." : "bars."}
+            </span>
+          </button>
+          <p aria-live="polite" className="app-footer-status hidden min-w-0 flex-1 items-center truncate text-sm text-[var(--dim)] min-[560px]:flex">
+            {playing
+              ? trackUrl
+                ? "playing."
+                : "click playing."
+              : trackUrl
+                ? "ready."
+                : "click."}
+          </p>
+          <span className="min-w-0 flex-1 min-[560px]:hidden" aria-hidden="true" />
+          <button
+            type="button"
+            aria-pressed={selectMode}
+            aria-label="select lines to cut, copy or paste over"
+            title="select lines. tap the first and last line, or shift-click and shift-arrow on a laptop."
+            className={`shrink-0 border px-3 text-base ${
+              selectMode
+                ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
+                : "border-[var(--border)] text-[var(--text)]"
+            }`}
+            onClick={() => {
+              if (selectMode) {
+                setSelectMode(false);
+                clearPadSelection();
+                setPadMsg("");
+              } else {
+                setSelectMode(true);
+                clearPadSelection();
+                setPadMsg("tap the first line, then the last line.");
+                if (sheet !== "write" && !splitOpen) setSheet("write");
+              }
+            }}
+          >
+            select.
+          </button>
+          <button
+            type="button"
+            aria-pressed={rhymeOpen}
+            aria-label="rhyme and syllable help for this line"
+            className={`shrink-0 border px-3 text-base ${
+              rhymeOpen
+                ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
+                : "border-[var(--border)] text-[var(--text)]"
+            }`}
+            onClick={() => {
+              setRhymeOpen((v) => !v);
+              if (!rhymeOpen && sheet !== "write" && !splitOpen) setSheet("write");
+            }}
+          >
+            rhyme.
+          </button>
+        </div>
+      </div>
+
+      {/* one huge dock, always on screen. brick is play., the one
+          primary. write. is ink and always lands back in the pad.
+          start again. sits between them, always in thumb reach on
+          the phone and always visible on the laptop. */}
+      <div className="app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+        <div className="mx-auto grid w-full app-inner max-w-3xl grid-cols-[1fr_auto_1fr] gap-2 px-3 py-2 sm:px-4">
+          <button
+            type="button"
+            aria-label="write. back to the writing pad."
+            onClick={goWrite}
+            className="app-big-btn flex items-center justify-center gap-3 bg-[var(--text)] px-4 py-4 text-[var(--bg)]"
+          >
+            <span className="app-big-label text-2xl leading-none min-[480px]:text-3xl">write.</span>
+            <span className="app-big-sub hidden text-sm min-[480px]:block">
+              {trackUrl && playing ? "track keeps playing." : "the pad."}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label={`start again. back to the start of ${
+              hasMarkedSections
+                ? `the ${sectionLabel(focusSection, sections.length)} section`
+                : "the song"
+            }. ${playing ? "keeps playing." : "plays from there."}`}
+            title="start again. back to the start of this section, or the top of the song."
+            onClick={restartSection}
+            className="app-big-btn flex flex-col items-center justify-center gap-1 border border-[var(--text)] px-3 py-2 text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+          >
+            <span aria-hidden="true" className="text-xl leading-none">
+              ↺
+            </span>
+            <span className="app-restart-label whitespace-nowrap text-base leading-none min-[480px]:text-xl">
+              start again.
+            </span>
+            <span className="app-big-sub max-w-[7rem] truncate text-xs text-[var(--dim)]">
+              {restartSub}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label={
+              playing
+                ? trackUrl
+                  ? "big pause button. pause the instrumental."
+                  : "big stop button. stop the loop."
+                : trackUrl
+                  ? "big play button. play the instrumental."
+                  : "big play button. play the loop."
+            }
+            aria-pressed={playing}
+            onClick={() => (playing ? stopLoop() : startLoop())}
+            className="app-big-btn flex items-center justify-center gap-3 bg-[var(--brick)] px-4 py-4 text-[#e8e2d8]"
+          >
+            <span aria-hidden="true" className="text-2xl leading-none">
+              {playing ? "❚❚" : "▶"}
+            </span>
+            <span className="app-big-label text-2xl leading-none min-[480px]:text-3xl">
+              {playing ? (trackUrl ? "pause." : "stop.") : "play."}
+            </span>
+            <span className="app-big-sub hidden text-sm min-[480px]:block">
+              {playing ? "tap to stop." : trackUrl ? "looping." : "the click."}
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

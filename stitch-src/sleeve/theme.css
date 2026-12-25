@@ -1,0 +1,42 @@
+@import "tailwindcss" source(none);
+@import "tailwindcss-safe-area";
+@import "../shell/base.css";
+@source "./";
+@source "../shell";
+
+@theme {
+  --text-xs: 12px; --text-xs--line-height: 16px;
+  --text-sm: 14px; --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px; --text-lg--line-height: 28px;
+  --text-xl: 20px; --text-xl--line-height: 28px;
+  --text-2xl: 24px; --text-2xl--line-height: 32px;
+  --text-3xl: 30px; --text-3xl--line-height: 36px;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #e8e2d8;
+  --surface: #f2ede3;
+  --text: #231a15;
+  --dim: #6f5f54;
+  --border: #c9bcab;
+  --accent: #8a5240;
+  --on-accent: #f6f1e7;
+  --radius: 0px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+body { font-family: "Jost", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+* { border-radius: 0 !important; }
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+  input[type="range"], input[type="checkbox"] { accent-color: #8a5240; }
+  input[type="range"] { min-height: 2rem; }
+  input[type="color"] { padding: 0; border: 1px solid var(--border); background: none; }
+}
