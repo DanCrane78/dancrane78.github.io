@@ -1680,6 +1680,9 @@ export function App() {
       history.replaceState(null, "", location.pathname);
       flushSave();
       loadDraft(null);
+    } else if (location.hash === "#demo") {
+      history.replaceState(null, "", location.pathname);
+      void tryDemo();
     } else asked();
     window.addEventListener("hashchange", asked);
     return () => window.removeEventListener("hashchange", asked);
@@ -1706,6 +1709,15 @@ export function App() {
       setExportMsg("couldn't delete that one. it is still here.");
     },
   });
+
+  function leaveDemo() {
+    const d = draftsQuery.data?.drafts.find((x) => x.id === activeId);
+    if (d) deleteDraftWithRecovery(d);
+    else {
+      stopLoop();
+      loadDraft(null);
+    }
+  }
 
   function deleteDraftWithRecovery(draft: Draft) {
     const label =
@@ -5205,7 +5217,31 @@ export function App() {
     };
   }
 
-  async function pickPackFile(file: File | undefined, song: string | null = null) {
+  // the demo song: one tap, in a draft of its own, named as a demo.
+  // never over your words, and never a second copy of it.
+  async function tryDemo() {
+    const had = draftsQuery.data?.drafts.find((d) => d.title === StitchSpine.DEMO);
+    if (had) {
+      if (had.id !== idRef.current) {
+        flushSave();
+        stopLoop();
+        loadDraft(had);
+      }
+      setSheet("write");
+      return;
+    }
+    let file: File;
+    try {
+      file = await StitchSpine.demo();
+    } catch {
+      setBackgroundMsg("the demo song couldn't be fetched. try again with a signal.");
+      return;
+    }
+    const got = await pickPackFile(file);
+    if (got) applySongPack("new", got);
+  }
+
+  async function pickPackFile(file: File | undefined, song: string | null = null): Promise<PackPreview | undefined> {
     if (!file) return;
     if (file.size > 45_000_000) {
       setPackMsg("that pack is too big to open here. a pack with the instrumental inside is the big kind.");
@@ -5241,13 +5277,13 @@ export function App() {
       setPackPreview(result.preview);
       setPackConfirmReplace(false);
       setPackMsg("pack read. check the preview, then choose where it goes. nothing is in draft yet.");
+      return result.preview;
     } catch {
       setPackMsg("couldn't read that file. nothing changed.");
     }
   }
 
-  function applySongPack(mode: "new" | "replace") {
-    const preview = packPreview;
+  function applySongPack(mode: "new" | "replace", preview = packPreview) {
     if (!preview) return;
     if (mode === "replace" && body.trim() !== "" && !packConfirmReplace) {
       setPackConfirmReplace(true);
@@ -6970,6 +7006,12 @@ export function App() {
       {/* the pad */}
       <main ref={padRef} className="app-pad relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full app-inner max-w-3xl px-2 py-2 sm:px-4">
+          {title === StitchSpine.DEMO && (
+            <p className="flex flex-wrap items-center gap-x-3 px-3 text-sm text-[var(--dim)]">
+              this is the demo song, not yours.
+              <button type="button" className="min-h-11 underline underline-offset-4" onClick={leaveDemo}>take it away.</button>
+            </p>
+          )}
           {Array.from({ length: displayCount }, (_, i) => {
             const value = lines[i] ?? "";
             const marker = parseMarker(value);
@@ -6994,7 +7036,7 @@ export function App() {
                 ["notes file.", () => startWordsRef.current?.click()],
                 ["add your beat.", () => startBeatRef.current?.click()],
                 ["voice memo.", () => startMemoRef.current?.click()],
-                ["or see it with the demo song.", () => { setSheet("drafts"); void StitchSpine.demo().then(pickPackFile, () => setPackMsg("the demo song couldn't be fetched. try again with a signal.")); }],
+                ["try the demo song.", () => void tryDemo()],
               ] as [string, () => void][]).map(([label, go]) => (
                 <button key={label} type="button" className="min-h-11 text-left underline underline-offset-4" onClick={go}>
                   {label}

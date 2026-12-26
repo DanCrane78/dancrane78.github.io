@@ -678,16 +678,6 @@ export function App() {
     }
     say("demo. poke at it. nothing here is yours.");
   }
-  function seeStayHomeDemo() {
-    const existing = store.songs.find((s) => s.demo && s.title === "stay home.");
-    if (existing) {
-      setStore((s) => ({ ...s, activeId: existing.id }));
-      setPanel(null);
-    } else {
-      addSong(stayHomeDemo(), false);
-    }
-    say("demo. stay home. is an example here, not your song. remove it any time.");
-  }
   function removeDemo() {
     if (!song?.demo) return;
     const demoId = song.id;
@@ -1594,7 +1584,7 @@ export function App() {
           <span className="mt-2 block text-lg">play live.</span>
           <span className="mt-1 block text-sm">
             {!song
-              ? "no song of yours yet. the demo song is ready to play."
+              ? "no song of yours yet. its demo song is ready to play."
               : depUpcoming
                 ? `${depUpcoming.job} ${dueWords(jobDue(depUpcoming))}`
                 : "learned. ready to play."}
@@ -1626,9 +1616,13 @@ export function App() {
           <h1 className="mt-6 text-4xl font-medium leading-[1.05]">start from nothing.</h1>
           <p className="mt-3 text-lg text-[var(--dim)]">
             no song yet, here or in the tools. each one opens blank, with the
-            same demo song one tap away. dep. has it ready to play. any order.
-            start blank, look at the demo, or import a backup.
+            same demo song one tap away. dep. is the exception: it comes with
+            its demo already in, marked demo, so there's something to play.
           </p>
+          <a href="/stitch/evaluators/" className="mt-6 block border border-[var(--text)] p-3 text-lg">
+            <span className="underline underline-offset-4">the two week test.</span>
+            <span className="mt-1 block text-sm text-[var(--dim)]">finish one piece in 14 days, then tell dan what broke.</span>
+          </a>
           {toolsSection}
           <button
             type="button"
@@ -1637,16 +1631,13 @@ export function App() {
           >
             start my song blank.
           </button>
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="mt-3 grid gap-3">
             <button type="button" className={`${quietBtn} text-center`} onClick={seeDemo}>
-              see the demo song.
-            </button>
-            <button type="button" className={`${quietBtn} text-center`} onClick={seeStayHomeDemo}>
-              stay home. as a demo.
+              try the demo song.
             </button>
           </div>
           <p className="mt-2 text-sm text-[var(--dim)]">
-            demos are examples, bannered as demos and removable. they are
+            it's an example, marked as a demo, and you can remove it. it's
             never your song.
           </p>
           <button
@@ -1658,8 +1649,7 @@ export function App() {
           </button>
           {noticeBox}
           <p className="mt-10 border-t border-[var(--border)] pt-4 text-base text-[var(--dim)]">
-            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>{" "}
-            <a className={linkBtn} href="/stitch/evaluators/">the two week test.</a>
+            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>
           </p>
         </main>
         {backupSheet}
@@ -1906,9 +1896,12 @@ export function App() {
           </button>
         </nav>
 
+          <a href="/stitch/evaluators/" className="mt-6 block border border-[var(--text)] p-3 text-lg">
+            <span className="underline underline-offset-4">the two week test.</span>
+            <span className="mt-1 block text-sm text-[var(--dim)]">finish one piece in 14 days, then tell dan what broke.</span>
+          </a>
           <p className="mt-10 border-t border-[var(--border)] pt-4 text-base text-[var(--dim)]">
-            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>{" "}
-            <a className={linkBtn} href="/stitch/evaluators/">the two week test.</a>
+            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>
           </p>
       </main>
 
@@ -2125,22 +2118,11 @@ export function App() {
             className="mt-6 min-h-14 w-full bg-[var(--accent)] px-4 text-xl font-medium text-[var(--on-accent)]"
             onClick={seeDemo}
           >
-            see the demo song.
+            try the demo song.
           </button>
           <p className="mt-2 text-sm text-[var(--dim)]">
             an example artist, mid-chain. tick things, snooze things, break
             nothing of yours.
-          </p>
-          <button
-            type="button"
-            className={`${quietBtn} mt-5 w-full text-center text-lg`}
-            onClick={seeStayHomeDemo}
-          >
-            stay home. as a demo.
-          </button>
-          <p className="mt-2 text-sm text-[var(--dim)]">
-            dan crane. / stay home. / 2 february 2027, as a removable example.
-            it is never seeded as your song.
           </p>
           <button
             type="button"

@@ -546,7 +546,7 @@ const small = "min-h-11 border border-[var(--border)] px-3 py-2 text-sm text-[va
 const ink = "min-h-12 bg-[var(--text)] px-4 py-3 text-base text-[var(--bg)] disabled:opacity-40";
 const brick = "min-h-12 bg-[var(--brick)] px-4 py-3 text-base text-[#e8e2d8] disabled:opacity-40";
 const chip = (on: boolean) => `min-h-11 border px-3 py-2 text-sm ${on ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]" : "border-[var(--border)] text-[var(--text)]"}`;
-const TRUTH = "not studio sound. just a draft you can hear.", HEAD = "headphones on if you have them. the beat stays full, so without them the mic hears it too.";
+const TRUTH = "not studio sound. just a draft you can hear.", HEAD = "headphones recommended. they stop the beat bleeding into the mic.";
 
 function Says({ v }: { v: Voice }) {
   return (
@@ -724,8 +724,8 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
         <Says v={v} />
         {list.length > 0 && (
           <div>
-            <h3 className="text-base">{part ? `pick the best ${p.marked ? part.name : "one"}.` : "whole song takes."}</h3>
-            {!part && <p className="text-sm text-[var(--dim)]">tap a part above to use one of these there.</p>}
+            <h3 className="text-base">{part ? `comp. pick the best ${p.marked ? part.name : "take"}.` : "whole song takes."}</h3>
+            <p className="text-sm text-[var(--dim)]">{part ? (p.marked ? "the takes you pick, part by part, make the song." : "the one you pick is the one in the song.") : "tap a part above to use one of these there."}</p>
             <ul className="flex flex-col">
               {list.map((t) => row(t, !!part))}
               {part && <li className="py-1"><label className="flex min-h-11 items-center gap-3 text-base"><input type="radio" name="pick" checked={!chosen} onChange={() => v.pick(part.key, "")} className="h-5 w-5 shrink-0 accent-[#8a5240]" />no voice here.</label></li>}
@@ -742,10 +742,10 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
           <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
             <button type="button" disabled={recOn || busy} className={ink} onClick={() => void v.hearSong()}>{playing && v.now.id === "song" ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>
             <details>
-              <summary className="cursor-pointer py-2 text-base">sound.</summary>
+              <summary className="cursor-pointer py-2 text-base">volume and sound.</summary>
               <div className="flex flex-col gap-2 pb-2">
-                <button type="button" aria-pressed={c.level} className={`${chip(c.level)} self-start`} onClick={() => v.sound({ level: !c.level })}>set the level for me. {c.level ? "on." : "off."}</button>
-                <p className="text-sm text-[var(--dim)]">evens your voice out and sits it over the beat.</p>
+                <button type="button" aria-pressed={c.level} className={`${chip(c.level)} self-start`} onClick={() => v.sound({ level: !c.level })}>auto volume. {c.level ? "on." : "off."}</button>
+                <p className="text-sm text-[var(--dim)]">light compression: evens your voice out and sits it over the beat. off leaves it as recorded.</p>
                 {step("voice.", "voice down", "voice up", amt(c.voiceDb), () => v.sound({ voiceDb: Math.max(-18, c.voiceDb - 2) }), () => v.sound({ voiceDb: Math.min(18, c.voiceDb + 2) }))}
                 {step("beat.", "beat down", "beat up", amt(c.beatDb), () => v.sound({ beatDb: Math.max(-18, c.beatDb - 2) }), () => v.sound({ beatDb: Math.min(18, c.beatDb + 2) }))}
                 {step("timing.", "voice earlier", "voice later", c.lateMs ? `voice ${Math.abs(c.lateMs)} ms ${c.lateMs > 0 ? "earlier" : "later"}.` : "as it is.", () => v.sound({ lateMs: Math.min(500, c.lateMs + 20) }), () => v.sound({ lateMs: Math.max(-500, c.lateMs - 20) }))}
@@ -753,6 +753,7 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
               </div>
             </details>
             <button type="button" className={small} onClick={finish}>finish the song.</button>
+            {env.hasTrack && <p className="text-sm text-[var(--dim)]">finish it and dep. can take this voice as your guide vocal, to learn the words by.</p>}
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
@@ -822,7 +823,7 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice }: { v: Voice; e
           {!voiced && <button type="button" className={`${small} self-start`} onClick={goVoice}>add your voice.</button>}
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
-          <h3 className="text-base">a file you can play to people.</h3>
+          <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
           <p className="text-sm">{TRUTH}</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" disabled={busy} className={ink} onClick={() => (setSay(""), void v.make("mp3"))}>make an mp3.</button>
@@ -862,7 +863,7 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice }: { v: Voice; e
             <>
               <p aria-live="polite" className="text-lg">{title}. finished. well done.</p>
               <button type="button" className={brick} onClick={() => void gig().then(setGigSay)}>gig it with dep.</button>
-              <p className="text-sm text-[var(--dim)]">dep. plays the track and brings your words up on stage.{voiced && env.hasTrack ? " your rough vocal goes with it, as a guide to learn by. on stage it starts off." : ""} you check it there before it's added. your draft stays here.</p>
+              <p className="text-sm text-[var(--dim)]">dep. plays the track and brings your words up on stage.{voiced && env.hasTrack ? " your rough vocal goes with it as the guide vocal, with your line timings: learn to it, turn it down as you get it. on stage it starts off." : env.hasTrack ? " record a rough vocal in voice. first and it goes too, as a guide vocal to learn by." : ""} you check it there before it's added. your draft stays here.</p>
               {gigSay && <p role="alert" className="text-sm text-[var(--brick-text)]">{gigSay}</p>}
             </>
           )}
