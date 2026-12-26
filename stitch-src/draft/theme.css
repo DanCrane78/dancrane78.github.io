@@ -327,7 +327,7 @@ html.kb { --ss-bar: 0px !important; }
 html.kb .pb-safe { padding-bottom: 0; }
 html.kb-pad :is(.app-header, .app-nav, .app-footer, .app-just) { display: none; }
 html.kb-pad .app-state { padding-top: env(safe-area-inset-top); }
-html.kb-pad .kb-only { display: inline-flex; align-items: center; min-height: 44px; }
+html.kb-pad .kb-only:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; }
 html.kb-pad .app-write-row .app-inner { padding-block: 0.375rem; }
 html.kb-pad .app-write-row .app-big-btn { min-height: 48px; padding-block: 0.25rem; flex-direction: row; }
 html.kb-pad .app-write-row .app-big-sub { display: none; }
@@ -345,3 +345,11 @@ button:not(:disabled):active { opacity: 0.72; }
 @keyframes sheet-in { from { transform: translateY(8px); } }
 /* a very short window without the keyboard rules: the rows give way, never overlap */
 @media (max-height: 400px) and (max-width: 600px) { .app-root:not(.app-rotated):not(.app-landscape) :is(.app-insert, .app-footer) { display: none; } }
+
+/* the grid: a box for each syllable. the last word is boxed heavier when it rhymes, and the letter says so too */
+.app-grid-row { display: flex; width: 100%; min-width: max-content; min-height: 44px; align-items: center; gap: 6px; text-align: left; border-bottom: 1px solid var(--border); }
+.app-grid-row[aria-current] { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.app-grid-no { flex: none; width: 1.6rem; font-size: 0.8rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.app-grid-line { display: grid; flex: 1; gap: 3px; }
+.app-grid-word { border: 1px solid var(--border); padding: 4px 5px; font-size: 0.95rem; white-space: nowrap; }
+.app-grid-end { border: 2px solid var(--brick-text); }
