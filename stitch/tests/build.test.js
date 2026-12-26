@@ -9,6 +9,7 @@ for(const t of tools){
  test(t+': no merge pack, no outside font, nothing kept quiet',()=>{const all=R(`${t}/${t}.js`)+R(`${t}/${t}.css`)+R(`${t}/index.html`);/* press.'s logo maker offers google's typefaces, by design. nothing is fetched until it is opened */ assert.ok(!/fonts\.g(oogleapis|static)/.test(t==='press'?R(`${t}/${t}.css`)+R(`${t}/index.html`):all));assert.ok(!/merge pack/i.test(all));assert.ok(!/kept set\.|kept quiet/i.test(all));assert.ok(!/hatch\/space|\bsk-[a-z0-9]{12}/i.test(all))});
 }
 test('every page in the offline list exists',()=>{const list=eval(sw.match(/const CORE=(\[[^\]]*\])/)[1]);for(const f of list){if(f.startsWith('/epk/'))continue; /* lives in another repository, same site */ const p=path.join(ROOT,f.split('?')[0].endsWith('/')?f+'index.html':f.split('?')[0]);assert.ok(fs.existsSync(p),f)}});
+test('the offline version moved on with the files in it',()=>{const m=require('../../stitch-src/stamp.js');assert.equal(m.was(),m.sum(),'run: node stitch-src/stamp.js')});
 /* the cloudflare copy: production only with the gate open on that commit, and every build says which it is */
 const pages=require('../../stitch-src/pages.js');
 test('production waits for the gate, in both browsers, on that commit',async()=>{const run=(name,conclusion,status='completed',id=1)=>({id,name,status,conclusion,app:{slug:'github-actions'}}),ask=(runs,ok=true)=>async()=>({ok,status:ok?200:403,json:async()=>({check_runs:runs})}),c='gate (chromium)',w='gate (webkit)';

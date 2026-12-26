@@ -50,7 +50,7 @@ class StageEngine extends Base {
     this.rate = 1; this.mono = false; this.master = 1; this.trk = 1; this.fx = 1; this.ceil = Math.pow(10, -1 / 20);
     this.cut = { on: false, back: false, mode: 'silence', c: 0, s: [[0, 0], [0, 0]] };
     this.sw = { on: false, back: false, mode: 'low', amt: 0, rate: 0, s: [[0, 0], [0, 0]] };
-    this.loop = null; this.xf = null; this.jump = null; this.spin = null; this.echo = null; this.seg = null; this.lastBar = null; this.lastBeat = null;
+    this.loop = null; this.xf = null; this.jump = null; this.spin = null; this.echo = null; this.seg = null; this.fol = null; this.lastBar = null; this.lastBeat = null;
     // tempo and key: grains of ~43 ms, half overlapping
     this.G = sr > 60000 ? 4096 : 2048; this.H = this.G / 2; this.win = new Float32Array(this.G);
     for (let i = 0; i < this.G; i++) this.win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / this.G);
@@ -69,7 +69,7 @@ class StageEngine extends Base {
     this.clk = { on: false, side: 'both', vol: .5 }; this.pre = 0; this.preBeat = null; this.bl = null;
     this.port.onmessage = e => this.msg(e.data);
   }
-  reset() { const c = this.cut; c.on = c.back = false; c.c = 0; const s = this.sw; s.on = s.back = false; s.amt = 0; this.loop = this.xf = this.jump = this.spin = this.seg = null; this.echo = null; this.lastBar = this.lastBeat = null; this.padQ.length = 0; this.pre = 0; this.preBeat = null }
+  reset() { const c = this.cut; c.on = c.back = false; c.c = 0; const s = this.sw; s.on = s.back = false; s.amt = 0; this.loop = this.xf = this.jump = this.spin = this.seg = this.fol = null; this.echo = null; this.lastBar = this.lastBeat = null; this.padQ.length = 0; this.pre = 0; this.preBeat = null }
   fadeTo(v, to, secs, stop) { v.gt = to; v.step = Math.abs(to - v.g) / Math.max(1, secs * this.sr); v.stop = !!stop; if (v.step === 0) v.step = 1 }
   setVer(w, vid, tau) { const from = w.vi; w.vi = vid; w.vw = null; w.vk = 1 - Math.exp(-1 / (tau * this.sr)); if (!w.on) for (const t of w.T) if (t.vid) t.g = t.vid === vid ? 1 : 0; this.ev.push({ t: 'versed', id: w.id, vid, from }) }
   spb(v) { return 60 / v.bpm * this.sr }
@@ -85,6 +85,7 @@ class StageEngine extends Base {
   setEq(w, lo, hi) { w.lo = lo || 0; w.hi = hi || 0; w.eq = (w.lo || w.hi) ? { kl: shelf(false, w.lo, 120, this.sr), kh: shelf(true, w.hi, 7000, this.sr), z: [[0, 0], [0, 0], [0, 0], [0, 0]] } : null }
   eqLR(w, l, r) { const e = w.eq; if (!e) { EQ[0] = l; EQ[1] = r; return EQ } EQ[0] = bq(e.kh, e.z[2], bq(e.kl, e.z[0], l)); EQ[1] = bq(e.kh, e.z[3], bq(e.kl, e.z[1], r)); return EQ }
   msg(m) {
+    if (m.n) this.n = m.n; // the last order heard, sent back with every report, so the page can tell an old report from a new one
     const sr = this.sr, v = this.cur;
     switch (m.t) {
       case 'load': this.V.set(m.id, this.voice(m)); break;
@@ -125,7 +126,7 @@ class StageEngine extends Base {
       // stop always wins: a skip, jump or rewind still waiting for its bar line is dropped, so nothing starts again after it.
       // stopped during a count-in, or already silent (a fade that hadn't begun): stopped at once, not left waiting for a fade that can't move
       case 'stop': if (v) v.vw = null; if (v && v.on) {
-        this.seg = this.jump = this.spin = null; this.loop = null;
+        this.seg = this.jump = this.spin = this.fol = null; this.loop = null;
         if (this.old && this.old !== v && this.old.on) this.fadeTo(this.old, 0, Math.min(m.fade || .01, .05), true);
         if (this.pre > 0 || v.g === 0) { this.pre = 0; v.on = false; v.stop = false; v.g = v.gt = 0; this.ev.push({ t: 'stopped', id: v.id }) }
         else this.fadeTo(v, 0, m.fade || .01, true)
@@ -140,6 +141,10 @@ class StageEngine extends Base {
       // mix: the next song starts on the next bar line, at the same tempo, and glides to its own once the old one has gone
       // own: a skip to another song on the bar line, at its own tempo, with a short crossfade (len s), from s or back to where it was
       case 'segue': if (v && v.on && this.V.get(m.to)) this.seg = { to: m.to, bars: m.bars || 4, own: !!m.own, len: m.len, s: m.s, back: m.back, tag: m.tag }; else if (m.cancel) this.seg = null; break;
+      // follow: this song hands over to another at a set place, to the sample. asked for ahead, so a slow page can't make a hole
+      // under: the other song comes in quiet and goes round its opening bars, for talking over. up: it carries on out of the loop at full level
+      case 'follow': if (v && v.on && this.V.get(m.to)) this.fol = { to: m.to, at: m.at == null ? null : m.at * sr, s: m.s || 0, len: m.len || .008, late: !!m.late, under: m.under || 0, tag: m.tag }; else if (m.cancel) this.fol = null; break;
+      case 'up': if (v && v.on) { this.loop = null; this.fadeTo(v, 1, m.len || .4, false) } break;
       case 'cut':
         if (m.on) { this.cut.on = true; this.cut.back = false; if (m.mode) this.cut.mode = m.mode }
         else if (this.cut.on) { if (m.now || !(v && v.on)) { this.cut.on = false; this.cut.back = false } else this.cut.back = true }
@@ -241,7 +246,7 @@ class StageEngine extends Base {
     v.h += adv;
     if (v.h >= v.N) {
       if (v.bed && v.N > sr * 2) v.h -= v.N - Math.min(sr * 2, v.N / 4);
-      else { v.h = v.N; v.on = false; if (cur) { this.loop = null; this.ev.push({ t: 'ended', id: v.id }) } }
+      else { v.h = v.N; v.on = false; if (cur) { this.loop = null; if (this.fol && this.V.get(this.fol.to)) this.startFol(v); else this.ev.push({ t: 'ended', id: v.id }) } }
     }
   }
   tracks(v) { for (const t of v.T) { const to = t.vid ? +(t.vid === v.vi) : t.on ? (t.lv == null ? 1 : t.lv) : 0; if (t.g !== to) { t.g += (to - t.g) * (t.vid ? v.vk : this.kt); if (Math.abs(t.g - to) < 1e-4) t.g = to } } }
@@ -251,6 +256,16 @@ class StageEngine extends Base {
     if (v.g === 0 && v.stop) { v.on = false; v.stop = false; if (v === this.cur) this.ev.push({ t: 'stopped', id: v.id }) }
   }
   clampH(v, h) { return Math.max(0, Math.min(v.N - 1, h)) }
+  startFol(v) {
+    const f = this.fol, w = this.V.get(f.to); this.fol = null; if (!w) return;
+    const from = v.h / this.sr; if (v !== w && v.on) { this.fadeTo(v, 0, f.len, true); this.old = v }
+    const b0 = w.off * this.sr % (4 * this.spb(w));
+    w.h = this.clampH(w, f.under ? b0 : f.s * this.sr); w.g = 0; w.on = true; w.st = null; w.tempoT = null; this.cur = w; this.reset();
+    this.fadeTo(w, f.under ? .3 : 1, f.under ? .4 : f.len, false);
+    if (f.under) { const b = Math.min(w.N - XF, b0 + f.under * 4 * this.spb(w)); if (b - b0 > XF * 4) this.loop = { a: b0, b } }
+    if (!this.echo) this.dt = .75 * this.spb(w) / (w.tempo || 1);
+    this.ev.push({ t: 'followed', id: w.id, from: v.id, fromS: from, tag: f.tag })
+  }
   startSeg(v, L) {
     const sg = this.seg, w = this.V.get(sg.to), bars = sg.bars; this.seg = null; if (!w) return;
     if (sg.own) {
@@ -306,6 +321,8 @@ class StageEngine extends Base {
           if (this.clk.on && this.lastBeat !== null && bt !== this.lastBeat && !this.echo && !this.spin) this.blip(((bt % 4) + 4) % 4 === 0);
           this.lastBeat = bt;
         }
+        // handing over at a set place. jumped past it: no longer wanted there, so it happens at the end of the song (a crossfade still starts late)
+        if (this.fol && this.fol.at !== null && v.h >= this.fol.at) { if (this.fol.late || v.h - this.fol.at < 1000) { this.startFol(v); v = this.cur } else this.fol.at = null }
         if (this.loop && v.h >= this.loop.b) { this.xf = { p: v.h, k: 0 }; v.h = this.loop.a + (v.h - this.loop.b); this.lastBar = Math.floor((v.h - b0) / bar); this.lastBeat = null }
         this.readV(v, true);
         let a = this.ml, b = this.mr;
@@ -383,9 +400,9 @@ class StageEngine extends Base {
       this.tick = 0; const v = this.cur;
       // with tempo or key changed the overlap-add sounds where the read position is (each grain starts at it), so no offset:
       // measured against clicks in the track, taking half a grain off put the words 23 ms late
-      this.port.postMessage({ t: 'pos', id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h)) / this.sr : 0, at: NOW() + n / this.sr, lost: (this.lost || 0) / this.sr,
+      this.port.postMessage({ t: 'pos', n: this.n || 0, id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h)) / this.sr : 0, at: NOW() + n / this.sr, lost: (this.lost || 0) / this.sr,
         play: !!(v && v.on && !v.stop), fading: !!(v && v.on && v.stop), cut: this.cut.on, back: this.cut.back, sweep: this.sw.on, swBack: this.sw.back, loop: this.loop ? [this.loop.a / this.sr, this.loop.b / this.sr] : null,
-        jump: this.jump !== null, seg: !!this.seg, spin: !!this.spin, echo: !!this.echo, rate: this.rate * (v ? v.tempo : 1), tempo: v ? v.tempo : 1,
+        jump: this.jump !== null, seg: !!this.seg, fol: this.fol ? this.fol.tag : null, spin: !!this.spin, echo: !!this.echo, rate: this.rate * (v ? v.tempo : 1), tempo: v ? v.tempo : 1,
         layers: v ? v.T.map(t => t.on) : [], ver: v ? v.vi : null, verNext: v ? v.vw : null, pads: this.pi.filter(p => !p.rel).map(p => p.i), gr: this.gr, pk: this.pk,
         pre: this.pre > 0 && v ? this.pre / sr : 0, preBeat: this.pre > 0 ? this.preBeat : null });
       this.gr = 1; this.pk = 0;

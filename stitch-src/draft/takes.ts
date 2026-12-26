@@ -448,12 +448,12 @@ type Rec = {
   onresult: ((e: { results: ArrayLike<Heard> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null;
 };
 type RecMaker = (new () => Rec) & { available?: (o: { langs: string[]; processLocally: boolean }) => Promise<string> };
-const maker = (): RecMaker | null => {
+export const maker = (): RecMaker | null => {
   const w = window as unknown as { SpeechRecognition?: RecMaker; webkitSpeechRecognition?: RecMaker };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 export const canHear = () => !!maker();
-const lang = () => navigator.language || "en-GB";
+export const lang = () => navigator.language || "en-GB";
 /* some browsers can do it without sending anything. asked first, so we can say which it is */
 export async function hearsHere(): Promise<boolean> {
   try {

@@ -1,4 +1,5 @@
 /* the voice side of draft.: freestyle. on the pad, voice. and finish. the pad itself lives in App.tsx and carries on without any of this */
+import { CoachBox, type Coach, type Go } from "./coach";
 import { useEffect, useRef, useState } from "react";
 import { clickSamples } from "./playback";
 import type { Pack } from "../shell/spine";
@@ -9,6 +10,7 @@ import {
 } from "./takes";
 
 export type VoiceEnv = {
+  draft: number | null; // which draft this is, once it is saved
   loaded: boolean;
   voice: string;
   setVoice(k: string): void;
@@ -544,7 +546,7 @@ export type Voice = ReturnType<typeof useVoice>;
 /* ---------- what you see ---------- */
 const small = "min-h-11 border border-[var(--border)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)] disabled:opacity-40";
 const ink = "min-h-12 bg-[var(--text)] px-4 py-3 text-base text-[var(--bg)] disabled:opacity-40";
-const brick = "min-h-12 bg-[var(--brick)] px-4 py-3 text-base text-[#e8e2d8] disabled:opacity-40";
+const brick = "min-h-12 bg-[var(--brick)] px-4 py-3 text-base text-[var(--on-accent)] disabled:opacity-40";
 const chip = (on: boolean) => `min-h-11 border px-3 py-2 text-sm ${on ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]" : "border-[var(--border)] text-[var(--text)]"}`;
 const TRUTH = "not studio sound. just a draft you can hear.", HEAD = "headphones recommended. they stop the beat bleeding into the mic.";
 
@@ -683,14 +685,14 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
     <li key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--border)] py-2">
       {choose && part ? (
         <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-base">
-          <input type="radio" name="pick" checked={chosen?.id === t.id} onChange={() => v.pick(part.key, t.id)} className="h-5 w-5 shrink-0 accent-[#8a5240]" />
+          <input type="radio" name="pick" checked={chosen?.id === t.id} onChange={() => v.pick(part.key, t.id)} className="h-5 w-5 shrink-0 accent-[var(--brick)]" />
           <span className="min-w-0 break-words">{t.name}. <span className="text-sm text-[var(--dim)]">{mmss(durOf(t))}</span></span>
         </label>
       ) : (
         <span className="min-w-0 flex-1 break-words text-base">{t.name}. <span className="text-sm text-[var(--dim)]">{mmss(durOf(t))}</span></span>
       )}
       <button type="button" disabled={recOn || busy} aria-label={`${playing && v.now.id === t.id ? "stop" : "play"} ${t.name}`} className={small} onClick={() => void v.hearTake(t)}>{playing && v.now.id === t.id ? "stop." : "play."}</button>
-      <button type="button" aria-label={`delete ${t.name}`} disabled={recOn || busy} className={askDel === t.id ? "min-h-11 bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]" : "min-h-11 px-2 py-2 text-sm text-[var(--dim)]"} onClick={() => (askDel === t.id ? (setAskDel(""), v.dropTake(t.id)) : setAskDel(t.id))}>{askDel === t.id ? "delete it." : "delete."}</button>
+      <button type="button" aria-label={`delete ${t.name}`} disabled={recOn || busy} className={askDel === t.id ? "min-h-11 bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]" : "min-h-11 px-2 py-2 text-sm text-[var(--dim)]"} onClick={() => (askDel === t.id ? (setAskDel(""), v.dropTake(t.id)) : setAskDel(t.id))}>{askDel === t.id ? "delete it." : "delete."}</button>
       {part && t.scope === "part" && p.marked && t.from + durOf(t) > part.end - part.start + 0.6 && <p className="basis-full text-sm text-[var(--dim)]">it runs past the {part.name}. the song uses the first {mmss(part.end - part.start)}. give it more bars to hear more.</p>}
     </li>
   );
@@ -728,7 +730,7 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
             <p className="text-sm text-[var(--dim)]">{part ? (p.marked ? "the takes you pick, part by part, make the song." : "the one you pick is the one in the song.") : "tap a part above to use one of these there."}</p>
             <ul className="flex flex-col">
               {list.map((t) => row(t, !!part))}
-              {part && <li className="py-1"><label className="flex min-h-11 items-center gap-3 text-base"><input type="radio" name="pick" checked={!chosen} onChange={() => v.pick(part.key, "")} className="h-5 w-5 shrink-0 accent-[#8a5240]" />no voice here.</label></li>}
+              {part && <li className="py-1"><label className="flex min-h-11 items-center gap-3 text-base"><input type="radio" name="pick" checked={!chosen} onChange={() => v.pick(part.key, "")} className="h-5 w-5 shrink-0 accent-[var(--brick)]" />no voice here.</label></li>}
             </ul>
           </div>
         )}
@@ -768,7 +770,7 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
 }
 
 /* ---------- finish. ---------- */
-type Done = { at: number; title: string };
+type Done = { at: number; title: string; id?: number };
 const readDone = (): Done[] => {
   try {
     const d = JSON.parse(lsGet(DONE) || "[]") as Done[];
@@ -777,6 +779,8 @@ const readDone = (): Done[] => {
     return [];
   }
 };
+/* finished, by the draft itself where it was kept that way: two called untitled are two songs */
+export const isFinished = (id: number | null) => id != null && readDone().some((d) => d.id === id);
 const week = (t: number) => {
   const d = new Date(t);
   d.setHours(12, 0, 0, 0);
@@ -789,15 +793,16 @@ export function streak(done: Done[], now = Date.now()): number {
   while (w.has(k)) n++, k--;
   return n;
 }
-export function FinishSheet({ v, env, words, pack, gig, goVoice }: { v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
+export function FinishSheet({ v, env, words, pack, gig, goVoice, coach, coachGo, button }: { coach: Coach; coachGo: (to: Go) => void; button: (on: boolean) => string; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
   const p = v.plan(), voiced = p.parts.filter((x) => pickFor(x, v.takes, v.comp)).length, [done, setDone] = useState(readDone), [count, setCount] = useState(lsGet(STREAK) === "on"), [say, setSay] = useState(""), [gigSay, setGigSay] = useState("");
-  const title = env.title.trim() || "untitled", mineNow = done.some((d) => d.title === title && week(d.at) === week(Date.now())), thisWeek = done.filter((d) => week(d.at) === week(Date.now())).length;
+  const title = env.title.trim() || "untitled", mineNow = done.some((d) => (d.id != null && env.draft != null ? d.id === env.draft : d.title === title) && week(d.at) === week(Date.now())), thisWeek = done.filter((d) => week(d.at) === week(Date.now())).length;
   const busy = !["", "play"].includes(v.mode), on = v.mode === "play" && v.now.id === "song", some = words > 0 || voiced > 0 || env.hasTrack;
   const finished = () => {
     if (mineNow) return;
-    const n = [...readDone(), { at: Date.now(), title }].slice(-400);
+    const n = [...readDone(), { at: Date.now(), title, ...(env.draft != null ? { id: env.draft } : {}) }].slice(-400);
     lsSet(DONE, JSON.stringify(n));
     setDone(n);
+    coach.look();
   };
   const can = (() => {
     try {
@@ -822,6 +827,7 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice }: { v: Voice; e
           <button type="button" disabled={busy || (!voiced && !env.hasTrack)} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>
           {!voiced && <button type="button" className={`${small} self-start`} onClick={goVoice}>add your voice.</button>}
         </div>
+        <CoachBox c={coach} go={coachGo} button={button} main={ink} />
         <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
           <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
           <p className="text-sm">{TRUTH}</p>
@@ -868,7 +874,7 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice }: { v: Voice; e
             </>
           )}
           <label className="flex min-h-11 items-center gap-3 text-sm">
-            <input type="checkbox" checked={count} onChange={(e) => (setCount(e.target.checked), lsSet(STREAK, e.target.checked ? "on" : null))} className="h-5 w-5 shrink-0 accent-[#8a5240]" />
+            <input type="checkbox" checked={count} onChange={(e) => (setCount(e.target.checked), lsSet(STREAK, e.target.checked ? "on" : null))} className="h-5 w-5 shrink-0 accent-[var(--brick)]" />
             <span>count my weeks in a row.{count ? ` ${streak(done)} so far.` : ""} <span className="text-[var(--dim)]">only you see it.</span></span>
           </label>
         </div>
