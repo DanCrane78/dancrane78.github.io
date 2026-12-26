@@ -70,6 +70,9 @@
     /* what a tool writes the first time it opens, with nothing of yours in it yet */
     const json = k => { try { return JSON.parse(root.localStorage.getItem(k)) || {} } catch (e) { return {} } }, bare = { 'next-thing-v1': v => Array.isArray(v.songs) && !v.songs.length, 'take-v1': v => 'title' in v && !v.title && !v.lyricsText, 'sleeve-design-v1': v => !!v.words && v.words.title && v.words.title.text === 'your song.' && v.words.artist && v.words.artist.text === 'your name.' };
     for (const u of units) { const r = u.recs[0]; if (r.ls ? bare[r.key] && bare[r.key](json(r.key)) : r.store === 'sets' && !((vals['dc-stage/sets'] || []).find(s => s.id === r.key) || { items: [1] }).items?.length) u.bare = true }
+    /* the demo is never counted as yours: the song itself, a set with nothing else in it, or a tool with only the demo open */
+    const DEMO = 'demo song (try me)', isDemo = new Set((vals['dc-stage/songs'] || []).filter(s => s.demo).map(s => s.id)), only = { 'next-thing-v1': v => Array.isArray(v.songs) && v.songs.length > 0 && v.songs.every(s => s.demo), 'take-v1': v => v.title === DEMO };
+    for (const u of units) { const r = u.recs[0], its = r.store === 'sets' ? ((vals['dc-stage/sets'] || []).find(s => s.id === r.key) || {}).items || [] : null; if (r.ls ? only[r.key] && only[r.key](json(r.key)) : its ? its.length > 0 && its.every(i => isDemo.has(i.id)) : isDemo.has(r.key) || u.label === DEMO) u.demo = true }
     return units;
   }
   /* people's names and numbers stay out unless they are asked for */

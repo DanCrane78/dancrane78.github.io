@@ -32,7 +32,9 @@
 :root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#4a413a;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#3c5d76;--vab:#6b5c16}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}}
 .top.night{color:var(--ink)}
-html.onstage .toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
+/* on stage a message is a strip along the top: it covers the row of buttons whole, and never half of the song's name */
+html.onstage .toast{top:0;bottom:auto;left:0;right:0;transform:none;max-width:none;padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 14px) 7px calc(env(safe-area-inset-left,0px) + 14px);line-height:1.3;min-height:calc(env(safe-area-inset-top,0px) + 57px);display:flex;align-items:center;border-bottom:1px solid currentColor}
+@media (max-height:640px) and (orientation:landscape){html.onstage .toast{min-height:calc(env(safe-area-inset-top,0px) + 51px)}}
 .night{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -387,7 +389,7 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .vsteps{margin:8px 0 12px;padding:0 0 0 1.5em}.vsteps li{padding:3px 0}.vsteps b{font-weight:500}.vsteps .ok{color:var(--accent,#8a5240)}
 .vers li{gap:8px;align-items:center}.vers .vt{flex:1 1 100%;font-size:15px}.vers .vt:empty{display:none}.vers .seg output{min-width:5em;font-size:15px}.parts button.ver[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.parts button.ver.going{box-shadow:inset 0 0 0 3px var(--acc)}
 .moves button{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:19px;font-weight:500;touch-action:none}
-.moves button small{font-size:13px;font-weight:400;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.moves button small{font-size:13px;font-weight:400;color:var(--dim);line-height:1.1;overflow-wrap:break-word;max-width:100%}
 .moves button.on{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .moves button.on small{color:inherit}
 .moves button.on{box-shadow:inset 0 0 0 3px var(--onb)}
@@ -488,7 +490,7 @@ html.nightstage #nightBtn,html.nightstage #nightBtn[aria-pressed=true]{backgroun
  .trans{position:static;border:0;padding:0;margin:0}.trans button{min-height:54px;font-size:16px;padding:2px}.trans #stPlay{font-size:22px}.trans button small{font-size:11px}.st-foot{grid-column:2}.st-foot .st-next{font-size:14px;line-height:1.2}
  html:not(.onair):not(.locked) .stage>.moves,html:not(.onair):not(.locked) .parts .jmp,html:not(.onair):not(.locked) .parts .sep{display:none}html:not(.onair):not(.locked) .parts{max-height:44px}}
 @media (min-width:640px) and (max-height:380px) and (orientation:landscape){.stage{gap:5px 14px;grid-template-rows:auto auto auto auto auto minmax(min-content,1fr) auto}.st-state{grid-row:4 / span 2}.lyr,#stLyr{grid-row:6 / span 2}.parts{max-height:44px}.st-prog{height:14px}.trans{align-self:end}.trans button{min-height:48px}}
-@media (max-width:340px) and (max-height:620px) and (orientation:portrait){.st-prog,html.onair .st-prog,html.locked .st-prog{height:20px}.st-state{gap:3px 6px}.st-state .cnt{gap:4px;font-size:14px}.st-state .cnt i{width:12px}.trans button,html.onair .trans button,html.locked .trans button{min-height:52px;line-height:1.05;padding:2px}.trans button small{font-size:10px;line-height:1}html .moves button{font-size:12px!important;white-space:nowrap}}
+@media (max-width:340px) and (max-height:620px) and (orientation:portrait){.st-prog,html.onair .st-prog,html.locked .st-prog{height:20px}.st-state{gap:3px 6px}.st-state .cnt{gap:4px;font-size:14px}.st-state .cnt i{width:12px}.trans button,html.onair .trans button,html.locked .trans button{min-height:52px;line-height:1.05;padding:2px}.trans button small{font-size:10px;line-height:1}html .moves button{font-size:12px!important;white-space:nowrap}html .moves button,html.onair .moves button,html.locked .moves button{padding:1px;min-height:44px}html .moves button small{font-size:11px;line-height:1;white-space:normal}}
 @media (max-width:340px){.moves button{font-size:13px!important}.st-top{gap:4px;font-size:13px}.st-top button{padding:6px 6px;font-size:13px}.st-top #stCount{min-width:50px}.st-top #lockBtn{min-width:56px}.trans button{font-size:16px}.trans #stPlay{font-size:24px}.trans #stStop{font-size:18px}.trans button small{font-size:11px}.moves button{font-size:15px}}
 
 /* the words window (a second screen) */
@@ -550,7 +552,7 @@ html.pathon.onstage.nightstage .trans{background:#000}
 @media (orientation:portrait) and (max-height:740px){.stage{height:auto;min-height:calc(100svh - var(--toph,64px))}html.pathon.onstage .stage{grid-template-rows:auto auto auto auto minmax(96px,1fr) auto auto auto auto}
  .trans{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:0 -2px;padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--edge)}
  html.locked .stage{height:auto;min-height:100svh}}
-html.pathon.onstage .toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
+html.pathon.onstage .toast{top:0;bottom:auto}
 /* a phone in portrait, on stage with the guide's bar showing and nothing playing: the bar loses its five steps (the tabs at the top do the same)
    and the moves, which only work while a song plays, wait until it does. the jump row then sits clear of play and stop */
 @media (orientation:portrait) and (max-width:600px){html.pathon.onstage .pb-steps{display:none}html.pathon.onstage:not(.onair) .stage>.moves{display:none}html.pathon.onstage:not(.onair) .stage{grid-template-rows:auto auto auto auto minmax(128px,1fr) auto auto auto auto}}
@@ -1156,7 +1158,7 @@ function audio(){unmuteIOS();
  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.addEventListener('statechange',()=>{if(onPos)onPos(null)});
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    sentN=heardN=0;node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
-   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){posAt=performance.now();/* sent before it heard the last play, stop or cue: old news */if(m.n<sentN)return;heardN=sentN;const o=at;at=m;if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
+   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){posAt=performance.now();/* sent before it heard the last play, stop or cue: old news */if(m.n<sentN)return;heardN=sentN;const o=at;at=m;/* the song it left goes back to no guide vocal, for when it comes round again */if(o.id&&o.id!==m.id)guideOff(o.id);if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
    send({t:'mix',mono:S.mono,master:S.master,trk:S.trk==null?1:+S.trk,fx:S.fx==null?1:+S.fx});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 /* orders that change what is playing are numbered. on a busy phone the engine's reports lag behind them, and an old one must not undo a press */
@@ -1228,9 +1230,12 @@ const verIs=(sg,v)=>inWorklet.has(sg.id)?verState.get(verKey(sg,v))||'reading':'
 /* after its layers change, a song is read again next time it's needed */
 function reload(id){if(!inWorklet.has(id))return;inWorklet.delete(id);send({t:'free',id});if(at.id===id)at={...at,id:null,play:false}}
 /* layers back to how the song starts */
-/* a guide vocal is for learning: on stage it's off unless you said otherwise. any other layer is on unless you said otherwise */
-const layStart=ly=>ly.guide?ly.on===true:ly.on!==false;
-function resetLayers(sg){(sg.layers||[]).forEach((ly,j)=>send({t:'track',id:sg.id,k:j+1,on:layStart(ly)}));if((sg.versions||[]).length)send({t:'ver',id:sg.id,vid:'main',now:true})}
+/* a guide vocal is for learning: every song starts with it off on stage, whatever was saved or switched on in learn. only its button on stage turns it on, for that song.
+   any other layer is on unless you said otherwise */
+const layStart=ly=>!ly.guide&&ly.on!==false;
+function guideOff(id){const sg=song(id);if(!sg)return;(sg.layers||[]).forEach((ly,j)=>{if(!ly.guide)return;send({t:'track',id:sg.id,k:j+1,on:false});if(at.id===sg.id&&at.layers){at.layers=at.layers.slice();at.layers[j+1]=false}})}
+let layTaps=null;/* a layer switched while its song is still on its way in: kept, and done once it's there. gone when the song changes */
+function resetLayers(sg){const w=layTaps&&layTaps.id===sg.id?layTaps.on:{};layTaps=null;(sg.layers||[]).forEach((ly,j)=>send({t:'track',id:sg.id,k:j+1,on:j in w?w[j]:layStart(ly)}));if((sg.versions||[]).length)send({t:'ver',id:sg.id,vid:'main',now:true})}
 /* hold only what's needed: the current song and the one after it */
 function keep(ids){for(const id of [...inWorklet.keys()])if(!ids.includes(id)&&id!==at.id){inWorklet.delete(id);send({t:'free',id})}}
 
@@ -1329,7 +1334,11 @@ const DEMO_LINES=[[2,'a','lights down low and the room goes quiet'],[3,'b','one,
  [6,'a','tap a part and it lands on the bar'],[7,'b','cut the beat, let them hear who we are'],[8,'a','loop it round while the crowd gets loud'],[9,'b','then echo out and take a bow'],
  [10,'ab','[hands up] press play, we\'re on'],[11,'ab','the words come up in time'],[12,'ab','press play, we\'re on'],[13,'ab','and every word in line'],[14,null,'']];
 const DEMO_PA={pkey:'Am',ts:'4/4',chords:'Am7 Fmaj7 Cmaj7 G6 | Am7 Fmaj7 Cmaj7 G6 | Am7 Fmaj7 Cmaj7 G6 | Am7 Fmaj7 Cmaj7 G6'};
-function demoWords(){const out=[];for(const[bar,w,x]of DEMO_LINES){const t=Math.round(bar*DEMO_BAR*1000)/1000;if(!x){out.push({t,x:'',w:'',wt:null});continue}
+/* a second one, a little quicker and up a fourth, so there are two to put together: a medley, talking over, an encore, a request. added only when asked for */
+const DEMO1={name:'demo song (try me)',bpm:DEMO_BPM,up:0,lines:DEMO_LINES,pa:DEMO_PA},DEMO2={name:'demo song two',two:true,bpm:96,up:5,lines:[[2,'a','this is the other demo song'],[3,'b','a different beat, the set goes on'],[4,'a','it came in how you told it to'],[5,'b','a cut, a fade, or talking through'],
+ [6,'a','tap the count to pick a song'],[7,'b','it comes up next, it won\'t take long'],[8,'a','the words change over with the tune'],[9,'b','the end of the set is coming soon'],
+ [10,'ab','[hands up] one more song, one more time'],[11,'ab','the words still come up line by line'],[12,'ab','one more song, then say goodnight'],[13,'ab','stop now stops it all, outright'],[14,null,'']],pa:{pkey:'Dm',ts:'4/4',chords:'Dm7 Bbmaj7 Fmaj7 C6 | Dm7 Bbmaj7 Fmaj7 C6 | Dm7 Bbmaj7 Fmaj7 C6 | Dm7 Bbmaj7 Fmaj7 C6'}};
+function demoWords(D=DEMO1){const DEMO_BAR=240/D.bpm,out=[];for(const[bar,w,x]of D.lines){const t=Math.round(bar*DEMO_BAR*1000)/1000;if(!x){out.push({t,x:'',w:'',wt:null});continue}
   const n=nWords(x),step=Math.min(DEMO_BAR/8,DEMO_BAR*.86/n),lead=w==='ab'?DEMO_BAR/8:0,wt=[];for(let k=0;k<n;k++)wt.push(Math.round((t+lead+k*step)*1000)/1000);out.push({t,x,w,wt})}
  return out}
 function demoNoise(c,len){const b=c.createBuffer(1,Math.round(len*c.sampleRate),c.sampleRate),d=b.getChannelData(0);let s=7;for(let i=0;i<d.length;i++){s=(s*16807)%2147483647;d[i]=s/1073741823.5-1}return b}
@@ -1337,12 +1346,12 @@ function demoNoise(c,len){const b=c.createBuffer(1,Math.round(len*c.sampleRate),
    leave part way and it stops there: come back and it carries on, or it's made again next time */
 let leaving=false;const waiting=new Set();addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false;for(const f of waiting)f();waiting.clear()});
 function inBits(c,len){if(c.suspend)for(let t=.5;t<len;t+=.5)try{c.suspend(t).then(()=>{const go=()=>c.resume().catch(()=>{});leaving?waiting.add(go):go()}).catch(()=>{})}catch(e){/* this browser does it in one go */}return c.startRendering()}
-async function demoRender(withVoice){const bars=16,len=bars*DEMO_BAR+2,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new OAC(withVoice?1:2,Math.round(len*DEMO_SR),DEMO_SR),out=c.createGain();out.gain.value=.9;out.connect(c.destination);
- const nz=demoNoise(c,1.2),beat=DEMO_BAR/4,six=DEMO_BAR/16,swing=six*.18,hz=m=>440*Math.pow(2,(m-69)/12);
+async function demoRender(withVoice,D=DEMO1){const DEMO_BAR=240/D.bpm,bars=16,len=bars*DEMO_BAR+2,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new OAC(withVoice?1:2,Math.round(len*DEMO_SR),DEMO_SR),out=c.createGain();out.gain.value=.9;out.connect(c.destination);
+ const nz=demoNoise(c,1.2),beat=DEMO_BAR/4,six=DEMO_BAR/16,swing=six*.18,hz=m=>440*Math.pow(2,(m+D.up-69)/12);
  const env=(g,t,a,peak,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+d)};
  if(withVoice){ // the guide: a hummed "ah" on every word, voice 1 lower, voice 2 higher, both together on the chorus
   const fm=[[730,1090],[570,840],[640,1190],[500,950]];let wi=0;
-  for(const l of demoWords()){if(!l.wt)continue;const p=l.w==='b'?[57,57,59,57,55]:l.w==='ab'?[60,62,60,59,57]:[52,52,55,52,50];
+  for(const l of demoWords(D)){if(!l.wt)continue;const p=l.w==='b'?[57,57,59,57,55]:l.w==='ab'?[60,62,60,59,57]:[52,52,55,52,50];
    l.wt.forEach((t0,k)=>{const d=Math.min(.3,(l.wt[k+1]||t0+.3)-t0)*.85,vs=l.w==='ab'?[0,7]:[0];for(const sh of vs){const o=c.createOscillator(),g=c.createGain(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),mix=c.createGain();
      o.type='sawtooth';const f=hz(p[k%p.length]+sh-12+(l.w==='b'?5:0));o.frequency.setValueAtTime(f*1.03,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.04);
      const v=fm[(wi+k)%fm.length];f1.type=f2.type='bandpass';f1.frequency.value=v[0];f2.frequency.value=v[1];f1.Q.value=6;f2.Q.value=8;
@@ -1379,16 +1388,18 @@ function wavFrom(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,buf=n
  w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
  const d=[];for(let k=0;k<ch;k++)d.push(b.getChannelData(k));let o=44;for(let i=0;i<n;i++)for(let k=0;k<ch;k++){const x=Math.max(-1,Math.min(1,d[k][i]));v.setInt16(o,Math.round(x*32767),true);o+=2}return buf}
 let demoBusy=null;
-async function makeDemo(put){if(demoBusy)return demoBusy;demoBusy=(async()=>{
-  const [mix,voice]=await Promise.all([demoRender(false),demoRender(true)]);
+async function makeDemo(put,D=DEMO1){if(demoBusy)return demoBusy;demoBusy=(async()=>{
+  const DEMO_BAR=240/D.bpm,[mix,voice]=await Promise.all([demoRender(false,D),demoRender(true,D)]);
   const id=uid(),gid=uid();let lufs=null;try{lufs=loudness(mix)}catch(e){}
-  const sg={id,name:'demo song (try me)',demo:true,dur:mix.length/mix.sampleRate,bpm:DEMO_BPM,off:0,lufs,trim:0,peaks:peaksOf(mix),wave:waveOf(mix),
+  const sg={id,name:D.name,demo:true,...(D.two?{demo2:true}:{}),dur:mix.length/mix.sampleRate,bpm:D.bpm,off:0,lufs,trim:0,peaks:peaksOf(mix),wave:waveOf(mix),
    sections:[{t:0,n:'intro'},{t:Math.round(2*DEMO_BAR*1000)/1000,n:'verse'},{t:Math.round(10*DEMO_BAR*1000)/1000,n:'chorus'},{t:Math.round(14*DEMO_BAR*1000)/1000,n:'outro'}],
-   ...DEMO_PA,lines:demoWords(),layers:[{id:gid,name:'guide vocal',beat:false,on:false,guide:true}],added:Date.now()};
+   ...D.pa,lines:demoWords(D),layers:[{id:gid,name:'guide vocal',beat:false,on:false,guide:true}],added:Date.now()};
   await db.put('audio',wavFrom(mix),id);await db.put('audio',wavFrom(voice),gid);await saveSong(sg);
   S.demoDone=true;save();if(put&&set&&!own().length&&!set.items.some(i=>song(i.id)&&song(i.id).demo))addToSet(id);return sg})();
  try{return await demoBusy}finally{demoBusy=null}}
-const demoSong=()=>[...songs.values()].find(s=>s.demo);
+const demoSong=()=>[...songs.values()].find(s=>s.demo&&!s.demo2);
+/* both demos in this set, one straight into the other. what happens between them is changed on the row, like any set */
+async function demoSet(){const a=demoSong()||await makeDemo(false),b=[...songs.values()].find(s=>s.demo2)||await makeDemo(false,DEMO2);for(const d of[a,b])if(!set.items.some(i=>i.id===d.id))addToSet(d.id);const it=set.items.find(i=>i.id===a.id);if(it.go==='wait')it.go='cut';saveSet();paintSet();toast('two demo songs, a medley. go on stage, then play.')}
 
 
 /* ---------- the words, drawn in time (on stage and in the words window) ---------- */
@@ -1687,6 +1698,8 @@ function paintSet(){paintCards();
   if(it.skip){const d=document.createElement('div');d.className='after';d.textContent='skipped tonight';li.append(d)}
   else if(pi<play.length-1)li.append(goRow(it));else{const d=document.createElement('div');d.className='after';d.textContent='end of the set';li.append(d)}
   list.append(li)});
+ if(all.length&&all.every(it=>song(it.id).demo)){const li=document.createElement('li');li.className='empty';li.innerHTML=all.length>1?'<b>two demo songs, not yours.</b> change what happens between them above: a cut, a crossfade, talking over, an encore. on stage, tap the count at the top to pick a song or take a request. stop now stops everything.':'medleys, crossfades, talking over, encores and requests need two songs.<div class="bar"><button data-a="demo2">add a second demo song</button></div>';
+  const b=li.querySelector('[data-a=demo2]');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='making the second demo song…';try{await demoSet()}catch(e){toast("couldn't make the second demo song on this device.");b.disabled=false;b.textContent='add a second demo song'}};list.append(li)}
  paintTotal();medMarks();
  const its=all;
  // songs you've added before that aren't in this set
@@ -1738,7 +1751,7 @@ $('#sName').onchange=e=>{const sg=ed();sg.name=e.target.value.trim().toLowerCase
 /* the song screen plays through the same engine. it takes over from the stage until you go back */
 async function cueEd(s){const sg=ed();if(!sg)return;await load(sg.id);if(at.id!==sg.id||!at.play){send({t:'cue',id:sg.id,s});at={...at,id:sg.id,s,play:false,at:ctx.currentTime}}}
 async function playEd(from){const sg=ed();if(!sg)return;try{await load(sg.id)}catch(e){toast("couldn't open this song's audio.");return}
- if(at.id!==sg.id||from!=null){send({t:'cue',id:sg.id,s:from!=null?from:0});at={...at,id:sg.id,s:from||0,at:ctx.currentTime}}send({t:'rate',r:rate});sendGuide();send({t:'play'});edPlaying=true;edTouched=edLay=true;paintEdPlay()}
+ if(at.id!==sg.id||from!=null){send({t:'cue',id:sg.id,s:from!=null?from:0});at={...at,id:sg.id,s:from||0,at:ctx.currentTime}}send({t:'rate',r:rate});edPlaying=true;edTouched=edLay=true;sendGuide();send({t:'play'});paintEdPlay()}
 let edPlaying=false,edTouched=false,edLay=false;
 function stopEd(){if(edPlaying&&at.id===edId)send({t:'stop',fade:.05});edPlaying=false;paintEdPlay();if(sync.on){sync.on=false;paintSync()}}
 function paintEdPlay(){const p=edPlaying&&at.id===edId&&at.play;$('#sPlay').textContent=p?'■ stop':'▶ play';$('#sPlay').setAttribute('aria-pressed',p)}
@@ -1770,11 +1783,11 @@ $('#kyDn').onclick=()=>{const sg=ed();setSpeed(sg.tempo||1,(sg.key||0)-1)};$('#k
 function paintLayers(){const sg=ed(),ul=$('#layList');ul.innerHTML='';const ls=sg.layers||[];paintGuide();
  if(!ls.length){ul.innerHTML='<li class="dim">no layers. the backing track plays as it is.</li>';return}
  ls.forEach((ly,j)=>{const li=document.createElement('li');
-  li.innerHTML='<input type="text" maxlength="24" aria-label="Layer name" value="'+esc(ly.name)+'"><select aria-label="What it is"><option value="0">on top</option><option value="1"'+(ly.beat?' selected':'')+'>the beat</option></select><label><input type="checkbox"'+(layStart(ly)?' checked':'')+'> on at the start</label><button aria-label="Remove '+esc(ly.name)+'">×</button>';
+  li.innerHTML='<input type="text" maxlength="24" aria-label="Layer name" value="'+esc(ly.name)+'"><select aria-label="What it is"><option value="0">on top</option><option value="1"'+(ly.beat?' selected':'')+'>the beat</option></select>'+(ly.guide?'<span class="dim">for learning. off on stage until you turn it on there.</span>':'<label><input type="checkbox"'+(layStart(ly)?' checked':'')+'> on at the start</label>')+'<button aria-label="Remove '+esc(ly.name)+'">×</button>';
   const[nm,role,on,rm]=[li.querySelector('input[type=text]'),li.querySelector('select'),li.querySelector('input[type=checkbox]'),li.querySelector('button')];
   nm.onchange=()=>{ly.name=nm.value.trim().toLowerCase()||ly.name;saveSong(sg)};
   role.onchange=()=>{ly.beat=role.value==='1';saveSong(sg);stopEd();reload(sg.id)};
-  on.onchange=()=>{ly.on=on.checked;saveSong(sg);stopEd();reload(sg.id)};
+  if(on)on.onchange=()=>{ly.on=on.checked;saveSong(sg);stopEd();reload(sg.id)};
   rm.onclick=async()=>{if(!confirm('remove the layer "'+ly.name+'"?'))return;sg.layers.splice(j,1);await db.del('audio',ly.id).catch(()=>{});saveSong(sg);stopEd();reload(sg.id);paintLayers()};
   ul.append(li)})}
 $('#layAdd').onclick=()=>{audio().catch(()=>{});$('#layFile').click()};
@@ -2064,7 +2077,7 @@ const GF=[1,.7,.45,.2,0];
 function guideLv(sg){if(tab!=='learn')return 1;const d=trData(sg),v=d.gv==null?1:d.gv;return d.gf===false?v:v*GF[d.lv]}
 function paintGv(sg,g){const d=trData(sg),n=Math.round(guideLv(sg)*100);$('#lGv').hidden=g<0||!edGuide;{const b=$('#lGuide');b.setAttribute('aria-pressed',g>=0&&edGuide);b.textContent='guide vocal: '+(edGuide?'on':'off')}$('#lGst').hidden=g<0;$('#lGf').setAttribute('aria-pressed',d.gf!==false);$('#lGs').textContent=n?'guide at '+n+'%.':d.gf!==false&&d.lv===4?'from memory now, so the guide is silent.':'guide silent.'}
 function gvSet(o){const sg=trSong();if(!sg)return;Object.assign(trData(sg),o(trData(sg)));saveSong(sg);sendGuide();paintGv(sg,(sg.layers||[]).findIndex(l=>l.guide))}
-function sendGuide(){const sg=ed();if(tab==='stage')return;if(!sg||at.id!==sg.id)return;const j=(sg.layers||[]).findIndex(l=>l.guide);if(j>=0)send({t:'track',id:sg.id,k:j+1,on:edGuide,lv:guideLv(sg)})}
+function sendGuide(){const sg=ed();/* a show left playing on stage never hears the learn screen's guide */if(tab==='stage'||at.play&&!edPlaying)return;if(!sg||at.id!==sg.id)return;edLay=true;const j=(sg.layers||[]).findIndex(l=>l.guide);if(j>=0)send({t:'track',id:sg.id,k:j+1,on:edGuide,lv:guideLv(sg)})}
 $('#sGuide').onclick=()=>{edGuide=!edGuide;sendGuide();paintGuide()};
 /* open both, line them up, take the beat out: what the pull and the guide vocal both start with */
 async function aiPrep(sg){await audio().catch(()=>{});aiSay('opening the two recordings…',0);
@@ -2173,12 +2186,12 @@ async function prepare(){const its=items();if(!its.length)return;show.idx=clamp(
  keep([a,b,undoOk()&&JB.last.fromId].filter(Boolean));if(b)load(b).catch(()=>{});return true}
 async function stageEnter(){edPlaying=false;sync.on=false;if(at.play&&(!curSong()||at.id!==curSong().id)){send({t:'stop',fade:.05});await new Promise(r=>setTimeout(r,80));at.play=false}
  /* the guide vocal, on for learning, never follows the song on stage: its layers go back to how the song starts */
- if(edLay&&at.id){edLay=false;const s=song(at.id);if(s)resetLayers(s)}
+ if(edLay&&at.id){edLay=false;const s=song(at.id);if(s)resetLayers(s)}else if(at.id&&!at.play)guideOff(at.id);
  if(edTouched&&!at.play&&at.id){edTouched=false;send({t:'cue',id:at.id,s:0});at={...at,s:0,at:ctx?ctx.currentTime:0}}
  send({t:'rate',r:1});rate=1;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='1'));
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');paintStage(true);wake(true);
  if(items().length){await audio().catch(()=>{});await prepare();paintStage(true)}}
-function stageLeave(){if(!at.play)wake(false);clearTimeout(show.wait&&show.wait.t);show.wait=null}
+function stageLeave(){layTaps=null;if(!at.play)wake(false);clearTimeout(show.wait&&show.wait.t);show.wait=null}
 async function goPlay(){if(show.over&&at.play)return comeIn();let sg=curSong();if(!sg)return toast(demoBusy?'the demo song is nearly ready. a few seconds.':'add songs to the set first.');if(show.starting)return;clearWait();show.restAt=null;
  // again, after the set ended: the first song, from 0:00, whatever the last one stopped on (an echo out leaves it part way)
  const again=show.ended;if(again){show.ended=false;S.rq=null;save();show.idx=0}toastOff(true);
@@ -2186,7 +2199,7 @@ async function goPlay(){if(show.over&&at.play)return comeIn();let sg=curSong();i
  const tk=++show.tok;show.starting=true;show.panicAt=0;show.panicN=0;{const b=$('#stStall');b.hidden=true;delete b.dataset.retry}paintStage(true);let ok=false;
  try{while(show.turn)await show.turn.catch(()=>{});ok=tk===show.tok&&await prepare()}catch(e){}finally{if(tk===show.tok)show.starting=false}
  if(tk!==show.tok||!ok||!ctx){paintStage(true);return}
- sg=curSong()||sg;if(again||at.id!==sg.id){send({t:'cue',id:sg.id,s:0});at.s=0}
+ sg=curSong()||sg;if(again)guideOff(sg.id);if(again||at.id!==sg.id){send({t:'cue',id:sg.id,s:0});at.s=0}
  const ci=sg.bed?0:(sg.countin|0);send({t:'play',fade:sg.fadeIn||0,count:ci});at.play=true;at.at=ctx.currentTime;if(ci)at.pre=1;show.fadeFired=false;
  // the set clock starts when the sound is heard to move, not on the tap (see stallWatch)
  show.boot={t:performance.now(),tries:0,good:0};goodS=at.s;stallAt=0;stallT=-1;wake(true);paintStage(true)}
@@ -2197,7 +2210,7 @@ function stopFade(sec){if(show.starting||recov)return panicStop();if(!at.play&&!
 /* back to ready on this song, at s, whatever the sound is doing. nothing waits on the sound to answer */
 function toReady(s,msg){const id=at.id;clearTimeout(stopT);show.tok++;show.starting=false;send({t:'stop',fade:0});if(id)send({t:'cue',id,s});
  at={...at,play:false,fading:false,pre:0,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,s,at:ctx?ctx.currentTime:0};
- JB.pend=null;show.going=null;show.over=false;clearTimeout(show.out);clearWait();show.restAt=Date.now();stallAt=0;stallT=-1;const b=$('#stStall');if(b){b.hidden=true;delete b.dataset.retry}paintStage(true);if(msg)toast(msg)}
+ clearTimeout(show.fadeT);show.fading=false;JB.pend=null;show.going=null;show.over=false;clearTimeout(show.out);clearWait();show.restAt=Date.now();stallAt=0;stallT=-1;const b=$('#stStall');if(b){b.hidden=true;delete b.dataset.retry}paintStage(true);if(msg)toast(msg)}
 /* stop now: one tap cuts it, in every state (opening, counting in, playing, fading, stuck). the page is ready at once.
    if the sound still says it's playing half a second later, or on a second tap, the sound is switched off and started fresh */
 function panicStop(){const now=performance.now(),again=show.panicN>0&&now-show.panicAt<4000,id=at.id,s=id?Math.max(0,pos()):0;show.panicAt=now;
@@ -2237,7 +2250,7 @@ function fadeClear(){const t=$('#toast');if(t&&/^fading out/.test(t.textContent)
 /* changing song takes a moment. play pressed in that moment waits for it (show.turn), or the change would land on top of it and the press would be lost */
 async function toSong(i,play){const mine=show.turn=turnTo(i);let ok=false;try{ok=await mine}finally{if(show.turn===mine)show.turn=null}
  if(!ok||show.starting)return;if(play)goPlay();else paintStage(true)}
-async function turnTo(i){const its=items();if(!its.length)return false;clearWait();clearTimeout(show.out);show.over=false;JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
+async function turnTo(i){const its=items();if(!its.length)return false;layTaps=null;clearWait();clearTimeout(show.out);show.over=false;JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
  if(at.play)send({t:'stop',fade:.03});show.idx=i;show.fadeFired=false;show.ended=false;await new Promise(r=>setTimeout(r,40));at.play=false;
  const id=its[i].id;try{await load(id)}catch(e){toast("couldn't open that song.");return false}
  send({t:'cue',id,s:0});resetLayers(song(id));at={...at,id,s:0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx.currentTime};await prepare();return true}
@@ -2259,7 +2272,7 @@ listeners.segued.push(m=>{if(tab!=='stage')return;
  const its=items(),k=its.findIndex((it,i)=>i>show.idx&&it.id===m.id);if(k<0)return;
  const from=curSong(),go=parseGo(curItem().go),len=from?go.v*barOf(from):4;
  show.idx=k;show.fadeFired=false;show.fading=true;at={...at,id:m.id,s:0,play:true,at:ctx.currentTime};
- const nn=its[k+1];if(nn)load(nn.id).catch(()=>{});setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000);paintStage(true)});
+ const nn=its[k+1];if(nn)load(nn.id).catch(()=>{});fadeEnds(len);paintStage(true)});
 listeners.stopped.push(()=>{show.restAt=Date.now();if(tab==='stage')paintStage(true);paintEdPlay()});
 /* a cut, a crossfade or an intro to talk over: the sound is told ahead of time where to hand over, so a slow page or a locked phone can't leave a hole.
    a mix is asked for a bar early and starts on the next bar line at this song's tempo. what's coming is checked all the time, so a change of plan mid-song counts */
@@ -2326,8 +2339,10 @@ function skipPart(){const sg=curSong();if(!sg)return;const sc=sg.sections;if(!sc
 function againPart(){const sg=curSong();if(!sg)return;const sc=sg.sections;if(!sc.length)return toast('mark the parts on the song screen to go back to one.');
  const i=secAt(sg,at.play?heard():pos());jumpGo(sg,i>=0?sc[i].t:bar0(sg))}
 function againSong(){const sg=curSong();if(!sg)return;jumpGo(sg,bar0(sg))}
+/* while two songs are crossing, parts can't be jumped. stopped part way, that's over at once */
+function fadeEnds(len){clearTimeout(show.fadeT);show.fadeT=setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000)}
 const onSong=(k,id,len)=>{show.over=false;show.idx=k;show.fadeFired=false;show.ended=false;show.fading=true;at={...at,id,s:0,play:true,at:ctx.currentTime};
- const nn=items()[k+1];if(nn)load(nn.id).catch(()=>{});setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000);paintStage(true)};
+ const nn=items()[k+1];if(nn)load(nn.id).catch(()=>{});fadeEnds(len);paintStage(true)};
 async function skipSong(){const its=items(),sg=curSong();if(!sg)return;const k=show.idx+1,nx=its[k];if(!nx)return toast('this is the last song.');
  if(!at.play)return nextSong();if(at.pre>0||show.fading||at.echo)return;
  try{await load(nx.id)}catch(e){return toast("couldn't open the next song.")}
@@ -2447,7 +2462,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pick').hidden){$('#pick
 /* the progress bar: tap to move only while stopped (no accidents mid-song) */
 $('#stProg').addEventListener('pointerdown',e=>{const sg=curSong();if(!sg)return;if(at.play)return toast('stop the song to move around in it.');const r=e.currentTarget.getBoundingClientRect();jumpTo(clamp((e.clientX-r.left)/r.width,0,.999)*sg.dur)});
 /* the parts to jump to, then the song's layers to switch on and off */
-const layerOn=(sg,j)=>at.id===sg.id&&at.layers&&at.layers.length>j+1?!!at.layers[j+1]:layStart(sg.layers[j]);
+const layLate=sg=>at.id!==sg.id||!!show.turn;
+function layTap(sg,j){const on=!layerOn(sg,j);if(layLate(sg)){if(!layTaps||layTaps.id!==sg.id)layTaps={id:sg.id,on:{}};layTaps.on[j]=on}else send({t:'track',id:sg.id,k:j+1,on});
+ if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()}
+const layerOn=(sg,j)=>layTaps&&layTaps.id===sg.id&&j in layTaps.on?layTaps.on[j]:at.id===sg.id&&at.layers&&at.layers.length>j+1?!!at.layers[j+1]:layStart(sg.layers[j]);
 /* more parts than fit: a bar down the side shows there's more, and how far down you are */
 function partsMore(){const b=$('#stParts'),h=b.clientHeight,all=b.scrollHeight,more=h>0&&all>h+8&&getComputedStyle(b).overflowY==='auto';b.classList.toggle('scrolls',more);if(more){b.style.setProperty('--sh',Math.round(h*h/all)+'px');b.style.setProperty('--sy',Math.round(b.scrollTop*h/all)+'px')}}
 $('#stParts').addEventListener('scroll',partsMore,{passive:true});addEventListener('resize',partsMore);if(window.ResizeObserver)new ResizeObserver(partsMore).observe($('#stParts'));
@@ -2459,7 +2477,7 @@ function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JS
   sg.sections.forEach((s,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=(i<9?(i+1)+' ':'')+s.n;b.title='Jump to '+s.n+' on the next bar';b.onclick=()=>jumpTo(s.t);box.append(b)});
   if(sg.layers&&sg.layers.length){if(sg.sections.length){const d=document.createElement('span');d.className='sep';box.append(d)}
    sg.layers.forEach((ly,j)=>{const b=document.createElement('button');b.className='layer';b.dataset.j=j;b.innerHTML='<span class="ln"></span><span class="ls"></span>';b.firstChild.textContent=ly.name;b.setAttribute('aria-label',ly.name);b.title='Switch '+ly.name+' on or off'+(ly.guide?'. For learning: it starts off on stage':'');
-    b.onclick=()=>{const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()};box.append(b)})}
+    b.onclick=()=>layTap(sg,j);box.append(b)})}
   const vs=versOf(sg);if(vs.length){const d=document.createElement('span');d.className='sep';box.append(d);
    for(const v of [{id:'main',name:sg.mainLabel||'full instrumental'},...vs]){const b=document.createElement('button');b.className='ver';b.dataset.v=v.id;b.textContent=v.name;b.title='Change to '+v.name+(verAtOnce(sg)?' at once':' on the next bar');b.onclick=()=>goVer(sg,v);box.append(b)}}}partsMore()}
  if(!sg)return;const p=pos();let here=-1;sg.sections.forEach((s,i)=>{if(s.t<=p+.05)here=i});if(!at.jump)show.going=null;
@@ -2487,15 +2505,14 @@ function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of 
  $('#mvCut').classList.toggle('on',at.cut&&!at.back);$('#mvCut').classList.toggle('wait',at.cut&&at.back);$('#mvLoop').classList.toggle('on',!!at.loop);
  $('#mvSweep').classList.toggle('on',!!at.sweep&&!at.swBack);$('#mvSweep').classList.toggle('wait',!!at.sweep&&!!at.swBack);
  $('#mvRew').classList.toggle('on',at.spin);$('#mvEcho').classList.toggle('on',at.echo);
- const tap=S.latch==='latch'?' · tap':'';
  const lp=!!at.loop;$('#mvLoop').setAttribute('aria-pressed',String(lp));
- $S('#loopLen').textContent=lp?'looping · '+(S.latch==='latch'||tapped.loop?'tap to end':'let go to end'):(S.loopBars==='part'?'this part':S.loopBars+' bar'+(S.loopBars>1?'s':''))+tap;$S('#rewTo').textContent=S.rewTo==='part'?"to this part":'to the top';
- $S('#swLen').textContent=(S.swMode==='high'?'thin':'muffle')+' · '+S.swBars+(S.latch==='latch'?' · tap':'');
+ $S('#loopLen').textContent=lp?(S.latch==='latch'||tapped.loop?'tap to end':'let go to end'):(S.loopBars==='part'?'this part':S.loopBars+' bar'+(S.loopBars>1?'s':''));$S('#rewTo').textContent=S.rewTo==='part'?"to this part":'to the top';
+ $S('#swLen').textContent=(S.swMode==='high'?'thin':'muffle')+' · '+S.swBars;
  /* each move says what it's doing while it does it */
  const end=k=>S.latch==='latch'||tapped[k]?'tap to end':'let go to end',cOn=!!at.cut&&!at.back,sOn=!!at.sweep&&!at.swBack;
  $('#mvCut').setAttribute('aria-pressed',String(cOn));$('#mvSweep').setAttribute('aria-pressed',String(sOn));$('#mvRew').setAttribute('aria-pressed',String(!!at.spin));$('#mvEcho').setAttribute('aria-pressed',String(!!at.echo));
- $S('#cutLen').textContent=cOn?'cut · '+end('cut'):at.cut&&at.back?'coming back…':'tap on, off';
- if(sOn)$S('#swLen').textContent='sweeping · '+end('sweep');else if(at.sweep&&at.swBack)$S('#swLen').textContent='opening…';
+ $S('#cutLen').textContent=cOn?end('cut'):at.cut&&at.back?'coming back…':'tap on, off';
+ if(sOn)$S('#swLen').textContent=end('sweep');else if(at.sweep&&at.swBack)$S('#swLen').textContent='opening…';
  if(at.spin)$S('#rewTo').textContent='rewinding…';$S('#echoLen').textContent=at.echo?'ending…':'ends it';
  const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: coming back':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opening':'sweep');if(at.loop)tags.push('looping');if(at.jump&&!(sg&&sg.sections&&sg.sections.length))tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
  if(sg&&sg.manual)tags.push('words move when you tap');if(sg&&((sg.tempo||1)!==1||sg.key))tags.push((sg.tempo&&sg.tempo!==1?Math.round(sg.tempo*100)+'%':'')+(sg.key?' key '+(sg.key>0?'+':'−')+Math.abs(sg.key):''));
@@ -2726,7 +2743,7 @@ function rmDo(m){if(m.t==='hello'){rmSend(true);return}
  if(tab!=='stage')showTab('stage');
  if(m.t==='press'&&typeof m.a==='string'&&(RM_ACTS.includes(m.a)||/^pad[0-7]$/.test(m.a))){if(m.on===false)release(m.a);else{audio().catch(()=>{});press(m.a)}}
  else if(m.t==='part'){const sg=curSong(),x=sg&&sg.sections[m.i|0];if(x)jumpTo(x.t)}
- else if(m.t==='layer'){const sg=curSong(),j=m.j|0;if(sg&&sg.layers&&sg.layers[j]){const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()}}
+ else if(m.t==='layer'){const sg=curSong(),j=m.j|0;if(sg&&sg.layers&&sg.layers[j])layTap(sg,j)}
  setTimeout(()=>rmSend(true),120)}
 function rmQr(){try{const q=qrcode(0,'M');q.addData(rmLink());q.make();$('#rmQr').innerHTML=q.createSvgTag({cellSize:4,margin:4,scalable:true})}catch(e){$('#rmQr').textContent=''}}
 addEventListener('online',()=>{if(S.remote)rmPaint()});addEventListener('offline',()=>{if(S.remote)rmPaint()});

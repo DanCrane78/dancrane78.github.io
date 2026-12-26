@@ -1,6 +1,6 @@
 /* the phone's keyboard. an iPhone lays it over the page and doesn't tell the layout, so the pad's bottom rows would sit behind it.
    here the page is made exactly as tall as what's left, and while you're on the pad it keeps only what writing needs:
-   where you are, rhyme., the words, the section buttons, freestyle. and play. everything comes back when the keyboard goes. */
+   the top bar with play. and menu., the words, and the row with freestyle. everything comes back when the keyboard goes. */
 export function watchKeyboard() {
   const html = document.documentElement, vv = window.visualViewport;
   if (!vv) return;
@@ -40,7 +40,7 @@ export function watchKeyboard() {
   document.addEventListener("focusout", soon);
   // with the keyboard up, a press on these keeps it up: the row can't move from under your thumb between the touch and the tap
   document.addEventListener("mousedown", (e) => {
-    if (on && (e.target as HTMLElement).closest?.(".app-write-row button, .app-insert button, .kb-only")) e.preventDefault();
+    if (on && (e.target as HTMLElement).closest?.(".app-write-row button, .app-insert button, .app-header button")) e.preventDefault();
   });
   look();
 }

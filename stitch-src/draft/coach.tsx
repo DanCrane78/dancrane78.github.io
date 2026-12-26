@@ -67,7 +67,7 @@ export function CoachBox({ c, go, button, main }: { c: Coach; go: (to: Go) => vo
   if (c.done || !c.can) return null;
   return (
     <div className="app-coach flex flex-col gap-2 border border-[var(--text)] p-3">
-      <h3 className="text-base">{c.by ? `finish it. ${c.left}` : "finish it when?"}</h3>
+      <h3 className="text-base">finish coach. {c.by ? `finish it. ${c.left}` : "finish it when?"}</h3>
       <div role="group" aria-label="finish it by" className="flex flex-wrap gap-2">
         {([[0, "today."], [6, "this week."], [13, "in two weeks."]] as const).map(([n, w]) => <button key={n} type="button" aria-pressed={c.is(n)} className={`${button(c.is(n))} min-h-11`} onClick={() => c.set(n)}>{w}</button>)}
         {c.by && <button type="button" className="min-h-11 px-2 text-sm text-[var(--dim)] underline underline-offset-4" onClick={() => c.set(null)}>no day.</button>}
