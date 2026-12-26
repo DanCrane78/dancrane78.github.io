@@ -2209,7 +2209,7 @@ function stopFade(sec){if(show.starting||recov)return panicStop();if(!at.play&&!
 /* back to ready on this song, at s, whatever the sound is doing. nothing waits on the sound to answer */
 function toReady(s,msg){const id=at.id;clearTimeout(stopT);show.tok++;show.starting=false;send({t:'stop',fade:0});if(id)send({t:'cue',id,s});
  at={...at,play:false,fading:false,pre:0,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,s,at:ctx?ctx.currentTime:0};
- JB.pend=null;show.going=null;show.over=false;clearTimeout(show.out);clearWait();show.restAt=Date.now();stallAt=0;stallT=-1;const b=$('#stStall');if(b){b.hidden=true;delete b.dataset.retry}paintStage(true);if(msg)toast(msg)}
+ clearTimeout(show.fadeT);show.fading=false;JB.pend=null;show.going=null;show.over=false;clearTimeout(show.out);clearWait();show.restAt=Date.now();stallAt=0;stallT=-1;const b=$('#stStall');if(b){b.hidden=true;delete b.dataset.retry}paintStage(true);if(msg)toast(msg)}
 /* stop now: one tap cuts it, in every state (opening, counting in, playing, fading, stuck). the page is ready at once.
    if the sound still says it's playing half a second later, or on a second tap, the sound is switched off and started fresh */
 function panicStop(){const now=performance.now(),again=show.panicN>0&&now-show.panicAt<4000,id=at.id,s=id?Math.max(0,pos()):0;show.panicAt=now;
@@ -2271,7 +2271,7 @@ listeners.segued.push(m=>{if(tab!=='stage')return;
  const its=items(),k=its.findIndex((it,i)=>i>show.idx&&it.id===m.id);if(k<0)return;
  const from=curSong(),go=parseGo(curItem().go),len=from?go.v*barOf(from):4;
  show.idx=k;show.fadeFired=false;show.fading=true;at={...at,id:m.id,s:0,play:true,at:ctx.currentTime};
- const nn=its[k+1];if(nn)load(nn.id).catch(()=>{});setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000);paintStage(true)});
+ const nn=its[k+1];if(nn)load(nn.id).catch(()=>{});fadeEnds(len);paintStage(true)});
 listeners.stopped.push(()=>{show.restAt=Date.now();if(tab==='stage')paintStage(true);paintEdPlay()});
 /* a cut, a crossfade or an intro to talk over: the sound is told ahead of time where to hand over, so a slow page or a locked phone can't leave a hole.
    a mix is asked for a bar early and starts on the next bar line at this song's tempo. what's coming is checked all the time, so a change of plan mid-song counts */
@@ -2338,8 +2338,10 @@ function skipPart(){const sg=curSong();if(!sg)return;const sc=sg.sections;if(!sc
 function againPart(){const sg=curSong();if(!sg)return;const sc=sg.sections;if(!sc.length)return toast('mark the parts on the song screen to go back to one.');
  const i=secAt(sg,at.play?heard():pos());jumpGo(sg,i>=0?sc[i].t:bar0(sg))}
 function againSong(){const sg=curSong();if(!sg)return;jumpGo(sg,bar0(sg))}
+/* while two songs are crossing, parts can't be jumped. stopped part way, that's over at once */
+function fadeEnds(len){clearTimeout(show.fadeT);show.fadeT=setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000)}
 const onSong=(k,id,len)=>{show.over=false;show.idx=k;show.fadeFired=false;show.ended=false;show.fading=true;at={...at,id,s:0,play:true,at:ctx.currentTime};
- const nn=items()[k+1];if(nn)load(nn.id).catch(()=>{});setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000);paintStage(true)};
+ const nn=items()[k+1];if(nn)load(nn.id).catch(()=>{});fadeEnds(len);paintStage(true)};
 async function skipSong(){const its=items(),sg=curSong();if(!sg)return;const k=show.idx+1,nx=its[k];if(!nx)return toast('this is the last song.');
  if(!at.play)return nextSong();if(at.pre>0||show.fading||at.echo)return;
  try{await load(nx.id)}catch(e){return toast("couldn't open the next song.")}
