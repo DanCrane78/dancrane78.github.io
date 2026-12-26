@@ -1629,6 +1629,10 @@ export function App() {
             same demo song one tap away. dep. has it ready to play. any order.
             start blank, look at the demo, or import a backup.
           </p>
+          <a href="/stitch/evaluators/" className="mt-6 block border border-[var(--text)] p-3 text-lg">
+            <span className="underline underline-offset-4">the two week test.</span>
+            <span className="mt-1 block text-sm text-[var(--dim)]">finish one piece in 14 days, then tell dan what broke.</span>
+          </a>
           {toolsSection}
           <button
             type="button"
@@ -1658,8 +1662,7 @@ export function App() {
           </button>
           {noticeBox}
           <p className="mt-10 border-t border-[var(--border)] pt-4 text-base text-[var(--dim)]">
-            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>{" "}
-            <a className={linkBtn} href="/stitch/evaluators/">the two week test.</a>
+            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>
           </p>
         </main>
         {backupSheet}
@@ -1906,9 +1909,12 @@ export function App() {
           </button>
         </nav>
 
+          <a href="/stitch/evaluators/" className="mt-6 block border border-[var(--text)] p-3 text-lg">
+            <span className="underline underline-offset-4">the two week test.</span>
+            <span className="mt-1 block text-sm text-[var(--dim)]">finish one piece in 14 days, then tell dan what broke.</span>
+          </a>
           <p className="mt-10 border-t border-[var(--border)] pt-4 text-base text-[var(--dim)]">
-            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>{" "}
-            <a className={linkBtn} href="/stitch/evaluators/">the two week test.</a>
+            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>
           </p>
       </main>
 

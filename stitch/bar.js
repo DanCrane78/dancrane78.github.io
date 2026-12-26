@@ -10,7 +10,7 @@
   for (const [n, u, w] of TOOLS) { const a = el('a', { href: u }, n + '.', el('span', {}, w)); if (n === tool) a.setAttribute('aria-current', 'page'); nav.append(a) }
   /* the version lives here and at the foot of /stitch/, and a test holds them together. version 1 comes after the evaluators.
      the staging and evaluator copies add which build they are (stitch-src/pages.js) */
-  nav.append(el('p', { class: 'ss-v' }, 'stitch song. beta 0.2. 25 december 2026.'));
+  nav.append(el('p', { class: 'ss-v' }, 'stitch song. beta 0.2. 26 december 2026.'));
   d.append(el('summary', {}, 'tools.'), nav);
   if (into) { bar.classList.add('ss-in'); st.textContent += '.ss-in a,.ss-in summary,.ss-in nav{font:400 17px/1.2 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase}'; into.prepend(home); into.append(d); home.classList.add('ss-home'); d.classList.add('ss-tools'); for (const e of [home, d]) { const w = document.createElement('span'); w.className = 'ss-bar ss-in'; e.replaceWith(w); w.append(e) } }
   else { bar.append(home, el('b', {}, tool ? tool + '.' : 'stitch song.'), d); document.body.prepend(bar) }
