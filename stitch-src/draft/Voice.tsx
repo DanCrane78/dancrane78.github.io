@@ -793,10 +793,10 @@ export function streak(done: Done[], now = Date.now()): number {
   while (w.has(k)) n++, k--;
   return n;
 }
-export function FinishSheet({ v, env, words, pack, gig, goVoice, coach, coachGo, button }: { coach: Coach; coachGo: (to: Go) => void; button: (on: boolean) => string; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
+export function FinishSheet({ v, env, words, pack, gig, goVoice, tryDemo, coach, coachGo, button }: { tryDemo: () => void; coach: Coach; coachGo: (to: Go) => void; button: (on: boolean) => string; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
   const p = v.plan(), voiced = p.parts.filter((x) => pickFor(x, v.takes, v.comp)).length, [done, setDone] = useState(readDone), [count, setCount] = useState(lsGet(STREAK) === "on"), [say, setSay] = useState(""), [gigSay, setGigSay] = useState("");
   const title = env.title.trim() || "untitled", mineNow = done.some((d) => (d.id != null && env.draft != null ? d.id === env.draft : d.title === title) && week(d.at) === week(Date.now())), thisWeek = done.filter((d) => week(d.at) === week(Date.now())).length;
-  const busy = !["", "play"].includes(v.mode), on = v.mode === "play" && v.now.id === "song", some = words > 0 || voiced > 0 || env.hasTrack;
+  const busy = !["", "play"].includes(v.mode), on = v.mode === "play" && v.now.id === "song", sound = voiced > 0 || env.hasTrack, some = words > 0 || sound;
   const finished = () => {
     if (mineNow) return;
     const n = [...readDone(), { at: Date.now(), title, ...(env.draft != null ? { id: env.draft } : {}) }].slice(-400);
@@ -824,11 +824,27 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice, coach, coachGo,
         <div className="flex flex-col gap-2">
           <h2 className="text-lg">finish {title}.</h2>
           <p className="text-sm text-[var(--dim)]">{words} {words === 1 ? "line" : "lines"}. {p.marked ? `${p.parts.length} ${p.parts.length === 1 ? "part" : "parts"}, ${voiced} with a voice. ` : voiced ? "one voice. " : ""}{env.trackName ? env.trackName + "." : "no beat."} {voiced ? "" : "a voice is optional."}</p>
-          <button type="button" disabled={busy || (!voiced && !env.hasTrack)} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>
-          {!voiced && <button type="button" className={`${small} self-start`} onClick={goVoice}>add your voice.</button>}
+          {sound && <button type="button" disabled={busy} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>}
+          {some && !voiced && <button type="button" className={`${small} self-start`} onClick={goVoice}>add your voice.</button>}
         </div>
-        <CoachBox c={coach} go={coachGo} button={button} main={ink} />
-        <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
+        {!some ? (
+          <div className="app-coach flex flex-col gap-2 border border-[var(--text)] p-3">
+            <h3 className="text-base">finish coach. nothing here yet.</h3>
+            <p className="text-base">write one line. it doesn't have to be the first one. then come back here to finish it.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={ink} onClick={() => coachGo({ sheet: "write", line: 0 })}>go to the pad.</button>
+              <button type="button" className={small} onClick={tryDemo}>try the demo song.</button>
+            </div>
+          </div>
+        ) : <CoachBox c={coach} go={coachGo} button={button} main={ink} />}
+        {some && !sound && (
+          <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
+            <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
+            <p className="text-sm">it needs something to hear first: your beat, or your voice.</p>
+            <button type="button" className={`${small} self-start`} onClick={() => coachGo({ sheet: "track" })}>add your beat.</button>
+          </div>
+        )}
+        {sound && <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
           <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
           <p className="text-sm">{TRUTH}</p>
           <div className="grid grid-cols-2 gap-2">
@@ -848,8 +864,8 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice, coach, coachGo,
           )}
           {say && <p aria-live="polite" className="text-sm text-[var(--brick-text)]">{say}</p>}
           <Says v={v} />
-        </div>
-        <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
+        </div>}
+        {some && <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
           <h3 className="text-base">the song pack.</h3>
           <p className="text-sm text-[var(--dim)]">one file with the words, sections, timings, beat, takes and what you picked. it opens in dep., take. and ident., and it's your backup.</p>
           <div className="grid grid-cols-2 gap-2">
@@ -857,13 +873,13 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice, coach, coachGo,
             <button type="button" disabled={!some || pack.busy} className={small} onClick={pack.download}>download pack.</button>
           </div>
           {pack.say && <p aria-live="polite" className="text-sm text-[var(--brick-text)]">{pack.say}</p>}
-        </div>
+        </div>}
         <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
           {!mineNow ? (
             <>
               <h3 className="text-base">one finished thing a week.</h3>
               <p className="text-sm text-[var(--dim)]">any piece counts: a verse, a song, a rough. {thisWeek ? `${thisWeek} finished this week.` : "nothing yet this week."}</p>
-              <button type="button" disabled={!some} className={ink} onClick={finished}>it's finished.</button>
+              {some && <button type="button" className={ink} onClick={finished}>it's finished.</button>}
             </>
           ) : (
             <>

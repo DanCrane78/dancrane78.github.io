@@ -5439,6 +5439,7 @@ export function App() {
   const rootStyle = rootStyleOf(look), night = coloursOf(look).dark;
 
   const drafts = draftsQuery.data?.drafts ?? [];
+  const savedDrafts = drafts.filter((d) => d.id !== activeId && d.title !== StitchSpine.DEMO && (d.body ?? "").trim() !== "").length;
   function coachGo(to: Go) {
     setSheet(to.sheet);
     if (to.sheet !== "write") return;
@@ -7078,6 +7079,7 @@ export function App() {
               i <= selectionRange.end.line;
             const starters = i === 1 && body.trim() === "" && !trackName && !packPreview && v.takes.length === 0 && v.mode === "" && !v.pend && !v.ask && (
             <div className="flex flex-wrap items-center gap-x-3 px-3 text-base text-[var(--dim)]">
+              {savedDrafts > 0 && <button type="button" className="min-h-11 basis-full pt-1 text-left text-sm underline underline-offset-4" onClick={() => setSheet("drafts")}>{savedDrafts === 1 ? "your saved draft is in drafts." : `your ${savedDrafts} saved drafts are in drafts.`}</button>}
               <p className="basis-full pt-1 text-sm">start typing. or</p>
               <input ref={startWordsRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-label="choose a notes or text file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void f.text().then((x) => (x.trim() ? addWords(parseImportedWords(x).lines, "brought in.") : setBackgroundMsg("that file is empty.")), () => setBackgroundMsg("couldn't read that file. nothing changed.")); }} />
               <input ref={startBeatRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" aria-label="choose your beat" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void pickTrack(f, { stayOnWrite: true }); }} />
@@ -7517,6 +7519,7 @@ export function App() {
           words={linesFromBody(body).filter((l) => l.trim() && !parseMarker(l)).length}
           pack={{ ready: packReady, busy: packBusy || !packReady, say: packMsg, share: () => shareSongPack(), download: () => void downloadSongPack() }}
           gig={gigIt}
+          tryDemo={() => (setSheet("write"), void tryDemo())}
           goVoice={() => setSheet("voice")}
         />
       )}
