@@ -2111,7 +2111,7 @@ async function goPlay(){let sg=curSong();if(!sg)return toast(demoBusy?'the demo 
  const again=show.ended;if(again){show.ended=false;show.idx=0}toastOff(true);
  // opening a song can take a moment: stop now works all through it, and cancels the start
  const tk=++show.tok;show.starting=true;show.panicAt=0;show.panicN=0;{const b=$('#stStall');b.hidden=true;delete b.dataset.retry}paintStage(true);let ok=false;
- try{ok=await prepare()}catch(e){}finally{if(tk===show.tok)show.starting=false}
+ try{while(show.turn)await show.turn.catch(()=>{});ok=tk===show.tok&&await prepare()}catch(e){}finally{if(tk===show.tok)show.starting=false}
  if(tk!==show.tok||!ok||!ctx){paintStage(true);return}
  sg=curSong()||sg;if(again||at.id!==sg.id){send({t:'cue',id:sg.id,s:0});at.s=0}
  const ci=sg.bed?0:(sg.countin|0);send({t:'play',fade:sg.fadeIn||0,count:ci});at.play=true;at.at=ctx.currentTime;if(ci)at.pre=1;show.fadeFired=false;
@@ -2161,11 +2161,13 @@ let stopT=0;function stopGuard(sec){clearTimeout(stopT);const id=at.id,tk=show.t
  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});toReady(pos(),'stopped. ready.')},Math.max(0,sec)*1000+1000)}
 listeners.stopped=(listeners.stopped||[]);listeners.stopped.push(()=>{clearTimeout(stopT);at={...at,fading:false};fadeClear()});listeners.ended.push(()=>{at={...at,fading:false};fadeClear()});
 function fadeClear(){const t=$('#toast');if(t&&/^fading out/.test(t.textContent)&&t.classList.contains('on'))toast('stopped.');if(tab==='stage')paintStage(true)}
-async function toSong(i,play){const its=items();if(!its.length)return;clearWait();JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
+/* changing song takes a moment. play pressed in that moment waits for it (show.turn), or the change would land on top of it and the press would be lost */
+async function toSong(i,play){const mine=show.turn=turnTo(i);let ok=false;try{ok=await mine}finally{if(show.turn===mine)show.turn=null}
+ if(!ok||show.starting)return;if(play)goPlay();else paintStage(true)}
+async function turnTo(i){const its=items();if(!its.length)return false;clearWait();JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
  if(at.play)send({t:'stop',fade:.03});show.idx=i;show.fadeFired=false;show.ended=false;await new Promise(r=>setTimeout(r,40));at.play=false;
- const id=its[i].id;try{await load(id)}catch(e){toast("couldn't open that song.");return}
- send({t:'cue',id,s:0});resetLayers(song(id));at={...at,id,s:0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx.currentTime};await prepare();
- if(play)goPlay();else paintStage(true)}
+ const id=its[i].id;try{await load(id)}catch(e){toast("couldn't open that song.");return false}
+ send({t:'cue',id,s:0});resetLayers(song(id));at={...at,id,s:0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx.currentTime};await prepare();return true}
 function nextSong(){const its=items();if(show.idx>=its.length-1){if(at.play)return;show.ended=true;paintStage(true);return}toSong(show.idx+1,false)}
 function prevSong(){if(pos()>3||at.play)return toSong(show.idx,false);toSong(show.idx-1,false)}
 function clearWait(){if(show.wait){clearTimeout(show.wait.t);show.wait=null}}
