@@ -574,6 +574,22 @@ export function App() {
     };
   }, [song, jobDue]);
 
+  /* what the other tools have saved in this browser. looked at, never touched. the demo doesn't count */
+  const [saved, setSaved] = useState<{ dep: number; draft: number } | null>(null);
+  useEffect(() => {
+    const lib = (window as unknown as { StitchLibrary?: { index(): Promise<{ tool: string; kind: string; bare?: boolean; demo?: boolean }[]> } }).StitchLibrary;
+    const look = () => void lib?.index().then((us) => {
+      const n = (tool: string, kind: string) => us.filter((u) => u.tool === tool && u.kind === kind && !u.bare && !u.demo).length;
+      setSaved({ dep: n("dep.", "song"), draft: n("draft.", "draft") });
+    }, () => setSaved(null));
+    look();
+    const back = () => { if (document.visibilityState === "visible") look(); };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
+  const many = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const savedWords = saved ? [saved.draft && `${many(saved.draft, "draft")} in draft.`, saved.dep && `${many(saved.dep, "song")} in dep.`].filter(Boolean).join(" ") : "";
+
   const workedHere = store.worked.filter((w) => !!w.demo === !!song?.demo);
 
   /* ----- mutations ----- */
@@ -1174,7 +1190,7 @@ export function App() {
         </span>
         <span className="mt-1 block text-sm text-[var(--dim)]">
           {!song
-            ? "no song yet."
+            ? tool.id === "draft" && saved?.draft ? `${many(saved.draft, "draft")} saved.` : "no song yet."
             : upcoming
               ? `${upcoming.job} ${dueWords(jobDue(upcoming))}`
               : "done."}
@@ -1584,7 +1600,11 @@ export function App() {
           <span className="mt-2 block text-lg">play live.</span>
           <span className="mt-1 block text-sm">
             {!song
-              ? "no song of yours yet. its demo song is ready to play."
+              ? saved?.dep
+                ? `${many(saved.dep, "song")} of yours saved in it.`
+                : saved
+                  ? "no song of yours in it yet. its demo song is ready to play."
+                  : "its demo song is ready to play."
               : depUpcoming
                 ? `${depUpcoming.job} ${dueWords(jobDue(depUpcoming))}`
                 : "learned. ready to play."}
@@ -1613,11 +1633,11 @@ export function App() {
                 : "saves on this phone. no account."}
           </p>
           {recoveryBanner}
-          <h1 className="mt-6 text-4xl font-medium leading-[1.05]">start from nothing.</h1>
+          <h1 className="mt-6 text-4xl font-medium leading-[1.05]">{savedWords ? "your work is here." : "start from nothing."}</h1>
           <p className="mt-3 text-lg text-[var(--dim)]">
-            no song yet, here or in the tools. each one opens blank, with the
-            same demo song one tap away. dep. is the exception: it comes with
-            its demo already in, marked demo, so there's something to play.
+            {savedWords
+              ? `saved on this phone: ${savedWords} open the tool to carry on. no song is being tracked on this page yet.`
+              : `${saved ? "no song yet, here or in the tools." : "no song on this page yet."} each one opens blank, with the same demo song one tap away. dep. is the exception: it comes with its demo already in, marked demo, so there's something to play.`}
           </p>
           <a href="/stitch/evaluators/" className="mt-6 block border border-[var(--text)] p-3 text-lg">
             <span className="underline underline-offset-4">the two week test.</span>
