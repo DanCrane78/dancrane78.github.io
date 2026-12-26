@@ -725,7 +725,7 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
         </p>
         <Says v={v} />
         {list.length > 0 && (
-          <div>
+          <div data-at="takes">
             <h3 className="text-base">{part ? `comp. pick the best ${p.marked ? part.name : "take"}.` : "whole song takes."}</h3>
             <p className="text-sm text-[var(--dim)]">{part ? (p.marked ? "the takes you pick, part by part, make the song." : "the one you pick is the one in the song.") : "tap a part above to use one of these there."}</p>
             <ul className="flex flex-col">
@@ -836,15 +836,15 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice, tryDemo, coach,
               <button type="button" className={small} onClick={tryDemo}>try the demo song.</button>
             </div>
           </div>
-        ) : <CoachBox c={coach} go={coachGo} button={button} main={ink} />}
+        ) : <div data-at="coach"><CoachBox c={coach} go={coachGo} button={button} main={ink} /></div>}
         {some && !sound && (
-          <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
+          <div data-at="file" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
             <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
             <p className="text-sm">it needs something to hear first: your beat, or your voice.</p>
             <button type="button" className={`${small} self-start`} onClick={() => coachGo({ sheet: "track" })}>add your beat.</button>
           </div>
         )}
-        {sound && <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
+        {sound && <div data-at="file" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
           <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
           <p className="text-sm">{TRUTH}</p>
           <div className="grid grid-cols-2 gap-2">
@@ -865,7 +865,7 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice, tryDemo, coach,
           {say && <p aria-live="polite" className="text-sm text-[var(--brick-text)]">{say}</p>}
           <Says v={v} />
         </div>}
-        {some && <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
+        {some && <div data-at="pack" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
           <h3 className="text-base">the song pack.</h3>
           <p className="text-sm text-[var(--dim)]">one file with the words, sections, timings, beat, takes and what you picked. it opens in dep., take. and ident., and it's your backup.</p>
           <div className="grid grid-cols-2 gap-2">
@@ -874,7 +874,7 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice, tryDemo, coach,
           </div>
           {pack.say && <p aria-live="polite" className="text-sm text-[var(--brick-text)]">{pack.say}</p>}
         </div>}
-        <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
+        <div data-at="gig" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
           {!mineNow ? (
             <>
               <h3 className="text-base">one finished thing a week.</h3>

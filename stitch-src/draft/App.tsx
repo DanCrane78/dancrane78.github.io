@@ -10,6 +10,7 @@ type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LookSettings, coloursOf, dress, keepLook, readLook, rootStyleOf, type Look } from "./look";
+import { Grid, Group, type GroupKey, Item, Note, Tools } from "./Menu";
 import { SayBar, SaySettings, useSay } from "./say";
 import { useCoach, type Go } from "./coach";
 import { FinishSheet, FreestyleBar, isFinished, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
@@ -386,6 +387,9 @@ type PadSnapshot = {
 } & TrackMeta;
 
 const SHEETS = ["write", "track", "voice", "finish", "drafts"] as const;
+// what menu. opens over the pad. drafts. is the one it comes back to
+type Page = "drafts" | "sections" | "pack" | "guest" | "import" | "out";
+const PAGES: Record<Page, string> = { drafts: "drafts.", sections: "sections.", pack: "song pack.", guest: "guest verse.", import: "import words.", out: "words as a file." };
 const RESUME_KEY = "draft-resume";
 function readResume(): { id: number; sheet: (typeof SHEETS)[number]; line: number } | null {
   try {
@@ -702,7 +706,12 @@ export function App() {
   const [loopBars, setLoopBars] = useState(4);
   const [beatsPerBar, setBeatsPerBar] = useState(4);
   const [saveStatus, setSaveStatus] = useState("opening.");
-  const [sheet, setSheet] = useState<"write" | "track" | "voice" | "finish" | "drafts">("write");
+  const [sheet, setSheet] = useState<"write" | "track" | "voice" | "finish" | "drafts" | "menu">("write");
+  const [page, setPage] = useState<Page>("drafts");
+  const [group, setGroup] = useState<GroupKey | null>(null);
+  const [confirmDrop, setConfirmDrop] = useState<string | null>(null);
+  const [newer, setNewer] = useState(() => Boolean((window as unknown as { stitchApp?: { ready?: boolean } }).stitchApp?.ready));
+  const titleBox = useRef<HTMLInputElement | null>(null);
   const [focusLine, setFocusLine] = useState(0);
   const [showSyllables, setShowSyllables] = useState<boolean>(() => {
     try {
@@ -784,6 +793,22 @@ export function App() {
     window.addEventListener("keydown", out);
     return () => window.removeEventListener("keydown", out);
   }, [look.just, sheet]);
+  useEffect(() => {
+    const on = document.activeElement;
+    // the keyboard goes when the pad is covered. sideways the pad is still there beside the beat
+    if (sheet !== "write" && !splitOpenRef.current && on instanceof HTMLTextAreaElement && on.closest(".app-pad")) on.blur();
+    if (sheet !== "menu") return;
+    const out = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) setSheet("write");
+    };
+    window.addEventListener("keydown", out);
+    return () => window.removeEventListener("keydown", out);
+  }, [sheet]);
+  useEffect(() => {
+    const on = () => setNewer(true);
+    window.addEventListener("stitch-new", on);
+    return () => window.removeEventListener("stitch-new", on);
+  }, []);
   const [exportMsg, setExportMsg] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
@@ -1260,7 +1285,7 @@ export function App() {
       if (vars.session === sessionRef.current) {
         setSaveStatus(
           gone
-            ? "that draft was deleted. these words are kept on this device, in drafts. recovery."
+            ? "that draft was deleted. these words are kept on this device, in menu. drafts. recovery."
             : "not saved yet. your words are kept on this device. it will retry.",
         );
         if (gone) {
@@ -1491,7 +1516,7 @@ export function App() {
     }
     if (meta.trackName) {
       setTrackKeepMsg(
-        `${meta.trackName} belongs to this draft, but the file is not on this device. add it in track. and its loop and first beat come back.`,
+        `${meta.trackName} belongs to this draft, but the file is not on this device. add it in menu. beat. and its loop and first beat come back.`,
       );
     } else {
       setTrackKeepMsg("");
@@ -1672,7 +1697,7 @@ export function App() {
   useEffect(() => {
     if (!loaded || activeId == null) return;
     try {
-      window.localStorage.setItem(RESUME_KEY, JSON.stringify({ id: activeId, sheet, line: focusLine }));
+      window.localStorage.setItem(RESUME_KEY, JSON.stringify({ id: activeId, sheet: sheet === "menu" ? "write" : sheet, line: focusLine }));
     } catch {
       /* private window: it opens on the newest draft */
     }
@@ -1693,7 +1718,7 @@ export function App() {
           setSheet("write");
           return;
         }
-        setSheet("drafts");
+        openPage("pack");
         if ("say" in hit) setPackMsg(hit.say);
         else void pickPackFile(hit.pack, hit.song);
       });
@@ -1721,7 +1746,7 @@ export function App() {
         loadDraft(rest[0] ?? null);
       }
       setConfirmDeleteId(null);
-      setBackgroundMsg("deleted. undo is below, and a copy stays in drafts. recovery.");
+      setBackgroundMsg("deleted. undo is below, and a copy stays in menu. drafts. recovery.");
     },
     onError: (_error, id) => {
       const entryId = pendingDeleteRecoveryRef.current.get(id);
@@ -2046,7 +2071,7 @@ export function App() {
     // (and pop the keyboard) over the sheet. Sideways, the pad is
     // beside the waveform and focus is welcome. write. lands the
     // caret here either way.
-    if (sheet === "write" || splitOpenRef.current) {
+    if (sheet === "write" || sheet === "drafts" || splitOpenRef.current) {
       setPendingFocus({
         index: focusIndex,
         caret: kind === "instrumental" ? markerText.length : 0,
@@ -3137,6 +3162,51 @@ export function App() {
 
   // The big way back: close the sheet, land in the pad.
   // Playback is untouched, the track keeps playing and looping.
+  function openPage(to: Page) {
+    setPage(to);
+    setSheet("drafts");
+  }
+  // open a sheet at the part of it that was asked for. only the
+  // sheet moves: scrollIntoView would shift the page behind it too
+  function openAt(to: "track" | "voice" | "finish", at?: string) {
+    setSheet(to);
+    if (at) window.setTimeout(() => {
+      const box = document.querySelector<HTMLElement>(`.app-${to}`), el = box?.querySelector(`[data-at="${at}"]`);
+      if (box) box.scrollTop = el ? box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 8 : 0;
+    }, 60);
+  }
+  function openMenu() {
+    if (sheet === "menu") return setSheet("write");
+    setGroup(null);
+    setConfirmClear(false);
+    setSheet("menu");
+  }
+  function newBlank() {
+    stopLoop();
+    flushSave();
+    loadDraft(null);
+    setSheet("write");
+    setPendingFocus({ index: 0, caret: 0 });
+  }
+  function openDraft(draft: Draft) {
+    if (draft.id !== activeId) {
+      stopLoop();
+      flushSave();
+      loadDraft(draft);
+    }
+    setSheet("write");
+  }
+  function openRhyme() {
+    setRhymeOpen(true);
+    if (look.just) setLook({ ...look, just: false });
+    setSheet("write");
+    window.setTimeout(() => scrollLineIntoPad(focusLine, "nearest"), 80);
+  }
+  function freestyleNow() {
+    setSheet("write");
+    void v.freestyle();
+  }
+
   function goWrite() {
     setSheet("write");
     const index = focusLine;
@@ -3467,7 +3537,7 @@ export function App() {
     setSheet("track");
     setBackgroundMsg(
       previous
-        ? `instrumental removed. undo below, or recover it from drafts. recovery.`
+        ? `instrumental removed. undo below, or recover it from menu. drafts. recovery.`
         : "instrumental removed.",
     );
   }
@@ -4479,7 +4549,7 @@ export function App() {
           // track. and it completes the draft.
           setTrackName(parsed.header.beat.slice(0, 300));
           setTrackKeepMsg(
-            `${parsed.header.beat} is named in this draft, but the file is not on this device. add it in track.`,
+            `${parsed.header.beat} is named in this draft, but the file is not on this device. add it in menu. beat.`,
           );
         }
       }
@@ -5159,7 +5229,7 @@ export function App() {
         ? (audio.embedded as Record<string, unknown>)
         : null;
     if (audio && audio.embedded != null && !embeddedRaw) {
-      notes.push("the instrumental inside the pack could not be read. it is named only; add the file in track. after opening.");
+      notes.push("the instrumental inside the pack could not be read. it is named only; add the file in menu. beat. after opening.");
     } else if (embeddedRaw) {
       const dataBase64 = embeddedRaw.dataBase64;
       const type = asString(embeddedRaw.type) || "audio/mpeg";
@@ -5168,13 +5238,13 @@ export function App() {
           .split(/[\\/]/)
           .pop() || "instrumental";
       if (typeof dataBase64 !== "string" || dataBase64 === "") {
-        notes.push("the instrumental inside the pack is empty. it is named only; add the file in track. after opening.");
+        notes.push("the instrumental inside the pack is empty. it is named only; add the file in menu. beat. after opening.");
       } else if (!/^[A-Za-z0-9+/]+={0,2}$/.test(dataBase64.replace(/\s/g, ""))) {
-        notes.push("the instrumental inside the pack is damaged. it is named only; add the file in track. after opening.");
+        notes.push("the instrumental inside the pack is damaged. it is named only; add the file in menu. beat. after opening.");
       } else if (!type.startsWith("audio/")) {
-        notes.push(`the file inside the pack says it is ${type}, not audio, so it will not be opened as an instrumental. add the real file in track.`);
+        notes.push(`the file inside the pack says it is ${type}, not audio, so it will not be opened as an instrumental. add the real file in menu. beat.`);
       } else if (Math.floor((dataBase64.length * 3) / 4) > PACK_AUDIO_CAP) {
-        notes.push("the instrumental inside the pack is over 20 mb, too big to open here. it is named only; add the file in track. after opening.");
+        notes.push("the instrumental inside the pack is over 20 mb, too big to open here. it is named only; add the file in menu. beat. after opening.");
       } else {
         embedded = { name, type, dataBase64 };
       }
@@ -5184,8 +5254,8 @@ export function App() {
       const reason = asString(audio.embeddedOmittedReason);
       notes.push(
         reason
-          ? `the instrumental is named, not inside: ${asString(audio.name) || "unnamed"}. ${reason} add it in track. after opening.`
-          : `the instrumental is named, not inside: ${asString(audio.name) || "unnamed"}. add it in track. after opening.`,
+          ? `the instrumental is named, not inside: ${asString(audio.name) || "unnamed"}. ${reason} add it in menu. beat. after opening.`
+          : `the instrumental is named, not inside: ${asString(audio.name) || "unnamed"}. add it in menu. beat. after opening.`,
       );
     }
 
@@ -5379,7 +5449,7 @@ export function App() {
         );
       } catch {
         setBackgroundMsg(
-          `pack opened, but the instrumental inside it wouldn't unpack. add it in track.${undoNote}`,
+          `pack opened, but the instrumental inside it wouldn't unpack. add it in menu. beat.${undoNote}`,
         );
       }
     } else if (preview.audioName) {
@@ -5395,10 +5465,10 @@ export function App() {
       setLoopEnd(preview.loop?.end ?? 0);
       setBeatOffset(preview.loop?.beatOffset ?? 0);
       setTrackKeepMsg(
-        `${preview.audioName} is named in this draft, but the file is not on this device. add it in track. and its loop and first beat come back.`,
+        `${preview.audioName} is named in this draft, but the file is not on this device. add it in menu. beat. and its loop and first beat come back.`,
       );
       setBackgroundMsg(
-        `pack opened${mode === "new" ? " as a new draft" : ""}. the instrumental (${preview.audioName}) was named, not inside. add it in track.${undoNote}`,
+        `pack opened${mode === "new" ? " as a new draft" : ""}. the instrumental (${preview.audioName}) was named, not inside. add it in menu. beat.${undoNote}`,
       );
     } else {
       if (mode === "replace") {
@@ -5439,6 +5509,16 @@ export function App() {
   const rootStyle = rootStyleOf(look), night = coloursOf(look).dark;
 
   const drafts = draftsQuery.data?.drafts ?? [];
+  const flipGroup = (k: GroupKey) => {
+    setGroup((x) => (x === k ? null : k));
+    // the one above has just shut, so bring this one back under your finger
+    window.setTimeout(() => {
+      const box = document.querySelector<HTMLElement>(".app-menu"), el = box?.querySelector(`[data-group="${k}"]`);
+      if (box && el) box.scrollTop += Math.min(0, el.getBoundingClientRect().top - box.getBoundingClientRect().top) || (group && group !== k ? el.getBoundingClientRect().top - box.getBoundingClientRect().top : 0);
+    }, 0);
+  };
+  const liveTakes = v.takes.filter((t) => !t.gone).length;
+  const lastOther = drafts.find((d) => d.id !== activeId && d.title !== StitchSpine.DEMO && (d.body ?? "").trim() !== "");
   const savedDrafts = drafts.filter((d) => d.id !== activeId && d.title !== StitchSpine.DEMO && (d.body ?? "").trim() !== "").length;
   function coachGo(to: Go) {
     setSheet(to.sheet);
@@ -5542,6 +5622,7 @@ export function App() {
       : hasMarkedSections
         ? `${sectionLabel(focusSection, sections.length)}.`
         : "from the top.";
+  const restartLabel = `start again. back to the start of ${hasMarkedSections ? `the ${sectionLabel(focusSection, sections.length)} section` : "the song"}. ${playing ? "keeps playing." : "plays from there."}`;
   const sectionState = playing
     ? trackUrl && loopWhole
       ? `${activeLabel}. bar ${Math.min(activeBars, syncedBarInSection + 1)} of ${activeBars}.`
@@ -5589,79 +5670,56 @@ export function App() {
           </div>
         </div>
       )}
+      {/* the top bar. it stays put over everything, and with the
+          keyboard up, so play. and menu. are always there. */}
       <header hidden={quiet} className="app-header pt-safe shrink-0 border-b border-[var(--border)]">
-        <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-3 px-4 py-2">
-          <input
-            aria-label="draft title"
-            value={title}
-            maxLength={120}
-            placeholder="untitled."
-            onChange={(e) => setTitle(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-[var(--dim)]"
-          />
-          <p aria-live="polite" className="shrink-0 text-sm text-[var(--dim)]">
-            {saveStatus}
-          </p>
-          {onPad && <button type="button" title="hide everything but the words" className="min-h-11 shrink-0 text-sm underline underline-offset-4" onClick={() => setLook({ ...look, just: true })}>just the words.</button>}
+        <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-2 px-3 py-1 sm:px-4">
+          <p className="app-brand shrink-0">draft song.</p>
+          <div className="min-w-0 flex-1 border-l border-[var(--border)] pl-2">
+            <input
+              ref={titleBox}
+              aria-label="draft title"
+              value={title}
+              maxLength={120}
+              placeholder="untitled."
+              onChange={(e) => setTitle(e.target.value)}
+              className="block w-full min-w-0 bg-transparent text-base outline-none placeholder:text-[var(--dim)]"
+            />
+            <p aria-live="polite" className="app-saved truncate text-[var(--dim)]">
+              {activeId == null && !body.trim() && savedDrafts > 0 ? `${savedDrafts} ${savedDrafts === 1 ? "draft" : "drafts"} in menu.` : saveStatus}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label={playing ? (trackUrl ? "pause. the instrumental." : "stop. the loop.") : trackUrl ? "play. the instrumental." : "play. the loop."}
+            aria-pressed={playing}
+            disabled={freeUp}
+            onClick={() => (playing ? stopLoop() : startLoop())}
+            className="app-play min-h-11 shrink-0 bg-[var(--brick)] px-3 text-[var(--on-accent)] disabled:opacity-40"
+          >
+            {playing ? (trackUrl ? "pause." : "stop.") : "play."}
+          </button>
+          <button
+            type="button"
+            aria-expanded={sheet === "menu"}
+            aria-label={newer ? "menu. a newer version is ready." : "menu."}
+            onClick={openMenu}
+            className={`app-menu-btn relative min-h-11 shrink-0 border border-[var(--text)] px-3 ${sheet === "menu" ? "bg-[var(--text)] text-[var(--bg)]" : ""}`}
+          >
+            menu.
+            {newer && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 bg-[var(--brick)]" />}
+          </button>
         </div>
       </header>
 
-      {/* three destinations. write. is the pad itself; track. and
-          drafts. are sheets over it, never squeezing it. */}
-      <nav hidden={quiet} aria-label="draft" className="app-nav shrink-0 border-b border-[var(--border)]">
-        <div className="mx-auto grid w-full app-inner max-w-3xl grid-cols-5 px-1 sm:px-4">
-          {(
-            [
-              ["write", "write."],
-              ["track", "track."],
-              ["voice", "voice."],
-              ["finish", "finish."],
-              ["drafts", "drafts."],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-current={sheet === key ? "page" : undefined}
-              aria-label={
-                key === "track"
-                  ? trackUrl
-                    ? `track. ${trackName}`
-                    : "track. add an instrumental."
-                  : key === "voice"
-                    ? "voice. sing it over the beat, pick the best takes."
-                    : key === "finish"
-                      ? "finish. hear it, make an mp3 or wav, song pack."
-                  : key === "drafts"
-                    ? "drafts. saved drafts, song pack, import words, take it with you."
-                    : "write. the pad."
-              }
-              className={`relative py-2.5 text-base ${
-                sheet === key
-                  ? "bg-[var(--text)] text-[var(--bg)]"
-                  : "text-[var(--text)]"
-              }`}
-              onClick={() => (key === "write" ? goWrite() : setSheet(key))}
-            >
-              {label}
-              {key === "track" && playing && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-1 top-1/2 h-1.5 w-1.5 -translate-y-1/2 bg-[var(--brick)]"
-                />
-              )}
-            </button>
-          ))}
-        </div>
-      </nav>
-      <div className={`app-state shrink-0 ${quiet ? "" : "border-b border-[var(--border)]"}`}>
+      <div className={`app-state shrink-0 ${quiet || !(playing || trackName || say.on || backgroundMsg || backupOffer || (coach.line && onPad)) ? "" : "border-b border-[var(--border)]"}`}>
         <SayBar s={say} />
         {coach.line && !quiet && onPad && (
           <button type="button" className="mx-auto flex min-h-11 w-full app-inner max-w-3xl items-center px-3 text-left text-sm sm:px-4" onClick={() => setSheet("finish")}>
             <span className="min-w-0 truncate">{coach.line}</span>
           </button>
         )}
-        <div className={`mx-auto w-full app-inner max-w-3xl items-center gap-3 px-3 py-1 sm:px-4 ${quiet ? "hidden" : "flex"}`}>
+        <div className={`mx-auto w-full app-inner max-w-3xl items-center gap-3 px-3 py-1 sm:px-4 ${quiet || (!playing && !trackName) ? "hidden" : "flex"}`}>
           <p aria-live="polite" className="min-w-0 flex-1 truncate text-sm">
             <span className="text-[var(--brick-text)]">{sectionState}</span>{" "}
             {loopState} {tempo} bpm.
@@ -5675,13 +5733,15 @@ export function App() {
             {detection && !detectionApplied && !detectionDismissed && (
               <span className="text-[var(--dim)]">
                 {" "}
-                heard {detection.bpm} bpm. track. to use it.
+                heard {detection.bpm} bpm. menu. beat. to use it.
               </span>
             )}
           </p>
-          <button type="button" hidden={!rhymeHelp} aria-pressed={rhymeOpen} aria-label="rhyme and syllable help for this line" onClick={() => setRhymeOpen((x) => !x)} className="kb-only shrink-0 px-2 text-base underline underline-offset-4">
-            rhyme.
-          </button>
+          {playing && onPad && (
+            <button type="button" aria-label={restartLabel} className="app-again min-h-11 shrink-0 px-1 text-sm underline underline-offset-4" onClick={restartSection}>
+              start again.
+            </button>
+          )}
           <div aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
             {Array.from({ length: beatsPerBar }, (_, i) => (
               <span
@@ -5768,11 +5828,13 @@ export function App() {
               aria-label="discard the words kept on this device"
               className="shrink-0 px-2 py-1 text-sm text-[var(--dim)]"
               onClick={() => {
+                if (confirmDrop !== "backup") return setConfirmDrop("backup");
+                setConfirmDrop(null);
                 removeLocalBackup(backupOffer.id);
                 setBackupOffer(null);
               }}
             >
-              discard.
+              {confirmDrop === "backup" ? "discard for good." : "discard."}
             </button>
           </div>
         )}
@@ -6029,7 +6091,7 @@ export function App() {
                 <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
                   {confirmReplaceTrack
                     ? `replacing ${trackName} drops its loop. the draft and the file go to recovery, and undo brings it back. tap replace for good to choose the new file.`
-                    : `removing ${trackName} forgets its loop and deletes its kept copy from this device. a recovery copy stays in drafts. tap remove for good if that is what you want.`}
+                    : `removing ${trackName} forgets its loop and deletes its kept copy from this device. a recovery copy stays in menu. drafts. tap remove for good if that is what you want.`}
                 </p>
               )}
               {trackKeepMsg && (
@@ -6762,6 +6824,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={loopWhole}
+                  data-at="loop"
                   aria-label="loop whole track. the instrumental, end to end"
                   className={toggleButton(loopWhole)}
                   onClick={() => setLoopWhole(true)}
@@ -6924,7 +6987,7 @@ export function App() {
                   </p>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+              <div data-at="click" className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
                 <span className="text-base tabular-nums">
                   {tempo} <span className="text-[var(--dim)]">bpm.</span>
                 </span>
@@ -6979,7 +7042,7 @@ export function App() {
                 </button>
               </div>
               {trackDetailsOpen && (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+              <div data-at="first" className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
                 <span>
                   first beat at {fmtTime(beatOffset)}
                   <span className="text-[var(--dim)]">
@@ -7077,26 +7140,6 @@ export function App() {
               selectionRange != null &&
               i >= selectionRange.start.line &&
               i <= selectionRange.end.line;
-            const starters = i === 1 && body.trim() === "" && !trackName && !packPreview && v.takes.length === 0 && v.mode === "" && !v.pend && !v.ask && (
-            <div className="flex flex-wrap items-center gap-x-3 px-3 text-base text-[var(--dim)]">
-              {savedDrafts > 0 && <button type="button" className="min-h-11 basis-full pt-1 text-left text-sm underline underline-offset-4" onClick={() => setSheet("drafts")}>{savedDrafts === 1 ? "your saved draft is in drafts." : `your ${savedDrafts} saved drafts are in drafts.`}</button>}
-              <p className="basis-full pt-1 text-sm">start typing. or</p>
-              <input ref={startWordsRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-label="choose a notes or text file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void f.text().then((x) => (x.trim() ? addWords(parseImportedWords(x).lines, "brought in.") : setBackgroundMsg("that file is empty.")), () => setBackgroundMsg("couldn't read that file. nothing changed.")); }} />
-              <input ref={startBeatRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" aria-label="choose your beat" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void pickTrack(f, { stayOnWrite: true }); }} />
-              <input ref={startMemoRef} type="file" accept="audio/*,.m4a,.mp3,.wav" aria-label="choose a voice memo" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setSheet("voice"); void v.memo(f); } }} />
-              {([
-                ["paste words.", () => void pasteOn()],
-                ["notes file.", () => startWordsRef.current?.click()],
-                ["add your beat.", () => startBeatRef.current?.click()],
-                ["voice memo.", () => startMemoRef.current?.click()],
-                ["try the demo song.", () => void tryDemo()],
-              ] as [string, () => void][]).map(([label, go]) => (
-                <button key={label} type="button" className="min-h-11 text-left underline underline-offset-4" onClick={go}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          );
             const ghosts = i === lastWritten + 1 && (v.mode === "free" || v.mode === "ending") && (
               <p key="heard" aria-hidden="true" ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="whitespace-pre-wrap px-3 py-1 text-[length:var(--pad-type)] leading-[1.45] text-[var(--brick-text)]">
                 {[...v.said.lines, v.said.now].filter(Boolean).join("\n") || (v.voiceOnly ? "" : "say it. it lands here.")}
@@ -7104,7 +7147,6 @@ export function App() {
             );
             return (
               <Fragment key={i}>
-              {starters}
               {ghosts}
               <div
                 className={`grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : margins || letters ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
@@ -7397,7 +7439,7 @@ export function App() {
       <FreestyleBar v={v} onPad={onPad} />
 
       {/* insert a section */}
-      <div hidden={freeUp || quiet || (rhymeOpen && rhymeHelp)} className="app-insert shrink-0 border-t border-[var(--border)]">
+      <div hidden={freeUp || quiet || !focusMarker || (rhymeOpen && rhymeHelp)} className="app-insert shrink-0 border-t border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
           {focusMarker && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -7471,40 +7513,6 @@ export function App() {
               )}
             </div>
           )}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              aria-label="+ verse. put in a marker"
-              className="flex-1 whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
-              onClick={() => insertMarker("verse")}
-            >
-              + verse.
-            </button>
-            <button
-              type="button"
-              aria-label="+ chorus. put in a marker"
-              className="flex-1 whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
-              onClick={() => insertMarker("chorus")}
-            >
-              + chorus.
-            </button>
-            <button
-              type="button"
-              aria-label="+ bridge. put in a marker"
-              className="flex-1 whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
-              onClick={() => insertMarker("bridge")}
-            >
-              + bridge.
-            </button>
-            <button
-              type="button"
-              aria-label="+ instrumental. put in a marker"
-              className="flex-[1.6] whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
-              onClick={() => insertMarker("instrumental")}
-            >
-              + instrumental.
-            </button>
-          </div>
         </div>
       </div>
 
@@ -7527,8 +7535,66 @@ export function App() {
       {/* drafts sheet: saved drafts, the one import, take it with
           you, pad settings, and the merge pack demoted at the end. */}
       {sheet === "drafts" && (
-        <section aria-label="drafts" className="app-drafts app-sheet app-sheet-open">
-          <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-5 px-4 py-4">
+        <section key={page} aria-label={PAGES[page].slice(0, -1)} className="app-drafts app-sheet app-sheet-open">
+          <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-5 px-4 pb-4">
+            <button type="button" className="app-back -mb-3 min-h-11 self-start text-sm underline underline-offset-4" onClick={() => setSheet("menu")}>back to menu.</button>
+            {page === "sections" && (
+              <div className="flex flex-col gap-3">
+                <h2 className="text-base">sections.</h2>
+                <p className="text-sm text-[var(--dim)]">a new one goes in at line {focusLine + 1}, where you were writing. you can also type [verse] on the pad.</p>
+          <div className="app-marks app-menu-grid">
+            <button
+              type="button"
+              aria-label="+ verse. put in a marker"
+              className="min-h-12 border border-[var(--border)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              onClick={() => (insertMarker("verse"), setSheet("write"))}
+            >
+              + verse.
+            </button>
+            <button
+              type="button"
+              aria-label="+ chorus. put in a marker"
+              className="min-h-12 border border-[var(--border)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              onClick={() => (insertMarker("chorus"), setSheet("write"))}
+            >
+              + chorus.
+            </button>
+            <button
+              type="button"
+              aria-label="+ bridge. put in a marker"
+              className="min-h-12 border border-[var(--border)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              onClick={() => (insertMarker("bridge"), setSheet("write"))}
+            >
+              + bridge.
+            </button>
+            <button
+              type="button"
+              aria-label="+ instrumental. put in a marker"
+              className="min-h-12 border border-[var(--border)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              onClick={() => (insertMarker("instrumental"), setSheet("write"))}
+            >
+              + instrumental.
+            </button>
+          </div>
+                {sections.some((x) => x.markerLine != null) && (
+                  <ul className="flex flex-col">
+                    {sections.filter((x) => x.markerLine != null).map((x) => (
+                      <li key={x.markerLine} className="border-b border-[var(--border)]">
+                        <button type="button" aria-label={`${sectionLabel(x, sections.length)}. go to it, to change its bars or take it out`} className="flex min-h-12 w-full items-center gap-3 text-left text-base" onClick={() => (setFocusLine(x.markerLine ?? 0), setSheet("write"), window.setTimeout(() => scrollLineIntoPad(x.markerLine ?? 0, "center"), 60))}>
+                          <span className="min-w-0 flex-1 text-[var(--brick-text)]">{sectionLabel(x, sections.length)}.</span>
+                          <span className="shrink-0 text-sm text-[var(--dim)]">{sectionDuration(x, loopBars)} {sectionDuration(x, loopBars) === 1 ? "bar" : "bars"}.</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {sections.some((x) => x.markerLine != null) && <p className="text-sm text-[var(--dim)]">tap one to go to it. its bars, and delete section., show under the pad while you're on its line.</p>}
+                <Grid>
+                  <Item name="select lines." label="select lines. to cut, copy or paste over" about="cut, copy or move them." go={() => { setSelectMode(true); clearPadSelection(); setPadMsg("tap the first line, then the last line."); setSheet("write"); }} />
+                </Grid>
+              </div>
+            )}
+            {page === "drafts" && (
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-base">
@@ -7542,13 +7608,7 @@ export function App() {
                 <button
                   type="button"
                   className={smallButton}
-                  onClick={() => {
-                    stopLoop();
-                    flushSave();
-                    loadDraft(null);
-                    setSheet("write");
-                    setPendingFocus({ index: 0, caret: 0 });
-                  }}
+                  onClick={newBlank}
                 >
                   new draft.
                 </button>
@@ -7577,14 +7637,7 @@ export function App() {
                           type="button"
                           aria-label={`${label}. open this draft`}
                           className="min-w-0 flex-1 truncate py-2 text-left text-base"
-                          onClick={() => {
-                            if (draft.id !== activeId) {
-                              stopLoop();
-                              flushSave();
-                              loadDraft(draft);
-                            }
-                            setSheet("write");
-                          }}
+                          onClick={() => openDraft(draft)}
                         >
                           <span className={draft.id === activeId ? "text-[var(--brick-text)]" : undefined}>
                             {label}
@@ -7626,7 +7679,9 @@ export function App() {
               )}
             </div>
 
-            {recovery.length > 0 && (
+            )}
+
+            {page === "drafts" && recovery.length > 0 && (
               <div className="flex flex-col gap-2">
                 <h2 className="text-base">recovery.</h2>
                 <p className="text-sm text-[var(--dim)]">
@@ -7665,11 +7720,11 @@ export function App() {
                       </button>
                       <button
                         type="button"
-                        aria-label={`discard recovery copy ${entry.label}`}
+                        aria-label={confirmDrop === entry.id ? `discard for good. recovery copy ${entry.label}` : `discard recovery copy ${entry.label}`}
                         className="px-2 py-2 text-sm text-[var(--dim)]"
-                        onClick={() => dropRecovery(entry.id)}
+                        onClick={() => (confirmDrop === entry.id ? (setConfirmDrop(null), dropRecovery(entry.id)) : setConfirmDrop(entry.id))}
                       >
-                        discard.
+                        {confirmDrop === entry.id ? "discard for good." : "discard."}
                       </button>
                     </li>
                   ))}
@@ -7677,6 +7732,7 @@ export function App() {
               </div>
             )}
 
+            {page === "pack" && (
             <div className="flex flex-col gap-2">
               <h2 className="text-base">song pack.</h2>
               <p className="text-sm text-[var(--dim)]">
@@ -7704,7 +7760,7 @@ export function App() {
               </p>
               {trackName && !trackUrl && (
                 <p className="text-sm text-[var(--brick-text)]">
-                  the pack will name {trackName} only. add the file in track.
+                  the pack will name {trackName} only. add the file in menu. beat.
                   first if it should travel inside the pack.
                 </p>
               )}
@@ -7875,6 +7931,9 @@ export function App() {
               )}
             </div>
 
+            )}
+
+            {page === "guest" && (
             <div className="flex flex-col gap-2">
               <h2 className="text-base">guest verse.</h2>
               <p className="text-sm text-[var(--dim)]">
@@ -7897,15 +7956,26 @@ export function App() {
                   )}
                 </>
               ) : (
-                <p className="text-sm">mark a part first: + verse. on the pad.</p>
+                <p className="text-sm">mark a part first: menu. song. sections.</p>
               )}
               {guestSay && <p aria-live="polite" className="text-sm text-[var(--brick-text)]">{guestSay}</p>}
+              <button type="button" className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)]" onClick={() => openPage("pack")}>open what they sent back.</button>
             </div>
 
+            )}
+
+            {page === "import" && (
             <div className="flex flex-col gap-2">
               <h2 className="text-base">import words.</h2>
               <p className="text-sm text-[var(--dim)]">
-                notes: share, save to files, open it here. or paste below.
+                straight on the pad, after what's there. or look first, below.
+              </p>
+              <Grid>
+                <Item name="paste words." label="paste words. straight on the pad" go={() => void pasteOn()} />
+                <Item name="notes file." label="notes file. straight on the pad" go={() => startWordsRef.current?.click()} />
+              </Grid>
+              <p className="text-sm text-[var(--dim)]">
+                to look first: open a file, or paste, then choose where it goes.
               </p>
               <input
                 ref={importFileRef}
@@ -7996,104 +8066,8 @@ export function App() {
               </div>
             </div>
 
-            <LookSettings look={look} set={setLook} button={toggleButton} />
-            <SaySettings s={say} button={toggleButton} />
-
-            <div>
-              <h2 className="mb-2 text-base">draft.</h2>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  aria-pressed={showSyllables}
-                  className={toggleButton(showSyllables)}
-                  onClick={() => setShowSyllables((v) => !v)}
-                >
-                  syllables {showSyllables ? "on." : "off."}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={showRhymes}
-                  aria-label="rhyme letters, in the margin"
-                  className={toggleButton(showRhymes)}
-                  onClick={() => setShowRhymes((v) => !v)}
-                >
-                  rhyme letters {showRhymes ? "on." : "off."}
-                </button>
-                <button type="button" aria-pressed={showGrid} aria-label="grid, a box for each syllable, in rhyme." className={toggleButton(showGrid)} onClick={() => setShowGrid((v) => !v)}>
-                  grid {showGrid ? "on." : "off."}
-                </button>
-                <button type="button" aria-pressed={rhymeHelp} aria-label="rhyme help, the rhyme. button on the pad" className={toggleButton(rhymeHelp)} onClick={() => setRhymeHelp((v) => !v)}>
-                  rhyme help {rhymeHelp ? "on." : "off."}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={hapticsOn}
-                  aria-label="buzz on bars, when a loop handle lands on a new bar"
-                  className={toggleButton(hapticsOn)}
-                  onClick={() => setHapticsOn((v) => !v)}
-                >
-                  buzz on bars {hapticsOn ? "on." : "off."}
-                </button>
-                <button
-                  type="button"
-                  aria-label="test buzz"
-                  disabled={!hapticsOn}
-                  className={`${smallButton} disabled:opacity-40`}
-                  onClick={() => tick([25, 50, 25], true)}
-                >
-                  test buzz.
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={sideways}
-                  aria-label="flip, sideways. waveform beside the pad."
-                  className={toggleButton(sideways)}
-                  onClick={() => setSideways((v) => !v)}
-                >
-                  flip {sideways ? "on." : "off."}
-                </button>
-                {confirmClear ? (
-                  <>
-                    <button
-                      type="button"
-                      className="bg-[var(--text)] px-3 py-2 text-sm text-[var(--bg)]"
-                      onClick={() => {
-                        stopLoop();
-                        if (body.trim() !== "") {
-                          pushRecovery(
-                            `draft before it was cleared (${title.trim() || "untitled."})`,
-                            padSnapshotRef.current,
-                          );
-                        }
-                        setLines([""]);
-                        setLineTimings([]);
-                        clearPadSelectionState();
-                        setFocusLine(0);
-                        setConfirmClear(false);
-                        setSheet("write");
-                        setPendingFocus({ index: 0, caret: 0 });
-                        setBackgroundMsg(
-                          "draft cleared. undo below, or recover it from drafts. recovery.",
-                        );
-                      }}
-                    >
-                      clear every line.
-                    </button>
-                    <button type="button" className={smallButton} onClick={() => setConfirmClear(false)}>
-                      keep writing.
-                    </button>
-                  </>
-                ) : (
-                  <button type="button" className={smallButton} onClick={() => setConfirmClear(true)}>
-                    clear the draft.
-                  </button>
-                )}
-              </div>
-              <p className="mt-2 text-sm text-[var(--dim)]">
-                flip. is sideways, waveform beside the pad.
-              </p>
-            </div>
-
+            )}
+            {page === "out" && (
             <div>
               <h2 className="mb-2 text-base">take it with you.</h2>
               <div className="flex flex-wrap gap-2">
@@ -8153,6 +8127,177 @@ export function App() {
                 </p>
               )}
             </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {sheet === "menu" && (
+        <section aria-label="menu" className="app-menu app-sheet app-sheet-open">
+          <div className="mx-auto w-full app-inner max-w-3xl px-4 pb-6">
+            <Group id="song" name="song." what="new, demo, drafts, resume, rename, sections, start again, import words, beat, voice memo, song pack, guest verse." open={group === "song"} flip={flipGroup}>
+              <Grid>
+                <Item name="new blank pad." about="this one stays in drafts." go={newBlank} />
+                <Item name="demo song." label="demo song. try it" about="a finished one, to try." go={() => (setSheet("write"), void tryDemo())} />
+                <Item name="drafts." about={drafts.length ? `${drafts.length} saved. recovery is here too.` : "nothing saved yet."} go={() => openPage("drafts")} />
+                <Item name="resume." about={lastOther ? lastOther.title.trim() || lastOther.body.split("\n").find((l) => l.trim() && !parseMarker(l))?.trim() || "untitled." : "no other draft yet."} off={!lastOther} go={() => lastOther && openDraft(lastOther)} />
+                <Item name="rename." about={title.trim() || "untitled."} go={() => (setSheet("write"), titleBox.current?.focus(), titleBox.current?.select())} />
+                <Item name="sections." about="verse, chorus, bridge, bars." go={() => openPage("sections")} />
+                <Item name="start again." label={restartLabel} about={`play it from ${hasMarkedSections ? "this section" : "the top"}.`} off={freeUp} go={() => (setSheet("write"), restartSection())} />
+                <Item name="import words." about="from notes, a file, or pasted." go={() => openPage("import")} />
+                <Item name="add a beat." label="add a beat. your own audio file" about={trackName || "your own audio file."} go={() => (trackName ? openAt("track") : startBeatRef.current?.click())} />
+                <Item name="voice memo." label="voice memo. bring one in" about="bring one in as a take." go={() => startMemoRef.current?.click()} />
+                <Item name="song pack." about="the whole song in one file." go={() => openPage("pack")} />
+                <Item name="guest verse." about="give someone one part." go={() => openPage("guest")} />
+                {confirmClear ? (
+                  <>
+                    <button
+                      type="button"
+                      className="min-h-12 bg-[var(--brick)] px-3 py-2 text-base text-[var(--on-accent)]"
+                      onClick={() => {
+                        stopLoop();
+                        if (body.trim() !== "") {
+                          pushRecovery(
+                            `draft before it was cleared (${title.trim() || "untitled."})`,
+                            padSnapshotRef.current,
+                          );
+                        }
+                        setLines([""]);
+                        setLineTimings([]);
+                        clearPadSelectionState();
+                        setFocusLine(0);
+                        setConfirmClear(false);
+                        setSheet("write");
+                        setPendingFocus({ index: 0, caret: 0 });
+                        setBackgroundMsg(
+                          "draft cleared. undo below, or recover it from menu. drafts. recovery.",
+                        );
+                      }}
+                    >
+                      clear every line.
+                    </button>
+                    <button type="button" className="min-h-12 border border-[var(--border)] px-3 py-2 text-base" onClick={() => setConfirmClear(false)}>
+                      keep writing.
+                    </button>
+                  </>
+                ) : (
+                  <Item name="clear the draft." about="asks first. you can undo it." off={!body.trim()} go={() => setConfirmClear(true)} />
+                )}
+              </Grid>
+            </Group>
+            <Group id="help" name="write help." what="rhyme, syllables, scheme, grid, suggest a word, just the words, large text, themes." open={group === "help"} flip={flipGroup}>
+              <Grid>
+                <Item name="rhyme." label="rhyme. scheme and syllables for this line" about={rhymeHelp ? "scheme and syllables, this line." : "rhyme help is off, below."} off={!rhymeHelp} go={openRhyme} />
+                <Item name="suggest a word." about={rhymeHelp ? "only when you tap. the dictionary needs signal the first time." : "rhyme help is off, below."} off={!rhymeHelp} go={openRhyme} />
+                <Item name="just the words." about="hide everything else." go={() => (setLook({ ...look, just: true }), setSheet("write"))} />
+              </Grid>
+              <div role="group" aria-label="what shows by your words" className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-pressed={showSyllables}
+                  className={toggleButton(showSyllables)}
+                  onClick={() => setShowSyllables((v) => !v)}
+                >
+                  syllables {showSyllables ? "on." : "off."}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showRhymes}
+                  aria-label="rhyme letters, in the margin"
+                  className={toggleButton(showRhymes)}
+                  onClick={() => setShowRhymes((v) => !v)}
+                >
+                  rhyme letters {showRhymes ? "on." : "off."}
+                </button>
+                <button type="button" aria-pressed={showGrid} aria-label="grid, a box for each syllable, in rhyme." className={toggleButton(showGrid)} onClick={() => setShowGrid((v) => !v)}>
+                  grid {showGrid ? "on." : "off."}
+                </button>
+                <button type="button" aria-pressed={rhymeHelp} aria-label="rhyme help, rhyme. and suggest a word." className={toggleButton(rhymeHelp)} onClick={() => setRhymeHelp((v) => !v)}>
+                  rhyme help {rhymeHelp ? "on." : "off."}
+                </button>
+              </div>
+              <LookSettings look={look} set={setLook} button={toggleButton} />
+              <Note>these stay how you leave them, on this device.</Note>
+            </Group>
+            <Group id="beat" name="beat." what="own beat, tempo, first beat, loop, click." open={group === "beat"} flip={flipGroup}>
+              <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 text-base tabular-nums">tempo. {tempo} bpm.</span>
+                <button type="button" aria-label="tempo down" className={`${smallButton} min-h-11 w-12`} onClick={() => setTempoManual((t) => Math.max(40, t - 1))}>−</button>
+                <button type="button" aria-label="tempo up" className={`${smallButton} min-h-11 w-12`} onClick={() => setTempoManual((t) => Math.min(240, t + 1))}>+</button>
+                <button type="button" className={`${smallButton} min-h-11`} onClick={tapTempo}>tap tempo.</button>
+              </div>
+              <Grid>
+                <Item name="own beat." about={trackName || "add your own audio file."} go={() => openAt("track", "top")} />
+                <Item name="first beat." about={trackUrl ? `at ${fmtTimeCents(beatOffset)}.` : "once a beat is in."} go={() => (setTrackDetailsOpen(true), openAt("track", "first"))} />
+                <Item name="loop." about={trackUrl ? loopState : "once a beat is in."} go={() => openAt("track", "loop")} />
+                <Item name="click." about={trackUrl ? "over the beat, or on its own." : "on its own."} go={() => openAt("track", "click")} />
+              </Grid>
+            </Group>
+            <Group id="voice" name="voice." what="voice notes, takes, comp, auto volume, mp3, wav." open={group === "voice"} flip={flipGroup}>
+              <Grid>
+                <Item name="voice notes." about="sing or say it over the beat." go={() => openAt("voice")} />
+                <Item name="takes." about={liveTakes ? `${liveTakes} kept.` : "none yet."} go={() => openAt("voice", "takes")} />
+                <Item name="comp." about="pick the best take of each part." go={() => openAt("voice", "takes")} />
+                <Item name="export mp3." about="small, to send." go={() => openAt("finish", "file")} />
+                <Item name="export wav." about="full size." go={() => openAt("finish", "file")} />
+              </Grid>
+              <button type="button" aria-pressed={v.comp.level} className={`${toggleButton(v.comp.level)} min-h-11 self-start`} onClick={() => v.sound({ level: !v.comp.level })}>auto volume. {v.comp.level ? "on." : "off."}</button>
+            </Group>
+            <Group id="finish" name="finish." what="finish coach, hear it, share, gig it with dep." open={group === "finish"} flip={flipGroup}>
+              <Grid>
+                <Item name="finish coach." about="one next thing at a time." go={() => openAt("finish", "coach")} />
+                <Item name="hear it." about="the whole song, voice and beat." go={() => openAt("finish", "top")} />
+                <Item name="share." about="an mp3, a wav, or the song pack." go={() => openAt("finish", "pack")} />
+                <Item name="words as a file." about=".txt, .lrc, or copy them." go={() => openPage("out")} />
+                <Item name="gig it with dep." label="gig it with dep. play it live" about="once you call it finished." go={() => openAt("finish", "gig")} />
+              </Grid>
+            </Group>
+            <Group id="settings" name="settings and help." what="accessibility, offline, install, backup, limits, privacy, feedback." open={group === "settings"} flip={flipGroup}>
+              <h3 className="text-base">accessibility.</h3>
+              <SaySettings s={say} button={toggleButton} />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-pressed={hapticsOn}
+                  aria-label="buzz on bars, when a loop handle lands on a new bar"
+                  className={toggleButton(hapticsOn)}
+                  onClick={() => setHapticsOn((v) => !v)}
+                >
+                  buzz on bars {hapticsOn ? "on." : "off."}
+                </button>
+                <button
+                  type="button"
+                  aria-label="test buzz"
+                  disabled={!hapticsOn}
+                  className={`${smallButton} disabled:opacity-40`}
+                  onClick={() => tick([25, 50, 25], true)}
+                >
+                  test buzz.
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={sideways}
+                  aria-label="flip, sideways. waveform beside the pad."
+                  className={toggleButton(sideways)}
+                  onClick={() => setSideways((v) => !v)}
+                >
+                  flip {sideways ? "on." : "off."}
+                </button>
+              </div>
+              <Note>flip. is sideways, waveform beside the pad. large text and dark are in write help.</Note>
+              <h3 className="text-base">offline.</h3>
+              <Note>once it has opened with a signal, draft. opens and writes without one. the word dictionary needs a signal the first time. freestyle. with words may need one, depending on the browser.</Note>
+              <h3 className="text-base">backup.</h3>
+              <Note>it saves as you type, on this device only. a copy somewhere else is yours to keep: <a className="underline underline-offset-4" href="/stitch/library/">whole library.</a> saves every song in one file and brings it back.</Note>
+              <h3 className="text-base">limits.</h3>
+              <Note>clearing this browser's data clears your drafts. on an iphone, draft. on the home screen and draft. in safari keep separate songs. a beat over 20 mb is named in a song pack, not put inside. recording needs the mic, and stops if you leave the page.</Note>
+              <h3 className="text-base">privacy.</h3>
+              <Note>no account. your words, beat and voice stay on this device until you share or download them. the one exception is freestyle. with words: some browsers send what they hear to apple or google. voice note only doesn't.</Note>
+              <h3 className="text-base">feedback.</h3>
+              <Note>write to <a className="underline underline-offset-4" href="mailto:dan@massivecranes.com?subject=draft%20song.">dan@massivecranes.com</a>. your song only goes if you attach it.</Note>
+              <h3 className="text-base">install, and the other tools.</h3>
+              <Tools />
+            </Group>
           </div>
         </section>
       )}
@@ -8160,7 +8305,7 @@ export function App() {
       </div>
 
       {/* tempo and loop length, one quiet row above the dock */}
-      <div hidden={freeUp || quiet || sheet === "voice" || sheet === "finish"} className="app-footer shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+      <div hidden={sheet !== "track"} className="app-footer shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl items-stretch gap-2 px-3 py-1.5 sm:px-4">
           <div className="flex items-stretch border border-[var(--border)]">
             <button
@@ -8212,117 +8357,42 @@ export function App() {
                 : "click."}
           </p>
           <span className="min-w-0 flex-1 min-[560px]:hidden" aria-hidden="true" />
-          <button
-            type="button"
-            aria-pressed={selectMode}
-            aria-label="select lines to cut, copy or paste over"
-            title="select lines. tap the first and last line, or shift-click and shift-arrow on a laptop."
-            className={`shrink-0 border px-3 text-base ${
-              selectMode
-                ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
-                : "border-[var(--border)] text-[var(--text)]"
-            }`}
-            onClick={() => {
-              if (selectMode) {
-                setSelectMode(false);
-                clearPadSelection();
-                setPadMsg("");
-              } else {
-                setSelectMode(true);
-                clearPadSelection();
-                setPadMsg("tap the first line, then the last line.");
-                if (sheet !== "write" && !splitOpen) setSheet("write");
-              }
-            }}
-          >
-            select.
-          </button>
-          <button
-            type="button"
-            hidden={!rhymeHelp}
-            aria-pressed={rhymeOpen}
-            aria-label="rhyme and syllable help for this line"
-            className={`shrink-0 border px-3 text-base ${
-              rhymeOpen
-                ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
-                : "border-[var(--border)] text-[var(--text)]"
-            }`}
-            onClick={() => {
-              setRhymeOpen((v) => !v);
-              if (!rhymeOpen && sheet !== "write" && !splitOpen) setSheet("write");
-            }}
-          >
-            rhyme.
-          </button>
         </div>
       </div>
 
-      {/* one huge dock, always on screen. brick is play., the one
-          primary. write. is ink and always lands back in the pad.
-          start again. sits between them, always in thumb reach on
-          the phone and always visible on the laptop. */}
-      <div hidden={freeUp || quiet} className="app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
-        <div className="mx-auto grid w-full app-inner max-w-3xl grid-cols-[1fr_auto_1fr] gap-2 px-3 py-2 sm:px-4">
-          <button
-            type="button"
-            aria-label={onPad ? "freestyle. say it over the beat, and it becomes words." : "write. back to the writing pad."}
-            disabled={onPad && (freeUp || v.mode === "rec" || v.mode === "mix")}
-            onClick={onPad ? () => void v.freestyle() : goWrite}
-            className="app-big-btn flex min-w-0 items-center justify-center gap-3 bg-[var(--text)] px-2 py-4 text-[var(--bg)] disabled:opacity-40"
-          >
-            <span className="app-big-label text-2xl leading-none min-[480px]:text-3xl">{onPad ? "freestyle." : "write."}</span>
-            <span className="app-big-sub hidden text-sm min-[480px]:block">
-              {onPad ? "say it." : trackUrl && playing ? "track keeps playing." : "the pad."}
-            </span>
-          </button>
-          <button
-            type="button"
-            aria-label={`start again. back to the start of ${
-              hasMarkedSections
-                ? `the ${sectionLabel(focusSection, sections.length)} section`
-                : "the song"
-            }. ${playing ? "keeps playing." : "plays from there."}`}
-            title="start again. back to the start of this section, or the top of the song."
-            onClick={restartSection}
-            className="app-big-btn flex flex-col items-center justify-center gap-1 border border-[var(--text)] px-3 py-2 text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
-          >
-            <span aria-hidden="true" className="text-xl leading-none">
-              ↺
-            </span>
-            <span className="app-restart-label whitespace-nowrap text-base leading-none min-[480px]:text-xl">
-              start again.
-            </span>
-            <span className="app-big-sub max-w-[7rem] truncate text-xs text-[var(--dim)]">
-              {restartSub}
-            </span>
-          </button>
-          <button
-            type="button"
-            aria-label={
-              playing
-                ? trackUrl
-                  ? "pause. the instrumental."
-                  : "stop. the loop."
-                : trackUrl
-                  ? "play. the instrumental."
-                  : "play. the loop."
-            }
-            aria-pressed={playing}
-            onClick={() => (playing ? stopLoop() : startLoop())}
-            className="app-big-btn flex items-center justify-center gap-3 bg-[var(--brick)] px-4 py-4 text-[var(--on-accent)]"
-          >
-            <span aria-hidden="true" className="text-2xl leading-none">
-              {playing ? "❚❚" : "▶"}
-            </span>
-            <span className="app-big-label text-2xl leading-none min-[480px]:text-3xl">
-              {playing ? (trackUrl ? "pause." : "stop.") : "play."}
-            </span>
-            <span className="app-big-sub hidden text-sm min-[480px]:block">
-              {playing ? "tap to stop." : trackUrl ? "looping." : "the click."}
-            </span>
-          </button>
+      {/* the row at the bottom, always these four. the pad, and the
+          three things you do to a song. */}
+      <nav hidden={quiet} aria-label="draft" className="app-nav app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+        <div className="app-dock mx-auto grid w-full app-inner max-w-3xl gap-1 px-2 py-1.5 sm:px-4">
+          {(
+            [
+              ["write", "write.", "write. the pad.", goWrite],
+              ["freestyle", "freestyle.", "freestyle. say it over the beat, and it becomes words.", freestyleNow],
+              ["voice", "voice.", "voice. sing it over the beat, pick the best takes.", () => setSheet("voice")],
+              ["finish", "finish.", "finish. hear it, make an mp3 or wav, song pack.", () => setSheet("finish")],
+            ] as const
+          ).map(([key, label, say, go]) => {
+            const here = key === "freestyle" ? v.mode === "free" : sheet === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-current={key !== "freestyle" && here ? "page" : undefined}
+                aria-label={say}
+                disabled={key === "freestyle" && (freeUp || v.mode === "rec" || v.mode === "mix")}
+                onClick={go}
+                className={`app-big-btn min-w-0 py-3 disabled:opacity-40 ${here ? "bg-[var(--text)] text-[var(--bg)]" : "text-[var(--text)]"}`}
+              >
+                <span className="app-big-label">{label}</span>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </nav>
+      {/* files menu. opens, straight into the draft */}
+      <input ref={startWordsRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-label="choose a notes or text file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void f.text().then((x) => (x.trim() ? addWords(parseImportedWords(x).lines, "brought in.") : setBackgroundMsg("that file is empty.")), () => setBackgroundMsg("couldn't read that file.")); }} />
+      <input ref={startBeatRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" aria-label="choose your beat" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setSheet("write"); void pickTrack(f, { stayOnWrite: true }); } }} />
+      <input ref={startMemoRef} type="file" accept="audio/*,.m4a,.mp3,.wav" aria-label="choose a voice memo" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setSheet("voice"); void v.memo(f); } }} />
     </div>
   );
 }

@@ -195,10 +195,6 @@ input[type="number"] {
 .app-landscape .app-header .app-inner {
   padding-block: 0.25rem;
 }
-.app-landscape .app-nav button {
-  min-height: 2rem;
-  padding-block: 0.2rem;
-}
 .app-landscape .waveform-box {
   height: 4rem;
 }
@@ -217,19 +213,10 @@ input[type="number"] {
   padding-block: 0.15rem;
 }
 .app-landscape .app-write-row .app-inner {
-  padding-block: 0.3rem;
+  padding-block: 0.15rem;
 }
 .app-landscape .app-big-btn {
-  padding-block: 0.45rem;
-}
-.app-landscape .app-big-label {
-  font-size: 1.45rem;
-}
-.app-landscape .app-restart-label {
-  font-size: 1.05rem;
-}
-.app-landscape .app-big-sub {
-  display: none;
+  padding-block: 0.35rem;
 }
 .app-landscape .app-footer .app-inner {
   padding-block: 0.25rem;
@@ -298,42 +285,41 @@ input[type="number"] {
   .app-footer .app-inner {
     flex-wrap: wrap;
   }
-  .app-big-btn {
-    min-width: 0;
-    padding-inline: 0.5rem;
-    gap: 0.4rem;
-  }
 }
 
-/* large text: the five tabs and the three big buttons grow only as far as the phone is wide, and the tempo row wraps */
-.app-large .app-nav button { font-size: min(var(--text-base), 5vw); }
-.app-large .app-big-label { font-size: min(var(--text-2xl), 6.2vw); }
-.app-large .app-restart-label { font-size: min(var(--text-base), 4.6vw); }
+/* the top bar and the row at the bottom. large text grows them only as far as the phone is wide */
+.app-brand, .app-play, .app-menu-btn { font-size: min(var(--text-base), 4.4vw); white-space: nowrap; }
+.app-brand { font-size: min(var(--text-sm), 4vw); }
+.app-play, .app-menu-btn { padding-inline: min(0.75rem, 2.6vw); }
+.app-saved { font-size: 12px; line-height: 14px; }
+.app-header input { font-size: max(16px, min(var(--text-base), 4.8vw)); line-height: 1.5; height: 1.7em; min-height: 0; padding: 0; }
+.app-dock { grid-template-columns: 1fr 1.35fr 1fr 1fr; }
+.app-big-btn { min-height: 48px; text-align: center; }
+.app-big-label { font-size: min(var(--text-xl), 5.2vw); line-height: 1.2; white-space: nowrap; }
 .app-large .app-footer .app-inner { flex-wrap: wrap; }
+/* the bar at the top is draft.'s own, so it keeps clear of the notch itself, even while menu. holds the list of tools */
+body .app-root :is(.app-header, .app-just).pt-safe { padding-top: env(safe-area-inset-top) !important; }
 
-/* just the words: no slim bar at the top either. sideways beside the waveform it stays, and so does everything else */
-html.just-words:not(:has(.app-split)) .ss-bar { display: none; }
-html.just-words:not(:has(.app-split)) { --ss-bar: 0px !important; }
-html.just-words .app-just { padding-top: env(safe-area-inset-top) !important; }
+/* menu. */
+.app-menu.app-sheet-open { z-index: 30; }
+.app-menu-grid { display: grid; gap: 0.5rem; font-size: var(--text-base); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
+.app-menu button { min-height: 44px; }
+.app-menu-name { overflow-wrap: anywhere; }
+.app-tools nav { position: static !important; width: auto !important; max-height: none !important; border: 0 !important; }
+.app-tools summary { display: none !important; }
 
 /* rhyme help gives way before the words do: two lines of the pad always show */
 .app-pad { min-height: min(6rem, 26dvh); }
 
 /* the keyboard is up (keyboard.ts): the page is what's left above it, and on the pad only what writing needs stays */
-.kb-only { display: none; }
 html.kb .app-root:not(.app-rotated) { position: fixed; top: var(--kb-top, 0px); left: 0; right: 0; height: var(--kb-h) !important; --app-h: var(--kb-h); }
-html.kb .ss-bar { display: none; }
-html.kb { --ss-bar: 0px !important; }
 html.kb .pb-safe { padding-bottom: 0; }
-html.kb-pad :is(.app-header, .app-nav, .app-footer, .app-just) { display: none; }
-html.kb-pad .app-state { padding-top: env(safe-area-inset-top); }
-html.kb-pad .kb-only:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; }
-html.kb-pad .app-write-row .app-inner { padding-block: 0.375rem; }
-html.kb-pad .app-write-row .app-big-btn { min-height: 48px; padding-block: 0.25rem; flex-direction: row; }
-html.kb-pad .app-write-row .app-big-sub { display: none; }
-html.kb-pad .app-write-row .app-big-label { font-size: 1.25rem; }
+html.kb-pad :is(.app-footer, .app-just) { display: none; }
+html.kb-pad .app-header .app-inner { padding-block: 0; }
+html.kb-pad .app-write-row .app-inner { padding-block: 0.125rem; }
+html.kb-pad .app-write-row .app-big-btn { min-height: 44px; padding-block: 0.25rem; }
 html.kb-pad .app-insert .app-inner { padding-block: 0.375rem; }
-html.kb-pad .app-pad { min-height: 5rem; }
+html.kb-pad .app-pad { min-height: 3.25rem; }
 html.kb-pad .app-rhyme { max-height: 40%; }
 html.kb-short.kb-pad :is(.app-insert, .app-state) { display: none; }
 
