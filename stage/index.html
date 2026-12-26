@@ -3333,6 +3333,10 @@ async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){
  {const dq=new URLSearchParams(location.search).get('draft');if(dq)takeDraft(dq)}
  /* a link opens a song here (#song=<id>), never over a show that is picking up mid-song */
  {const hs=new URLSearchParams(location.hash.slice(1)).get('song');if(hs){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(songs.has(hs)&&!(r&&r.play&&Date.now()-r.at<6*3600e3))openWords(hs)}}
+ /* "gig it with dep." in draft.: its song pack is waiting here. looked at first, like any pack, and never over a show that is picking up mid-song */
+ if(location.hash==='#from=draft'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(!(r&&r.play&&Date.now()-r.at<6*3600e3)){const p=await SP.store.base('hand','dep');if(p){await SP.store.setBase('hand','dep',null).catch(()=>{});showTab('song');try{await spOpen(SP.toFile(p))}catch(e){spSay("couldn't open that. nothing has changed.")}
+  /* they came with a song of their own, so straight to it: no welcome over the top */
+  if(own().length&&!$('#welcome').hidden){S.welcomed=true;save();welcome(false)}}}}
  if(!S.demoDone&&!songs.size){try{await makeDemo(true);if(tab==='set')paintSet();else if(tab==='stage'){paintStage(true);prepare().catch(()=>{})}if($('#welcome').hidden&&!PG.on&&tab!=='stage')toast('here\'s a demo song to try. press go on stage, then play.');paintPath()}catch(e){S.demoDone=true;save()}}})();
 
 })();
