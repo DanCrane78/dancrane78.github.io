@@ -272,6 +272,8 @@ class StageEngine extends Base {
   }
   process(_, outs) {
     const o = outs[0], oL = o[0], oR = o[1] || o[0], n = oL.length, sr = this.sr, cut = this.cut, sw = this.sw;
+    // a busy phone can miss a block: the song waits, the clock doesn't. counted, so it is never taken for the song being out of place
+    const t0 = NOW(); if (this.due != null && t0 - this.due > .5 / sr) this.lost = (this.lost || 0) + Math.round((t0 - this.due) * sr); this.due = t0 + n / sr;
     for (let i = 0; i < n; i++) {
       let l = 0, r = 0, send = 0;
       let v = this.cur;
@@ -381,7 +383,7 @@ class StageEngine extends Base {
       this.tick = 0; const v = this.cur;
       // with tempo or key changed the overlap-add sounds where the read position is (each grain starts at it), so no offset:
       // measured against clicks in the track, taking half a grain off put the words 23 ms late
-      this.port.postMessage({ t: 'pos', id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h)) / this.sr : 0, at: NOW() + n / this.sr,
+      this.port.postMessage({ t: 'pos', id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h)) / this.sr : 0, at: NOW() + n / this.sr, lost: (this.lost || 0) / this.sr,
         play: !!(v && v.on && !v.stop), fading: !!(v && v.on && v.stop), cut: this.cut.on, back: this.cut.back, sweep: this.sw.on, swBack: this.sw.back, loop: this.loop ? [this.loop.a / this.sr, this.loop.b / this.sr] : null,
         jump: this.jump !== null, seg: !!this.seg, spin: !!this.spin, echo: !!this.echo, rate: this.rate * (v ? v.tempo : 1), tempo: v ? v.tempo : 1,
         layers: v ? v.T.map(t => t.on) : [], ver: v ? v.vi : null, verNext: v ? v.vw : null, pads: this.pi.filter(p => !p.rel).map(p => p.i), gr: this.gr, pk: this.pk,
