@@ -273,7 +273,7 @@ class StageEngine extends Base {
   process(_, outs) {
     const o = outs[0], oL = o[0], oR = o[1] || o[0], n = oL.length, sr = this.sr, cut = this.cut, sw = this.sw;
     // a busy phone can miss a block: the song waits, the clock doesn't. counted, so it is never taken for the song being out of place
-    const t0 = NOW(); if (this.due != null && t0 - this.due > .5 / sr) this.lost = (this.lost || 0) + Math.round((t0 - this.due) * sr); this.due = t0 + n / sr;
+    const t0 = NOW(); /* both ways: a clock that ran a block ahead and came back missed nothing */ if (this.due != null && Math.abs(t0 - this.due) > .5 / sr) this.lost = (this.lost || 0) + Math.round((t0 - this.due) * sr); this.due = t0 + n / sr;
     for (let i = 0; i < n; i++) {
       let l = 0, r = 0, send = 0;
       let v = this.cur;
