@@ -1158,7 +1158,7 @@ function audio(){unmuteIOS();
  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.addEventListener('statechange',()=>{if(onPos)onPos(null)});
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
    sentN=heardN=0;node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
-   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){posAt=performance.now();/* sent before it heard the last play, stop or cue: old news */if(m.n<sentN)return;heardN=sentN;const o=at;at=m;if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
+   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){posAt=performance.now();/* sent before it heard the last play, stop or cue: old news */if(m.n<sentN)return;heardN=sentN;const o=at;at=m;/* the song it left goes back to no guide vocal, for when it comes round again */if(o.id&&o.id!==m.id)guideOff(o.id);if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
    send({t:'mix',mono:S.mono,master:S.master,trk:S.trk==null?1:+S.trk,fx:S.fx==null?1:+S.fx});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 /* orders that change what is playing are numbered. on a busy phone the engine's reports lag behind them, and an old one must not undo a press */
@@ -1230,8 +1230,10 @@ const verIs=(sg,v)=>inWorklet.has(sg.id)?verState.get(verKey(sg,v))||'reading':'
 /* after its layers change, a song is read again next time it's needed */
 function reload(id){if(!inWorklet.has(id))return;inWorklet.delete(id);send({t:'free',id});if(at.id===id)at={...at,id:null,play:false}}
 /* layers back to how the song starts */
-/* a guide vocal is for learning: on stage it's off unless you said otherwise. any other layer is on unless you said otherwise */
-const layStart=ly=>ly.guide?ly.on===true:ly.on!==false;
+/* a guide vocal is for learning: every song starts with it off on stage, whatever was saved or switched on in learn. only its button on stage turns it on, for that song.
+   any other layer is on unless you said otherwise */
+const layStart=ly=>!ly.guide&&ly.on!==false;
+function guideOff(id){const sg=song(id);if(!sg)return;(sg.layers||[]).forEach((ly,j)=>{if(!ly.guide)return;send({t:'track',id:sg.id,k:j+1,on:false});if(at.id===sg.id&&at.layers){at.layers=at.layers.slice();at.layers[j+1]=false}})}
 function resetLayers(sg){(sg.layers||[]).forEach((ly,j)=>send({t:'track',id:sg.id,k:j+1,on:layStart(ly)}));if((sg.versions||[]).length)send({t:'ver',id:sg.id,vid:'main',now:true})}
 /* hold only what's needed: the current song and the one after it */
 function keep(ids){for(const id of [...inWorklet.keys()])if(!ids.includes(id)&&id!==at.id){inWorklet.delete(id);send({t:'free',id})}}
@@ -1344,7 +1346,7 @@ async function demoRender(withVoice){const bars=16,len=bars*DEMO_BAR+2,OAC=windo
  const env=(g,t,a,peak,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+d)};
  if(withVoice){ // the guide: a hummed "ah" on every word, voice 1 lower, voice 2 higher, both together on the chorus
   const fm=[[730,1090],[570,840],[640,1190],[500,950]];let wi=0;
-  for(const l of demoWords()){if(!l.wt)continue;const p=l.w==='b'?[57,57,59,57,55]:l.w==='ab'?[60,62,60,59,57]:[52,52,55,52,50];
+  for(const l of demoWords(D)){if(!l.wt)continue;const p=l.w==='b'?[57,57,59,57,55]:l.w==='ab'?[60,62,60,59,57]:[52,52,55,52,50];
    l.wt.forEach((t0,k)=>{const d=Math.min(.3,(l.wt[k+1]||t0+.3)-t0)*.85,vs=l.w==='ab'?[0,7]:[0];for(const sh of vs){const o=c.createOscillator(),g=c.createGain(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),mix=c.createGain();
      o.type='sawtooth';const f=hz(p[k%p.length]+sh-12+(l.w==='b'?5:0));o.frequency.setValueAtTime(f*1.03,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.04);
      const v=fm[(wi+k)%fm.length];f1.type=f2.type='bandpass';f1.frequency.value=v[0];f2.frequency.value=v[1];f1.Q.value=6;f2.Q.value=8;
@@ -1740,7 +1742,7 @@ $('#sName').onchange=e=>{const sg=ed();sg.name=e.target.value.trim().toLowerCase
 /* the song screen plays through the same engine. it takes over from the stage until you go back */
 async function cueEd(s){const sg=ed();if(!sg)return;await load(sg.id);if(at.id!==sg.id||!at.play){send({t:'cue',id:sg.id,s});at={...at,id:sg.id,s,play:false,at:ctx.currentTime}}}
 async function playEd(from){const sg=ed();if(!sg)return;try{await load(sg.id)}catch(e){toast("couldn't open this song's audio.");return}
- if(at.id!==sg.id||from!=null){send({t:'cue',id:sg.id,s:from!=null?from:0});at={...at,id:sg.id,s:from||0,at:ctx.currentTime}}send({t:'rate',r:rate});sendGuide();send({t:'play'});edPlaying=true;edTouched=edLay=true;paintEdPlay()}
+ if(at.id!==sg.id||from!=null){send({t:'cue',id:sg.id,s:from!=null?from:0});at={...at,id:sg.id,s:from||0,at:ctx.currentTime}}send({t:'rate',r:rate});edPlaying=true;edTouched=edLay=true;sendGuide();send({t:'play'});paintEdPlay()}
 let edPlaying=false,edTouched=false,edLay=false;
 function stopEd(){if(edPlaying&&at.id===edId)send({t:'stop',fade:.05});edPlaying=false;paintEdPlay();if(sync.on){sync.on=false;paintSync()}}
 function paintEdPlay(){const p=edPlaying&&at.id===edId&&at.play;$('#sPlay').textContent=p?'■ stop':'▶ play';$('#sPlay').setAttribute('aria-pressed',p)}
@@ -1772,11 +1774,11 @@ $('#kyDn').onclick=()=>{const sg=ed();setSpeed(sg.tempo||1,(sg.key||0)-1)};$('#k
 function paintLayers(){const sg=ed(),ul=$('#layList');ul.innerHTML='';const ls=sg.layers||[];paintGuide();
  if(!ls.length){ul.innerHTML='<li class="dim">no layers. the backing track plays as it is.</li>';return}
  ls.forEach((ly,j)=>{const li=document.createElement('li');
-  li.innerHTML='<input type="text" maxlength="24" aria-label="Layer name" value="'+esc(ly.name)+'"><select aria-label="What it is"><option value="0">on top</option><option value="1"'+(ly.beat?' selected':'')+'>the beat</option></select><label><input type="checkbox"'+(layStart(ly)?' checked':'')+'> on at the start</label><button aria-label="Remove '+esc(ly.name)+'">×</button>';
+  li.innerHTML='<input type="text" maxlength="24" aria-label="Layer name" value="'+esc(ly.name)+'"><select aria-label="What it is"><option value="0">on top</option><option value="1"'+(ly.beat?' selected':'')+'>the beat</option></select>'+(ly.guide?'<span class="dim">for learning. off on stage until you turn it on there.</span>':'<label><input type="checkbox"'+(layStart(ly)?' checked':'')+'> on at the start</label>')+'<button aria-label="Remove '+esc(ly.name)+'">×</button>';
   const[nm,role,on,rm]=[li.querySelector('input[type=text]'),li.querySelector('select'),li.querySelector('input[type=checkbox]'),li.querySelector('button')];
   nm.onchange=()=>{ly.name=nm.value.trim().toLowerCase()||ly.name;saveSong(sg)};
   role.onchange=()=>{ly.beat=role.value==='1';saveSong(sg);stopEd();reload(sg.id)};
-  on.onchange=()=>{ly.on=on.checked;saveSong(sg);stopEd();reload(sg.id)};
+  if(on)on.onchange=()=>{ly.on=on.checked;saveSong(sg);stopEd();reload(sg.id)};
   rm.onclick=async()=>{if(!confirm('remove the layer "'+ly.name+'"?'))return;sg.layers.splice(j,1);await db.del('audio',ly.id).catch(()=>{});saveSong(sg);stopEd();reload(sg.id);paintLayers()};
   ul.append(li)})}
 $('#layAdd').onclick=()=>{audio().catch(()=>{});$('#layFile').click()};
@@ -2066,7 +2068,7 @@ const GF=[1,.7,.45,.2,0];
 function guideLv(sg){if(tab!=='learn')return 1;const d=trData(sg),v=d.gv==null?1:d.gv;return d.gf===false?v:v*GF[d.lv]}
 function paintGv(sg,g){const d=trData(sg),n=Math.round(guideLv(sg)*100);$('#lGv').hidden=g<0||!edGuide;{const b=$('#lGuide');b.setAttribute('aria-pressed',g>=0&&edGuide);b.textContent='guide vocal: '+(edGuide?'on':'off')}$('#lGst').hidden=g<0;$('#lGf').setAttribute('aria-pressed',d.gf!==false);$('#lGs').textContent=n?'guide at '+n+'%.':d.gf!==false&&d.lv===4?'from memory now, so the guide is silent.':'guide silent.'}
 function gvSet(o){const sg=trSong();if(!sg)return;Object.assign(trData(sg),o(trData(sg)));saveSong(sg);sendGuide();paintGv(sg,(sg.layers||[]).findIndex(l=>l.guide))}
-function sendGuide(){const sg=ed();if(tab==='stage')return;if(!sg||at.id!==sg.id)return;const j=(sg.layers||[]).findIndex(l=>l.guide);if(j>=0)send({t:'track',id:sg.id,k:j+1,on:edGuide,lv:guideLv(sg)})}
+function sendGuide(){const sg=ed();/* a show left playing on stage never hears the learn screen's guide */if(tab==='stage'||at.play&&!edPlaying)return;if(!sg||at.id!==sg.id)return;edLay=true;const j=(sg.layers||[]).findIndex(l=>l.guide);if(j>=0)send({t:'track',id:sg.id,k:j+1,on:edGuide,lv:guideLv(sg)})}
 $('#sGuide').onclick=()=>{edGuide=!edGuide;sendGuide();paintGuide()};
 /* open both, line them up, take the beat out: what the pull and the guide vocal both start with */
 async function aiPrep(sg){await audio().catch(()=>{});aiSay('opening the two recordings…',0);
@@ -2175,7 +2177,7 @@ async function prepare(){const its=items();if(!its.length)return;show.idx=clamp(
  keep([a,b,undoOk()&&JB.last.fromId].filter(Boolean));if(b)load(b).catch(()=>{});return true}
 async function stageEnter(){edPlaying=false;sync.on=false;if(at.play&&(!curSong()||at.id!==curSong().id)){send({t:'stop',fade:.05});await new Promise(r=>setTimeout(r,80));at.play=false}
  /* the guide vocal, on for learning, never follows the song on stage: its layers go back to how the song starts */
- if(edLay&&at.id){edLay=false;const s=song(at.id);if(s)resetLayers(s)}
+ if(edLay&&at.id){edLay=false;const s=song(at.id);if(s)resetLayers(s)}else if(at.id&&!at.play)guideOff(at.id);
  if(edTouched&&!at.play&&at.id){edTouched=false;send({t:'cue',id:at.id,s:0});at={...at,s:0,at:ctx?ctx.currentTime:0}}
  send({t:'rate',r:1});rate=1;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='1'));
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');paintStage(true);wake(true);
@@ -2188,7 +2190,7 @@ async function goPlay(){if(show.over&&at.play)return comeIn();let sg=curSong();i
  const tk=++show.tok;show.starting=true;show.panicAt=0;show.panicN=0;{const b=$('#stStall');b.hidden=true;delete b.dataset.retry}paintStage(true);let ok=false;
  try{while(show.turn)await show.turn.catch(()=>{});ok=tk===show.tok&&await prepare()}catch(e){}finally{if(tk===show.tok)show.starting=false}
  if(tk!==show.tok||!ok||!ctx){paintStage(true);return}
- sg=curSong()||sg;if(again||at.id!==sg.id){send({t:'cue',id:sg.id,s:0});at.s=0}
+ sg=curSong()||sg;if(again)guideOff(sg.id);if(again||at.id!==sg.id){send({t:'cue',id:sg.id,s:0});at.s=0}
  const ci=sg.bed?0:(sg.countin|0);send({t:'play',fade:sg.fadeIn||0,count:ci});at.play=true;at.at=ctx.currentTime;if(ci)at.pre=1;show.fadeFired=false;
  // the set clock starts when the sound is heard to move, not on the tap (see stallWatch)
  show.boot={t:performance.now(),tries:0,good:0};goodS=at.s;stallAt=0;stallT=-1;wake(true);paintStage(true)}
