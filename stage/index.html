@@ -377,6 +377,7 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .layers li{flex-wrap:wrap}.layers li input[type=text]{flex:1 1 9em;min-height:38px;padding:4px 8px}
 .layers li select{min-height:38px;padding:4px 8px;font-size:15px}
 .layers li label{font-size:15px}
+.vsteps{margin:8px 0 12px;padding:0 0 0 1.5em}.vsteps li{padding:3px 0}.vsteps b{font-weight:500}.vsteps .ok{color:var(--accent,#8a5240)}
 .vers li{gap:8px;align-items:center}.vers .vt{flex:1 1 100%;font-size:15px}.vers .vt:empty{display:none}.vers .seg output{min-width:5em;font-size:15px}.parts button.ver[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.parts button.ver.going{box-shadow:inset 0 0 0 3px var(--acc)}
 .moves button{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:19px;font-weight:500;touch-action:none}
 .moves button small{font-size:13px;font-weight:400;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -699,10 +700,11 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="bar"><button id="layAdd">add a layer</button></div>
 
   <h2 id="verH">versions</h2>
-  <p class="note">the same song in another cut: without the hook, without a guest's verse, or the full version to rehearse with. they share one set of words, parts and timings. on stage one tap changes version on the next bar, or at once. if a version won't open, the song plays on as it is.</p>
+  <p class="note"><b>bring two cuts of your own song.</b> the same song, at the same speed, exported from the same project: say the full instrumental and one with no hook. they share one set of words, parts and timings, and you swap between them while it plays.</p>
+  <ol class="vsteps" id="verSteps" aria-label="how to add a second cut"></ol>
   <ul class="secs layers vers" id="verList"></ul>
-  <div class="bar"><button id="verAdd">add a version</button><button id="verChk" hidden>check the line-up</button><button id="verUndo" hidden>undo the last change</button></div>
-  <label class="opt" id="verNowL" hidden><span><input type="checkbox" id="verNow"> switch at once</span><small>with a short crossfade, not on the next bar.</small></label>
+  <div class="bar"><button id="verAdd" class="ink">add a second cut</button><button id="verChk" hidden>check the line-up</button><button id="verUndo" hidden>undo the last change</button></div>
+  <label class="opt" id="verNowL" hidden><span><input type="checkbox" id="verNow"> switch at once</span><small>left off, a tap on stage waits for the next bar. either way there's a short crossfade, and undo.</small></label>
   <p class="note" id="verNote" role="status" aria-live="polite"></p>
 
   <h2>spoken word</h2>
@@ -1706,7 +1708,14 @@ const verKeep=sg=>{verWas={id:sg.id,main:sg.mainLabel,v:JSON.stringify(sg.versio
 const verMem=sg=>Math.round([sg,...versOf(sg),...(sg.layers||[]).map(()=>sg)].reduce((a,x)=>a+(+x.dur||+sg.dur||0),0)*(ctx?ctx.sampleRate:48000)*4/1e6);
 const VSAY={ready:'ready for the stage. ',reading:'getting ready. ',out:'loads before the song plays. ',off:'off, so not loaded. '};
 const signed=(n,d)=>(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(d);
-function paintVers(){const sg=ed(),ul=$('#verList');if(!sg)return;const vs=sg.versions||[];ul.innerHTML='';$('#verChk').hidden=$('#verNowL').hidden=!vs.length;$('#verNow').checked=!!sg.verNow;$('#verUndo').hidden=!(verWas&&verWas.id===sg.id);
+/* the four things to do, in order, and which are done. it only reads what's there */
+function verSteps(sg){const vs=sg.versions||[],bad=vs.filter(v=>verIs(sg,v)==='bad').length,off=vs.some(v=>verTalk[v.id]&&verTalk[v.id].fix),seen=vs.length&&vs.every(v=>verTalk[v.id]),up=vs.filter(v=>!v.muted&&verIs(sg,v)==='ready').length;
+ const st=[['the first cut is this song.',sg.demo?'this one is the demo, and it has one cut. it\'s fine to try with, but add your own song under set, then choose it here.':'its words and parts are timed to it.',!sg.demo],
+  ['add the second cut.','pick the other file. it\'s kept with this song, on this device.',vs.length>0],
+  ['check they line up.',!vs.length?'dep. listens to both and says if one starts late, drifts or is louder.':off?'one starts early or late: tap line it up, or nudge it earlier or later, 10 ms a tap. − and + set its level.':bad?'one of them won\'t open. see below.':'nudge it earlier or later, 10 ms a tap, if your ear says so. − and + set its level.',seen&&!off&&!bad],
+  ['swap while it plays.',up?'tap hear it on one, then the other. on stage each cut has its own button, loaded before the song starts.':'on stage each cut gets its own button, loaded before the song starts. if one won\'t open, the song plays on without it.',false]];
+ $('#verSteps').innerHTML=st.map(([h,x,ok])=>'<li><b>'+h+'</b>'+(ok?' <span class="ok">done.</span>':'')+' '+x+'</li>').join('');$('#verAdd').textContent=vs.length?'add another cut':'add a second cut'}
+function paintVers(){const sg=ed(),ul=$('#verList');if(!sg)return;const vs=sg.versions||[];verSteps(sg);ul.innerHTML='';$('#verChk').hidden=$('#verNowL').hidden=!vs.length;$('#verNow').checked=!!sg.verNow;$('#verUndo').hidden=!(verWas&&verWas.id===sg.id);
  const row=(v,main)=>{const li=document.createElement('li'),st=main?'ready':v.muted?'off':verIs(sg,v),t=main?null:verTalk[v.id];
   li.innerHTML='<input type="text" maxlength="40" aria-label="Version name" value="'+esc(main?sg.mainLabel||'full instrumental':v.name)+'">'+(main?'<span class="dim">the main one. the words and parts are timed to it. together they take about '+verMem(sg)+' mb of memory while this song is up.'+(verMem(sg)>250?' that\'s a lot for an older phone: run it in rehearsal first, or untick one.':'')+'</span>':
    '<select aria-label="What it is">'+VROLE.map(([k,l])=>'<option value="'+k+'"'+(k===v.role?' selected':'')+'>'+l+'</option>').join('')+'</select><label><input type="checkbox"'+(v.muted?'':' checked')+'> on stage</label>'+
@@ -1720,7 +1729,7 @@ function paintVers(){const sg=ed(),ul=$('#verList');if(!sg)return;const vs=sg.ve
    li.querySelector('select').onchange=e=>{verKeep(sg);v.role=e.target.value;saveSong(sg);paintVers()};li.querySelector('input[type=checkbox]').onchange=e=>{verKeep(sg);v.muted=!e.target.checked;saveSong(sg);stopEd();reload(sg.id);paintVers()};
    on('rm',async()=>{if(!confirm('remove the version "'+v.name+'" and its audio from this device?'))return;sg.versions=vs.filter(x=>x!==v);if(verWas&&verWas.id===sg.id)verWas=null;saveSong(sg);send({t:'delver',id:sg.id,vid:v.id});await db.del('audio',v.id).catch(()=>{});paintVers()})}
   const cur=at.id===sg.id&&at.play?(at.ver||'main'):null;li.querySelector('[data-a=hear]').setAttribute('aria-pressed',cur===(main?'main':v.id));ul.append(li)};
- if(!vs.length){ul.innerHTML='<li class="dim">just the one. add another cut of the same song and it lines up with this one.</li>';return}
+ if(!vs.length){ul.innerHTML='<li class="dim">just the one cut so far.</li>';return}
  row(null,true);vs.forEach(v=>row(v))}
 $('#verUndo').onclick=()=>{const sg=ed();if(!sg||!verWas||verWas.id!==sg.id)return;const here=new Set((sg.versions||[]).map(v=>v.id));sg.versions=JSON.parse(verWas.v).filter(v=>here.has(v.id)).concat((sg.versions||[]).filter(v=>!verWas.v.includes(v.id)));sg.mainLabel=verWas.main;verWas=null;saveSong(sg);stopEd();reload(sg.id);paintVers();toast('back as it was.')};
 $('#verNow').onchange=e=>{const sg=ed();sg.verNow=e.target.checked||undefined;saveSong(sg)};
