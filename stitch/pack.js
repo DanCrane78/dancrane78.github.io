@@ -22,7 +22,7 @@
 
   const FORMAT = 'stitch-song-pack';
   const VERSION = 1;
-  const TOOLS = ['next-thing', 'draft', 'dep', 'take', 'ident', 'sleeve', 'press'];
+  const TOOLS = ['next-thing', 'draft', 'dep', 'take', 'sleeve', 'ident', 'press'];
   const VERSION_ROLES = ['full-instrumental', 'instrumental', 'backing', 'guest-verse', 'full-vocal', 'full', 'vocal', 'custom', 'other'];
   const ASSET_KINDS = ['instrumental', 'backing', 'vocal', 'audio', 'take-video', 'video', 'cover', 'image', 'document', 'other'];
   /* Embedded dataUrls may only carry media. No text/html, no svg (script),
