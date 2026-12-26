@@ -100,8 +100,15 @@
   });
 
   // ── Live
+  // the list comes from /epk/content.js. a show that has been and gone is left out here, so an old date can't sit on the front page.
+  // "23 Jul 2026" goes the day after, "Feb 2027" when the month is over. anything it can't read as a date stays.
+  function gone(d) {
+    var m = /^(?:(\d{1,2})\s+)?([a-z]{3})[a-z]*\s+(\d{4})$/i.exec(String(d).trim()); if (!m) return false;
+    var k = "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase()); if (k < 0 || k % 3) return false;
+    return (m[1] ? new Date(+m[3], k / 3, +m[1] + 1) : new Date(+m[3], k / 3 + 1, 1)) <= new Date();
+  }
   each(C.shows, function (s) {
-    if (!s.date) return;
+    if (!s.date || gone(s.date)) return;
     $("shows").appendChild(el("li", {}, [el("span", { class: "shows__date", text: s.date }), el("span", { class: "shows__venue", text: s.venue }), el("span", { class: "soft", text: s.city || "" })]));
   });
   each((C.livePhotos || []).slice(0, 6), function (p) { $("live-photos").appendChild(el("li", {}, [el("img", { src: asset(p.src), alt: p.alt || "", loading: "lazy" })])); });
