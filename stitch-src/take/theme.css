@@ -65,7 +65,12 @@
   }
 }
 
-/* the stage changes size as you scroll: the browser must not move the page to make up for it */
+/* the small stage covers the top and the bar covers the bottom: anything the
+   browser scrolls to (keyboard, screen reader) has to land between them */
+@media (max-width: 1023px) and (min-height: 600px) {
+  html { scroll-padding: 18rem 0 6.5rem; }
+}
+/* the stage changes size as you scroll: the page keeps its length, and the browser must not nudge it */
 html,
 body { overflow-anchor: none; }
 html,
