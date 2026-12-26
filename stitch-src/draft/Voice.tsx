@@ -5,7 +5,7 @@ import { clickSamples } from "./playback";
 import type { Pack } from "../shell/spine";
 import {
   EARS_OFF, canHear, durOf, evenOut, forPart, hearsAndTapes, hearsHere, listen, loadVoice, loudness, micProblem, mixDown, mp3File, newComp, newTakeId,
-  newVoiceKey, openTape, pickFor, plainVoice, planSong, saveComp, saveTake, slices, toInt, voiceTarget, wavBytes, wavFile, whyNotKept, wire,
+  newVoiceKey, openTape, pickFor, plainVoice, planSong, saveComp, saveTake, RATE, slices, toInt, voiceTarget, wavBytes, wavFile, whyNotKept, wire,
   sungIn, type Comp, type Doubt, type Mix, type Part, type Plan, type Slice, type Take, type Tape,
 } from "./takes";
 
@@ -205,6 +205,20 @@ export function useVoice(env: VoiceEnv) {
   const hearSong = () => {
     const p = plan();
     return hear(p, slices(p, takesR.current, compR.current), "song", 0, p.length);
+  };
+  /* the kept takes as one buffer that goes round with the beat. lap: how long the beat's own loop is.
+     over a whole track it is the whole song. over a loop or the click it is the part you're on, in whole laps */
+  const laneR = useRef<{ key: string; buffer: AudioBuffer; span: number; zero: number; level: number } | null>(null);
+  const lane = async (lap: number, click: boolean) => {
+    const p = plan(), c = compR.current, whole = p.beat.kind === "track" && !p.beat.wrap, part = here(p), a = whole ? 0 : part.start, b = whole ? p.length : part.end;
+    const s = slices(p, takesR.current, c).filter((x) => x.at < b && x.at + x.dur > a);
+    if (!s.length || !(lap > 0)) return null;
+    const span = whole ? lap : Math.max(1, Math.ceil((b - a) / lap - 0.01)) * lap;
+    const key = JSON.stringify([s.map((x) => [x.take.id, x.at, x.skip, x.dur]), a, b, span, c.level, c.voiceDb, c.beatDb, c.lateMs, beatDb()]);
+    if (laneR.current?.key === key) return laneR.current;
+    const ctx = new OfflineAudioContext(1, Math.ceil(span * RATE) + 1, RATE), m = mix(ctx, p, s);
+    wire(ctx, ctx.destination, { ...m, beat: null, click: null }, a, 0, b);
+    return (laneR.current = { key, buffer: await ctx.startRendering(), span, zero: click ? 0 : a, level: Math.pow(10, -c.beatDb / 20) });
   };
   const hearTake = (t: Take) => {
     const p = plan(), at = (t.scope === "song" ? 0 : (p.parts.find((x) => x.key === t.part) ?? (p.parts[0] as Part)).start) + t.from, s = Math.max(0, at), d = durOf(t) - (s - at);
@@ -523,7 +537,7 @@ export function useVoice(env: VoiceEnv) {
 
   return {
     takes, comp, mode, now, said, deaf, voiceOnly, note, bad, undo, pend, ask, setAsk, file, fresh: file?.key === mixKey, made, plan, here,
-    stop: () => void stopR.current?.(), hearSong, hearTake, record, freestyle, answer, fix, guideOut, sung, dropTake, memo, takeIn, make, clean,
+    stop: () => void stopR.current?.(), lane, hearSong, hearTake, record, freestyle, answer, fix, guideOut, sung, dropTake, memo, takeIn, make, clean,
     bringBack: (id: string) => gone(id, false),
     pick: (part: string, id: string) => setComp({ ...compR.current, k: key(), picks: { ...compR.current.picks, [part]: id } }),
     move: (id: string, part: string) => {

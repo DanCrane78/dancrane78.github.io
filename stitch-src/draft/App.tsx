@@ -14,7 +14,7 @@ import { Grid, Group, type GroupKey, Item, Note, Tools } from "./Menu";
 import { SayBar, SaySettings, useSay } from "./say";
 import { useCoach, type Go } from "./coach";
 import { FinishSheet, FreestyleBar, isFinished, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
-import { dropVoice, newVoiceKey, planSong, voiceIn, voiceOut } from "./takes";
+import { dropVoice, loadVoice, newTakeId, newVoiceKey, planSong, saveComp, saveTake, voiceIn, voiceOut } from "./takes";
 import { api, basePack, songId, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
 import type { Pack } from "../shell/spine";
 import { fileToBase64 } from "../shell/sdk";
@@ -388,8 +388,8 @@ type PadSnapshot = {
 
 const SHEETS = ["write", "track", "voice", "finish", "drafts"] as const;
 // what menu. opens over the pad. drafts. is the one it comes back to
-type Page = "drafts" | "sections" | "pack" | "guest" | "import" | "out";
-const PAGES: Record<Page, string> = { drafts: "drafts.", sections: "sections.", pack: "song pack.", guest: "guest verse.", import: "import words.", out: "words as a file." };
+type Page = "drafts" | "part" | "sections" | "pack" | "guest" | "import" | "out";
+const PAGES: Record<Page, string> = { drafts: "drafts.", part: "move a part.", sections: "sections.", pack: "song pack.", guest: "guest verse.", import: "import words.", out: "words as a file." };
 const RESUME_KEY = "draft-resume";
 function readResume(): { id: number; sheet: (typeof SHEETS)[number]; line: number } | null {
   try {
@@ -688,6 +688,10 @@ export function App() {
   // The part a guest pack goes into, and whether replacing words was agreed.
   const [guestTo, setGuestTo] = useState("");
   const [guestSure, setGuestSure] = useState(false);
+  // The lines on their way to another draft.
+  const [partAt, setPartAt] = useState<{ start: number; end: number } | null>(null);
+  const [partMsg, setPartMsg] = useState("");
+  const [partBusy, setPartBusy] = useState(false);
   const [guestPart, setGuestPart] = useState("");
   const [guestFile, setGuestFile] = useState<File | null>(null);
   const [guestSay, setGuestSay] = useState("");
@@ -1007,6 +1011,12 @@ export function App() {
   const waStartPosRef = useRef(0);
   const waLoopRef = useRef({ start: 0, end: 0, kind: "track" as "track" | "click" });
   const waKeyRef = useRef("");
+  const laneRef = useRef<{ source: AudioBufferSourceNode; gain: GainNode; key: string; level: number } | null>(null);
+  const laneTok = useRef(0);
+  const [withVoice, setWithVoice] = useState(false);
+  const withVoiceRef = useRef(false);
+  // a beat with takes sits a little lower, so there is room for both and it never jumps when you change over
+  const roomRef = useRef(1);
   const clickBufferCacheRef = useRef<{ key: string; buffer: AudioBuffer } | null>(null);
   const preparedKeyRef = useRef("");
   const preparedKindRef = useRef<"whole" | "slice" | "seek" | "click" | "">("");
@@ -1210,6 +1220,8 @@ export function App() {
   const v = useVoice(voiceEnv);
   const vRef = useRef(v);
   vRef.current = v;
+  const hasVoice = v.takes.some((t) => !t.gone);
+  roomRef.current = hasVoice ? 0.8 : 1;
 
   // New words go after the last thing written, never over it.
   function addWords(words: string[], say = "kept. it's on your pad.") {
@@ -1655,6 +1667,7 @@ export function App() {
     setUndoTrackLabel("");
     lastSavedRef.current = JSON.stringify(next);
     setSaveStatus(draft ? "saved." : "new draft.");
+    setPartMsg("");
     setConfirmDeleteId(null);
     setConfirmClear(false);
     if (draft) void restoreKeptTrack(next);
@@ -2714,7 +2727,79 @@ export function App() {
         /* already gone */
       }
     }
+    laneOff();
     if (engineRef.current === "webaudio") engineRef.current = null;
+  }
+
+  /* your voice over the beat. the kept takes are one buffer that
+     goes round on the same clock as the beat, so changing between
+     the beat and the beat with you on it only turns that buffer up
+     or down. the beat itself is never stopped or started. */
+  function laneOff() {
+    const l = laneRef.current;
+    laneRef.current = null;
+    laneTok.current++;
+    if (!l) return;
+    try {
+      l.source.stop();
+    } catch {
+      /* already stopped */
+    }
+    l.source.disconnect();
+    l.gain.disconnect();
+  }
+  const laneLevel = (level: number) => (withVoiceRef.current ? level * (waLoopRef.current.kind === "track" ? volumeRef.current : 1) : 0);
+  function laneFade(ctx: AudioContext) {
+    const l = laneRef.current;
+    if (!l) return;
+    const g = l.gain.gain, to = laneLevel(l.level);
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(g.value, ctx.currentTime);
+    g.linearRampToValueAtTime(to, ctx.currentTime + 0.03);
+  }
+  async function laneOn(): Promise<boolean> {
+    const ctx = audioRef.current, source = waSourceRef.current;
+    if (!ctx || !source || !withVoiceRef.current) return true;
+    const { start, end, kind } = waLoopRef.current, tok = ++laneTok.current;
+    const lane = await vRef.current.lane(end - start, kind === "click").catch(() => null);
+    if (tok !== laneTok.current || waSourceRef.current !== source) return true;
+    if (!lane) {
+      laneOff();
+      return false;
+    }
+    if (laneRef.current?.key === lane.key) {
+      laneFade(ctx);
+      return true;
+    }
+    laneOff();
+    const n = ctx.createBufferSource(), gain = ctx.createGain(), when = Math.max(ctx.currentTime + 0.05, waStartCtxRef.current), lap = end - start;
+    n.buffer = lane.buffer;
+    n.loop = true;
+    n.loopEnd = lane.span;
+    gain.gain.value = 0;
+    n.connect(gain).connect(ctx.destination);
+    n.start(when, wrapIntoLoop(wrapIntoLoop(waStartPosRef.current - start - lane.zero, 0, lap) + when - waStartCtxRef.current, 0, lane.span));
+    laneRef.current = { source: n, gain, key: lane.key, level: lane.level };
+    laneFade(ctx);
+    return true;
+  }
+  function switchVoice(on: boolean) {
+    withVoiceRef.current = on;
+    setWithVoice(on);
+    if (on && trackUrlStateRef.current && !bufferRef.current) {
+      setBackgroundMsg("this browser can only play that beat on its own. an mp3 or wav of it will play with your voice.");
+      return;
+    }
+    if (!intendedRef.current) {
+      startLoop();
+      return;
+    }
+    const ctx = audioRef.current;
+    if (!ctx) return;
+    if (!on) return laneFade(ctx);
+    void laneOn().then((ok) => {
+      if (!ok) setBackgroundMsg("no take is kept for this part yet. voice. at the bottom records one.");
+    });
   }
 
   // Start (or restart) the buffer at a position. The start is
@@ -2735,7 +2820,7 @@ export function App() {
     source.loopEnd = wa.loopEnd;
     const gain = masterGain(ctx);
     gain.gain.value =
-      wa.kind === "click" ? (clickRef.current ? 1 : 0) : volumeRef.current;
+      wa.kind === "click" ? (clickRef.current ? 1 : 0) : volumeRef.current * roomRef.current;
     source.connect(gain);
     const startPos = wrapIntoLoop(pos, wa.loopStart, wa.loopEnd);
     const when = ctx.currentTime + 0.03;
@@ -2746,6 +2831,7 @@ export function App() {
     waLoopRef.current = { start: wa.loopStart, end: wa.loopEnd, kind: wa.kind };
     waKeyRef.current = wa.key;
     engineRef.current = "webaudio";
+    void laneOn();
   }
 
   function currentTrackPos(): number {
@@ -3196,6 +3282,98 @@ export function App() {
     }
     setSheet("write");
   }
+  /* ----- more than one draft on a beat, and parts between them ----- */
+
+  const nameOf = (d: Draft) => d.title.trim() || d.body.split("\n").find((l) => l.trim() && !parseMarker(l))?.trim() || "untitled.";
+  const sameBeat = (d: Draft) => trackName !== "" && d.trackName === trackName && Math.abs(d.trackDuration - trackDuration) < 0.05;
+  // a new draft with this one's beat, tempo, loop and first beat, and no words but the ones it is given
+  async function draftOnBeat(words: string): Promise<{ draft: Draft; beat: boolean }> {
+    const base = (title.trim() || trackName.replace(/\.\w{2,4}$/, "") || "untitled").replace(/\. \d+$/, "").slice(0, 110);
+    const all = (await api.listDrafts({})).drafts;
+    let n = 2;
+    while (all.some((d) => d.title.trim() === `${base}. ${n}`)) n++;
+    const key = trackKeyFor(idRef.current), url = trackUrlStateRef.current;
+    const blob = (await idbGet<StoredTrack>("blobs", key))?.blob ?? (url ? await fetch(url).then((x) => x.blob()).catch(() => null) : null);
+    const meta: TrackMeta = { trackName, trackDuration, loopWhole, loopStart, loopEnd, beatOffset };
+    const { draft } = await api.saveDraft({ id: null, title: `${base}. ${n}`, body: words, lineTimings: [], tempo, loopBars, beatsPerBar, ...meta });
+    const to = trackKeyFor(draft.id), beat = !trackName || Boolean(blob && (await idbPut("blobs", to, { blob, name: trackName, type: blob.type } satisfies StoredTrack)) && (await idbPut("meta", to, meta)));
+    void queryClient.invalidateQueries({ queryKey: ["drafts"] });
+    return { draft, beat };
+  }
+  const NOROOM = "there wasn't room on this device for another copy of the beat, so the new draft only has its name. add it there with add beat.";
+  async function anotherOnBeat() {
+    if (partBusy) return;
+    setPartBusy(true);
+    try {
+      const { draft, beat } = await draftOnBeat("");
+      openDraft(draft);
+      setPendingFocus({ index: 0, caret: 0 });
+      setPadMsg(beat ? "same beat, blank pad. the other one is saved in drafts." : NOROOM);
+    } catch {
+      setPartMsg("that didn't save, so nothing changed. try again.");
+    } finally {
+      setPartBusy(false);
+    }
+  }
+  function openPart(at: { start: number; end: number }) {
+    setPartAt({ start: at.start, end: at.end });
+    setPartMsg("");
+    openPage("part");
+  }
+  /* a part goes on the end of another draft, and only once it is safely there does it leave this one.
+     recordings are timed to the parts around them, so a song that has some gives a copy and keeps its own */
+  async function sendPart(to: Draft | "new", move: boolean) {
+    const at = partAt, was = linesRef.current, session = sessionRef.current;
+    if (!at || partBusy) return;
+    const part = was.slice(at.start, at.end);
+    while (part.length && !(part[part.length - 1] ?? "").trim()) part.pop();
+    if (!part.some((l) => l.trim())) return setPartMsg("there's nothing in that part yet.");
+    setPartBusy(true);
+    setPartMsg("");
+    try {
+      const i = sections.findIndex((x) => x.markerLine != null && x.start === at.start && x.end === at.end);
+      const key = i < 0 ? "" : (v.plan().parts.find((p) => p.i === i)?.key ?? "");
+      const sung = key ? v.takes.filter((t) => !t.gone && t.scope === "part" && t.part === key) : [];
+      const made = to === "new" ? await draftOnBeat("") : null;
+      const target = made?.draft ?? (await api.listDrafts({})).drafts.find((d) => d.id === (to as Draft).id);
+      if (!target) throw new Error("that draft has gone. pick another.");
+      const body = [target.body.replace(/\s+$/, ""), part.join("\n")].filter(Boolean).join("\n\n");
+      if (body.length > 50000) throw new Error("that is more than one draft holds, so nothing moved.");
+      let voiceKey = target.voice ?? "";
+      if (sung.length) {
+        const there = parseSections(linesFromBody(body)), last = there[there.length - 1], n = last?.name.toLowerCase() ?? "";
+        const goes = `${n}#${there.filter((x) => x.markerLine != null && x.name.toLowerCase() === n).length}`;
+        voiceKey ||= newVoiceKey();
+        const comp = (await loadVoice(voiceKey)).comp, picks = { ...comp.picks };
+        for (const t of sung) {
+          const id = newTakeId(voiceKey);
+          await saveTake({ ...t, id, part: goes });
+          if (v.comp.picks[key] === t.id) picks[goes] = id;
+        }
+        await saveComp({ ...comp, picks });
+      }
+      const { id, updatedAt: _u, ...rest } = target;
+      await api.saveDraft({ ...rest, id, body, ...(voiceKey ? { voice: voiceKey } : {}) });
+      void queryClient.invalidateQueries({ queryKey: ["drafts"] });
+      if (session !== sessionRef.current) return;
+      const what = i < 0 ? `${part.length} ${part.length === 1 ? "line" : "lines"}` : `the ${sectionLabel(sections[i] as (typeof sections)[number], sections.length)}`;
+      const said = `at the end of ${nameOf({ ...target, body })}${sung.length ? `, with ${sung.length} ${sung.length === 1 ? "take" : "takes"}` : ""}.${made && !made.beat ? ` ${NOROOM}` : ""}`;
+      setSelectMode(false);
+      if (move && linesRef.current === was) {
+        const next = [...was.slice(0, at.start), ...was.slice(at.end)];
+        applyPadEdit(next.length ? next : [""], { line: Math.max(0, Math.min(at.start, next.length - 1)), offset: 0 }, "the part that moved", `${what} moved. it's ${said} undo puts it back here too.`);
+      } else {
+        clearPadSelection();
+        setPadMsg(`${what} copied. it's ${said}`);
+      }
+      setSheet("write");
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      setPartMsg(/moved\.$|another\.$/.test(m) ? m : "that didn't save, so nothing was taken out of this draft. try again.");
+    } finally {
+      setPartBusy(false);
+    }
+  }
   function openRhyme() {
     setRhymeOpen(true);
     if (look.just) setLook({ ...look, just: false });
@@ -3582,9 +3760,16 @@ export function App() {
     const el = trackElRef.current;
     if (el && preparedKindRef.current !== "click") el.volume = trackVolume;
     if (waGainRef.current && waLoopRef.current.kind === "track") {
-      waGainRef.current.gain.value = trackVolume;
+      waGainRef.current.gain.value = trackVolume * roomRef.current;
+      if (audioRef.current) laneFade(audioRef.current);
     }
-  }, [trackVolume]);
+  }, [trackVolume, hasVoice]);
+
+  // Another part, another take or a new level: the voice follows, the beat carries on.
+  useEffect(() => {
+    if (withVoice && playing && engineRef.current === "webaudio") void laneOn();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusSectionIndex, v.takes, v.comp, sections.length]);
 
   useEffect(() => {
     const el = trackElRef.current;
@@ -5623,6 +5808,7 @@ export function App() {
         ? `${sectionLabel(focusSection, sections.length)}.`
         : "from the top.";
   const restartLabel = `start again. back to the start of ${hasMarkedSections ? `the ${sectionLabel(focusSection, sections.length)} section` : "the song"}. ${playing ? "keeps playing." : "plays from there."}`;
+  const addBeat = onPad && !quiet && !trackUrl;
   const sectionState = playing
     ? trackUrl && loopWhole
       ? `${activeLabel}. bar ${Math.min(activeBars, syncedBarInSection + 1)} of ${activeBars}.`
@@ -5712,15 +5898,20 @@ export function App() {
         </div>
       </header>
 
-      <div className={`app-state shrink-0 ${quiet || !(playing || trackName || say.on || backgroundMsg || backupOffer || (coach.line && onPad)) ? "" : "border-b border-[var(--border)]"}`}>
+      <div className={`app-state shrink-0 ${quiet || !(playing || trackName || addBeat || hasVoice || say.on || backgroundMsg || backupOffer || (coach.line && onPad)) ? "" : "border-b border-[var(--border)]"}`}>
         <SayBar s={say} />
         {coach.line && !quiet && onPad && (
           <button type="button" className="mx-auto flex min-h-11 w-full app-inner max-w-3xl items-center px-3 text-left text-sm sm:px-4" onClick={() => setSheet("finish")}>
             <span className="min-w-0 truncate">{coach.line}</span>
           </button>
         )}
-        <div className={`mx-auto w-full app-inner max-w-3xl items-center gap-3 px-3 py-1 sm:px-4 ${quiet || (!playing && !trackName) ? "hidden" : "flex"}`}>
-          <p aria-live="polite" className="min-w-0 flex-1 truncate text-sm">
+        <div className={`mx-auto w-full app-inner max-w-3xl items-center gap-3 px-3 py-1 sm:px-4 ${quiet || !(playing || trackName || addBeat) ? "hidden" : "flex"}`}>
+          {addBeat && (
+            <button type="button" aria-label="add beat. your own audio file" className="app-add-beat min-h-11 shrink-0 border border-[var(--text)] px-3" onClick={() => startBeatRef.current?.click()}>
+              add beat.
+            </button>
+          )}
+          <p aria-live="polite" className={`min-w-0 flex-1 truncate text-sm ${playing || trackName ? "" : "invisible"}`}>
             <span className="text-[var(--brick-text)]">{sectionState}</span>{" "}
             {loopState} {tempo} bpm.
             {trackUrl && (
@@ -5742,7 +5933,7 @@ export function App() {
               start again.
             </button>
           )}
-          <div aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
+          <div aria-hidden="true" className={`flex shrink-0 items-center gap-1.5 ${playing || trackName ? "" : "invisible"}`}>
             {Array.from({ length: beatsPerBar }, (_, i) => (
               <span
                 key={i}
@@ -5764,6 +5955,15 @@ export function App() {
             ))}
           </div>
         </div>
+        {hasVoice && !quiet && onPad && (
+          <div role="group" aria-label="what you hear" className="app-hear mx-auto flex w-full app-inner max-w-3xl px-3 pb-1.5 sm:px-4">
+            {[false, true].map((on) => (
+              <button key={String(on)} type="button" disabled={freeUp} aria-pressed={withVoice === on} className={`min-h-11 flex-1 border border-[var(--text)] px-2 ${on ? "border-l-0" : ""} ${withVoice === on ? "bg-[var(--text)] text-[var(--bg)]" : ""} disabled:opacity-40`} onClick={() => switchVoice(on)}>
+                {on ? "with my voice." : trackName ? "beat only." : "click only."}
+              </button>
+            ))}
+          </div>
+        )}
         {backgroundMsg && (
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1.5 sm:px-4">
             <p aria-live="polite" className="min-w-0 flex-1 text-sm text-[var(--brick-text)]">
@@ -7279,6 +7479,19 @@ export function App() {
             >
               paste.
             </button>
+            <button
+              type="button"
+              aria-label="send the selected lines to another draft"
+              disabled={!padSelection}
+              className={`${smallButton} disabled:opacity-35`}
+              onClick={() => {
+                if (!padSelection) return;
+                const { start, end } = normalizeSelection(lines, padSelection);
+                openPart({ start: start.line, end: end.line + 1 });
+              }}
+            >
+              send.
+            </button>
             {padUndo && (
               <button
                 type="button"
@@ -7594,6 +7807,45 @@ export function App() {
                 </Grid>
               </div>
             )}
+            {page === "part" && partAt && (() => {
+              const whole = sections.filter((x) => lines.slice(x.start, x.end).some((l) => l.trim()));
+              const at = (x: { start: number; end: number }) => x.start === partAt.start && x.end === partAt.end;
+              const called = (x: (typeof sections)[number]) => {
+                const name = sectionLabel(x, sections.length), like = whole.filter((y) => sectionLabel(y, sections.length) === name);
+                return like.length > 1 ? `${name} ${like.indexOf(x) + 1}.` : `${name}.`;
+              };
+              const kept = v.takes.some((t) => !t.gone), others = drafts.filter((d) => d.id !== activeId).sort((a, b) => Number(sameBeat(b)) - Number(sameBeat(a)));
+              const first = lines.slice(partAt.start, partAt.end).find((l) => l.trim() && !parseMarker(l)) ?? "";
+              const row = (key: string, name: string, about: string, to: Draft | "new") => (
+                <li key={key} className="flex items-center gap-2 border-b border-[var(--border)] py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-base">{name}</span>
+                    {about && <span className="block text-sm text-[var(--dim)]">{about}</span>}
+                  </span>
+                  {!kept && <button type="button" disabled={partBusy} aria-label={`move it to ${name}`} className="min-h-11 shrink-0 bg-[var(--text)] px-3 text-[var(--bg)]" onClick={() => void sendPart(to, true)}>move.</button>}
+                  <button type="button" disabled={partBusy} aria-label={`copy it to ${name}`} className="min-h-11 shrink-0 border border-[var(--text)] px-3" onClick={() => void sendPart(to, false)}>copy.</button>
+                </li>
+              );
+              return (
+                <div className="app-part flex flex-col gap-3">
+                  <h2 className="text-base">move a part.</h2>
+                  <div role="group" aria-label="which part to move" className="flex flex-wrap gap-2">
+                    {!whole.some(at) && <button type="button" aria-pressed className={`${toggleButton(true)} min-h-11`}>{partAt.end - partAt.start} {partAt.end - partAt.start === 1 ? "line" : "lines"} you picked.</button>}
+                    {whole.map((x) => (
+                      <button key={x.start} type="button" aria-pressed={at(x)} className={`${toggleButton(at(x))} min-h-11`} onClick={() => setPartAt({ start: x.start, end: x.end })}>{called(x)}</button>
+                    ))}
+                  </div>
+                  <p className="truncate text-sm text-[var(--dim)]">{first || "no words in it yet."}</p>
+                  <p className="text-base">where to? it goes on the end.</p>
+                  {partMsg && <p role="alert" className="text-sm text-[var(--brick-text)]">{partMsg}</p>}
+                  <ul className="flex flex-col">
+                    {row("new", trackName ? "a new draft on this beat." : "a new draft.", "", "new")}
+                    {others.map((d) => row(String(d.id), nameOf(d), sameBeat(d) ? "same beat." : d.trackName, d))}
+                  </ul>
+                  {kept && <Note>this song has recordings timed to its parts, so it gives a copy, and takes of that part go with it. to take the part out here, use delete section. after.</Note>}
+                </div>
+              );
+            })()}
             {page === "drafts" && (
             <div>
               <div className="mb-2 flex items-center justify-between">
@@ -7613,6 +7865,12 @@ export function App() {
                   new draft.
                 </button>
               </div>
+              {trackUrl && (
+                <button type="button" disabled={partBusy} className="mb-2 min-h-11 w-full border border-[var(--text)] px-3 text-left" onClick={() => void anotherOnBeat()}>
+                  another draft on this beat.
+                </button>
+              )}
+              {partMsg && <p role="alert" className="mb-2 text-sm text-[var(--brick-text)]">{partMsg}</p>}
               {drafts.length === 0 ? (
                 <p className="text-sm text-[var(--dim)]">nothing saved yet. start writing and it saves itself.</p>
               ) : (
@@ -7642,7 +7900,7 @@ export function App() {
                           <span className={draft.id === activeId ? "text-[var(--brick-text)]" : undefined}>
                             {label}
                           </span>{" "}
-                          <span className="text-sm text-[var(--dim)]">{when}.</span>
+                          <span className="text-sm text-[var(--dim)]">{draft.id !== activeId && sameBeat(draft) ? "same beat. " : ""}{when}.</span>
                         </button>
                         {confirmDeleteId === draft.id ? (
                           <>
@@ -8135,7 +8393,7 @@ export function App() {
       {sheet === "menu" && (
         <section aria-label="menu" className="app-menu app-sheet app-sheet-open">
           <div className="mx-auto w-full app-inner max-w-3xl px-4 pb-6">
-            <Group id="song" name="song." what="new, demo, drafts, resume, rename, sections, start again, import words, beat, voice memo, song pack, guest verse." open={group === "song"} flip={flipGroup}>
+            <Group id="song" name="song." what="new, demo, drafts, resume, rename, sections, move a part, start again, import words, voice memo, song pack, guest verse." open={group === "song"} flip={flipGroup}>
               <Grid>
                 <Item name="new blank pad." about="this one stays in drafts." go={newBlank} />
                 <Item name="demo song." label="demo song. try it" about="a finished one, to try." go={() => (setSheet("write"), void tryDemo())} />
@@ -8143,9 +8401,9 @@ export function App() {
                 <Item name="resume." about={lastOther ? lastOther.title.trim() || lastOther.body.split("\n").find((l) => l.trim() && !parseMarker(l))?.trim() || "untitled." : "no other draft yet."} off={!lastOther} go={() => lastOther && openDraft(lastOther)} />
                 <Item name="rename." about={title.trim() || "untitled."} go={() => (setSheet("write"), titleBox.current?.focus(), titleBox.current?.select())} />
                 <Item name="sections." about="verse, chorus, bridge, bars." go={() => openPage("sections")} />
+                <Item name="move a part." about="to another draft, or copy it." off={!body.trim()} go={() => openPart(focusSection)} />
                 <Item name="start again." label={restartLabel} about={`play it from ${hasMarkedSections ? "this section" : "the top"}.`} off={freeUp} go={() => (setSheet("write"), restartSection())} />
                 <Item name="import words." about="from notes, a file, or pasted." go={() => openPage("import")} />
-                <Item name="add a beat." label="add a beat. your own audio file" about={trackName || "your own audio file."} go={() => (trackName ? openAt("track") : startBeatRef.current?.click())} />
                 <Item name="voice memo." label="voice memo. bring one in" about="bring one in as a take." go={() => startMemoRef.current?.click()} />
                 <Item name="song pack." about="the whole song in one file." go={() => openPage("pack")} />
                 <Item name="guest verse." about="give someone one part." go={() => openPage("guest")} />
@@ -8219,7 +8477,7 @@ export function App() {
               <LookSettings look={look} set={setLook} button={toggleButton} />
               <Note>these stay how you leave them, on this device.</Note>
             </Group>
-            <Group id="beat" name="beat." what="own beat, tempo, first beat, loop, click." open={group === "beat"} flip={flipGroup}>
+            <Group id="beat" name="beat." what="own beat, another draft on it, tempo, first beat, loop, click." open={group === "beat"} flip={flipGroup}>
               <div className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 text-base tabular-nums">tempo. {tempo} bpm.</span>
                 <button type="button" aria-label="tempo down" className={`${smallButton} min-h-11 w-12`} onClick={() => setTempoManual((t) => Math.max(40, t - 1))}>−</button>
@@ -8228,6 +8486,7 @@ export function App() {
               </div>
               <Grid>
                 <Item name="own beat." about={trackName || "add your own audio file."} go={() => openAt("track", "top")} />
+                <Item name="another draft." label="another draft. on this beat" about={trackUrl ? `on this beat. ${drafts.filter((d) => d.id !== activeId && sameBeat(d)).length + 1} so far.` : "once a beat is in."} off={!trackUrl || partBusy} go={() => void anotherOnBeat()} />
                 <Item name="first beat." about={trackUrl ? `at ${fmtTimeCents(beatOffset)}.` : "once a beat is in."} go={() => (setTrackDetailsOpen(true), openAt("track", "first"))} />
                 <Item name="loop." about={trackUrl ? loopState : "once a beat is in."} go={() => openAt("track", "loop")} />
                 <Item name="click." about={trackUrl ? "over the beat, or on its own." : "on its own."} go={() => openAt("track", "click")} />
