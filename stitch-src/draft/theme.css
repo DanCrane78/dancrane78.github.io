@@ -311,6 +311,15 @@ body .app-root :is(.app-header, .app-just).pt-safe { padding-top: env(safe-area-
 /* the row over the pad stays one row on the smallest phones */
 @media (max-width: 359px) { .app-state :is(.app-add-beat, .app-add-part, .app-rhyme-now, .app-rec) { padding-inline: 0.35rem; } }
 
+/* voice. the words keep the page, the recording sits under them, and more. gives the takes the room */
+.app-voice { max-height: 47%; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.app-voice-tall { max-height: calc(100% - 6rem); }
+html.kb-pad .app-voice { max-height: 7rem; }
+/* on its side: the words on the left, the recording on the right */
+.app-landscape:not(.app-split) .app-padwrap:has(> .app-voice) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.app-landscape:not(.app-split) .app-padwrap > .app-voice { grid-column: 2; grid-row: 1 / span 9; max-height: none; border-top: 0; border-left: 1px solid var(--border); }
+.app-landscape:not(.app-split) .app-padwrap:has(> .app-voice) > :not(.app-voice) { grid-column: 1; }
+
 /* rhyme help gives way before the words do: two lines of the pad always show */
 .app-pad { min-height: min(6rem, 26dvh); }
 

@@ -715,13 +715,20 @@ const leftAt = (env: VoiceEnv): string => {
     return "";
   }
 };
-/* the words of what you're recording, with the line you should be on */
-export type Cue = { rows: { i: number; text: string; marker: boolean }[]; on: number | null };
-export function VoiceSheet({ v, env, cue, finish }: { v: Voice; env: VoiceEnv; cue: Cue | null; finish: () => void }) {
+/* voice. the page is the pad, just as it is on write. this is what sits along the bottom of it:
+   the part, record, and under them the takes and the sound. tap a line and its part is picked; pick a part and the pad goes to it */
+export function VoiceSheet({ v, env, go, finish }: { v: Voice; env: VoiceEnv; go: (section: number) => void; finish: () => void }) {
   const p = v.plan(), first = v.here(p), [where, setWhere] = useState<string>(() => leftAt(env) || first.key), memoR = useRef<HTMLInputElement | null>(null), [askDel, setAskDel] = useState("");
   const part = where === "song" ? null : (p.parts.find((x) => x.key === where) ?? first), live = v.takes.filter((t) => !t.gone), gone = v.takes.filter((t) => t.gone);
   const list = part ? forPart(v.takes, part) : live.filter((t) => t.scope === "song"), chosen = part && pickFor(part, v.takes, v.comp), lost = live.filter((t) => t.scope === "part" && !p.parts.some((x) => x.key === t.part));
   useEffect(() => lsSet(PART, JSON.stringify([env.voice, env.at, where])), [env.voice, env.at, where]);
+  const was = useRef(env.at), [tall, setTall] = useState(false);
+  useEffect(() => {
+    if (was.current === env.at) return;
+    was.current = env.at;
+    if (v.mode !== "rec" && where !== "song") setWhere(v.here(v.plan()).key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [env.at]);
   const recOn = v.mode === "rec", busy = ["starting", "ending", "mix", "free"].includes(v.mode), playing = v.mode === "play";
   const row = (t: Take, choose: boolean) => (
     <li key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--border)] py-2">
@@ -747,30 +754,26 @@ export function VoiceSheet({ v, env, cue, finish }: { v: Voice; env: VoiceEnv; c
   );
   const c = v.comp, amt = (n: number) => (n === 0 ? "as it is." : `${Math.abs(n)} ${n > 0 ? "up" : "down"}.`);
   return (
-    <section aria-label="voice" className="app-voice app-sheet app-sheet-open">
-      <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-4 px-4 py-4">
-        <div>
-          <h2 className="text-lg">sing it over the beat.</h2>
-          <p className="text-sm">{TRUTH}</p>
-          <p className="mt-1 text-sm text-[var(--dim)]">{HEAD}</p>
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="which part">
-          {p.parts.map((x) => <button key={x.key} type="button" disabled={recOn} aria-pressed={part?.key === x.key} className={chip(part?.key === x.key)} onClick={() => setWhere(x.key)}>{x.name}.{pickFor(x, v.takes, c) ? <span aria-label="has a voice"> ■</span> : ""}</button>)}
-          {p.marked && <button type="button" disabled={recOn} aria-pressed={!part} className={chip(!part)} onClick={() => setWhere("song")}>whole song.</button>}
-        </div>
-        {recOn && cue && cue.rows.length > 0 && (
-          <div aria-label="the words" role="group" className="app-cue max-h-[45vh] overflow-y-auto border border-[var(--border)] py-1 text-[length:var(--pad-type)] leading-[1.45]">
-            {cue.rows.map((x) => <p key={x.i} ref={cue.on === x.i ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined} aria-current={cue.on === x.i || undefined} className={`px-3 py-1 ${x.marker ? "text-[var(--brick-text)]" : ""}`} style={cue.on === x.i ? { background: "color-mix(in srgb, var(--brick) 22%, transparent)" } : undefined}>{x.text}</p>)}
+    <section aria-label="voice" className={`app-voice shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)] ${tall && !recOn ? "app-voice-tall" : ""}`}>
+      <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
+        {!recOn && (
+          <div className="flex items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" role="group" aria-label="which part">
+              {p.parts.map((x) => <button key={x.key} type="button" aria-pressed={part?.key === x.key} className={chip(part?.key === x.key)} onClick={() => (setWhere(x.key), go(x.i))}>{x.name}.{pickFor(x, v.takes, c) ? <span aria-label="has a voice"> ■</span> : ""}</button>)}
+              {p.marked && <button type="button" aria-pressed={!part} className={chip(!part)} onClick={() => setWhere("song")}>whole song.</button>}
+            </div>
+            <button type="button" aria-expanded={tall} aria-label={tall ? "less. give the words more room" : "more. give the takes more room"} className="min-h-11 shrink-0 px-1 text-sm underline underline-offset-4" onClick={() => setTall(!tall)}>{tall ? "less." : "more."}</button>
           </div>
         )}
         <div className="flex items-center gap-3">
           <button type="button" disabled={busy} className={`${brick} min-w-0 flex-1 text-xl`} onClick={() => (recOn ? v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
           {recOn && <Level v={v} />}
         </div>
-        <p aria-live="polite" className="-mt-2 text-sm text-[var(--dim)]">
+        <p aria-live="polite" className="text-sm text-[var(--dim)]">
           {recOn ? (v.now.t < (part?.start ?? 0) ? "one bar to count you in." : `recording. ${mmss(v.now.t - (part?.start ?? 0))}`) : `${env.hasTrack ? "" : "no beat yet, so you'll hear the click. it isn't in the file. "}${p.marked ? "one bar counts you in, and it stops by itself at the end." : "one bar counts you in. stop when you're done."}`}
         </p>
         <Says v={v} />
+        {!recOn && <>
         {list.length > 0 && (
           <div data-at="takes">
             <h3 className="text-base">{part ? `comp. pick the best ${p.marked ? part.name : "take"}.` : "whole song takes."}</h3>
@@ -810,7 +813,8 @@ export function VoiceSheet({ v, env, cue, finish }: { v: Voice; env: VoiceEnv; c
           <button type="button" disabled={recOn || busy} className={small} onClick={() => memoR.current?.click()}>bring in a voice memo.</button>
           {gone.length > 0 && <button type="button" className={small} onClick={() => gone.forEach((t) => v.bringBack(t.id))}>bring back {gone.length} deleted.</button>}
         </div>
-        <p className="text-sm text-[var(--dim)]">your voice stays on this device until you share or download it.</p>
+        <p className="text-sm text-[var(--dim)]">{HEAD} {TRUTH} your voice stays on this device until you share or download it.</p>
+        </>}
       </div>
     </section>
   );

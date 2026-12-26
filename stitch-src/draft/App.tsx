@@ -13,7 +13,7 @@ import { LookSettings, coloursOf, dress, keepLook, readLook, rootStyleOf, type L
 import { Grid, Group, type GroupKey, Item, Note, Tools } from "./Menu";
 import { SayBar, SaySettings, useSay } from "./say";
 import { useCoach, type Go } from "./coach";
-import { type Cue, FinishSheet, FreestyleBar, isFinished, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
+import { FinishSheet, FreestyleBar, isFinished, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
 import { dropVoice, loadVoice, newTakeId, newVoiceKey, planSong, saveComp, saveTake, voiceIn, voiceOut } from "./takes";
 import { api, basePack, songId, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
 import type { Pack } from "../shell/spine";
@@ -800,7 +800,7 @@ export function App() {
   useEffect(() => {
     const on = document.activeElement;
     // the keyboard goes when the pad is covered. sideways the pad is still there beside the beat
-    if (sheet !== "write" && !splitOpenRef.current && on instanceof HTMLTextAreaElement && on.closest(".app-pad")) on.blur();
+    if (sheet !== "write" && sheet !== "voice" && !splitOpenRef.current && on instanceof HTMLTextAreaElement && on.closest(".app-pad")) on.blur();
     if (sheet !== "menu") return;
     const out = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.defaultPrevented) setSheet("write");
@@ -978,7 +978,7 @@ export function App() {
   const trackSheetOpen = sheet === "track";
   const effectiveTrackOpen = trackSheetOpen || effectiveLandscape;
   const splitOpenRef = useRef(false);
-  splitOpenRef.current = effectiveLandscape && Boolean(trackUrl);
+  splitOpenRef.current = effectiveLandscape && Boolean(trackUrl) && sheet !== "voice";
   const [detection, setDetection] = useState<TempoEstimate | null>(null);
   const [detectionStatus, setDetectionStatus] = useState<
     "idle" | "listening" | "done" | "failed"
@@ -1152,6 +1152,7 @@ export function App() {
   const [quick, setQuick] = useState<{ word: string; line: number; from: number; to: number; swap: boolean } | null>(null);
   function quickRhyme() {
     if (quick) return setQuick(null);
+    if (rhymeOpen) return setRhymeOpen(false);
     const line = focusLine, value = linesRef.current[line] ?? "", el = caretRef.current === line ? rowRefs.current.get(line) : undefined;
     if (parseMarker(value)) return setPadMsg("that line is a section marker. tap a line of words first.");
     const a = el?.selectionStart ?? value.length, z = el?.selectionEnd ?? value.length, picked = a < z;
@@ -1159,7 +1160,8 @@ export function App() {
     const hit = picked ? words.filter((x) => x.from < z && x.to > a).pop() : (words.find((x) => x.from <= a && x.to >= a) ?? [...words].reverse().find((x) => x.to <= a) ?? words[0]);
     let word = hit?.w ?? "";
     if (!word) for (let i = line - 1; i >= 0 && !word; i--) if (!parseMarker(linesRef.current[i] ?? "")) word = endWord(linesRef.current[i] ?? "");
-    if (!word) return setPadMsg("write a word first, then rhyme. finds what goes with it.");
+    // nothing written: the dictionary itself, with a box to type a word in
+    if (!word) return rhymeOpen ? setRhymeOpen(false) : openRhyme();
     setMarking(false);
     setRhymeOpen(false);
     setPadMsg("");
@@ -1260,14 +1262,21 @@ export function App() {
   const [marking, setMarking] = useState(false), [markSide, setMarkSide] = useState<{ line: number; above: boolean } | null>(null);
   useEffect(() => {
     const pad = padRef.current;
-    if (!(marking || quick) || !pad) return;
+    if (!(marking || quick || sheet === "voice") || !pad) return;
     // what's under the pad grows as it fills, so keep the line in view as the pad shrinks
     const see = () => scrollLineIntoPad(focusLine, "nearest"), watch = new ResizeObserver(see);
     see();
     watch.observe(pad);
     return () => watch.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marking, quick, focusLine]);
+  }, [marking, quick, focusLine, sheet]);
+  // going somewhere else shuts what was open under the words
+  useEffect(() => {
+    if (sheet === "write") return;
+    setMarking(false);
+    setQuick(null);
+    setRhymeOpen(false);
+  }, [sheet]);
   const markText = (lines[focusLine] ?? "").trim(), markAbove = markSide?.line === focusLine ? markSide.above : lines.slice(focusLine + 1).some((l) => l.trim());
   // the line you should be on stays in view while you record
   useEffect(() => {
@@ -1275,21 +1284,19 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cue?.on]);
 
-  /* the words of what's being recorded, and the line you should be on:
+  /* the line you should be on:
      by the times you tapped if every line there has one, else spread
      evenly over the part. a pad with no parts has no end, so no guess */
-  function cueNow(): Cue | null {
+  function cueNow(): { on: number | null } | null {
     if (v.mode !== "rec") return null;
-    const plan = v.plan(), only = plan.parts.find((x) => x.key === v.now.id), b = plan.beat, span = b.kind === "track" ? b.b - b.a : 0, rows: Cue["rows"] = [];
+    const plan = v.plan(), only = plan.parts.find((x) => x.key === v.now.id), b = plan.beat, span = b.kind === "track" ? b.b - b.a : 0;
     let on: number | null = null;
     for (const part of only ? [only] : plan.parts) {
       const s = sections[part.i], sung: number[] = [];
       if (!s) continue;
       for (let i = s.start; i < (plan.marked ? s.end : lines.length); i++) {
-        const text = lines[i] ?? "", marker = Boolean(parseMarker(text));
-        if (!text.trim()) continue;
-        rows.push({ i, text, marker });
-        if (!marker) sung.push(i);
+        const text = lines[i] ?? "";
+        if (text.trim() && !parseMarker(text)) sung.push(i);
       }
       if (!sung.length) continue;
       const t = v.now.t, tapped = sung.map((i) => lineTimings[i]);
@@ -1307,7 +1314,7 @@ export function App() {
         });
       }
     }
-    return { rows, on };
+    return { on };
   }
 
   // New words go after the last thing written, never over it.
@@ -2177,7 +2184,7 @@ export function App() {
     // (and pop the keyboard) over the sheet. Sideways, the pad is
     // beside the waveform and focus is welcome. write. lands the
     // caret here either way.
-    if (sheet === "write" || sheet === "drafts" || splitOpenRef.current) {
+    if (sheet === "write" || sheet === "voice" || sheet === "drafts" || splitOpenRef.current) {
       setPendingFocus({
         index: focusIndex,
         caret: over ? (next[focusIndex] ?? "").length : kind === "instrumental" ? markerText.length : 0,
@@ -3492,6 +3499,7 @@ export function App() {
   }
   function openRhyme() {
     setRhymeOpen(true);
+    setRhymeHelp(true);
     if (look.just) setLook({ ...look, just: false });
     setSheet("write");
     window.setTimeout(() => scrollLineIntoPad(focusLine, "nearest"), 80);
@@ -5886,8 +5894,8 @@ export function App() {
     );
   }
 
-  const freeUp = v.ask || Boolean(v.pend) || v.mode === "free" || (sheet === "write" && (v.mode === "rec" || v.mode === "starting" || v.mode === "ending"));
-  const onPad = sheet === "write";
+  const freeUp = v.ask || Boolean(v.pend) || v.mode === "free" || ((sheet === "write" || sheet === "voice") && (v.mode === "rec" || v.mode === "starting" || v.mode === "ending"));
+  const onPad = sheet === "write", padUp = onPad || sheet === "voice"; // voice. is the same page, with its own row of things along the bottom
   // sing the part you're in without leaving the words
   const recPart = loaded && body.trim() && !look.just ? v.here(v.plan()) : null, recName = recPart && (sections.some((s) => s.markerLine != null) ? recPart.name : "a voice note");
   const recBtn = recPart && onPad && (
@@ -5911,7 +5919,7 @@ export function App() {
 
   // Sideways with a track, waveform and pad share the stage.
   // Everywhere else a sheet overlays the pad at its full size.
-  const splitOpen = effectiveLandscape && Boolean(trackUrl);
+  const splitOpen = effectiveLandscape && Boolean(trackUrl) && sheet !== "voice"; // on voice. the recording sits beside the words instead
   const loopState = trackUrl
     ? loopWhole
       ? "loop whole track."
@@ -5937,7 +5945,7 @@ export function App() {
         ? `${sectionLabel(focusSection, sections.length)}.`
         : "from the top.";
   const restartLabel = `start again. back to the start of ${hasMarkedSections ? `the ${sectionLabel(focusSection, sections.length)} section` : "the song"}. ${playing ? "keeps playing." : "plays from there."}`;
-  const addBeat = onPad && !quiet && !trackUrl;
+  const addBeat = padUp && !quiet && !trackUrl;
   const sectionState = playing
     ? trackUrl && loopWhole
       ? `${activeLabel}. bar ${Math.min(activeBars, syncedBarInSection + 1)} of ${activeBars}.`
@@ -6034,24 +6042,24 @@ export function App() {
             <span className="min-w-0 truncate">{coach.line}</span>
           </button>
         )}
-        <div className={`mx-auto w-full app-inner max-w-3xl flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1 sm:flex-nowrap sm:gap-x-3 sm:px-4 ${quiet || !(playing || trackName || addBeat || (onPad && !quiet)) ? "hidden" : "flex"}`}>
+        <div className={`mx-auto w-full app-inner max-w-3xl flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1 sm:flex-nowrap sm:gap-x-3 sm:px-4 ${quiet || !(playing || trackName || addBeat || (padUp && !quiet)) ? "hidden" : "flex"}`}>
           {addBeat && (
             <button type="button" aria-label="add beat. your own audio file" className="app-add-beat min-h-11 shrink-0 border border-[var(--text)] px-3" onClick={() => startBeatRef.current?.click()}>
               add beat.
             </button>
           )}
-          {onPad && !quiet && (
+          {padUp && !quiet && (
             <button type="button" disabled={freeUp} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" className={`app-add-part min-h-11 shrink-0 border border-[var(--text)] px-3 disabled:opacity-40 ${marking ? "bg-[var(--text)] text-[var(--bg)]" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => (setQuick(null), setMarking(!marking))}>
               add part.
             </button>
           )}
-          {onPad && !quiet && rhymeHelp && Boolean(body.trim()) && (
-            <button type="button" disabled={freeUp} aria-expanded={Boolean(quick)} aria-label="rhyme. words that go with the one you're on, or the one you highlight" className={`app-rhyme-now min-h-11 shrink-0 border border-[var(--text)] px-2 disabled:opacity-40 ${quick ? "bg-[var(--text)] text-[var(--bg)]" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={quickRhyme}>
+          {padUp && !quiet && (
+            <button type="button" disabled={freeUp} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" className={`app-rhyme-now min-h-11 shrink-0 border border-[var(--text)] px-2 disabled:opacity-40 ${quick || rhymeOpen ? "bg-[var(--text)] text-[var(--bg)]" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={quickRhyme}>
               rhyme.
             </button>
           )}
           {addBeat && !hasVoice && recBtn}
-          <p aria-live="polite" className={`min-w-0 truncate text-sm ${playing && onPad && !quiet ? "order-last basis-full sm:order-none sm:flex-1 sm:basis-auto" : "flex-1"} ${playing || trackName ? "" : addBeat && !hasVoice && recBtn ? "hidden" : "invisible"}`}>
+          <p aria-live="polite" className={`min-w-0 truncate text-sm ${playing && padUp && !quiet ? "order-last basis-full sm:order-none sm:flex-1 sm:basis-auto" : "flex-1"} ${playing || trackName ? "" : addBeat && !hasVoice && recBtn ? "hidden" : "invisible"}`}>
             <span className="text-[var(--brick-text)]">{sectionState}</span>{" "}
             {loopState} {tempo} bpm.
             {trackUrl && (
@@ -6068,7 +6076,7 @@ export function App() {
               </span>
             )}
           </p>
-          {playing && onPad && (
+          {playing && padUp && (
             <button type="button" aria-label={restartLabel} className="app-again min-h-11 shrink-0 px-1 text-sm underline underline-offset-4" onClick={restartSection}>
               start again.
             </button>
@@ -6096,11 +6104,11 @@ export function App() {
           </div>
         </div>
         {!hasVoice && !addBeat && !quiet && recBtn && <div className="mx-auto flex w-full app-inner max-w-3xl px-3 pb-1.5 sm:px-4">{recBtn}</div>}
-        {hasVoice && !quiet && onPad && (
+        {hasVoice && !quiet && padUp && (
           <div role="group" aria-label="what you hear" className="app-hear mx-auto flex w-full app-inner max-w-3xl px-3 pb-1.5 sm:px-4">
             {recBtn}
             {[false, true].map((on) => (
-              <button key={String(on)} type="button" disabled={freeUp} aria-pressed={withVoice === on} className={`min-h-11 flex-auto border border-[var(--text)] px-1 ${on ? "border-l-0" : "ml-2"} ${withVoice === on ? "bg-[var(--text)] text-[var(--bg)]" : ""} disabled:opacity-40`} onClick={() => switchVoice(on)}>
+              <button key={String(on)} type="button" disabled={freeUp} aria-pressed={withVoice === on} className={`min-h-11 flex-auto border border-[var(--text)] px-1 ${on ? "border-l-0" : recBtn ? "ml-2" : ""} ${withVoice === on ? "bg-[var(--text)] text-[var(--bg)]" : ""} disabled:opacity-40`} onClick={() => switchVoice(on)}>
                 {on ? "with my voice." : trackName ? "beat only." : "click only."}
               </button>
             ))}
@@ -7791,14 +7799,18 @@ export function App() {
         </section>
       )}
 
-      {quick && onPad && !quiet && !freeUp && !rhymeOpen && (
+      {sheet === "voice" && !quick && !marking && !(rhymeOpen && rhymeHelp) && (
+        <VoiceSheet v={v} env={voiceEnv} finish={() => setSheet("finish")} go={(i) => { const s = sections[i]; if (!s) return; const at = Math.min(s.markerLine != null ? s.start + 1 : s.start, Math.max(s.start, s.end - 1)); setFocusLine(at); window.setTimeout(() => scrollLineIntoPad(s.start, "nearest"), 30); }} />
+      )}
+
+      {quick && padUp && !quiet && !freeUp && !rhymeOpen && (
         <QuickRhyme word={quick.word} swap={quick.swap} put={putQuick} close={() => setQuick(null)} more={() => (setRhymeTarget(cleanWord(quick.word)), setQuick(null), openRhyme())} />
       )}
 
       <FreestyleBar v={v} onPad={onPad} />
 
       {/* mark the parts, where the words are */}
-      {marking && onPad && !quiet && !freeUp && (
+      {marking && padUp && !quiet && !freeUp && (
         <section aria-label="add a part" className="app-markbar shrink-0 border-t border-[var(--text)] bg-[var(--bg)]">
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
             {(["verse", "chorus", "bridge", "instrumental"] as const).map((k) => (
@@ -7814,7 +7826,7 @@ export function App() {
       )}
 
       {/* insert a section */}
-      <div hidden={freeUp || quiet || marking || Boolean(quick) || !focusMarker || (rhymeOpen && rhymeHelp)} className="app-insert shrink-0 border-t border-[var(--border)]">
+      <div hidden={freeUp || quiet || !onPad || marking || Boolean(quick) || !focusMarker || (rhymeOpen && rhymeHelp)} className="app-insert shrink-0 border-t border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
           {focusMarker && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -7893,7 +7905,6 @@ export function App() {
 
       </div>
 
-      {sheet === "voice" && <VoiceSheet v={v} env={voiceEnv} cue={cue} finish={() => setSheet("finish")} />}
       {sheet === "finish" && (
         <FinishSheet
           v={v}
