@@ -42,13 +42,12 @@ import {
 } from "./playback";
 import {
   analyseSections,
-  bankSize,
   cleanWord,
   endWord,
-  findRhymes,
   internalRhymes,
   syllablesInLine,
 } from "./rhyme";
+import { RhymeGrid, RhymeSwitches, Suggest } from "./RhymeTools";
 
 
 /* A song pack read back in, normalised for the preview. Null
@@ -721,13 +720,27 @@ export function App() {
   });
   /* rhyme. help for tricky writing: scheme letters in the
      margin, and a panel over the insert row with the line's
-     analysis and words that rhyme with its ending. The word
-     bank lives in the app (rhyme.ts); nothing is looked up. */
+     analysis. Words that rhyme wait for a tap on suggest
+     (RhymeTools.tsx, dictionary.ts). Each part has its own
+     switch, remembered on this device. */
   const [rhymeOpen, setRhymeOpen] = useState(false);
   const [rhymeTarget, setRhymeTarget] = useState<string | null>(null);
-  const [rhymeSyllableFilter, setRhymeSyllableFilter] = useState(0);
-  const [rhymeMsg, setRhymeMsg] = useState("");
-  const [rhymeUndo, setRhymeUndo] = useState<{ index: number; prev: string } | null>(null);
+  const [rhymeHelp, setRhymeHelp] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("draft-rhyme-help") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const [showGrid, setShowGrid] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("draft-grid") === "on";
+    } catch {
+      return false;
+    }
+  });
+  /* the line the cursor was last in. the line itself still knows where */
+  const caretRef = useRef(-1);
   /* Multi-line selection. The pad is one textarea per line, so a
      selection across lines lives here as two points in the lines
      array (padText.ts), never as a native selection. Ways in:
@@ -918,10 +931,12 @@ export function App() {
         showSyllables ? "on" : "off",
       );
       window.localStorage.setItem("draft-rhymes", showRhymes ? "on" : "off");
+      window.localStorage.setItem("draft-rhyme-help", rhymeHelp ? "on" : "off");
+      window.localStorage.setItem("draft-grid", showGrid ? "on" : "off");
     } catch {
       /* the toggles still work for this visit */
     }
-  }, [showSyllables, showRhymes]);
+  }, [showSyllables, showRhymes, rhymeHelp, showGrid]);
   const autoLandscape =
     viewport.w > viewport.h && viewport.h <= 720 && viewport.w >= 600;
   const effectiveLandscape = sideways || autoLandscape;
@@ -1064,39 +1079,36 @@ export function App() {
   const focusLineRhyme = rhymeAnalysis.byLine.get(focusLine);
   const focusEndWord = endWord(lines[focusLine] ?? "");
   const rhymeWord = rhymeTarget ?? focusEndWord;
-  const rhymeSuggestions = useMemo(
-    () => findRhymes(rhymeWord, rhymeSyllableFilter),
-    [rhymeWord, rhymeSyllableFilter],
-  );
   const focusInternalRhymes = useMemo(
     () => internalRhymes(lines[focusLine] ?? ""),
     [lines, focusLine],
   );
 
-  // Tap a suggestion and it ends the line: replacing the ending
-  // it rhymes with, or joining the end if the line ends another
-  // way. Punctuation stays. Undo sits in the panel.
+  const rhymeSwitches: [string, string, boolean, () => void][] = [
+    ["syllables", "how many, in the margin", showSyllables, () => setShowSyllables((v) => !v)],
+    ["rhyme letters", "the scheme, in the margin", showRhymes, () => setShowRhymes((v) => !v)],
+    ["grid", "a box for each syllable, in rhyme.", showGrid, () => setShowGrid((v) => !v)],
+  ];
+
+  // Tap a word and it goes in where the cursor is, or at the end
+  // of the line if the cursor hasn't been there. It is an edit
+  // like any other, so the pad's own undo takes it back.
   function putRhymeWord(word: string) {
-    const value = lines[focusLine] ?? "";
+    const line = focusLine, now = linesRef.current, value = now[line] ?? "";
     if (parseMarker(value)) {
-      setRhymeMsg("that line is a section marker. tap a lyric line first.");
+      setPadMsg("that line is a section marker. tap a line of words first.");
       return;
     }
-    const trimmed = value.trimEnd();
-    const punct = trimmed.match(/[.!?…]+$/)?.[0] ?? "";
-    const core = punct ? trimmed.slice(0, -punct.length) : trimmed;
-    let next: string;
-    if (!core.trim()) {
-      next = word;
-    } else if (focusEndWord && cleanWord(rhymeWord) === focusEndWord) {
-      next = core.replace(/[A-Za-z'’]+(?=\s*$)/, word);
-    } else {
-      next = `${core} ${word}`;
-    }
-    next = `${next}${punct}`;
-    setRhymeUndo({ index: focusLine, prev: value });
-    setLine(focusLine, next);
-    setRhymeMsg(`'${word}' ends line ${focusLine + 1} now.`);
+    let at = caretRef.current === line ? Math.min(rowRefs.current.get(line)?.selectionEnd ?? value.length, value.length) : value.length;
+    // never in the middle of a word
+    while (at > 0 && at < value.length && /[\p{L}\p{N}'’]/u.test(value[at] ?? "") && /[\p{L}\p{N}'’]/u.test(value[at - 1] ?? "")) at++;
+    const before = value.slice(0, at), after = value.slice(at);
+    const put = `${before && !/[\s(“"[-]$/.test(before) ? " " : ""}${word}${after && !/^[\s,.!?;:)”"\]-]/.test(after) ? " " : ""}`;
+    const next = [...now];
+    while (next.length <= line) next.push("");
+    next[line] = before + put + after;
+    const offset = at + put.length;
+    applyPadEdit(next, { line, offset }, "word", `'${word}' is in line ${line + 1}.`);
     tick(15, true);
   }
   playingRef.current = playing;
@@ -5666,7 +5678,7 @@ export function App() {
               </span>
             )}
           </p>
-          <button type="button" aria-pressed={rhymeOpen} aria-label="rhyme and syllable help for this line" onClick={() => setRhymeOpen((x) => !x)} className="kb-only shrink-0 px-2 text-base underline underline-offset-4">
+          <button type="button" hidden={!rhymeHelp} aria-pressed={rhymeOpen} aria-label="rhyme and syllable help for this line" onClick={() => setRhymeOpen((x) => !x)} className="kb-only shrink-0 px-2 text-base underline underline-offset-4">
             rhyme.
           </button>
           <div aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
@@ -7122,7 +7134,7 @@ export function App() {
                   onPointerDown={(e) => onLinePointerDown(i, e)}
                   onPointerEnter={(e) => onLinePointerEnter(i, e)}
                   onClick={() => onLineClick(i)}
-                  onFocus={() => setFocusLine(i)}
+                  onFocus={() => { caretRef.current = i; setFocusLine(i); }}
                   className={`pad-line min-h-[2.75rem] w-full resize-none overflow-hidden bg-transparent px-3 py-1 text-[length:var(--pad-type)] leading-[1.45] outline-none placeholder:text-[var(--dim)] ${selectMode ? "cursor-pointer" : ""} ${
                     marker
                       ? "pad-marker font-medium tracking-wide text-[var(--brick-text)]"
@@ -7252,7 +7264,7 @@ export function App() {
       {/* rhyme. help, over the insert row: this section's scheme
           and syllable pattern, this line picked apart, and words
           that rhyme with its ending for the tricky ones. */}
-      {rhymeOpen && !quiet && (
+      {rhymeOpen && rhymeHelp && !quiet && (
         <section
           aria-label="rhyme and syllable help"
           className="app-rhyme max-h-[52dvh] min-h-0 shrink overflow-y-auto border-t border-[var(--border)]"
@@ -7356,119 +7368,25 @@ export function App() {
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5" aria-label="syllables in the suggestion">
-              <span className="text-sm text-[var(--dim)]">syllables.</span>
-              {(
-                [
-                  [0, "any."],
-                  [1, "1."],
-                  [2, "2."],
-                  [3, "3+."],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={rhymeSyllableFilter === value}
-                  aria-label={
-                    value === 0
-                      ? "suggestions of any syllable length"
-                      : value === 3
-                        ? "suggestions of three or more syllables"
-                        : `suggestions of ${value} ${value === 1 ? "syllable" : "syllables"}`
-                  }
-                  className={`border px-3 py-1.5 text-sm ${
-                    rhymeSyllableFilter === value
-                      ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
-                      : "border-[var(--border)] text-[var(--text)]"
-                  }`}
-                  onClick={() => setRhymeSyllableFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
-              <span className="text-sm text-[var(--dim)]">
-                tap a word to end line {focusLine + 1} with it.
-              </span>
-            </div>
-
-            {cleanWord(rhymeWord) === "" ? (
-              <p className="text-sm text-[var(--dim)]">
-                type the tricky word, or tap a line with an ending.
-              </p>
-            ) : (
-              <>
-                <div>
-                  <h3 className="mb-1 text-sm text-[var(--brick-text)]">
-                    perfect{focusEndWord && cleanWord(rhymeWord) === focusEndWord ? ` for '${focusEndWord}'` : ""}.
-                  </h3>
-                  {rhymeSuggestions.perfect.length === 0 ? (
-                    <p className="text-sm text-[var(--dim)]">
-                      no perfect rhymes in the bank for '{cleanWord(rhymeWord)}'.
-                      near ones can still land, or bend the ending.
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {rhymeSuggestions.perfect.map((suggestion) => (
-                        <button
-                          key={suggestion.word}
-                          type="button"
-                          aria-label={`put ${suggestion.word} at the end of line ${focusLine + 1}. ${suggestion.syllables} ${suggestion.syllables === 1 ? "syllable" : "syllables"}.`}
-                          className="border border-[var(--border)] px-2.5 py-1.5 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
-                          onClick={() => putRhymeWord(suggestion.word)}
-                        >
-                          {suggestion.word}{" "}
-                          <span className="text-xs text-[var(--dim)]">{suggestion.syllables}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {rhymeSuggestions.near.length > 0 && (
-                  <div>
-                    <h3 className="mb-1 text-sm text-[var(--dim)]">near. slant rhymes.</h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {rhymeSuggestions.near.map((suggestion) => (
-                        <button
-                          key={suggestion.word}
-                          type="button"
-                          aria-label={`put ${suggestion.word} at the end of line ${focusLine + 1}. near rhyme. ${suggestion.syllables} ${suggestion.syllables === 1 ? "syllable" : "syllables"}.`}
-                          className="border border-[var(--border)] px-2.5 py-1.5 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
-                          onClick={() => putRhymeWord(suggestion.word)}
-                        >
-                          {suggestion.word}{" "}
-                          <span className="text-xs text-[var(--dim)]">{suggestion.syllables}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
+            <Suggest word={rhymeWord} put={putRhymeWord} />
+            {showGrid && focusSectionRhyme && (
+              <RhymeGrid
+                rows={focusSectionRhyme.lineIndexes.map((index) => ({ index, text: lines[index] ?? "", rhyme: rhymeAnalysis.byLine.get(index) }))}
+                at={focusLine}
+                go={(target) => {
+                  setFocusLine(target);
+                  window.setTimeout(() => scrollLineIntoPad(target, "center"), 30);
+                }}
+              />
             )}
-
-            {rhymeMsg && (
-              <p aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm text-[var(--brick-text)]">
-                <span>{rhymeMsg}</span>
-                {rhymeUndo && (
-                  <button
-                    type="button"
-                    aria-label={`undo. put line ${rhymeUndo.index + 1} back as it was.`}
-                    className="border border-[var(--border)] px-2 py-1 text-sm text-[var(--text)]"
-                    onClick={() => {
-                      setLine(rhymeUndo.index, rhymeUndo.prev);
-                      setRhymeUndo(null);
-                      setRhymeMsg("put back.");
-                    }}
-                  >
-                    undo.
-                  </button>
-                )}
-              </p>
-            )}
+            <RhymeSwitches list={rhymeSwitches} />
             <p className="text-sm text-[var(--dim)]">
-              capital letter rhymes. small letter is a near rhyme. the number is
-              syllables, about. word bank of {bankSize().toLocaleString("en-GB")} lives
-              in the app, no connection needed. your ear wins.
+              capital letter rhymes. small letter is a near rhyme. syllables are
+              counted from the spelling, so about. the dictionary has american
+              sounds. your ear wins.{" "}
+              <a href="/draft/rhymes-licence.txt" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                whose dictionary it is.
+              </a>
             </p>
           </div>
         </section>
@@ -7477,7 +7395,7 @@ export function App() {
       <FreestyleBar v={v} onPad={onPad} />
 
       {/* insert a section */}
-      <div hidden={freeUp || quiet || rhymeOpen} className="app-insert shrink-0 border-t border-[var(--border)]">
+      <div hidden={freeUp || quiet || (rhymeOpen && rhymeHelp)} className="app-insert shrink-0 border-t border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
           {focusMarker && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -8098,6 +8016,12 @@ export function App() {
                 >
                   rhyme letters {showRhymes ? "on." : "off."}
                 </button>
+                <button type="button" aria-pressed={showGrid} aria-label="grid, a box for each syllable, in rhyme." className={toggleButton(showGrid)} onClick={() => setShowGrid((v) => !v)}>
+                  grid {showGrid ? "on." : "off."}
+                </button>
+                <button type="button" aria-pressed={rhymeHelp} aria-label="rhyme help, the rhyme. button on the pad" className={toggleButton(rhymeHelp)} onClick={() => setRhymeHelp((v) => !v)}>
+                  rhyme help {rhymeHelp ? "on." : "off."}
+                </button>
                 <button
                   type="button"
                   aria-pressed={hapticsOn}
@@ -8312,6 +8236,7 @@ export function App() {
           </button>
           <button
             type="button"
+            hidden={!rhymeHelp}
             aria-pressed={rhymeOpen}
             aria-label="rhyme and syllable help for this line"
             className={`shrink-0 border px-3 text-base ${
