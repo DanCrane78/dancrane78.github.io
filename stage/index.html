@@ -1122,7 +1122,9 @@ const isHome=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(
 let instEv=null,instCan=false,offOK=false,offKnown=!('serviceWorker' in navigator);
 async function checkOff(){try{const need=[...new Set(['/stage/','/stage/engine.js',...[...document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=preload][as=font]')].map(e=>new URL(e.src||e.href)).filter(u=>u.origin===location.origin&&u.pathname!=='/stats.js').map(u=>u.pathname)])];let ok=false;
  /* one question for the whole list, not one a file */
- if(navigator.serviceWorker&&navigator.serviceWorker.controller)for(const k of await caches.keys()){if(!k.startsWith('dc-studio-'))continue;const has=new Set((await(await caches.open(k)).keys()).map(r=>new URL(r.url).pathname));if(need.every(u=>has.has(u))){ok=true;break}}
+ if(navigator.serviceWorker&&navigator.serviceWorker.controller)for(const k of await caches.keys()){if(!k.startsWith('dc-studio-'))continue;const has=new Set((await(await caches.open(k)).keys()).map(r=>new URL(r.url).pathname));const gone=need.filter(u=>!has.has(u));if(!gone.length){ok=true;break}
+  /* a file the first save missed: fetched again here, so it doesn't stay missing */
+  if(navigator.onLine!==false&&k===(await caches.keys()).filter(x=>x.startsWith('dc-studio-')).pop()){const c=await caches.open(k);let n=0;for(const u of gone)await c.add(u).then(()=>n++,()=>{});if(n===gone.length){ok=true;break}}}
  offOK=ok}catch(e){offOK=false}offKnown=true;if(typeof paintTonight==='function')paintTonight();if(typeof paintPath==='function')paintPath()}
 function paintInstall(){const home=isHome(),o=$('#instOpt');if(!o)return;o.hidden=home;$('#instBtn').hidden=!instCan;
  $('#instNote').innerHTML=instCan?'it opens full screen from its own icon and works with no signal. your sets and songs stay as they are.'
