@@ -2293,7 +2293,8 @@ function holdBtn(el,ms,need,fn,hint){let t=0;el.style.setProperty('--hold',ms+'m
  el.addEventListener('pointerdown',e=>{e.preventDefault();if(!need()){fn();return}cap(el,e);el.classList.add('holding');t=setTimeout(()=>{t=0;el.classList.remove('holding');fn()},ms)});
  el.addEventListener('pointerup',cancel);el.addEventListener('pointercancel',()=>{clearTimeout(t);t=0;el.classList.remove('holding')});
  el.addEventListener('click',e=>{if(e.detail===0)fn()});el.addEventListener('contextmenu',e=>e.preventDefault())}
-holdBtn($('#stPlay'),500,()=>at.play,()=>at.play?stopFade(fo()):goPlay(),'hold to stop. it fades out.');
+/* a song on its way out is not the one the button is for: play means the one you just picked */
+holdBtn($('#stPlay'),500,()=>at.play&&!show.turn,()=>at.play&&!show.turn?stopFade(fo()):goPlay(),'hold to stop. it fades out.');
 /* the stop for when it goes wrong: one tap, a quick fade so it doesn't click */
 /* between songs, stop also holds a song that was about to start by itself */
 const holdNext=()=>{if(!show.wait)return false;clearWait();show.restAt=Date.now();paintStage(true);toast('held. press play when you are.');return true};
