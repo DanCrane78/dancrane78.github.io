@@ -98,7 +98,7 @@ class StageEngine extends Base {
         if (m.pitch != null) w.pr = Math.pow(2, m.pitch / 12);
         break;
       }
-      case 'track': { const w = this.V.get(m.id); if (w && w.T[m.k]) w.T[m.k].on = !!m.on; break }
+      case 'track': { const w = this.V.get(m.id); if (w && w.T[m.k]) { w.T[m.k].on = !!m.on; w.T[m.k].lv = m.lv == null ? 1 : Math.max(0, Math.min(1, +m.lv || 0)) } break }
       // another version of the song: d is how far along the song it starts, vg its own level. the song's length stays the main one's
       case 'addver': { const w = this.V.get(m.id); if (!w || !m.L || m.vid === 'main') break; const t = { L: m.L, R: m.R || m.L, beat: false, on: true, g: 0, vid: m.vid, d: Math.round((m.ofs || 0) * sr), vg: m.vg == null ? 1 : m.vg }, i = w.T.findIndex(x => x.vid === m.vid); if (i > 0) { t.g = w.T[i].g; w.T[i] = t } else w.T.push(t); break }
       case 'vermeta': { const w = this.V.get(m.id), t = w && w.T.find(x => x.vid === m.vid); if (t) { if (m.ofs != null) t.d = Math.round(m.ofs * sr); if (m.vg != null) t.vg = m.vg } break }
@@ -244,7 +244,7 @@ class StageEngine extends Base {
       else { v.h = v.N; v.on = false; if (cur) { this.loop = null; this.ev.push({ t: 'ended', id: v.id }) } }
     }
   }
-  tracks(v) { for (const t of v.T) { const to = (t.vid ? t.vid === v.vi : t.on) ? 1 : 0; if (t.g !== to) { t.g += (to - t.g) * (t.vid ? v.vk : this.kt); if (Math.abs(t.g - to) < 1e-4) t.g = to } } }
+  tracks(v) { for (const t of v.T) { const to = t.vid ? +(t.vid === v.vi) : t.on ? (t.lv == null ? 1 : t.lv) : 0; if (t.g !== to) { t.g += (to - t.g) * (t.vid ? v.vk : this.kt); if (Math.abs(t.g - to) < 1e-4) t.g = to } } }
   gainStep(v) {
     if (v.g === v.gt) return;
     v.g = v.g < v.gt ? Math.min(v.gt, v.g + v.step) : Math.max(v.gt, v.g - v.step);
