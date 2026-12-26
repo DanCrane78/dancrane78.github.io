@@ -1,10 +1,11 @@
 /* the voice side of draft.: freestyle. on the pad, voice. and finish. the pad itself lives in App.tsx and carries on without any of this */
 import { useEffect, useRef, useState } from "react";
 import { clickSamples } from "./playback";
+import type { Pack } from "../shell/spine";
 import {
   EARS_OFF, canHear, durOf, evenOut, forPart, hearsAndTapes, hearsHere, listen, loadVoice, loudness, micProblem, mixDown, mp3File, newComp, newTakeId,
-  newVoiceKey, openTape, pickFor, plainVoice, planSong, saveComp, saveTake, slices, toInt, voiceTarget, wavFile, whyNotKept, wire,
-  type Comp, type Mix, type Part, type Plan, type Slice, type Take, type Tape,
+  newVoiceKey, openTape, pickFor, plainVoice, planSong, saveComp, saveTake, slices, toInt, voiceTarget, wavBytes, wavFile, whyNotKept, wire,
+  sungIn, type Comp, type Doubt, type Mix, type Part, type Plan, type Slice, type Take, type Tape,
 } from "./takes";
 
 export type VoiceEnv = {
@@ -29,7 +30,7 @@ export type VoiceEnv = {
   stopBeat(): void;
   addWords(lines: string[]): void;
 };
-type Pend = { lines: string[]; take: string; voice: string; at: number };
+type Pend = { lines: string[]; doubt?: Doubt[]; take: string; voice: string; at: number };
 const PEND = "draft-freestyle", EARS = "draft-ears", DONE = "draft-finished", STREAK = "draft-streak";
 const lsGet = (k: string) => {
   try {
@@ -49,7 +50,7 @@ const lsSet = (k: string, v: string | null) => {
 const readPend = (): Pend | null => {
   try {
     const p = JSON.parse(lsGet(PEND) || "null") as Pend | null;
-    return p && Array.isArray(p.lines) && p.lines.every((l) => typeof l === "string") ? { ...p, take: String(p.take ?? ""), voice: String(p.voice ?? "") } : null;
+    return p && Array.isArray(p.lines) && p.lines.every((l) => typeof l === "string") ? { ...p, doubt: Array.isArray(p.doubt) ? p.doubt.filter((d) => d && typeof p.lines[d.l] === "string" && d.w >= 0 && d.n > 0 && Array.isArray(d.alts)) : [], take: String(p.take ?? ""), voice: String(p.voice ?? "") } : null;
   } catch {
     return null;
   }
@@ -351,11 +352,11 @@ export function useVoice(env: VoiceEnv) {
       setMode("ending");
       quiet();
       stayAwake(false);
-      const lines = ears ? await ears.stop() : heard, t = tape && (await keepTake(tape, { from, when, zero: part.start, first: part.start, scope: "part", part: part.key, kind: "freestyle", name: nameFor(part).replace("take", "freestyle") }));
+      const got = ears ? await ears.stop() : { lines: heard, doubt: [] }, lines = got.lines, t = tape && (await keepTake(tape, { from, when, zero: part.start, first: part.start, scope: "part", part: part.key, kind: "freestyle", name: nameFor(part).replace("take", "freestyle") }));
       if (t && lines.length) void saveTake(Object.assign(t, { words: lines.join("\n") })).catch(() => {});
       setSaid({ lines: [], now: "" });
       setMode("");
-      if (lines.length || t) setPend({ lines, take: t?.id ?? "", voice: t ? E.current.voice || loaded.current : "", at: Date.now() });
+      if (lines.length || t) setPend({ lines, doubt: got.doubt, take: t?.id ?? "", voice: t ? E.current.voice || loaded.current : "", at: Date.now() });
       else setBad((b) => b || "nothing was heard, so there's nothing to keep.");
     };
   }
@@ -394,6 +395,51 @@ export function useVoice(env: VoiceEnv) {
         setUndo(null);
       },
     });
+  };
+
+  /* one unsure word put right, or said to be right as it is. the others on that line keep their place */
+  const fix = (d: Doubt, to: string | null) => {
+    const p = pend;
+    if (!p) return;
+    const words = (p.lines[d.l] ?? "").split(/\s+/).filter(Boolean), put = to == null ? null : to.trim().split(/\s+/).filter(Boolean), by = put ? put.length - d.n : 0;
+    if (put) words.splice(d.w, d.n, ...put);
+    setPend({ ...p, lines: p.lines.map((l, i) => (i === d.l && put ? words.join(" ") : l)), doubt: (p.doubt ?? []).filter((x) => x.l !== d.l || x.w !== d.w).map((x) => (x.l === d.l && x.w > d.w ? { ...x, w: x.w + by } : x)) });
+  };
+
+  /* ---------- the guide vocal for dep.: your picked takes on their own, as long as the beat, so the two line up from the first second ---------- */
+  async function guideOut(pack: Pack, toDep: boolean): Promise<string[]> {
+    const p = plan(), s = slices(p, takesR.current, compR.current), id = "draft-" + (compR.current.k || "voice"), asset = "lay-" + id, dep = pack.extensions.dep as { layers?: { id?: string }[] } | undefined;
+    pack.assets = pack.assets.filter((a) => a.id !== asset);
+    if (dep && Array.isArray(dep.layers)) dep.layers = dep.layers.filter((l) => l?.id !== id);
+    const beat = E.current.hasTrack ? E.current.buffer() : null, ctx = E.current.ctx(), loops = p.beat.kind === "track" && p.beat.wrap;
+    if (!beat || !ctx || p.length > 900 || (!s.length && !(loops && p.marked && toDep))) return [];
+    if (loops && !toDep) return ["your beat loops, so the guide vocal for dep. goes in when you tap gig it with dep."];
+    const m = mix(ctx, p, s), room = () => StitchSpine.contract.LIMITS.maxEmbeddedBytesTotal - StitchSpine.embedded(pack), bytes = async (x: Awaited<ReturnType<typeof mixDown>>, name: string) => new Uint8Array(await (await mp3File(x, name, () => {})).arrayBuffer());
+    if (loops) {
+      // dep. plays a track from end to end, so the loop is laid out as long as the song
+      const i = pack.assets.findIndex((a) => a.id === StitchSpine.INSTR), was = pack.assets[i], name = (E.current.trackName || "beat").replace(/\.[^.]+$/, "") + ", full length.mp3";
+      const a = await StitchSpine.asset(StitchSpine.INSTR, "instrumental", name, "audio/mpeg", await bytes(await mixDown({ ...m, voices: [] }), name), { durationSec: p.length }, room() + (was?.embedded ? (was.bytes as number) : 0));
+      if (!a.embedded) return ["the beat is too long to lay out for dep., so it went as the loop, without the guide vocal."];
+      if (i < 0) pack.assets.push(a);
+      else pack.assets[i] = a;
+      Object.assign((pack.extensions.draft ??= {}), { loopWhole: true, loopStart: 0, loopEnd: 0, beatOffset: 0 });
+      const v = pack.song.versions.find((x) => x.assetId === StitchSpine.INSTR);
+      if (v) Object.assign(v, { durationSec: p.length, firstBeatSec: 0 });
+    }
+    if (!s.length) return [];
+    const x = await mixDown({ ...m, beat: null });
+    // the same kind of file as the beat beside it, so neither starts later than the other
+    const file = loops ? await bytes(x, "guide.mp3") : wavBytes([Int16Array.from({ length: x.L.length >> 1 }, (_, i) => Math.round((((x.L[i * 2] as number) + (x.L[i * 2 + 1] as number)) / 2) * 32767))], x.sr / 2);
+    const g = await StitchSpine.asset(asset, "vocal", "guide vocal." + (loops ? "mp3" : "wav"), loops ? "audio/mpeg" : "audio/wav", file, { durationSec: p.length }, room());
+    if (!g.embedded) return ["the guide vocal didn't fit in the pack: it holds 20 mb of audio."];
+    pack.assets.push(g);
+    const d = (pack.extensions.dep ??= {}) as { layers?: unknown[] };
+    d.layers = [...(Array.isArray(d.layers) ? d.layers : []), { id, name: "guide vocal", beat: false, on: false, guide: true }];
+    return [];
+  }
+  const sung = () => {
+    const p = plan(), s = slices(p, takesR.current, compR.current);
+    return { plan: p, parts: p.parts.map((x) => sungIn(x, s)) };
   };
 
   /* a recording or voice memo from somewhere else */
@@ -475,7 +521,7 @@ export function useVoice(env: VoiceEnv) {
 
   return {
     takes, comp, mode, now, said, deaf, voiceOnly, note, bad, undo, pend, ask, setAsk, file, fresh: file?.key === mixKey, made, plan, here,
-    stop: () => void stopR.current?.(), hearSong, hearTake, record, freestyle, answer, dropTake, memo, takeIn, make, clean,
+    stop: () => void stopR.current?.(), hearSong, hearTake, record, freestyle, answer, fix, guideOut, sung, dropTake, memo, takeIn, make, clean,
     bringBack: (id: string) => gone(id, false),
     pick: (part: string, id: string) => setComp({ ...compR.current, k: key(), picks: { ...compR.current.picks, [part]: id } }),
     move: (id: string, part: string) => {
@@ -523,10 +569,23 @@ function Level({ v }: { v: Voice }) {
   );
 }
 
+/* a line cut where the unsure words start and end */
+function pieces(line: string, ds: Doubt[]): { s: string; d?: Doubt }[] {
+  const w = line.split(/\s+/).filter(Boolean), out: { s: string; d?: Doubt }[] = [];
+  let at = 0;
+  for (const d of [...ds].sort((a, b) => a.w - b.w)) {
+    if (d.w < at || d.w >= w.length) continue;
+    if (d.w > at) out.push({ s: w.slice(at, d.w).join(" ") + " " });
+    out.push({ s: w.slice(d.w, d.w + d.n).join(" "), d }, { s: " " });
+    at = d.w + d.n;
+  }
+  if (at < w.length) out.push({ s: w.slice(at).join(" ") });
+  return out;
+}
 /* sits under the pad while a freestyle is on, and until you have said what happens to it */
 export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
-  const [edit, setEdit] = useState<string | null>(null);
-  useEffect(() => setEdit(null), [v.pend]);
+  const [edit, setEdit] = useState<string | null>(null), [open, setOpen] = useState<Doubt | null>(null), [own, setOwn] = useState("");
+  useEffect(() => (setEdit(null), setOpen(null)), [v.pend]);
   const on = v.mode === "free", busy = v.mode === "starting" || v.mode === "ending";
   // the other sheets say these things in their own place
   if (!v.ask && !v.pend && !on && !(onPad && (busy || v.bad || v.note || v.undo))) return null;
@@ -570,7 +629,19 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
         {edit != null ? (
           <textarea aria-label="edit what was heard" autoFocus rows={Math.min(8, Math.max(3, edit.split("\n").length + 1))} value={edit} onChange={(e) => setEdit(e.target.value)} className="w-full resize-y border border-[var(--text)] bg-transparent px-3 py-2 text-lg leading-[1.4] outline-none" />
         ) : (
-          p.lines.length > 0 && <p className="max-h-40 overflow-y-auto whitespace-pre-wrap border border-[var(--border)] px-3 py-2 text-lg leading-[1.4]">{p.lines.join("\n")}</p>
+          p.lines.length > 0 && (
+            <div className="heard max-h-44 shrink-0 overflow-y-auto border border-[var(--border)] px-3 py-2 text-lg leading-[1.5]">
+              {p.lines.map((l, i) => <p key={i}>{pieces(l, (p.doubt ?? []).filter((d) => d.l === i)).map((x, k) => x.d ? <button key={k} type="button" aria-label={`not sure of ${x.s}. tap to fix`} aria-expanded={open === x.d} className={`px-0.5 text-left underline decoration-[var(--brick)] decoration-2 underline-offset-4 ${open === x.d ? "bg-[var(--text)] text-[var(--bg)]" : "text-[var(--brick-text)]"}`} onClick={() => (setOpen(open === x.d ? null : (x.d as Doubt)), setOwn(""))}>{x.s}</button> : <span key={k}>{x.s}</span>)}</p>)}
+            </div>
+          )
+        )}
+        {edit == null && (p.doubt ?? []).length > 0 && !open && <p className="text-sm text-[var(--dim)]">it wasn't sure of the underlined words. tap one to fix it.</p>}
+        {edit == null && open && (
+          <div role="group" aria-label="fix this word" className="flex flex-wrap items-center gap-2">
+            {open.alts.map((a) => <button key={a} type="button" className={small} onClick={() => v.fix(open, a)}>{a}</button>)}
+            <input aria-label="type what you said" placeholder="type it" value={own} onChange={(e) => setOwn(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && own.trim()) v.fix(open, own); }} className="min-h-11 w-28 min-w-0 flex-1 border border-[var(--text)] bg-transparent px-2 text-base outline-none" />
+            {own.trim() ? <button type="button" className={small} onClick={() => v.fix(open, own)}>use it.</button> : <button type="button" className={small} onClick={() => v.fix(open, null)}>it's right.</button>}
+          </div>
         )}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={ink} onClick={() => v.answer("keep", edit == null ? p.lines : edit.split("\n"))}>{edit == null ? "keep." : "put it on the pad."}</button>
@@ -592,10 +663,21 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
   );
 }
 
+/* the part you had open last time, if you're still in the same place in the same song */
+const PART = "draft-resume-part";
+const leftAt = (env: VoiceEnv): string => {
+  try {
+    const [k, at, where] = JSON.parse(lsGet(PART) || "[]") as [string, number, string];
+    return k === env.voice && at === env.at && typeof where === "string" ? where : "";
+  } catch {
+    return "";
+  }
+};
 export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish: () => void }) {
-  const p = v.plan(), first = v.here(p), [where, setWhere] = useState<string>(first.key), memoR = useRef<HTMLInputElement | null>(null), [askDel, setAskDel] = useState("");
+  const p = v.plan(), first = v.here(p), [where, setWhere] = useState<string>(() => leftAt(env) || first.key), memoR = useRef<HTMLInputElement | null>(null), [askDel, setAskDel] = useState("");
   const part = where === "song" ? null : (p.parts.find((x) => x.key === where) ?? first), live = v.takes.filter((t) => !t.gone), gone = v.takes.filter((t) => t.gone);
   const list = part ? forPart(v.takes, part) : live.filter((t) => t.scope === "song"), chosen = part && pickFor(part, v.takes, v.comp), lost = live.filter((t) => t.scope === "part" && !p.parts.some((x) => x.key === t.part));
+  useEffect(() => lsSet(PART, JSON.stringify([env.voice, env.at, where])), [env.voice, env.at, where]);
   const recOn = v.mode === "rec", busy = ["starting", "ending", "mix", "free"].includes(v.mode), playing = v.mode === "play";
   const row = (t: Take, choose: boolean) => (
     <li key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--border)] py-2">
@@ -780,7 +862,7 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice }: { v: Voice; e
             <>
               <p aria-live="polite" className="text-lg">{title}. finished. well done.</p>
               <button type="button" className={brick} onClick={() => void gig().then(setGigSay)}>gig it with dep.</button>
-              <p className="text-sm text-[var(--dim)]">dep. plays the track and brings your words up on stage. it opens there for you to check first. your draft stays here.</p>
+              <p className="text-sm text-[var(--dim)]">dep. plays the track and brings your words up on stage.{voiced && env.hasTrack ? " your rough vocal goes with it, as a guide to learn by. on stage it starts off." : ""} you check it there before it's added. your draft stays here.</p>
               {gigSay && <p role="alert" className="text-sm text-[var(--brick-text)]">{gigSay}</p>}
             </>
           )}

@@ -441,9 +441,9 @@ export async function openTape(ctx: AudioContext, onLoud: (peak: number) => void
 }
 
 /* ---------- what you said, as words. the browser listens. draft. never makes a word up ---------- */
-type Heard = { isFinal: boolean; 0: { transcript: string } };
+type Heard = { isFinal: boolean; length: number; [i: number]: { transcript: string; confidence?: number } };
 type Rec = {
-  continuous: boolean; interimResults: boolean; lang: string; processLocally?: boolean;
+  continuous: boolean; interimResults: boolean; maxAlternatives: number; lang: string; processLocally?: boolean;
   start(): void; stop(): void; abort(): void;
   onresult: ((e: { results: ArrayLike<Heard> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null;
 };
@@ -472,31 +472,33 @@ export const EARS_OFF: Record<string, string> = {
   network: "this browser needs the internet to turn speech into words.",
   "language-not-supported": "this browser can't turn speech into words in your language.",
 };
-export function listen(here: boolean, onWords: (lines: string[], now: string) => void, onFail: (why: string) => void): { stop(): Promise<string[]> } {
+export function listen(here: boolean, onWords: (lines: string[], now: string) => void, onFail: (why: string) => void): { stop(): Promise<{ lines: string[]; doubt: Doubt[] }> } {
   const M = maker();
   if (!M) throw new Error("no speech");
-  const done: string[] = [], android = /Android/.test(UA);
-  let live = true, mine: string[] = [], now = "", ended: (() => void) | null = null, starts: number[] = [];
-  const all = () => [...done, ...mine];
+  const done: Phrase[] = [], android = /Android/.test(UA);
+  let live = true, mine: Phrase[] = [], now = "", ended: (() => void) | null = null, starts: number[] = [];
+  const all = () => [...done, ...mine], unsettled = (): Phrase[] => (now ? [{ s: now, alts: [], low: true }] : []);
   const go = () => {
     const r = new M();
     r.continuous = true;
     r.interimResults = true;
+    r.maxAlternatives = 4;
     r.lang = lang();
     if (here) r.processLocally = true;
     r.onresult = (e) => {
-      const fin: string[] = [];
+      const fin: Phrase[] = [];
       now = "";
       for (let i = 0; i < e.results.length; i++) {
-        const x = e.results[i] as Heard, s = x[0].transcript.trim();
-        if (!s) continue;
+        const x = e.results[i] as Heard, top = x[0], s = top?.transcript.trim() ?? "";
+        if (!top || !s) continue;
+        const c = top.confidence ?? 0, p: Phrase = { s, alts: Array.from({ length: Math.max(0, (x.length || 1) - 1) }, (_, k) => x[k + 1]?.transcript.trim() ?? "").filter((t) => t && t.toLowerCase() !== s.toLowerCase()), low: c > 0 && c < 0.6 };
         if (!x.isFinal) now += (now ? " " : "") + s;
         // android repeats itself, a little longer each time
-        else if (android && fin.length && s.toLowerCase().startsWith((fin[fin.length - 1] as string).toLowerCase())) fin[fin.length - 1] = s;
-        else fin.push(s);
+        else if (android && fin.length && s.toLowerCase().startsWith((fin[fin.length - 1] as Phrase).s.toLowerCase())) fin[fin.length - 1] = p;
+        else fin.push(p);
       }
       mine = fin;
-      onWords(linesOf(all()), now);
+      onWords(layOut(all()).lines, now);
     };
     r.onerror = (e) => {
       if (live && EARS_OFF[e.error]) {
@@ -506,7 +508,7 @@ export function listen(here: boolean, onWords: (lines: string[], now: string) =>
     };
     r.onend = () => {
       // it stops by itself after a pause. words not yet settled are still yours
-      done.push(...mine, ...(now ? [now] : []));
+      done.push(...mine, ...unsettled());
       mine = [];
       now = "";
       if (!live) return ended?.();
@@ -537,16 +539,80 @@ export function listen(here: boolean, onWords: (lines: string[], now: string) =>
         setTimeout(res, 1500);
       });
       cur.onresult = cur.onend = cur.onerror = null;
-      return linesOf([...all(), ...(now ? [now] : [])]);
+      return layOut([...all(), ...unsettled()]);
     },
   };
 }
+/* words it wasn't sure of: line l, from word w, n words long, and what else it might have been */
+export type Doubt = { l: number; w: number; n: number; alts: string[] };
+type Phrase = { s: string; alts: string[]; low: boolean };
+const plainWord = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+/* where the browser's own second guesses differ from its first */
+export function doubtsOf(p: Phrase): { w: number; n: number; alts: string[] }[] {
+  const W = p.s.split(/\s+/).filter(Boolean), out: { w: number; n: number; alts: string[] }[] = [];
+  for (const alt of p.alts) {
+    const B = alt.split(/\s+/).filter(Boolean), a = W.map(plainWord), b = B.map(plainWord), L = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+    const at = (i: number, j: number) => (L[i] as number[])[j] as number;
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) (L[i] as number[])[j] = a[i] === b[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
+    let i = 0, j = 0;
+    while (i < a.length || j < b.length) {
+      if (i < a.length && j < b.length && a[i] === b[j]) {
+        i++;
+        j++;
+        continue;
+      }
+      const i0 = i, j0 = j;
+      while ((i < a.length || j < b.length) && !(i < a.length && j < b.length && a[i] === b[j])) {
+        if (j >= b.length || (i < a.length && at(i + 1, j) >= at(i, j + 1))) i++;
+        else j++;
+      }
+      if (i === i0 || j === j0) continue; // a word more or less is not a second guess at a word
+      const say = B.slice(j0, j).join(" "), same = out.find((d) => d.w === i0 && d.n === i - i0);
+      if (same) same.alts.includes(say) || same.alts.push(say);
+      else if (!out.some((d) => d.w < i && i0 < d.w + d.n)) out.push({ w: i0, n: i - i0, alts: [say] });
+    }
+  }
+  if (!out.length && p.low && W.length) out.push({ w: 0, n: W.length, alts: [] });
+  return out.sort((x, y) => x.w - y.w);
+}
 /* a breath is a line. a long breath is more than one */
-export function linesOf(said: string[]): string[] {
-  return said.flatMap((s) => {
-    const w = s.split(/\s+/).filter(Boolean), n = Math.ceil(w.length / 10), k = Math.ceil(w.length / Math.max(1, n));
-    return Array.from({ length: n }, (_, i) => w.slice(i * k, (i + 1) * k).join(" "));
-  });
+export function layOut(said: Phrase[]): { lines: string[]; doubt: Doubt[] } {
+  const lines: string[] = [], doubt: Doubt[] = [];
+  for (const p of said) {
+    const w = p.s.split(/\s+/).filter(Boolean), n = Math.ceil(w.length / 10), k = Math.ceil(w.length / Math.max(1, n)), ds = doubtsOf(p);
+    for (let i = 0; i < n; i++) {
+      const a = i * k, b = Math.min(w.length, a + k);
+      for (const d of ds) {
+        const from = Math.max(d.w, a), to = Math.min(d.w + d.n, b);
+        // cut in two by the end of a line: still marked, but its second guess no longer fits
+        if (to > from) doubt.push({ l: lines.length, w: from - a, n: to - from, alts: to - from === d.n ? d.alts : [] });
+      }
+      lines.push(w.slice(a, b).join(" "));
+    }
+  }
+  return { lines, doubt };
+}
+
+/* where in the song the voice is heard inside a part, first sound to last */
+export function sungIn(p: Part, s: Slice[]): [number, number] | null {
+  let a = Infinity, b = -Infinity;
+  for (const x of s) {
+    // the tail of one part's take, ringing on into the next, isn't that part being sung
+    if (x.take.scope === "part" && x.take.part !== p.key) continue;
+    const { pcm, sr } = x.take, from = Math.max(x.at, p.start), to = Math.min(x.at + x.dur, p.end), step = Math.max(1, Math.round(sr * 0.02));
+    if (to - from < 0.2) continue;
+    const i0 = Math.max(0, Math.round((from - x.at + x.skip) * sr)), i1 = Math.min(pcm.length, Math.round((to - x.at + x.skip) * sr)), w: number[] = [];
+    for (let i = i0; i < i1; i += step) {
+      let m = 0;
+      for (let j = i; j < Math.min(i1, i + step); j++) m = Math.max(m, Math.abs(pcm[j] as number));
+      w.push(m);
+    }
+    const top = w.reduce((m, v) => Math.max(m, v), 0), on = (v: number) => v > top * 0.15;
+    if (top < 200) continue;
+    a = Math.min(a, from + (w.findIndex(on) * step) / sr);
+    b = Math.max(b, from + ((w.length - [...w].reverse().findIndex(on)) * step) / sr);
+  }
+  return b > a ? [a, b] : null;
 }
 
 /* ---------- in and out of a song pack ---------- */

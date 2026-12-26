@@ -203,6 +203,11 @@ try {
 let waiting: { session: number; pack: Pack; song: string | null } | null = null;
 export const basePack = async (id: number | null, session: number) =>
   id == null ? (waiting?.session === session ? waiting.pack : null) : ((await StitchSpine.store.base("draft", id)) ?? null);
+/* one draft is one song, however often its pack goes out: the other tools know it by this */
+export const songId = async (id: number | null): Promise<string | undefined> => {
+  const uid = id == null ? undefined : (await rows()).find((r) => r.id === id)?.uid;
+  return uid ? "song-" + uid : undefined;
+};
 /* a pack opened on this draft. the instrumental is draft.'s own to keep, so its copy in the pack is let go. so are the voices, once draft. has them */
 export async function keepPack(id: number | null, session: number, pack: Pack, song: string | null = null) {
   const slim = StitchSpine.slim(pack, (a) => a.id === StitchSpine.INSTR || /^voice-/.test(a.id));

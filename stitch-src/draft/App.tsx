@@ -11,7 +11,7 @@ type KeyboardEvent as ReactKeyboardEvent,
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FinishSheet, FreestyleBar, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
 import { dropVoice, newVoiceKey, planSong, voiceIn, voiceOut } from "./takes";
-import { api, basePack, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
+import { api, basePack, songId, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
 import type { Pack } from "../shell/spine";
 import { fileToBase64 } from "../shell/sdk";
 import { estimateTempo, type TempoEstimate } from "./tempo";
@@ -382,6 +382,18 @@ type PadSnapshot = {
   // Where this draft's voices are kept, once it has any.
   voice?: string;
 } & TrackMeta;
+
+const SHEETS = ["write", "track", "voice", "finish", "drafts"] as const;
+const RESUME_KEY = "draft-resume";
+function readResume(): { id: number; sheet: (typeof SHEETS)[number]; line: number } | null {
+  try {
+    const r = JSON.parse(window.localStorage.getItem(RESUME_KEY) || "null");
+    if (!r || typeof r.id !== "number") return null;
+    return { id: r.id, sheet: SHEETS.includes(r.sheet) ? r.sheet : "write", line: Number.isInteger(r.line) ? r.line : 0 };
+  } catch {
+    return null;
+  }
+}
 
 const EMPTY_TRACK_META: TrackMeta = {
   trackName: "",
@@ -1604,8 +1616,17 @@ export function App() {
 
   useEffect(() => {
     if (loaded || !draftsQuery.data) return;
-    const first = draftsQuery.data.drafts[0];
+    // back to the draft, the sheet and the line you were on
+    const left = readResume();
+    const same = left ? draftsQuery.data.drafts.find((d) => d.id === left.id) : undefined;
+    const first = same ?? draftsQuery.data.drafts[0];
     loadDraft(first ?? null);
+    if (left && same) {
+      const line = Math.max(0, Math.min(left.line, linesFromBody(padFromDraft(same).body).length - 1));
+      setSheet(left.sheet);
+      setFocusLine(line);
+      window.setTimeout(() => scrollLineIntoPad(line, "nearest"), 80);
+    }
     // A local backup that the server does not have yet (a save
     // failed, or the tab died) is offered back, not applied
     // silently and not thrown away.
@@ -1626,6 +1647,15 @@ export function App() {
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftsQuery.data, loaded]);
+
+  useEffect(() => {
+    if (!loaded || activeId == null) return;
+    try {
+      window.localStorage.setItem(RESUME_KEY, JSON.stringify({ id: activeId, sheet, line: focusLine }));
+    } catch {
+      /* private window: it opens on the newest draft */
+    }
+  }, [loaded, activeId, sheet, focusLine]);
 
   // "open in draft." on a dep. song. it is read, shown, and waits.
   useEffect(() => {
@@ -4514,7 +4544,36 @@ export function App() {
   }
 
   const packNotesRef = useRef<string[]>([]);
-  async function buildSongPack(withAudio = packIncludeAudio): Promise<string> {
+  // For dep. only, so there is something to learn along to: where a
+  // part has a voice and no timed lines, its lines are spread over
+  // where the voice is heard. A guess, and dep. says so. The draft's
+  // own timings are never touched.
+  function timesForDep(): { times: (number | null)[]; starts: Map<number, number>; rough: number[] } {
+    const { plan, parts } = v.sung(), was = trimLineTimings(lineTimings, lines.length), times: (number | null)[] = lines.map((_, i) => was[i] ?? null), starts = new Map<number, number>();
+    const b = plan.beat, span = b.kind === "track" ? b.b - b.a : 0;
+    const rough: number[] = [];
+    plan.parts.forEach((part, k) => {
+      const s = sections[part.i];
+      if (!s) return;
+      if (s.markerLine != null) starts.set(part.i, round3(part.start));
+      const mine: number[] = [];
+      for (let i = s.markerLine != null ? s.start + 1 : s.start; i < (plan.marked ? s.end : lines.length); i++) if ((lines[i] ?? "").trim() && !parseMarker(lines[i] ?? "")) mine.push(i);
+      // a time tapped against a loop belongs to that part's go round of it
+      if (b.kind === "track" && b.wrap && span > 0) for (const i of mine) if (times[i] != null) times[i] = round3(part.start + ((((times[i] as number) - b.a - part.start) % span) + span) % span);
+      const heard = parts[k];
+      if (!heard || mine.length === 0 || mine.some((i) => times[i] != null)) return;
+      const size = mine.map((i) => (lines[i] ?? "").trim().length + 4), all = size.reduce((x, y) => x + y, 0);
+      let at = heard[0];
+      mine.forEach((i, n) => {
+        times[i] = round3(at);
+        rough.push(round3(at));
+        at += ((heard[1] - heard[0]) * (size[n] ?? 0)) / all;
+      });
+    });
+    return { times, starts, rough };
+  }
+
+  async function buildSongPack(withAudio = packIncludeAudio, toDep = false): Promise<string> {
     const trackFile = trackFileRef.current;
     let embedded: { name: string; type: string; dataBase64: string } | null = null;
     // Why the audio is named only, when it is. The receiving tool
@@ -4581,12 +4640,26 @@ export function App() {
     };
     // out as the shared song pack: anything another tool put in the
     // pack this draft came from goes back out with it.
+    const dep = toDep ? timesForDep() : null;
+    const base = await basePack(idRef.current, sessionRef.current);
     const made = await StitchSpine.fromDraft(pack, {
-      base: await basePack(idRef.current, sessionRef.current),
-      lineTimings: trimLineTimings(lineTimings, lines.length),
+      base,
+      ...(base ? {} : { id: await songId(idRef.current) }),
+      lineTimings: dep ? dep.times : trimLineTimings(lineTimings, lines.length),
     });
+    if (dep) {
+      const named = sections.map((s, i) => ({ s, i })).filter(({ s }) => s.name || s.kind);
+      if (named.length === made.pack.song.sections.length) named.forEach(({ i }, n) => {
+        const sec = made.pack.song.sections[n];
+        if (sec && dep.starts.has(i)) sec.start = dep.starts.get(i) ?? null;
+      });
+      if (dep.rough.length) (made.pack.extensions.draft ??= {}).rough = dep.rough;
+    }
+    // in the pack for dep. the guide goes in first, in case they don't all fit
+    const guide = toDep && withAudio ? await vRef.current.guideOut(made.pack, true) : [];
     const own = vRef.current.now2();
-    packNotesRef.current = await voiceOut(made.pack, own.takes, own.comp, vRef.current.plan());
+    packNotesRef.current = [...guide, ...(await voiceOut(made.pack, own.takes, own.comp, vRef.current.plan()))];
+    if (!toDep && withAudio) packNotesRef.current.push(...(await vRef.current.guideOut(made.pack, false)));
     return StitchSpine.contract.serialise(made.pack);
   }
 
@@ -4595,7 +4668,7 @@ export function App() {
   async function gigIt(): Promise<string> {
     try {
       flushSave();
-      const read = await StitchSpine.read(await buildSongPack(true));
+      const read = await StitchSpine.read(await buildSongPack(true, true));
       if (!read.pack) return "the song pack didn't build here. share the pack from above and open it in dep.";
       await StitchSpine.store.setBase("hand", "dep", read.pack);
       location.href = "/stage/#from=draft";
