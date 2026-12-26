@@ -4,7 +4,7 @@
 <script src="/stats.js" defer></script>
 <script src="/crumbs-access.js" defer></script><script src="/stitch/bar.js" data-tool="dep" data-into=".top .wrap" defer></script>
 <script src="/stage/qrcode.js"></script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{window.offNo=true})})}</script>
 <link rel="icon" href="/stage/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/stage/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/stage/icon-180.png">
@@ -351,8 +351,9 @@ html.onair .stage{height:auto;min-height:100svh;padding-top:calc(env(safe-area-i
 .parts::-webkit-scrollbar{display:none}
 .parts button{flex:none;min-height:44px}
 /* on a phone held upright the parts wrap, so no button is ever cut in half at the edge. a long song scrolls down a whole row at a time */
-@media (max-width:600px) and (orientation:portrait){.parts{flex-wrap:wrap;overflow:hidden auto;overscroll-behavior:contain;max-height:191px;scroll-snap-type:y proximity}.parts button{scroll-snap-align:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding-left:9px;padding-right:9px}.parts .sep{flex-basis:100%;height:0;margin:0}.parts .sep~.sep{display:none}}
-@media (max-width:600px) and (max-height:760px) and (orientation:portrait){.parts{max-height:142px}}
+@media (max-width:600px) and (orientation:portrait){.parts{gap:5px;flex-wrap:wrap;overflow:hidden auto;overscroll-behavior:contain;max-height:191px;scroll-snap-type:y mandatory}html:not(.onair):not(.locked) .parts{max-height:142px}.parts button{height:44px;scroll-snap-align:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding-left:9px;padding-right:9px}.parts .sep{display:none}}
+.parts.scrolls{padding-right:9px;background:linear-gradient(var(--dim),var(--dim)) no-repeat right 0 top var(--sy,0px) / 3px var(--sh,20px)}
+@media (max-width:600px) and (max-height:760px) and (orientation:portrait){.parts,html:not(.onair):not(.locked) .parts{max-height:93px}}
 .parts button.here{border-color:var(--acc);color:var(--acc)}
 .parts button.going{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -472,15 +473,16 @@ html.nightstage #nightBtn,html.nightstage #nightBtn[aria-pressed=true]{backgroun
 /* before the song plays the moves and jumps do nothing, so on a phone held upright they wait until it does, and the words get the room */
 @media (max-width:600px) and (orientation:portrait){.st-state .sec{order:0}.st-state .cnt,.st-state .beats{order:1}.st-state>*{order:2}}
 @media (max-width:600px) and (max-height:900px) and (orientation:portrait){html:not(.onair):not(.locked) .stage>.moves{display:none}html:not(.onair):not(.locked) .stage{grid-template-rows:auto auto auto auto minmax(96px,1fr) auto auto auto}}
-@media (max-width:600px) and (max-height:700px) and (orientation:portrait){html:not(.onair):not(.locked) .parts .jmp,html:not(.onair):not(.locked) .parts .sep{display:none}.parts{max-height:44px}html.onair .parts,html.locked .parts{max-height:94px}html:not(.onair):not(.locked) .stage{grid-template-rows:auto auto auto auto minmax(80px,1fr) auto auto auto}html.onair .stage,html.locked .stage{grid-template-rows:auto auto auto auto minmax(74px,1fr) auto auto auto auto}.st-state .cnt{order:1}.st-foot .st-next{font-size:14px;line-height:1.2}}
+@media (max-width:600px) and (max-height:700px) and (orientation:portrait){html:not(.onair):not(.locked) .parts .jmp,html:not(.onair):not(.locked) .parts .sep{display:none}html:not(.onair):not(.locked) .parts{max-height:44px}html.onair .parts,html.locked .parts{max-height:93px}html:not(.onair):not(.locked) .stage{grid-template-rows:auto auto auto auto minmax(80px,1fr) auto auto auto}html.onair .stage,html.locked .stage{grid-template-rows:auto auto auto auto minmax(74px,1fr) auto auto auto auto}.st-state .cnt{order:1}.st-foot .st-next{font-size:14px;line-height:1.2}}
 /* a phone on its side: the words fill the left from under the song to the bottom, everything you press is on the right, and it all fits one screen */
 @media (min-width:640px) and (max-height:500px) and (orientation:landscape){.stage{gap:6px 18px;grid-template-rows:auto auto auto auto minmax(min-content,1fr) auto auto;padding-top:6px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}html.onair .stage,html.locked .stage{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
  .st-song b{font-size:20px}.st-song span{font-size:17px}.st-prog{height:18px}.st-state{gap:3px;align-content:flex-start}.st-state .sec{order:0}.st-state .cnt,.st-state .beats{order:1}.st-state>*{order:2}.st-state .pa{white-space:nowrap;overflow:hidden;gap:8px;font-size:14px}
  .lyr .ln{font-size:calc(var(--ls,1) * 19px)}.lyr .ln.cur{font-size:calc(var(--ls,1) * clamp(28px,9.5vh,40px))}.lyr .ln.soon{font-size:calc(var(--ls,1) * clamp(24px,8vh,34px))}.st-state .pa b{font-size:22px}.st-state .pa i{font-size:17px}.st-state .pa{min-height:0}
- .lyr,#stLyr{grid-row:5 / span 3}.parts{max-height:94px;overflow:hidden auto}.moves{display:flex;gap:5px}.moves button{flex:1 1 0;min-width:0;min-height:44px;font-size:14px;padding:2px;gap:0}.moves button small{font-size:10.5px}
+ .lyr,#stLyr{grid-row:5 / span 3}.parts{max-height:94px;overflow:hidden auto;scroll-snap-type:y mandatory}.parts button{height:44px;scroll-snap-align:start}.parts .sep{display:none}.moves{display:flex;gap:5px}.moves button{flex:1 1 0;min-width:0;min-height:44px;font-size:14px;padding:2px;gap:0}.moves button small{font-size:10.5px}
  .trans{position:static;border:0;padding:0;margin:0}.trans button{min-height:54px;font-size:16px;padding:2px}.trans #stPlay{font-size:22px}.trans button small{font-size:11px}.st-foot{grid-column:2}.st-foot .st-next{font-size:14px;line-height:1.2}
  html:not(.onair):not(.locked) .stage>.moves,html:not(.onair):not(.locked) .parts .jmp,html:not(.onair):not(.locked) .parts .sep{display:none}html:not(.onair):not(.locked) .parts{max-height:44px}}
 @media (min-width:640px) and (max-height:380px) and (orientation:landscape){.stage{gap:5px 14px;grid-template-rows:auto auto auto auto auto minmax(min-content,1fr) auto}.st-state{grid-row:4 / span 2}.lyr,#stLyr{grid-row:6 / span 2}.parts{max-height:44px}.st-prog{height:14px}.trans{align-self:end}.trans button{min-height:48px}}
+@media (max-width:340px) and (max-height:620px) and (orientation:portrait){.st-prog,html.onair .st-prog,html.locked .st-prog{height:20px}.st-state{gap:3px 6px}.st-state .cnt{gap:4px;font-size:14px}.st-state .cnt i{width:12px}.trans button,html.onair .trans button,html.locked .trans button{min-height:52px;line-height:1.05;padding:2px}.trans button small{font-size:10px;line-height:1}html .moves button{font-size:12px!important;white-space:nowrap}}
 @media (max-width:340px){.moves button{font-size:13px!important}.st-top{gap:4px;font-size:13px}.st-top button{padding:6px 6px;font-size:13px}.st-top #stCount{min-width:50px}.st-top #lockBtn{min-width:56px}.trans button{font-size:16px}.trans #stPlay{font-size:24px}.trans #stStop{font-size:18px}.trans button small{font-size:11px}.moves button{font-size:15px}}
 
 /* the words window (a second screen) */
@@ -1118,7 +1120,7 @@ const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S
 /* installing: the browser's own install where it has one (chrome, edge, android), steps for an iphone or ipad, where there's none */
 const isHome=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 let instEv=null,instCan=false,offOK=false,offKnown=!('serviceWorker' in navigator);
-async function checkOff(){try{offOK=!!(navigator.serviceWorker&&navigator.serviceWorker.controller&&await caches.match('/stage/')&&await caches.match('/stage/engine.js'))}catch(e){offOK=false}offKnown=true;if(typeof paintTonight==='function')paintTonight();if(typeof paintPath==='function')paintPath()}
+async function checkOff(){try{const need=[...new Set(['/stage/','/stage/engine.js',...[...document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=preload][as=font]')].map(e=>new URL(e.src||e.href)).filter(u=>u.origin===location.origin&&u.pathname!=='/stats.js').map(u=>u.pathname)])];offOK=!!(navigator.serviceWorker&&navigator.serviceWorker.controller)&&(await Promise.all(need.map(u=>caches.match(u)))).every(Boolean)}catch(e){offOK=false}offKnown=true;if(typeof paintTonight==='function')paintTonight();if(typeof paintPath==='function')paintPath()}
 function paintInstall(){const home=isHome(),o=$('#instOpt');if(!o)return;o.hidden=home;$('#instBtn').hidden=!instCan;
  $('#instNote').innerHTML=instCan?'it opens full screen from its own icon and works with no signal. your sets and songs stay as they are.'
   :isIOS?'<ol><li>open dep. in safari (other browsers on an iphone can\'t add it).</li><li>tap share: the square with the arrow.</li><li>tap add to home screen, then add.</li><li>open dep. from the new icon. it\'s full screen and works with no signal.</li></ol>'
@@ -1339,16 +1341,18 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
     d.innerHTML='<span class="sr">'+(l.w?'voice '+WL[l.w]+': ':'')+esc(said.join(' '))+'</span><span aria-hidden="true">'+h+'</span>';if(!l.wt||manual)d.classList.add('nowords')}
    roll.append(d);els.push(d)}cur=-2;lastW=-1;soon=-1;paintMine()}
  function upNext(i){let n=-1;if(lines.length){if(i<0)n=0;else if(lines[i]&&lines[i].x===''&&i+1<lines.length)n=i+1}
-  if(n!==soon){if(els[soon])els[soon].classList.remove('soon');soon=n;if(els[n])els[n].classList.add('soon')}}
+  if(n!==soon){if(els[soon])els[soon].classList.remove('soon');soon=n;if(els[n])els[n].classList.add('soon');if(cur<0){fit();place()}}}
  function paintMine(){lines.forEach((l,i)=>els[i].classList.toggle('notmine',show!=='all'&&l.x!==''&&l.w!==''&&!l.w.includes(show)))}
+ // a line too long for its space gets smaller until all of it shows, never cut off
+ function fit(){const e=els[Math.max(0,cur)],h=box.clientHeight*.86;if(!e)return;e.style.fontSize='';if(h<40)return;let f=parseFloat(getComputedStyle(e).fontSize);while(e.offsetHeight>h&&f>18){f=Math.max(18,f*.92);e.style.fontSize=f+'px'}}
  function place(){const e=els[Math.max(0,cur)];if(!e){roll.style.transform='';return}const room=box.clientHeight-e.offsetHeight,y=e.offsetTop-Math.max(box.clientHeight*.06,Math.min(box.clientHeight*.32,room*.4));roll.style.transform='translateY('+(-Math.max(0,cur<0?0:y))+'px)'}
  // a new line: the sizes change at once, so hold the new line where it was on screen, then glide it into place (no jump)
  function go(i){if(i===cur)return;const ne=els[i],y0=ne?ne.getBoundingClientRect().top:0;
-  if(els[cur])els[cur].classList.remove('cur');els.forEach((e,k)=>{e.classList.toggle('past',k<i);e.classList.toggle('far',k<i-1)});cur=i;if(ne)ne.classList.add('cur');lastW=-1;
-  if(ne&&box.offsetParent){const d=ne.getBoundingClientRect().top-y0,m=new DOMMatrix(getComputedStyle(roll).transform);if(Math.abs(d)>.5){roll.style.transition='none';roll.style.transform='translateY('+(m.m42-d)+'px)';void roll.offsetHeight;roll.style.transition=''}}
+  if(els[cur]){els[cur].classList.remove('cur');els[cur].style.fontSize=''}els.forEach((e,k)=>{e.classList.toggle('past',k<i);e.classList.toggle('far',k<i-1)});cur=i;if(ne)ne.classList.add('cur');fit();lastW=-1;
+  if(ne&&box.offsetParent){const top=box.getBoundingClientRect().top+box.clientHeight*.4,d=ne.getBoundingClientRect().top-(y0>top?top:y0),m=new DOMMatrix(getComputedStyle(roll).transform);if(Math.abs(d)>.5){roll.style.transition='none';roll.style.transform='translateY('+(m.m42-d)+'px)';void roll.offsetHeight;roll.style.transition=''}}
   place()}
  return{set(s,opts){const nsig=s?s.id+':'+!!s.manual+':'+JSON.stringify(s.lines):'';show=opts&&opts.show||'all';if(nsig!==sig||s!==sg||!s){sg=s;sig=nsig;build(opts)}else paintMine()},
-  refit(){place()},
+  refit(){fit();place()},
   // words that move when you tap: the line is chosen, not the time
   line(i){if(!sg)return;i=Math.min(i,lines.length-1);go(i);upNext(i);cnt.hidden=true},
   draw(t,beat){if(!sg)return;let i=-1;for(let k=0;k<lines.length;k++)if(lines[k].t<=t)i=k;
@@ -2332,6 +2336,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pick').hidden){$('#pick
 $('#stProg').addEventListener('pointerdown',e=>{const sg=curSong();if(!sg)return;if(at.play)return toast('stop the song to move around in it.');const r=e.currentTarget.getBoundingClientRect();jumpTo(clamp((e.clientX-r.left)/r.width,0,.999)*sg.dur)});
 /* the parts to jump to, then the song's layers to switch on and off */
 const layerOn=(sg,j)=>at.id===sg.id&&at.layers&&at.layers.length>j+1?!!at.layers[j+1]:sg.layers[j].on!==false;
+/* more parts than fit: a bar down the side shows there's more, and how far down you are */
+function partsMore(){const b=$('#stParts'),h=b.clientHeight,all=b.scrollHeight,more=h>0&&all>h+8&&getComputedStyle(b).overflowY==='auto';b.classList.toggle('scrolls',more);if(more){b.style.setProperty('--sh',Math.round(h*h/all)+'px');b.style.setProperty('--sy',Math.round(b.scrollTop*h/all)+'px')}}
+$('#stParts').addEventListener('scroll',partsMore,{passive:true});addEventListener('resize',partsMore);if(window.ResizeObserver)new ResizeObserver(partsMore).observe($('#stParts'));
 function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JSON.stringify(sg.sections)+JSON.stringify((sg.layers||[]).map(l=>l.name))+JSON.stringify(versOf(sg).map(v=>[v.id,v.name]))+(sg.mainLabel||'')+!!sg.verNow:'';
  if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML='';if(sg){
   for(const[k,txt,ti,f]of [['skip','skip part','Skip this part (x). Lands on the next bar',skipPart],['again','again','This part again (z)',againPart],['top','top','This song again from the top (0)',againSong],['song','next song','The next song now, on the next bar (m)',skipSong],['undo','undo','Undo the last jump (u)',undoJump]]){
@@ -2342,7 +2349,7 @@ function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JS
    sg.layers.forEach((ly,j)=>{const b=document.createElement('button');b.className='layer';b.dataset.j=j;b.textContent=ly.name;b.title='Switch '+ly.name+' on or off';
     b.onclick=()=>{const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()};box.append(b)})}
   const vs=versOf(sg);if(vs.length){const d=document.createElement('span');d.className='sep';box.append(d);
-   for(const v of [{id:'main',name:sg.mainLabel||'full instrumental'},...vs]){const b=document.createElement('button');b.className='ver';b.dataset.v=v.id;b.textContent=v.name;b.title='Change to '+v.name+(verAtOnce(sg)?' at once':' on the next bar');b.onclick=()=>goVer(sg,v);box.append(b)}}}}
+   for(const v of [{id:'main',name:sg.mainLabel||'full instrumental'},...vs]){const b=document.createElement('button');b.className='ver';b.dataset.v=v.id;b.textContent=v.name;b.title='Change to '+v.name+(verAtOnce(sg)?' at once':' on the next bar');b.onclick=()=>goVer(sg,v);box.append(b)}}}partsMore()}
  if(!sg)return;const p=pos();let here=-1;sg.sections.forEach((s,i)=>{if(s.t<=p+.05)here=i});if(!at.jump)show.going=null;
  const noSec=!sg.sections.length,uo=!!(JB.pend&&(at.jump||at.seg))||undoOk();
  [...box.children].forEach(b=>{if(b.dataset.v!=null){const on=at.id===sg.id?at.ver||'main':'main',st=b.dataset.v==='main'?'ready':verIs(sg,{id:b.dataset.v}),off=st!=='ready';b.setAttribute('aria-pressed',on===b.dataset.v);b.classList.toggle('going',at.id===sg.id&&at.verNext===b.dataset.v);if(b.disabled!==off)b.disabled=off;const n=(b.dataset.v==='main'?sg.mainLabel||'full instrumental':((sg.versions||[]).find(v=>v.id===b.dataset.v)||{}).name||'')+(st==='bad'?' (won\'t open)':st==='ready'?'':' …');if(b.textContent!==n)b.textContent=n;return}if(b.dataset.j!=null){b.setAttribute('aria-pressed',layerOn(sg,+b.dataset.j));return}
@@ -2639,7 +2646,7 @@ async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const i
  if(its.length){const un=untimed(its),none=its.filter(it=>!song(it.id).lines.some(l=>said(l.x))).length;
   res.push(un.length?['bad',un.length+' song'+(un.length>1?'s have':' has')+' words not timed yet',esc(un.map(s=>s.name).join(', '))+'. lines with no time don\'t come up on stage.','time them',()=>pathSong(un[0].id,'time')]:['ok','the words are timed',none?none+' song'+(none>1?'s have':' has')+' no words, so nothing shows for '+(none>1?'them':'it')+'.':''])}
  {await keepSongs();let used='';try{const e=await navigator.storage.estimate();used=' they take up '+(e.usage>1e9?(e.usage/1e9).toFixed(1)+' gb':Math.round(e.usage/1e6)+' mb')+' here.'}catch(e){}
-  res.push(offOK?['ok','saved for offline','everything dep. needs is on this device. no signal needed.']:!('serviceWorker' in navigator)?['bad','this browser can\'t keep dep. for offline','with no signal, dep. won\'t open here. use safari on an iphone or ipad, or chrome, then check again.','check again',()=>{checkOff();runChecks()}]:navigator.onLine===false?['bad','not saved for offline yet','there\'s no signal right now, so it can\'t save. find wifi or signal, keep dep. open for a few seconds, then check again.','check again',()=>{checkOff();runChecks()}]:['bad','not saved for offline yet','keep dep. open with signal for a few seconds, then check again. if it stays like this, reload the page once with signal.','check again',()=>{checkOff();setTimeout(runChecks,1500)}]);
+  res.push(offOK?['ok','saved for offline','everything dep. needs is on this device. no signal needed.']:!('serviceWorker' in navigator)||window.offNo?['bad','this browser can\'t keep dep. for offline','with no signal, dep. won\'t open here. open dep. in safari on an iphone or ipad, or in chrome on anything else, not in a private window or inside another app. your songs don\'t move across by themselves: save your set to a file here first.','check again',()=>{checkOff();runChecks()}]:navigator.onLine===false?['bad','not saved for offline yet','there\'s no signal right now, so it can\'t save. find wifi or signal, keep dep. open for a few seconds, then check again.','check again',()=>{checkOff();runChecks()}]:['bad','not saved for offline yet','keep dep. open with signal for a few seconds, then check again. if it stays like this, reload the page once with signal.','check again',()=>{checkOff();setTimeout(runChecks,1500)}]);
   const home=isHome(),fix=instCan?'install dep. and it opens full screen from its own icon.':isIOS?'tap the share button, then add to home screen. from then on, open dep. from that icon.':'your browser\'s menu has install, or add to home screen.';
   res.push(home?['ok','on the home screen','it opens full screen, and your songs are kept.'+used]:['bad','not on the home screen',(kept?'':'until it is, this browser can delete your songs if you don\'t open dep. for 7 days. ')+fix,instCan?'install dep.':'show me how',instCan?doInstall:()=>{paintInstall();openMore('#instOpt')}])}
  /* the click: on both sides it goes out with the music, so the room hears it too */
