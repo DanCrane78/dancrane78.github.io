@@ -1157,12 +1157,12 @@ let onPos=null;
 function audio(){unmuteIOS();
  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.addEventListener('statechange',()=>{if(onPos)onPos(null)});
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
-   sentN=heardN=0;node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
-   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){posAt=performance.now();/* sent before it heard the last play, stop or cue: old news */if(m.n<sentN)return;heardN=sentN;const o=at;at=m;/* the song it left goes back to no guide vocal, for when it comes round again */if(o.id&&o.id!==m.id)guideOff(o.id);if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
+   sentN=heardN=layN=0;node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
+   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){posAt=performance.now();/* sent before it heard the last play, stop or cue: old news */if(m.n<sentN)return;heardN=sentN;const o=at;/* sent before it heard the last tap on a layer: the tap stands */if(m.lc<layN&&o.id===m.id&&o.layers)m.layers=o.layers;at=m;/* the song it left goes back to no guide vocal, for when it comes round again */if(o.id&&o.id!==m.id)guideOff(o.id);if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
    send({t:'mix',mono:S.mono,master:S.master,trk:S.trk==null?1:+S.trk,fx:S.fx==null?1:+S.fx});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 /* orders that change what is playing are numbered. on a busy phone the engine's reports lag behind them, and an old one must not undo a press */
-let sentN=0,heardN=0;const ORDERS=new Set(['play','stop','cue','seek','xfade']);
+let sentN=0,heardN=0,layN=0;const ORDERS=new Set(['play','stop','cue','seek','xfade']);
 const send=m=>{if(node)node.port.postMessage(ORDERS.has(m.t)?{...m,n:++sentN}:m)};
 const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S.clickVol||.5});
 /* the first tap anywhere starts the sound, so play works at once (an iphone only lets sound start from a tap, and stops it when you leave the app) */
@@ -2463,7 +2463,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pick').hidden){$('#pick
 $('#stProg').addEventListener('pointerdown',e=>{const sg=curSong();if(!sg)return;if(at.play)return toast('stop the song to move around in it.');const r=e.currentTarget.getBoundingClientRect();jumpTo(clamp((e.clientX-r.left)/r.width,0,.999)*sg.dur)});
 /* the parts to jump to, then the song's layers to switch on and off */
 const layLate=sg=>at.id!==sg.id||!!show.turn;
-function layTap(sg,j){const on=!layerOn(sg,j);if(layLate(sg)){if(!layTaps||layTaps.id!==sg.id)layTaps={id:sg.id,on:{}};layTaps.on[j]=on}else send({t:'track',id:sg.id,k:j+1,on});
+function layTap(sg,j){const on=!layerOn(sg,j);if(layLate(sg)){if(!layTaps||layTaps.id!==sg.id)layTaps={id:sg.id,on:{}};layTaps.on[j]=on}else send({t:'track',id:sg.id,k:j+1,on,c:++layN});
  if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()}
 const layerOn=(sg,j)=>layTaps&&layTaps.id===sg.id&&j in layTaps.on?layTaps.on[j]:at.id===sg.id&&at.layers&&at.layers.length>j+1?!!at.layers[j+1]:layStart(sg.layers[j]);
 /* more parts than fit: a bar down the side shows there's more, and how far down you are */
