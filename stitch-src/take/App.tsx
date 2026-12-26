@@ -2279,7 +2279,7 @@ export function App() {
     !!take || !!song || lyricsText.trim() !== "" || stamps.some((t) => t !== null) ||
     credits.writer.trim() !== "" || captionText.trim() !== "";
 
-  const openPack = async (raw: string, original: File | null = null): Promise<boolean> => {
+  const openPack = async (raw: string, original: File | null = null, demo = false): Promise<boolean> => {
     if (!isPackText(raw)) return false;
     const got = await StitchSpine.read(raw);
     if (!got.ok || !got.pack) {
@@ -2298,7 +2298,8 @@ export function App() {
       return true;
     }
     const same = !!was && was.song.id === pack.song.id;
-    const picked = await StitchSpine.look(current, pack, {
+    // the demo on a blank page is one tap. over your own work it asks, like any pack
+    const picked = demo && !hasWork ? { id: "use", ticks: {} } : await StitchSpine.look(current, pack, {
       title: `${pack.song.title || "untitled"}.`,
       lead: same ? ["you have this one here already."] : [],
       warn: [
@@ -2333,7 +2334,7 @@ export function App() {
   const isDemo = title === StitchSpine.DEMO && !!song && song.name.startsWith(StitchSpine.DEMO);
   const tryDemo = async () => {
     try {
-      await openPack(await (await StitchSpine.demo()).text());
+      await openPack(await (await StitchSpine.demo()).text(), null, true);
     } catch {
       setNotice("the demo song could not be fetched. try again with a signal.");
     }
@@ -2919,7 +2920,7 @@ export function App() {
                 </label>
                 {!hasWork && (
                   <button type="button" className="min-h-11 text-base lowercase text-[var(--paper)] underline underline-offset-4" onClick={() => void tryDemo()}>
-                    or try it with the demo song.
+                    or try the demo song.
                   </button>
                 )}
               </div>

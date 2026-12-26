@@ -95,7 +95,7 @@ const tick = (r: { id: string; label: string; from: string; to: string }, on: bo
 });
 
 /* reads and asks. null when nothing was chosen; it never writes */
-async function pickIn(file: File, sheet: SheetData | null): Promise<{ say: string } | { pack: Pack; data: SheetData; fresh: boolean; count: number } | null> {
+async function pickIn(file: File, sheet: SheetData | null, demo = false): Promise<{ say: string } | { pack: Pack; data: SheetData; fresh: boolean; count: number } | null> {
   if (file.size > StitchSpine.contract.LIMITS.maxPackChars) return { say: "that file is too big to be a song pack. nothing changed." };
   const got = await StitchSpine.read(await file.text().catch(() => ""));
   if (!got.ok || !got.pack) return { say: `${got.errors[0] ?? "that isn’t a stitch song pack."} nothing changed.` };
@@ -104,7 +104,8 @@ async function pickIn(file: File, sheet: SheetData | null): Promise<{ say: strin
   const cover = coverOf(pack);
   // press. has no use for the song's sound, so a pack without it is still a whole one here
   const over = rows.filter((r) => r.from).length;
-  const ans = await StitchSpine.ask({
+  // the demo always gets a sheet of its own, so there is nothing to ask
+  const ans = demo ? { id: "new", ticks: Object.fromEntries(rows.map((r) => [r.id, true])) as Record<string, boolean> } : await StitchSpine.ask({
     title: `${pack.song.title || "untitled"}.`,
     lead: [
       `${StitchSpine.contents(pack).join(" · ")}.`,
@@ -162,10 +163,10 @@ function Picker({ children, busy, onFile, className }: { children: ReactNode; bu
 export function StartFromPack({ onSheet }: { onSheet: (id: number) => void }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const bring = async (f: File) => {
+  const bring = async (f: File, demo = false) => {
     setBusy(true);
     try {
-      const got = await pickIn(f, null);
+      const got = await pickIn(f, null, demo);
       if (!got) setNote("left as it was.");
       else if ("say" in got) setNote(got.say);
       else onSheet(await newSheet(got));
@@ -185,8 +186,8 @@ export function StartFromPack({ onSheet }: { onSheet: (id: number) => void }) {
         open a song pack.
       </Picker>
       <p className="mt-3">
-        <button type="button" disabled={busy} className="min-h-11 text-lg underline underline-offset-4 disabled:opacity-50" onClick={() => void StitchSpine.demo().then(bring, () => setNote("the demo song couldn’t be fetched. try again with a signal."))}>
-          see it with the demo song.
+        <button type="button" disabled={busy} className="min-h-11 text-lg underline underline-offset-4 disabled:opacity-50" onClick={() => void StitchSpine.demo().then((f) => bring(f, true), () => setNote("the demo song couldn’t be fetched. try again with a signal."))}>
+          try the demo song.
         </button>
       </p>
       {note && <p role="status" className="mt-2 text-base">{note}</p>}

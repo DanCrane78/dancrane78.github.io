@@ -20,7 +20,7 @@ run('voice'+(only?' '+only:''),async({t,base,phone,tmp,shot,signal})=>{
  const all=async(p,n)=>{const was=p.viewportSize();for(const[width,height]of SIZES){await p.setViewportSize({width,height});await sleep(250);const o=await cutOff(p);t(n+', '+width+' by '+height+': nothing cut off',!o.length,o);if(width===320||width===390)await shot(p,n.replace(/\W+/g,'-')+'-'+width)}await p.setViewportSize(was);await sleep(200)};
  const song=async()=>{
   let p=await start();const t0=Date.now();
-  t('blank pad first, with its ways in',await pad(p)===''&&/start typing\. or/.test(await txt(p))&&/or see it with the demo song/.test(await txt(p)));await all(p,'blank');
+  t('blank pad first, with its ways in',await pad(p)===''&&/start typing\. or/.test(await txt(p))&&/try the demo song\./.test(await txt(p)));await all(p,'blank');
   await p.setInputFiles('input[aria-label="choose your beat"]',beat);await until(p,()=>/my beat\.wav/.test(document.querySelector('.app-state').innerText));await until(p,()=>/120 bpm/.test(document.querySelector('.app-state').innerText),9000);
   t('add your beat. stays on the pad and takes its tempo from it',await b(p,'freestyle. say it over the beat, and it becomes words.').count()===1);
   await p.fill('input[aria-label="draft title"]','night bus');await type(p,'[verse 2 bars]\nfirst line of mine\n[chorus 2 bars]\nand this is the hook');t('beat in and first words down in under ten seconds',Date.now()-t0<10000+SIZES.length*700,Date.now()-t0);await saved(p);

@@ -1212,7 +1212,7 @@ export function App() {
   };
 
   /* a pack only ever offers words. your typed ones stay unless you tick them away */
-  const openSongPack = (file: File) => packRun(async () => {
+  const openSongPack = (file: File, demo = false) => packRun(async () => {
     const got = await songPack.read(file);
     if ("say" in got) return got.say;
     const { pack } = got, says = songPack.saysIn(pack), w = design.words;
@@ -1220,7 +1220,8 @@ export function App() {
     const now = { artist: w.artist.text, title: w.title.text, credits: design.credits };
     const free = { artist: example("artist") || !now.artist.trim(), title: example("title") || !now.title.trim(), credits: !now.credits.trim() };
     const ids = (["title", "artist", "credits"] as const).filter((k) => says[k] && !songPack.same(says[k], now[k]));
-    const ans = await StitchSpine.ask({
+    // the demo on an untouched cover is one tap. over your own words it asks, like any pack
+    const ans = demo && free.artist && free.title && free.credits ? { id: "go", ticks: Object.fromEntries(ids.map((k) => [k, true])) as Record<string, boolean> } : await StitchSpine.ask({
       title: `${pack.song.title || "untitled"}.`,
       lead: [
         `${StitchSpine.contents(pack).join(" · ")}.`,
@@ -1242,7 +1243,7 @@ export function App() {
         title: ans.ticks.title ? { ...d.words.title, text: dot(says.title).slice(0, 240) } : d.words.title,
       },
     }));
-    return `${pack.song.title || "the song"} is with this cover. undo brings your words back.`;
+    return demo ? "this is the demo song, not yours. undo takes it away." : `${pack.song.title || "the song"} is with this cover. undo brings your words back.`;
   });
 
   const packBack = () => packRun(async () => {
@@ -1482,8 +1483,8 @@ export function App() {
           )}
           <p className="pt-1 text-center text-sm text-[var(--dim)]">drag the words. pinch the image. tap a word to change it.</p>
           {!img && !packIn && design.words.artist.text === DEFAULTS.words.artist.text && design.words.title.text === DEFAULTS.words.title.text && (
-            <button type="button" disabled={packBusy} className="block min-h-11 w-full text-center text-base underline underline-offset-4" onClick={() => void StitchSpine.demo().then(openSongPack, () => setNotice("the demo song couldn't be fetched. try again with a signal."))}>
-              see it with the demo song.
+            <button type="button" disabled={packBusy} className="block min-h-11 w-full text-center text-base underline underline-offset-4" onClick={() => void StitchSpine.demo().then((f) => openSongPack(f, true), () => setNotice("the demo song couldn't be fetched. try again with a signal."))}>
+              try the demo song.
             </button>
           )}
         </div>

@@ -152,7 +152,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
  <span class="acc" data-cr-access></span>
 </div></header>
 <main class="g"><div class="wrap">
- <div class="empty" id="none" hidden>ident makes lyric videos from songs whose words are timed. it uses the songs in <a href="/stage/">dep</a> on this device: add a song there and time its words (or pull them with the lyric pull), and it shows up here. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button class="spkIn">open a song pack…</button><button id="ownBtn2" class="ink">a track of your own…</button><button id="spkDemo">see it with the demo song…</button></div><canvas id="nonePic" hidden role="img" aria-label="an example: one line of words on a picture frame"></canvas></div>
+ <div class="empty" id="none" hidden>ident makes lyric videos from songs whose words are timed. it uses the songs in <a href="/stage/">dep</a> on this device: add a song there and time its words (or pull them with the lyric pull), and it shows up here. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button class="spkIn">open a song pack…</button><button id="ownBtn2" class="ink">a track of your own…</button><button id="spkDemo">try the demo song</button></div><canvas id="nonePic" hidden role="img" aria-label="an example: one line of words on a picture frame"></canvas></div>
  <p class="note" id="carryN" hidden></p>
  <div class="cols" id="app" hidden>
   <div class="stagecol">
@@ -1671,7 +1671,7 @@ async function songPut(sg,audio){const all=(await packSongs()).filter(x=>x.id!==
 function handOf(p){const s=p.song,h=JSON.parse(JSON.stringify(((p.extensions||{}).take||{}).handoff||{})),c=s.credits||{},lk=(s.release||{}).link||h.releaseLink||null;
  if(!Array.isArray(h.lines))h.lines=s.lines.filter(l=>l.text).map(l=>({text:l.text,songTimeSec:l.start,videoTimeSec:l.start}));
  h.title=s.title||h.title||'untitled';h.credits={...(h.credits||{}),...Object.fromEntries(['writer','producer','featured','release'].filter(k=>c[k]).map(k=>[k,c[k]]))};h.releaseLink=lk;h.endCard={...(h.endCard||{}),text:h.title,link:lk};if(s.caption)h.caption=s.caption;if(s.altText)h.altText=s.altText;return h}
-async function spkOpen(raw,video,videoName){if(spkBusy)return;spkBusy=true;try{
+async function spkOpen(raw,video,videoName,demo){if(spkBusy)return;spkBusy=true;try{
  const rd=await SP.read(raw);if(!rd.ok)return spkSay('that song pack won\'t open. '+rd.errors.slice(0,2).join(' ')+' nothing has changed.');
  const p=rd.pack,s=p.song,sid=s.id,ta=p.assets.find(isTakeA),filmed=!!(ta||((p.extensions.take||{}).handoff)),id=(filmed?'take:':'pack:')+sid,was=filmed?TAKES.find(x=>x.id===id):songs.find(x=>x.id===id&&x.fromPack),base=await SP.store.base('ident',sid).catch(()=>null)||null;
  let vid=video||aBlob(ta),aud=aBlob(SP.mainAsset(p)),orig=aBlob(p.assets.find(a=>a.id==='original'));const timed=s.lines.some(l=>l.start!=null&&l.text),cov=filmed?null:aBlob(p.assets.find(a=>a.kind==='cover'&&a.embedded));
@@ -1679,7 +1679,8 @@ async function spkOpen(raw,video,videoName){if(spkBusy)return;spkBusy=true;try{
   try{await coverIn(cov,'your picture')}catch(e){return spkSay('that cover wouldn\'t open or couldn\'t be kept. nothing was replaced.')}return spkSay('the cover from "'+(s.title||'untitled')+'" is your picture now.')}
  if(!filmed&&!timed)return spkSay('none of the lines in that pack are timed yet, so there is nothing to put on a video. tap them in dep. first. nothing has changed.');
  const h=filmed?handOf(p):null,say=filmed?['a take'+(ta&&ta.name?', '+ta.name:'')+'. it starts '+fmtT(+((h.anchor||{}).songTimeSec)||0)+' into the song, sound '+(h.soundChoice==='original'?'the original song':'live')+(+h.syncNudgeSec?', nudged '+h.syncNudgeSec+' s':'')+'.']:[];
- const a=await SP.look(was?base:null,p,{title:(s.title||'untitled')+'.',lead:say.concat(was?['you have this one here already.']:[]),warn:rd.warnings,have:[...(vid&&ta?[ta.id]:[]),...(was?p.assets.map(x=>x.id):[])],choices:[{id:'use',go:true,label:was?'use this one instead.':!vid&&filmed?'choose the take video.':!aud&&!filmed?'choose the audio.':'bring it in.'}],ticks:cov?[{id:'cover',label:'use its cover as your picture'+(PIC?', instead of the one you have':'')+'.',on:!PIC}]:[],close:'not now.'});
+ /* the demo comes in on one tap, as a song of its own */
+ const a=demo?{ticks:{}}:await SP.look(was?base:null,p,{title:(s.title||'untitled')+'.',lead:say.concat(was?['you have this one here already.']:[]),warn:rd.warnings,have:[...(vid&&ta?[ta.id]:[]),...(was?p.assets.map(x=>x.id):[])],choices:[{id:'use',go:true,label:was?'use this one instead.':!vid&&filmed?'choose the take video.':!aud&&!filmed?'choose the audio.':'bring it in.'}],ticks:cov?[{id:'cover',label:'use its cover as your picture'+(PIC?', instead of the one you have':'')+'.',on:!PIC}]:[],close:'not now.'});
  if(!a)return spkSay('left as it was.');
  if(filmed&&!vid){vid=was&&ta&&was.videoName===ta.name?was.video:await pick('#spkVid');if(!vid)return spkSay('no video chosen. nothing has changed.')}
  if(!filmed&&!aud){aud=was?((await media.get('packaud:'+id))||{}).blob:await pick('#spkAud');if(!aud)return spkSay('no audio chosen. nothing has changed.')}
@@ -1693,7 +1694,7 @@ async function spkOpen(raw,video,videoName){if(spkBusy)return;spkBusy=true;try{
  const miss=filmed?[!TK||!TK.inst?'the instrumental':'',h.soundChoice==='original'&&(!TK||!TK.orig)?'the original song':''].filter(Boolean):[];
  spkSay((filmed?'your take is in, synced: the sound from '+fmtT(TK?TK.anchor:0)+', the words on their lines.':'"'+(s.title||'untitled')+'" is in, words on their lines.')+covS+(miss.length?' not in the pack: '+miss.join(' and ')+'. add '+(miss.length>1?'them':'it')+' under sound.':''))}
  catch(e){spkSay('that didn\'t work. nothing was replaced.')}finally{spkBusy=false}}
-$('#spkDemo').onclick=async()=>{let f;try{f=await SP.demo()}catch(e){return spkSay('the demo song couldn\'t be fetched. try again with a signal.')}spkOpen(await f.text(),null)};
+$('#spkDemo').onclick=async()=>{let f;try{f=await SP.demo()}catch(e){return spkSay('the demo song couldn\'t be fetched. try again with a signal.')}spkOpen(await f.text(),null,null,true)};
 $$('.spkIn').forEach(b=>b.onclick=()=>{$('#spkFile').value='';$('#spkFile').click()});
 $('#spkFile').onchange=async e=>{const fs=[...e.target.files],v=fs.find(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v)$/i.test(f.name)),j=fs.filter(f=>f!==v);if(!j.length)return v?spkSay('that\'s the video on its own. choose the song pack, or both together.'):null;
  if(j[0].size>60e6)return spkSay('that\'s too big to be a song pack. nothing has changed.');spkOpen(await j[0].text(),v||null,v&&v.name)};
