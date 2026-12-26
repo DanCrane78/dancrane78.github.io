@@ -205,6 +205,9 @@ function lrcFromLines(
   return out.join("\n");
 }
 
+/* safari may still be reading the old sound when the next one takes over, so it is let go a little later */
+const letGo = (url: string) => void setTimeout(() => URL.revokeObjectURL(url), 5000);
+
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
   const a = document.createElement("a");
@@ -2685,7 +2688,7 @@ export function App() {
       el.currentTime = Math.max(0, pos - offset);
       desiredPosRef.current = pos;
     }
-    if (oldBlob && oldBlob !== src) URL.revokeObjectURL(oldBlob);
+    if (oldBlob && oldBlob !== src) letGo(oldBlob);
     window.setTimeout(() => {
       swappingRef.current = false;
     }, 60);
@@ -3111,9 +3114,9 @@ export function App() {
     preparedKindRef.current = "";
     offsetRef.current = 0;
     desiredPosRef.current = 0;
-    if (loopBlobUrlRef.current) URL.revokeObjectURL(loopBlobUrlRef.current);
+    if (loopBlobUrlRef.current) letGo(loopBlobUrlRef.current);
     loopBlobUrlRef.current = null;
-    if (trackUrlRef.current) URL.revokeObjectURL(trackUrlRef.current);
+    if (trackUrlRef.current) letGo(trackUrlRef.current);
     const url = URL.createObjectURL(file);
     trackUrlRef.current = url;
     bufferRef.current = null;
@@ -3244,7 +3247,7 @@ export function App() {
     preparedKindRef.current = "";
     offsetRef.current = 0;
     desiredPosRef.current = 0;
-    if (loopBlobUrlRef.current) URL.revokeObjectURL(loopBlobUrlRef.current);
+    if (loopBlobUrlRef.current) letGo(loopBlobUrlRef.current);
     loopBlobUrlRef.current = null;
     if (trackElRef.current) {
       trackElRef.current.removeAttribute("src");
@@ -3254,7 +3257,7 @@ export function App() {
     trackFileRef.current = null;
     setTrackFileSize(0);
     setPeaks([]);
-    if (trackUrlRef.current) URL.revokeObjectURL(trackUrlRef.current);
+    if (trackUrlRef.current) letGo(trackUrlRef.current);
     trackUrlRef.current = null;
     setTrackUrl(null);
     setTrackTime(0);
@@ -3811,7 +3814,7 @@ export function App() {
 
   useEffect(
     () => () => {
-      if (trackUrlRef.current) URL.revokeObjectURL(trackUrlRef.current);
+      if (trackUrlRef.current) letGo(trackUrlRef.current);
     },
     [],
   );
