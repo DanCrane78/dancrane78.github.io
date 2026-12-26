@@ -544,7 +544,7 @@ export type Voice = ReturnType<typeof useVoice>;
 /* ---------- what you see ---------- */
 const small = "min-h-11 border border-[var(--border)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)] disabled:opacity-40";
 const ink = "min-h-12 bg-[var(--text)] px-4 py-3 text-base text-[var(--bg)] disabled:opacity-40";
-const brick = "min-h-12 bg-[var(--brick)] px-4 py-3 text-base text-[#e8e2d8] disabled:opacity-40";
+const brick = "min-h-12 bg-[var(--brick)] px-4 py-3 text-base text-[var(--on-accent)] disabled:opacity-40";
 const chip = (on: boolean) => `min-h-11 border px-3 py-2 text-sm ${on ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]" : "border-[var(--border)] text-[var(--text)]"}`;
 const TRUTH = "not studio sound. just a draft you can hear.", HEAD = "headphones recommended. they stop the beat bleeding into the mic.";
 
@@ -683,14 +683,14 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
     <li key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--border)] py-2">
       {choose && part ? (
         <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-base">
-          <input type="radio" name="pick" checked={chosen?.id === t.id} onChange={() => v.pick(part.key, t.id)} className="h-5 w-5 shrink-0 accent-[#8a5240]" />
+          <input type="radio" name="pick" checked={chosen?.id === t.id} onChange={() => v.pick(part.key, t.id)} className="h-5 w-5 shrink-0 accent-[var(--brick)]" />
           <span className="min-w-0 break-words">{t.name}. <span className="text-sm text-[var(--dim)]">{mmss(durOf(t))}</span></span>
         </label>
       ) : (
         <span className="min-w-0 flex-1 break-words text-base">{t.name}. <span className="text-sm text-[var(--dim)]">{mmss(durOf(t))}</span></span>
       )}
       <button type="button" disabled={recOn || busy} aria-label={`${playing && v.now.id === t.id ? "stop" : "play"} ${t.name}`} className={small} onClick={() => void v.hearTake(t)}>{playing && v.now.id === t.id ? "stop." : "play."}</button>
-      <button type="button" aria-label={`delete ${t.name}`} disabled={recOn || busy} className={askDel === t.id ? "min-h-11 bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]" : "min-h-11 px-2 py-2 text-sm text-[var(--dim)]"} onClick={() => (askDel === t.id ? (setAskDel(""), v.dropTake(t.id)) : setAskDel(t.id))}>{askDel === t.id ? "delete it." : "delete."}</button>
+      <button type="button" aria-label={`delete ${t.name}`} disabled={recOn || busy} className={askDel === t.id ? "min-h-11 bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]" : "min-h-11 px-2 py-2 text-sm text-[var(--dim)]"} onClick={() => (askDel === t.id ? (setAskDel(""), v.dropTake(t.id)) : setAskDel(t.id))}>{askDel === t.id ? "delete it." : "delete."}</button>
       {part && t.scope === "part" && p.marked && t.from + durOf(t) > part.end - part.start + 0.6 && <p className="basis-full text-sm text-[var(--dim)]">it runs past the {part.name}. the song uses the first {mmss(part.end - part.start)}. give it more bars to hear more.</p>}
     </li>
   );
@@ -728,7 +728,7 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
             <p className="text-sm text-[var(--dim)]">{part ? (p.marked ? "the takes you pick, part by part, make the song." : "the one you pick is the one in the song.") : "tap a part above to use one of these there."}</p>
             <ul className="flex flex-col">
               {list.map((t) => row(t, !!part))}
-              {part && <li className="py-1"><label className="flex min-h-11 items-center gap-3 text-base"><input type="radio" name="pick" checked={!chosen} onChange={() => v.pick(part.key, "")} className="h-5 w-5 shrink-0 accent-[#8a5240]" />no voice here.</label></li>}
+              {part && <li className="py-1"><label className="flex min-h-11 items-center gap-3 text-base"><input type="radio" name="pick" checked={!chosen} onChange={() => v.pick(part.key, "")} className="h-5 w-5 shrink-0 accent-[var(--brick)]" />no voice here.</label></li>}
             </ul>
           </div>
         )}
@@ -868,7 +868,7 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice }: { v: Voice; e
             </>
           )}
           <label className="flex min-h-11 items-center gap-3 text-sm">
-            <input type="checkbox" checked={count} onChange={(e) => (setCount(e.target.checked), lsSet(STREAK, e.target.checked ? "on" : null))} className="h-5 w-5 shrink-0 accent-[#8a5240]" />
+            <input type="checkbox" checked={count} onChange={(e) => (setCount(e.target.checked), lsSet(STREAK, e.target.checked ? "on" : null))} className="h-5 w-5 shrink-0 accent-[var(--brick)]" />
             <span>count my weeks in a row.{count ? ` ${streak(done)} so far.` : ""} <span className="text-[var(--dim)]">only you see it.</span></span>
           </label>
         </div>

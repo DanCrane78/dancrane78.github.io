@@ -9,6 +9,7 @@ type CSSProperties,
 type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LookSettings, coloursOf, dress, keepLook, readLook, rootStyleOf, type Look } from "./look";
 import { FinishSheet, FreestyleBar, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
 import { dropVoice, newVoiceKey, planSong, voiceIn, voiceOut } from "./takes";
 import { api, basePack, songId, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
@@ -755,14 +756,9 @@ export function App() {
   // elsewhere.
   const padClipboardRef = useRef("");
   const [clickOn, setClickOn] = useState(true);
-  // Night is remembered: reopening at night must not flash paper.
-  const [night, setNight] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem("draft-night") === "on";
-    } catch {
-      return false;
-    }
-  });
+  // the look is remembered: reopening in the dark must not flash paper
+  const [look, setLook] = useState<Look>(readLook);
+  useLayoutEffect(() => (dress(look), keepLook(look)), [look]);
   const [exportMsg, setExportMsg] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
@@ -904,7 +900,6 @@ export function App() {
   }, [hapticsOn]);
   useEffect(() => {
     try {
-      window.localStorage.setItem("draft-night", night ? "on" : "off");
       window.localStorage.setItem(
         "draft-syllables",
         showSyllables ? "on" : "off",
@@ -913,7 +908,7 @@ export function App() {
     } catch {
       /* the toggles still work for this visit */
     }
-  }, [night, showSyllables, showRhymes]);
+  }, [showSyllables, showRhymes]);
   const autoLandscape =
     viewport.w > viewport.h && viewport.h <= 720 && viewport.w >= 600;
   const effectiveLandscape = sideways || autoLandscape;
@@ -2535,7 +2530,7 @@ export function App() {
   useLayoutEffect(resizeRows, [
     lines,
     displayCount,
-    night,
+    look.size,
     effectiveLandscape,
     rotatedStage,
   ]);
@@ -5396,24 +5391,7 @@ export function App() {
 
   /* ----- render ----- */
 
-  const rootStyle = {
-    "--bg": night ? "#231a15" : "#e8e2d8",
-    "--text": night ? "#e8e2d8" : "#231a15",
-    // Dim words still have to read: 68% ink on paper is about
-    // 5.3:1, where 55% was 3.6:1 and failed small text.
-    "--dim": night
-      ? "color-mix(in srgb, #e8e2d8 62%, #231a15)"
-      : "color-mix(in srgb, #231a15 68%, #e8e2d8)",
-    "--border": night
-      ? "color-mix(in srgb, #e8e2d8 24%, #231a15)"
-      : "color-mix(in srgb, #231a15 20%, #e8e2d8)",
-    // Brick as text: plain brick on ink is too dark to read at
-    // night, so brick words (section markers included) lift
-    // toward paper. Brick fills and borders stay brick.
-    "--brick-text": night
-      ? "color-mix(in srgb, #8a5240 45%, #e8e2d8)"
-      : "#8a5240",
-  } as CSSProperties;
+  const rootStyle = rootStyleOf(look), night = coloursOf(look).dark;
 
   const drafts = draftsQuery.data?.drafts ?? [];
   const detectionConfidenceWord = !detection
@@ -5526,7 +5504,7 @@ export function App() {
       style={rootStyle}
       className={`app-root flex h-dvh flex-col bg-[var(--bg)] text-[var(--text)] ${
         night ? "app-night" : ""
-      } ${effectiveLandscape ? "app-landscape" : ""} ${rotatedStage ? "app-rotated" : ""} ${
+      } ${look.size ? "app-large" : ""} ${effectiveLandscape ? "app-landscape" : ""} ${rotatedStage ? "app-rotated" : ""} ${
         splitOpen ? "app-split" : ""
       }`}
     >
@@ -5890,7 +5868,7 @@ export function App() {
                       <button
                         type="button"
                         aria-label="confirm forget this instrumental reference"
-                        className="bg-[var(--brick)] px-4 py-3 text-base text-[#e8e2d8]"
+                        className="bg-[var(--brick)] px-4 py-3 text-base text-[var(--on-accent)]"
                         onClick={() => void removeTrack()}
                       >
                         forget it for good.
@@ -5941,7 +5919,7 @@ export function App() {
                       ? "confirm replace instrumental. choose the new file."
                       : "replace instrumental"
                   }
-                  className={`${confirmReplaceTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]" : smallButton} shrink-0`}
+                  className={`${confirmReplaceTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]" : smallButton} shrink-0`}
                   onClick={() => {
                     if (confirmReplaceTrack) {
                       setConfirmReplaceTrack(false);
@@ -5961,7 +5939,7 @@ export function App() {
                       ? "confirm remove instrumental"
                       : "remove instrumental"
                   }
-                  className={`${confirmRemoveTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]" : smallButton} shrink-0`}
+                  className={`${confirmRemoveTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]" : smallButton} shrink-0`}
                   onClick={() => {
                     if (confirmRemoveTrack) void removeTrack();
                     else {
@@ -6352,7 +6330,7 @@ export function App() {
                     }}
                   >
                     {pctInView(loopEnd) - pctInView(loopStart) > 9 && (
-                      <span className="whitespace-nowrap bg-[var(--brick)] px-2 py-1 text-xs leading-none text-[#e8e2d8]">
+                      <span className="whitespace-nowrap bg-[var(--brick)] px-2 py-1 text-xs leading-none text-[var(--on-accent)]">
                         {selectionWholeBars
                           ? `${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}`
                           : `${loopBarsCount.toFixed(1)} bars`}
@@ -6389,7 +6367,7 @@ export function App() {
                         beginWavePointer(e, "start");
                       }}
                     >
-                      <span className="flex h-14 w-9 flex-col items-center justify-center gap-0.5 bg-[var(--brick)] text-sm leading-none text-[#e8e2d8]">
+                      <span className="flex h-14 w-9 flex-col items-center justify-center gap-0.5 bg-[var(--brick)] text-sm leading-none text-[var(--on-accent)]">
                         <span aria-hidden="true">◂</span>
                         <span className="text-[10px]">in</span>
                       </span>
@@ -6415,7 +6393,7 @@ export function App() {
                         beginWavePointer(e, "end");
                       }}
                     >
-                      <span className="flex h-14 w-9 flex-col items-center justify-center gap-0.5 bg-[var(--brick)] text-sm leading-none text-[#e8e2d8]">
+                      <span className="flex h-14 w-9 flex-col items-center justify-center gap-0.5 bg-[var(--brick)] text-sm leading-none text-[var(--on-accent)]">
                         <span aria-hidden="true">▸</span>
                         <span className="text-[10px]">out</span>
                       </span>
@@ -6447,7 +6425,7 @@ export function App() {
                   <button
                     type="button"
                     aria-label="delete this loop section. the whole track loops instead."
-                    className="bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]"
+                    className="bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]"
                     onClick={deleteLoopSection}
                   >
                     delete loop section.
@@ -6649,7 +6627,7 @@ export function App() {
                       max={1000}
                       value={Math.round(wavePan * 1000)}
                       style={{ minHeight: 0 }}
-                      className="min-w-0 flex-1 accent-[#8a5240]"
+                      className="min-w-0 flex-1 accent-[var(--brick)]"
                       onChange={(e) => {
                         const frac = Number(e.target.value) / 1000;
                         setWaveViewStart(
@@ -6831,7 +6809,7 @@ export function App() {
                     step={0.05}
                     value={trackVolume}
                     style={{ minHeight: 0 }}
-                    className="w-20 accent-[#8a5240]"
+                    className="w-20 accent-[var(--brick)]"
                     onChange={(e) => setTrackVolume(Number(e.target.value))}
                   />
                 </label>
@@ -7045,7 +7023,7 @@ export function App() {
             </div>
           );
             const ghosts = i === lastWritten + 1 && (v.mode === "free" || v.mode === "ending") && (
-              <p key="heard" aria-hidden="true" ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="whitespace-pre-wrap px-3 py-1 text-[22px] leading-[1.45] text-[var(--brick-text)]">
+              <p key="heard" aria-hidden="true" ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="whitespace-pre-wrap px-3 py-1 text-[length:var(--pad-type)] leading-[1.45] text-[var(--brick-text)]">
                 {[...v.said.lines, v.said.now].filter(Boolean).join("\n") || (v.voiceOnly ? "" : "say it. it lands here.")}
               </p>
             );
@@ -7084,7 +7062,7 @@ export function App() {
                   onPointerEnter={(e) => onLinePointerEnter(i, e)}
                   onClick={() => onLineClick(i)}
                   onFocus={() => setFocusLine(i)}
-                  className={`pad-line min-h-[2.75rem] w-full resize-none overflow-hidden bg-transparent px-3 py-1 text-[22px] leading-[1.45] outline-none placeholder:text-[var(--dim)] ${selectMode ? "cursor-pointer" : ""} ${
+                  className={`pad-line min-h-[2.75rem] w-full resize-none overflow-hidden bg-transparent px-3 py-1 text-[length:var(--pad-type)] leading-[1.45] outline-none placeholder:text-[var(--dim)] ${selectMode ? "cursor-pointer" : ""} ${
                     marker
                       ? "pad-marker font-medium tracking-wide text-[var(--brick-text)]"
                       : "text-[var(--text)]"
@@ -7379,7 +7357,7 @@ export function App() {
                           onClick={() => putRhymeWord(suggestion.word)}
                         >
                           {suggestion.word}{" "}
-                          <span className="text-[11px] text-[var(--dim)]">{suggestion.syllables}</span>
+                          <span className="text-xs text-[var(--dim)]">{suggestion.syllables}</span>
                         </button>
                       ))}
                     </div>
@@ -7398,7 +7376,7 @@ export function App() {
                           onClick={() => putRhymeWord(suggestion.word)}
                         >
                           {suggestion.word}{" "}
-                          <span className="text-[11px] text-[var(--dim)]">{suggestion.syllables}</span>
+                          <span className="text-xs text-[var(--dim)]">{suggestion.syllables}</span>
                         </button>
                       ))}
                     </div>
@@ -7486,7 +7464,7 @@ export function App() {
                   <button
                     type="button"
                     aria-label={`delete the ${focusMarker.name} marker only, keep its lines`}
-                    className="bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]"
+                    className="bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]"
                     onClick={() => deleteSection("marker")}
                   >
                     marker only.
@@ -7494,7 +7472,7 @@ export function App() {
                   <button
                     type="button"
                     aria-label={`delete the whole ${focusMarker.name} section and its ${focusSection.end - focusSection.start} lines`}
-                    className="bg-[var(--brick)] px-3 py-2 text-sm text-[#e8e2d8]"
+                    className="bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]"
                     onClick={() => deleteSection("section")}
                   >
                     section + {focusSection.end - focusSection.start}{" "}
@@ -7754,7 +7732,7 @@ export function App() {
                     checked={packIncludeAudio && trackFileSize <= PACK_AUDIO_CAP}
                     disabled={trackFileSize > PACK_AUDIO_CAP}
                     onChange={(e) => setPackIncludeAudio(e.target.checked)}
-                    className="h-5 w-5 shrink-0 accent-[#8a5240]"
+                    className="h-5 w-5 shrink-0 accent-[var(--brick)]"
                   />
                   <span>
                     put the instrumental inside the pack.
@@ -7886,7 +7864,7 @@ export function App() {
                       aria-label="replace this draft with this pack"
                       className={`px-3 py-3 text-base ${
                         packConfirmReplace
-                          ? "bg-[var(--brick)] text-[#e8e2d8]"
+                          ? "bg-[var(--brick)] text-[var(--on-accent)]"
                           : "border border-[var(--border)] text-[var(--text)]"
                       }`}
                       onClick={() => applySongPack("replace")}
@@ -8036,6 +8014,8 @@ export function App() {
               </div>
             </div>
 
+            <LookSettings look={look} set={setLook} button={toggleButton} />
+
             <div>
               <h2 className="mb-2 text-base">draft.</h2>
               <div className="flex flex-wrap gap-2">
@@ -8055,14 +8035,6 @@ export function App() {
                   onClick={() => setShowRhymes((v) => !v)}
                 >
                   rhyme letters {showRhymes ? "on." : "off."}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={night}
-                  className={toggleButton(night)}
-                  onClick={() => setNight((v) => !v)}
-                >
-                  night {night ? "on." : "off."}
                 </button>
                 <button
                   type="button"
@@ -8212,7 +8184,7 @@ export function App() {
             </button>
             <div className="flex w-12 flex-col items-center justify-center leading-none">
               <span className="text-lg tabular-nums">{tempo}</span>
-              <span className="text-[11px] text-[var(--dim)]">bpm.</span>
+              <span className="text-xs text-[var(--dim)]">bpm.</span>
             </div>
             <button
               type="button"
@@ -8236,7 +8208,7 @@ export function App() {
               }
             }}
           >
-            <span className="text-[11px] text-[var(--dim)]">section.</span>
+            <span className="text-xs text-[var(--dim)]">section.</span>
             <span className="text-base">
               {activeBars} {activeBars === 1 ? "bar." : "bars."}
             </span>
@@ -8347,7 +8319,7 @@ export function App() {
             }
             aria-pressed={playing}
             onClick={() => (playing ? stopLoop() : startLoop())}
-            className="app-big-btn flex items-center justify-center gap-3 bg-[var(--brick)] px-4 py-4 text-[#e8e2d8]"
+            className="app-big-btn flex items-center justify-center gap-3 bg-[var(--brick)] px-4 py-4 text-[var(--on-accent)]"
           >
             <span aria-hidden="true" className="text-2xl leading-none">
               {playing ? "❚❚" : "▶"}

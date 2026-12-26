@@ -68,7 +68,7 @@ button {
 
 ::selection {
   background: var(--brick);
-  color: var(--paper);
+  color: var(--on-accent);
 }
 
 /* Keyboard focus is always visible, in brick, square like
@@ -78,7 +78,7 @@ input:focus-visible,
 textarea:focus-visible,
 [role="button"]:focus-visible,
 [role="slider"]:focus-visible {
-  outline: 2px solid var(--brick);
+  outline: 2px solid var(--brick-text);
   outline-offset: -2px;
 }
 
@@ -99,15 +99,15 @@ input[type="number"] {
 .app-night .pad-line:not(.pad-marker),
 .app-night input,
 .app-night textarea:not(.pad-line) {
-  color: #e8e2d8;
+  color: var(--text);
 }
 .app-night input,
 .app-night textarea {
-  caret-color: #e8e2d8;
+  caret-color: var(--text);
 }
 .app-night ::selection {
-  background: #e8e2d8;
-  color: #231a15;
+  background: var(--text);
+  color: var(--bg);
 }
 
 @layer base {
@@ -304,3 +304,9 @@ input[type="number"] {
     gap: 0.4rem;
   }
 }
+
+/* large text: the five tabs and the three big buttons grow only as far as the phone is wide, and the tempo row wraps */
+.app-large .app-nav button { font-size: min(var(--text-base), 5vw); }
+.app-large .app-big-label { font-size: min(var(--text-2xl), 6.2vw); }
+.app-large .app-restart-label { font-size: min(var(--text-base), 4.6vw); }
+.app-large .app-footer .app-inner { flex-wrap: wrap; }
