@@ -1111,12 +1111,12 @@ let onPos=null;
 function audio(){unmuteIOS();
  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.addEventListener('statechange',()=>{if(onPos)onPos(null)});
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
-   sentN=0;node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
-   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){posAt=performance.now();/* sent before it heard the last play, stop or cue: old news */if(m.n<sentN)return;const o=at;at=m;if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
+   sentN=heardN=0;node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
+   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){posAt=performance.now();/* sent before it heard the last play, stop or cue: old news */if(m.n<sentN)return;heardN=sentN;const o=at;at=m;if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
    send({t:'mix',mono:S.mono,master:S.master,trk:S.trk==null?1:+S.trk,fx:S.fx==null?1:+S.fx});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
 /* orders that change what is playing are numbered. on a busy phone the engine's reports lag behind them, and an old one must not undo a press */
-let sentN=0;const ORDERS=new Set(['play','stop','cue','seek','xfade']);
+let sentN=0,heardN=0;const ORDERS=new Set(['play','stop','cue','seek','xfade']);
 const send=m=>{if(node)node.port.postMessage(ORDERS.has(m.t)?{...m,n:++sentN}:m)};
 const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S.clickVol||.5});
 /* the first tap anywhere starts the sound, so play works at once (an iphone only lets sound start from a tap, and stops it when you leave the app) */
@@ -1146,7 +1146,8 @@ const playing=()=>at.play;
 const onAir=()=>tab==='stage'&&!!at.play;
 const moving=()=>!!(at.play&&!at.spin&&!at.pre&&ctx&&ctx.state==='running');
 /* where the engine is now, and where the crowd is (the sound delay later) */
-function pos(){let p=at.s;if(at.play&&!at.spin&&!at.pre&&ctx)p+=Math.max(0,ctx.currentTime-at.at)*(at.rate||1);return p}
+/* until the engine has heard the last order, the song hasn't moved, so nor do the words */
+function pos(){let p=at.s;if(heardN>=sentN&&at.play&&!at.spin&&!at.pre&&ctx)p+=Math.max(0,ctx.currentTime-at.at)*(at.rate||1);return p}
 function delay(){if(S.lat!=null)return S.lat/1000;return ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0}
 /* after a jump the engine is already in the new place, but what is heard is still the old one for the output delay: the words stay with the sound */
 let JX=null;
@@ -2583,7 +2584,7 @@ function paintTakes(){const ul=$('#lTakes');if(!ul)return;const sg=trSong(),b=$(
   li.querySelector('[data-a=hear]').onclick=()=>tk.playing?stopTake():hearTake(tk);li.querySelector('[data-a=keep]').onclick=()=>keepTake(tk);
   li.querySelector('[data-a=rm]').onclick=()=>{if(tk.playing)stopTake();takes.splice(takes.indexOf(tk),1);paintTakes()};ul.append(li)}}
 $('#lRec').onclick=()=>rec.on?finishTake():startTake();
-window.__dep={startTake,finishTake,rec,takes,paintTakes,get takeSrc(){return takeSrc},get at(){return at},trSong:()=>trSong(),get sr(){return ctx&&ctx.sampleRate},audioLen:async id=>{const ab=await db.get('audio',id);return ab?ab.byteLength:0}};
+window.__dep={pos,startTake,finishTake,rec,takes,paintTakes,get takeSrc(){return takeSrc},get at(){return at},trSong:()=>trSong(),get sr(){return ctx&&ctx.sampleRate},audioLen:async id=>{const ab=await db.get('audio',id);return ab?ab.byteLength:0}};
 
 /* ---------- keys, pedals and midi ---------- */
 const keyAct=e=>{if(e.key===' ')return'space';if(e.key==='Escape')return'esc';if(e.key==='ArrowRight'||e.key==='PageDown'||e.key==='ArrowDown')return S.pedR;if(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp')return S.pedL;
