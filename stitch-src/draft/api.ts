@@ -18,6 +18,8 @@ export type Draft = {
   loopEnd: number;
   beatOffset: number;
   lineTimings: (number | null)[];
+  /* the key its voices are kept under, in draft-voice. a draft with none has none */
+  voice?: string;
   updatedAt: string;
 };
 type SaveArgs = Omit<Draft, "id" | "updatedAt"> & { id: number | null };
@@ -135,6 +137,7 @@ function toDraft(r: Row, songNames?: Map<string, { name: string; dur: number }>)
     loopEnd: n(r.loopEnd, n(x.loopEnd, 0)),
     beatOffset: n(r.beatOffset, n(x.beatOffset, 0)),
     lineTimings: Array.isArray(r.lineTimings) ? r.lineTimings : [],
+    ...(r.voice ? { voice: r.voice } : {}),
     updatedAt: r.updatedAt ?? new Date(0).toISOString(),
   };
 }
@@ -200,9 +203,14 @@ try {
 let waiting: { session: number; pack: Pack; song: string | null } | null = null;
 export const basePack = async (id: number | null, session: number) =>
   id == null ? (waiting?.session === session ? waiting.pack : null) : ((await StitchSpine.store.base("draft", id)) ?? null);
-/* a pack opened on this draft. the instrumental is draft.'s own to keep, so its copy in the pack is let go */
+/* one draft is one song, however often its pack goes out: the other tools know it by this */
+export const songId = async (id: number | null): Promise<string | undefined> => {
+  const uid = id == null ? undefined : (await rows()).find((r) => r.id === id)?.uid;
+  return uid ? "song-" + uid : undefined;
+};
+/* a pack opened on this draft. the instrumental is draft.'s own to keep, so its copy in the pack is let go. so are the voices, once draft. has them */
 export async function keepPack(id: number | null, session: number, pack: Pack, song: string | null = null) {
-  const slim = StitchSpine.slim(pack, (a) => a.id === StitchSpine.INSTR);
+  const slim = StitchSpine.slim(pack, (a) => a.id === StitchSpine.INSTR || /^voice-/.test(a.id));
   if (id != null) {
     await StitchSpine.store.setBase("draft", id, slim);
     return;
@@ -230,6 +238,7 @@ export const api = {
     const { id: _id, ...v } = args;
     const row: Omit<Row, "id"> & { id?: number } = {
       ...was, ...v, tempo: int(v.tempo, 40, 240, 92), loopBars: int(v.loopBars, 1, 16, 4), beatsPerBar: int(v.beatsPerBar, 2, 6, 4),
+      voice: v.voice ?? "",
       uid: was?.uid ?? StitchSpine.uid("draft"), updatedAt: new Date().toISOString(),
       extra: { ...was?.extra, ...(mine?.song ? { song: mine.song } : {}) },
     };

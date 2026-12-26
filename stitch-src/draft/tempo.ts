@@ -24,6 +24,7 @@ const MIN_BPM = 40;
 const MAX_BPM = 200;
 const MAX_SECONDS = 90;
 
+const BAR = 1; // how much a repeating bar counts
 export function estimateTempo(buffer: DecodedAudio): TempoEstimate | null {
   const sampleRate = buffer.sampleRate;
   if (!sampleRate || buffer.duration < 4) return null;
@@ -48,7 +49,7 @@ export function estimateTempo(buffer: DecodedAudio): TempoEstimate | null {
   const frames = Math.floor(totalSamples / hop);
   const onset = new Float32Array(frames);
   const energyLevels = new Float32Array(frames);
-  let prevLevel = 0.0001;
+  const energy = new Float32Array(frames), change = new Float32Array(frames);
   let maxLevel = 0;
   for (let f = 0; f < frames; f++) {
     const from = f * hop;
@@ -68,14 +69,22 @@ export function estimateTempo(buffer: DecodedAudio): TempoEstimate | null {
       }
     }
     if (count === 0) continue;
-    const energyLevel = Math.sqrt(sumSq / count);
-    energyLevels[f] = energyLevel;
-    const level = energyLevel + 1.5 * Math.sqrt(sumDiffSq / count);
-    maxLevel = Math.max(maxLevel, level);
-    const rise = Math.log(level + 0.0001) - Math.log(prevLevel + 0.0001);
-    onset[f] = Math.max(0, rise);
-    prevLevel = level;
+    energyLevels[f] = Math.sqrt(sumSq / count);
+    energy[f] = sumSq / count;
+    change[f] = sumDiffSq / count;
   }
+  /* The level is read over 25 ms, longer than one swing of a low bass
+     note. Read hop by hop, a held bass note looks like a drum roll. */
+  const W = 5, level = new Float32Array(frames);
+  let e = 0, d = 0;
+  for (let f = 0; f < frames; f++) {
+    e += (energy[f] ?? 0) - (energy[f - W] ?? 0);
+    d += (change[f] ?? 0) - (change[f - W] ?? 0);
+    level[f] = Math.sqrt(Math.max(0, e) / W) + 1.5 * Math.sqrt(Math.max(0, d) / W);
+    maxLevel = Math.max(maxLevel, level[f] ?? 0);
+  }
+  const FLOOR = Math.max(0.0001, maxLevel * 0.02);
+  for (let f = W; f < frames; f++) onset[f] = Math.max(0, Math.log((level[f] ?? 0) + FLOOR) - Math.log((level[f - W] ?? 0) + FLOOR) - 0.05);
   if (maxLevel < 0.003) return null; // effectively silent
 
   /* Light smoothing so a transient split across hops still lines up,
@@ -95,10 +104,10 @@ export function estimateTempo(buffer: DecodedAudio): TempoEstimate | null {
   for (let i = 0; i < frames; i++) envelope[i] = (envelope[i] ?? 0) - mean;
 
   /* Normalised autocorrelation for every lag we might need, including
-     double lags for the harmonic check below. */
+     double and four-times lags for the checks below. */
   const minLag = Math.max(8, Math.floor(60 / (MAX_BPM * hopSeconds)));
   const maxLag = Math.ceil(60 / (MIN_BPM * hopSeconds));
-  const acMaxLag = Math.min(frames - 1, maxLag * 2 + 2);
+  const acMaxLag = Math.min(frames - 1, maxLag * 4 + 4);
   const ac = new Float32Array(acMaxLag + 1);
   for (let lag = minLag; lag <= acMaxLag; lag++) {
     let dot = 0;
@@ -128,7 +137,10 @@ export function estimateTempo(buffer: DecodedAudio): TempoEstimate | null {
     const octavesFrom110 = Math.log2(bpm / 110);
     const prior = Math.exp(-0.5 * (octavesFrom110 / 1.1) ** 2);
     const harmonic = lag * 2 <= acMaxLag ? (ac[lag * 2] ?? 0) : 0;
-    score[lag] = ((ac[lag] ?? 0) + 0.35 * Math.max(0, harmonic)) * prior;
+    // four beats make a bar, and bars repeat. a period one and a half
+    // times the beat can fit a syncopated kick, but not the bar.
+    const bar = lag * 4 <= acMaxLag ? Math.max(ac[lag * 4 - 1] ?? 0, ac[lag * 4] ?? 0, ac[lag * 4 + 1] ?? 0) : 0;
+    score[lag] = ((ac[lag] ?? 0) + 0.35 * Math.max(0, harmonic) + BAR * Math.max(0, bar)) * prior;
     if ((score[lag] ?? 0) > bestScore) {
       bestScore = score[lag] ?? 0;
       bestLag = lag;
@@ -159,7 +171,7 @@ export function estimateTempo(buffer: DecodedAudio): TempoEstimate | null {
     const lag = 60 / (candidate * hopSeconds);
     const octaves = Math.log2(candidate / 110);
     const prior = Math.exp(-0.5 * (octaves / 1.1) ** 2);
-    const value = (acAt(lag) + 0.35 * Math.max(0, acAt(lag * 2))) * prior;
+    const value = (acAt(lag) + 0.35 * Math.max(0, acAt(lag * 2)) + BAR * Math.max(0, acAt(lag * 4))) * prior;
     if (value > bestIntegerScore) {
       bestIntegerScore = value;
       bpm = candidate;

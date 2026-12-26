@@ -763,7 +763,8 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="bar lrnlv"><span class="seg" id="lLv" role="group" aria-label="How much to hide"><button data-v="0">all the words</button><button data-v="1">some gone</button><button data-v="2">first letters</button><button data-v="3">first word</button><button data-v="4">from memory</button></span></div>
   <div class="bar"><button id="lGo" class="ink">start</button>
    <span class="seg" role="group" aria-label="Speed"><button data-r="1" aria-pressed="true">full speed</button><button data-r=".75" aria-pressed="false">¾</button><button data-r=".5" aria-pressed="false">½</button></span>
-   <button id="lGuide" aria-pressed="false" hidden title="The vocal from the original, to learn by">guide vocal</button></div>
+   <button id="lGuide" aria-pressed="false" hidden title="The vocal to learn by: from draft., from the original, or a take of yours">guide vocal</button></div>
+  <div class="bar" id="lGv" hidden><button id="lGvDn" aria-label="Guide vocal quieter">quieter</button><button id="lGvUp" aria-label="Guide vocal louder">louder</button><button id="lGf" aria-pressed="true" title="A clean run turns the guide down a little, until it is just you">fades as you learn</button><span class="note" id="lGs" role="status"></span></div>
   <button id="lSlip" disabled>slipped</button>
   <div class="lrnstat" id="lStat"></div>
   <p class="note">it goes round and round. rap along, and press <b>slipped</b> (or enter, or a pedal) when you trip or blank on a line. a run with no slips hides more of the words next time round, until you're doing it from memory. the hidden words show up just after you should have said them, so you know if you got them right. lines you slip on get more help, and you can drill just those.</p>
@@ -1120,7 +1121,12 @@ const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S
 /* installing: the browser's own install where it has one (chrome, edge, android), steps for an iphone or ipad, where there's none */
 const isHome=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 let instEv=null,instCan=false,offOK=false,offKnown=!('serviceWorker' in navigator);
-async function checkOff(){try{const need=[...new Set(['/stage/','/stage/engine.js',...[...document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=preload][as=font]')].map(e=>new URL(e.src||e.href)).filter(u=>u.origin===location.origin&&u.pathname!=='/stats.js').map(u=>u.pathname)])];offOK=!!(navigator.serviceWorker&&navigator.serviceWorker.controller)&&(await Promise.all(need.map(u=>caches.match(u)))).every(Boolean)}catch(e){offOK=false}offKnown=true;if(typeof paintTonight==='function')paintTonight();if(typeof paintPath==='function')paintPath()}
+async function checkOff(){try{const need=[...new Set(['/stage/','/stage/engine.js',...[...document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=preload][as=font]')].map(e=>new URL(e.src||e.href)).filter(u=>u.origin===location.origin&&u.pathname!=='/stats.js').map(u=>u.pathname)])];let ok=false;
+ /* one question for the whole list, not one a file */
+ if(navigator.serviceWorker&&navigator.serviceWorker.controller)for(const k of await caches.keys()){if(!k.startsWith('dc-studio-'))continue;const has=new Set((await(await caches.open(k)).keys()).map(r=>new URL(r.url).pathname));const gone=need.filter(u=>!has.has(u));if(!gone.length){ok=true;break}
+  /* a file the first save missed: fetched again here, so it doesn't stay missing */
+  if(navigator.onLine!==false&&k===(await caches.keys()).filter(x=>x.startsWith('dc-studio-')).pop()){const c=await caches.open(k);let n=0;for(const u of gone)await c.add(u).then(()=>n++,()=>{});if(n===gone.length){ok=true;break}}}
+ offOK=ok}catch(e){offOK=false}offKnown=true;if(typeof paintTonight==='function')paintTonight();if(typeof paintPath==='function')paintPath()}
 function paintInstall(){const home=isHome(),o=$('#instOpt');if(!o)return;o.hidden=home;$('#instBtn').hidden=!instCan;
  $('#instNote').innerHTML=instCan?'it opens full screen from its own icon and works with no signal. your sets and songs stay as they are.'
   :isIOS?'<ol><li>open dep. in safari (other browsers on an iphone can\'t add it).</li><li>tap share: the square with the arrow.</li><li>tap add to home screen, then add.</li><li>open dep. from the new icon. it\'s full screen and works with no signal.</li></ol>'
@@ -1144,7 +1150,9 @@ function songGain(sg){const t=S.target==null||sg.lufs==null?0:clamp(S.target-sg.
 const deskMeta=sg=>({lo:+sg.lo||0,hi:+sg.hi||0,mono:sg.mono==='mono'?true:sg.mono==='stereo'?false:null,fxs:+sg.fxs||0});
 function pushMeta(sg){if(inWorklet.has(sg.id))send({t:'meta',id:sg.id,gain:songGain(sg),bpm:sg.bpm,off:sg.off,tempo:sg.tempo||1,pitch:sg.key||0,bed:!!sg.bed,...deskMeta(sg)})}
 /* safari never answers when it is given an empty file, so say no for it */
-async function decode(ab){if(!ab||ab.byteLength<16)throw new Error('empty file');await audio().catch(()=>{});if(!ctx)throw new Error('no audio');
+/* the browser only opens a plain buffer. versions and layers that came in a song pack were kept as a view of one, and played as silence */
+const plainBuf=b=>b&&ArrayBuffer.isView(b)?b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength):b;
+async function decode(ab){ab=plainBuf(ab);if(!ab||ab.byteLength<16)throw new Error('empty file');await audio().catch(()=>{});if(!ctx)throw new Error('no audio');
  return new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}
 const to16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++){const v=a[i];o[i]=v>=1?32767:v<=-1?-32768:Math.round(v*32767)}return o};
 /* put a song into the engine (decoded once, kept as 16-bit): the backing track, then any layers */
@@ -1659,8 +1667,8 @@ $('#sName').onchange=e=>{const sg=ed();sg.name=e.target.value.trim().toLowerCase
 /* the song screen plays through the same engine. it takes over from the stage until you go back */
 async function cueEd(s){const sg=ed();if(!sg)return;await load(sg.id);if(at.id!==sg.id||!at.play){send({t:'cue',id:sg.id,s});at={...at,id:sg.id,s,play:false,at:ctx.currentTime}}}
 async function playEd(from){const sg=ed();if(!sg)return;try{await load(sg.id)}catch(e){toast("couldn't open this song's audio.");return}
- if(at.id!==sg.id||from!=null){send({t:'cue',id:sg.id,s:from!=null?from:0});at={...at,id:sg.id,s:from||0,at:ctx.currentTime}}send({t:'rate',r:rate});sendGuide();send({t:'play'});edPlaying=true;edTouched=true;paintEdPlay()}
-let edPlaying=false,edTouched=false;
+ if(at.id!==sg.id||from!=null){send({t:'cue',id:sg.id,s:from!=null?from:0});at={...at,id:sg.id,s:from||0,at:ctx.currentTime}}send({t:'rate',r:rate});sendGuide();send({t:'play'});edPlaying=true;edTouched=edLay=true;paintEdPlay()}
+let edPlaying=false,edTouched=false,edLay=false;
 function stopEd(){if(edPlaying&&at.id===edId)send({t:'stop',fade:.05});edPlaying=false;paintEdPlay();if(sync.on){sync.on=false;paintSync()}}
 function paintEdPlay(){const p=edPlaying&&at.id===edId&&at.play;$('#sPlay').textContent=p?'■ stop':'▶ play';$('#sPlay').setAttribute('aria-pressed',p)}
 $('#sPlay').onclick=()=>edPlaying&&at.play?stopEd():playEd(at.id===edId?pos():0);
@@ -1789,7 +1797,10 @@ $$('.spIn').forEach(b=>b.onclick=()=>{audio().catch(()=>{});$('#spFile').click()
 $('#spFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await spOpen(f)}catch(x){spSay("couldn't open that. nothing has changed.")}};
 const spMatch=p=>[...songs.values()].find(s=>s.id===p.song.id||s.packSong===p.song.id||(s.pack&&s.pack.song&&s.pack.song.id===p.song.id));
 async function spOpen(file){if(file.size>60e6)return spSay('that\'s too big to be a song pack. nothing has changed.');const rd=await SP.read(await file.text());if(!rd.ok)return spSay('that isn\'t a song pack dep. can read: '+rd.errors.slice(0,2).join('. ')+'.');
- const inc=rd.pack,was=spMatch(inc),to=SP.toDep(inc,was),gig=gigIn(inc.song.gig),bag=gigInfo()||{},gigNew=gig&&['venue','address','date','loadin','stage','notes','promoter','phone','email'].some(k=>gig[k]&&gig[k]!==(bag[k]||'')),ticks=gigNew?[{id:'gig',label:'put its gig in the gig bag'+(bag.venue||bag.date?', in place of '+(bag.venue||bag.date):'')+'.',on:false}]:[];
+ const inc=rd.pack,was=spMatch(inc),dx=inc.extensions.draft||{};
+ /* times draft. only guessed: said so, and never put over ones you tapped here */
+ if(Array.isArray(dx.rough)&&dx.rough.length){const g=dx.rough.length;if(was&&timedN(was))for(const l of inc.song.lines){if(dx.rough.includes(l.start))l.start=null}else rd.warnings.push((g===1?'one line is':g+' lines are')+' timed by a guess, from where your voice comes in. tap them in on the song screen when you can.')}delete dx.rough;
+ const to=SP.toDep(inc,was),gig=gigIn(inc.song.gig),bag=gigInfo()||{},gigNew=gig&&['venue','address','date','loadin','stage','notes','promoter','phone','email'].some(k=>gig[k]&&gig[k]!==(bag[k]||'')),ticks=gigNew?[{id:'gig',label:'put its gig in the gig bag'+(bag.venue||bag.date?', in place of '+(bag.venue||bag.date):'')+'.',on:false}]:[];
  if(was){if(at.play&&at.id===was.id)return spSay('that song is playing. stop it first.');const f=await spFiles(was),cur=(await SP.fromDep(was,f,{})).pack;
   const lost=timedN(was)&&!(to.set.lines||[]).some(l=>l.t!=null)?['your timed words are kept: this pack has none.']:[];
   const a=await SP.look(cur,inc,{title:was.name+'.',lead:['you have this one already.'],warn:rd.warnings.concat(lost),have:[...(f[was.id]?['instrumental']:[]),...(was.versions||[]).map(v=>'ver-'+v.id),...(was.layers||[]).map(l=>'lay-'+l.id)],ticks,choices:[{id:'use',label:'use what\'s in the pack.',go:true},{id:'new',label:'add it as another song.'}]});
@@ -1797,7 +1808,7 @@ async function spOpen(file){if(file.size>60e6)return spSay('that\'s too big to b
  const a=await SP.look(null,inc,{warn:rd.warnings,ticks,choices:[{id:'new',label:to.files.main?'add it to dep.':'choose its backing track.',go:true}],lead:to.files.main?[]:['a song in dep. needs its backing track, and it isn\'t in this pack.'],close:'not now.'});
  if(!a)return spSay('nothing added.');return spNew(inc,to,a.ticks.gig&&gig,false)}
 /* new ids for a copy, so two songs never share one file */
-async function spParts(sg,to,fresh){const map={},put=async(k,list,pre)=>{const out=[];for(const x of list||[]){const b=to.files[pre+x.id],id=fresh?uid():x.id;if(!b&&!fresh&&!(sg[k]||[]).some(q=>q.id===x.id)){out.push(x);continue}if(b)await db.put('audio',b,id);map[x.id]=id;out.push({...x,id})}return out};
+async function spParts(sg,to,fresh){const map={},put=async(k,list,pre)=>{const out=[];for(const x of list||[]){const b=to.files[pre+x.id],id=fresh?uid():x.id;if(!b&&!fresh&&!(sg[k]||[]).some(q=>q.id===x.id)){out.push(x);continue}if(b)await db.put('audio',plainBuf(b),id);map[x.id]=id;out.push({...x,id})}return out};
  const v=to.set.versions&&await put('versions',to.set.versions,'v:'),l=to.set.layers&&await put('layers',to.set.layers,'l:');return{v,l}}
 async function spNew(inc,to,gig,copy){let ab=to.files.main,nm=to.set.name||'untitled';if(!ab){const f=await new Promise(res=>{const i=$('#spAudio');i.value='';i.onchange=()=>res(i.files[0]);i.oncancel=()=>res(null);i.click()});if(!f)return spSay('no track chosen. nothing added.');ab=await f.arrayBuffer();to.set.fileName=f.name;to.set.fileType=f.type}
  if(tiersActive&&!tierTake('song',[1]).length)return;if(ab.buffer)ab=ab.buffer.slice(ab.byteOffset,ab.byteOffset+ab.byteLength);
@@ -1975,7 +1986,12 @@ async function keepGuide(sg,v,m,sr,n){const off=Math.round(m.a*sr),out=new Float
  saveSong(sg);stopEd();reload(sg.id);paintLayers();paintGuide()}
 let edGuide=false;
 function paintGuide(){const sg=ed(),j=sg?(sg.layers||[]).findIndex(l=>l.guide):-1,b=$('#sGuide');b.hidden=j<0;b.setAttribute('aria-pressed',j>=0&&edGuide)}
-function sendGuide(){const sg=ed();if(!sg||at.id!==sg.id)return;const j=(sg.layers||[]).findIndex(l=>l.guide);if(j>=0)send({t:'track',id:sg.id,k:j+1,on:edGuide})}
+/* the guide's level on the learn screen: what you set, and less of it with every level you get clean. anywhere else it plays as it is */
+const GF=[1,.7,.45,.2,0];
+function guideLv(sg){if(tab!=='learn')return 1;const d=trData(sg),v=d.gv==null?1:d.gv;return d.gf===false?v:v*GF[d.lv]}
+function paintGv(sg,g){const d=trData(sg),n=Math.round(guideLv(sg)*100);$('#lGv').hidden=g<0||!edGuide;$('#lGf').setAttribute('aria-pressed',d.gf!==false);$('#lGs').textContent=n?'guide at '+n+'%.':d.gf!==false&&d.lv===4?'from memory now, so the guide is silent.':'guide silent.'}
+function gvSet(o){const sg=trSong();if(!sg)return;Object.assign(trData(sg),o(trData(sg)));saveSong(sg);sendGuide();paintGv(sg,(sg.layers||[]).findIndex(l=>l.guide))}
+function sendGuide(){const sg=ed();if(tab==='stage')return;if(!sg||at.id!==sg.id)return;const j=(sg.layers||[]).findIndex(l=>l.guide);if(j>=0)send({t:'track',id:sg.id,k:j+1,on:edGuide,lv:guideLv(sg)})}
 $('#sGuide').onclick=()=>{edGuide=!edGuide;sendGuide();paintGuide()};
 /* open both, line them up, take the beat out: what the pull and the guide vocal both start with */
 async function aiPrep(sg){await audio().catch(()=>{});aiSay('opening the two recordings…',0);
@@ -2083,6 +2099,8 @@ async function prepare(){const its=items();if(!its.length)return;show.idx=clamp(
  if(at.id!==a&&!at.play){const s0=show.resume||0;show.resume=null;send({t:'cue',id:a,s:s0});resetLayers(song(a));at={...at,id:a,s:s0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx?ctx.currentTime:0}}
  keep([a,b,undoOk()&&JB.last.fromId].filter(Boolean));if(b)load(b).catch(()=>{});return true}
 async function stageEnter(){edPlaying=false;sync.on=false;if(at.play&&(!curSong()||at.id!==curSong().id)){send({t:'stop',fade:.05});await new Promise(r=>setTimeout(r,80));at.play=false}
+ /* the guide vocal, on for learning, never follows the song on stage: its layers go back to how the song starts */
+ if(edLay&&at.id){edLay=false;const s=song(at.id);if(s)resetLayers(s)}
  if(edTouched&&!at.play&&at.id){edTouched=false;send({t:'cue',id:at.id,s:0});at={...at,s:0,at:ctx?ctx.currentTime:0}}
  send({t:'rate',r:1});rate=1;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='1'));
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');paintStage(true);wake(true);
@@ -2093,7 +2111,7 @@ async function goPlay(){let sg=curSong();if(!sg)return toast(demoBusy?'the demo 
  const again=show.ended;if(again){show.ended=false;show.idx=0}toastOff(true);
  // opening a song can take a moment: stop now works all through it, and cancels the start
  const tk=++show.tok;show.starting=true;show.panicAt=0;show.panicN=0;{const b=$('#stStall');b.hidden=true;delete b.dataset.retry}paintStage(true);let ok=false;
- try{ok=await prepare()}catch(e){}finally{if(tk===show.tok)show.starting=false}
+ try{while(show.turn)await show.turn.catch(()=>{});ok=tk===show.tok&&await prepare()}catch(e){}finally{if(tk===show.tok)show.starting=false}
  if(tk!==show.tok||!ok||!ctx){paintStage(true);return}
  sg=curSong()||sg;if(again||at.id!==sg.id){send({t:'cue',id:sg.id,s:0});at.s=0}
  const ci=sg.bed?0:(sg.countin|0);send({t:'play',fade:sg.fadeIn||0,count:ci});at.play=true;at.at=ctx.currentTime;if(ci)at.pre=1;show.fadeFired=false;
@@ -2143,11 +2161,13 @@ let stopT=0;function stopGuard(sec){clearTimeout(stopT);const id=at.id,tk=show.t
  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});toReady(pos(),'stopped. ready.')},Math.max(0,sec)*1000+1000)}
 listeners.stopped=(listeners.stopped||[]);listeners.stopped.push(()=>{clearTimeout(stopT);at={...at,fading:false};fadeClear()});listeners.ended.push(()=>{at={...at,fading:false};fadeClear()});
 function fadeClear(){const t=$('#toast');if(t&&/^fading out/.test(t.textContent)&&t.classList.contains('on'))toast('stopped.');if(tab==='stage')paintStage(true)}
-async function toSong(i,play){const its=items();if(!its.length)return;clearWait();JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
+/* changing song takes a moment. play pressed in that moment waits for it (show.turn), or the change would land on top of it and the press would be lost */
+async function toSong(i,play){const mine=show.turn=turnTo(i);let ok=false;try{ok=await mine}finally{if(show.turn===mine)show.turn=null}
+ if(!ok||show.starting)return;if(play)goPlay();else paintStage(true)}
+async function turnTo(i){const its=items();if(!its.length)return false;clearWait();JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
  if(at.play)send({t:'stop',fade:.03});show.idx=i;show.fadeFired=false;show.ended=false;await new Promise(r=>setTimeout(r,40));at.play=false;
- const id=its[i].id;try{await load(id)}catch(e){toast("couldn't open that song.");return}
- send({t:'cue',id,s:0});resetLayers(song(id));at={...at,id,s:0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx.currentTime};await prepare();
- if(play)goPlay();else paintStage(true)}
+ const id=its[i].id;try{await load(id)}catch(e){toast("couldn't open that song.");return false}
+ send({t:'cue',id,s:0});resetLayers(song(id));at={...at,id,s:0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx.currentTime};await prepare();return true}
 function nextSong(){const its=items();if(show.idx>=its.length-1){if(at.play)return;show.ended=true;paintStage(true);return}toSong(show.idx+1,false)}
 function prevSong(){if(pos()>3||at.play)return toSong(show.idx,false);toSong(show.idx-1,false)}
 function clearWait(){if(show.wait){clearTimeout(show.wait.t);show.wait=null}}
@@ -2440,13 +2460,14 @@ function paintLearn(){const all=[...songs.values()].sort((a,b)=>a.name.localeCom
  if(!timed){none.innerHTML='the words aren\'t timed yet. time them on the <b>song</b> screen, in the box under the waveform, then come back.';return}
  none.hidden=true;$('#lEd').hidden=false;
  segPick('#lLv',d.lv,v=>{d.lv=+v;saveSong(sg);trPaintLines(true);trPaintStat()});
- const g=(sg.layers||[]).findIndex(l=>l.guide);$('#lGuide').hidden=g<0;$('#lGuide').setAttribute('aria-pressed',g>=0&&edGuide);
+ const g=(sg.layers||[]).findIndex(l=>l.guide);$('#lGuide').hidden=g<0;$('#lGuide').setAttribute('aria-pressed',g>=0&&edGuide);paintGv(sg,g);
  $('#lGo').textContent=tr.on?'stop':'start';$('#lSlip').disabled=!tr.on;
  {const k=sg.key||0,tm=sg.tempo||1,lk=$('#lKey');lk.hidden=!k&&tm===1;lk.innerHTML=k||tm!==1?'it plays '+(k?'in <b>key '+(k>0?'+':'−')+Math.abs(k)+'</b>':'')+(k&&tm!==1?' at ':'')+(tm!==1?'<b>'+Math.round(tm*100)+'% speed</b>':'')+', as on stage. change it on the song screen.':''}
  trPaintLines(true);trPaintStat();trPaintWeak();paintTakes()}
 $('#lSong').onchange=e=>{trStop();stopTake();edId=e.target.value;sync.on=false;tr.part='all';paintLearn()};
 $('#lPart').onchange=e=>{const was=tr.on;trStop();tr.part=e.target.value;paintLearn();if(was)trStart()};
-$('#lGuide').onclick=()=>{edGuide=!edGuide;sendGuide();paintGuide();$('#lGuide').setAttribute('aria-pressed',edGuide)};
+$('#lGuide').onclick=()=>{edGuide=!edGuide;sendGuide();paintGuide();$('#lGuide').setAttribute('aria-pressed',edGuide);const sg=trSong();if(sg)paintGv(sg,0)};
+$('#lGvDn').onclick=()=>gvSet(d=>({gv:Math.max(0,Math.round(((d.gv==null?1:d.gv)-.2)*10)/10)}));$('#lGvUp').onclick=()=>gvSet(d=>({gv:Math.min(1,Math.round(((d.gv==null?1:d.gv)+.2)*10)/10)}));$('#lGf').onclick=()=>gvSet(d=>({gf:d.gf===false}));
 /* how much of a line to hide. lines you slip on get more help */
 function trLevel(sg,i){const d=trData(sg);return Math.max(0,d.lv-Math.min(2,d.weak[i]||0))}
 function trHide(lv,i,k,n){if(lv<=0)return 0;if(lv===1)return((i*7+k*3)%3===1&&n>1)?2:0;if(lv===2)return k===0?0:1;if(lv===3)return k===0?0:2;return 2}
@@ -2468,14 +2489,14 @@ function trPaintLines(force){const sg=trSong();if(!sg||tab!=='learn')return;cons
  $('#lPv').innerHTML=c>0?trLine(sg,ls[c-1],t,trLevel(sg,ls[c-1].i)):'';
  $('#lCur').innerHTML=cur?trLine(sg,cur,t,trLevel(sg,cur.i),true):'<span class="msg">'+(up?'ready… '+Math.max(1,Math.ceil(up.l.t-t)):'')+'</span>';
  $('#lNx').innerHTML=up&&cur?trLine(sg,up,null,Math.max(trLevel(sg,up.i),trData(sg).lv>=3?4:0)):'';tr.cur=cur?cur.i:-1}
-function trPaintStat(){const sg=trSong();if(!sg)return;const d=trData(sg),n=Object.keys(d.weak).filter(i=>sg.lines[i]).length;
+function trPaintStat(){const sg=trSong();if(!sg)return;sendGuide();paintGv(sg,(sg.layers||[]).findIndex(l=>l.guide));const d=trData(sg),n=Object.keys(d.weak).filter(i=>sg.lines[i]).length;
  $('#lStat').innerHTML='<span>level <b>'+LV[d.lv]+'</b></span><span>round <b>'+(tr.pass+1)+'</b></span><span>slips this round <b>'+tr.slips.size+'</b></span><span>clean runs <b>'+(d.clean||0)+'</b></span>'+(n?'<span>lines to work on <b>'+n+'</b></span>':'')}
 function trPaintWeak(){const sg=trSong(),ul=$('#lWeak');if(!sg)return;const w=trData(sg).weak,ks=Object.keys(w).map(Number).filter(i=>sg.lines[i]).sort((a,b)=>a-b);ul.innerHTML='';
  if(!ks.length){ul.innerHTML='<li class="dim"><span>none yet. press slipped when you trip, and they\'ll show up here.</span></li>';return}
  for(const i of ks){const l=sg.lines[i],li=document.createElement('li');li.innerHTML='<span class="w'+(l.w||'')+'">'+badge(l.w)+esc(l.x)+'</span><small>'+w[i]+' slip'+(w[i]>1?'s':'')+'</small><button aria-label="Forget this one">×</button>';
   li.querySelector('button').onclick=()=>{delete w[i];saveSong(sg);trPaintWeak();trPaintStat();paintLearnParts()};ul.append(li)}}
 function paintLearnParts(){if(!tr.on)paintLearn()}
-$('#lClear').onclick=()=>{const sg=trSong();if(!sg)return;if(!confirm('start fresh on "'+sg.name+'"? this forgets the lines you slip on and goes back to all the words.'))return;sg.learn={lv:0,weak:{},clean:0};saveSong(sg);trStop();tr.part='all';paintLearn()};
+$('#lClear').onclick=()=>{const sg=trSong();if(!sg)return;if(!confirm('start fresh on "'+sg.name+'"? this forgets the lines you slip on and goes back to all the words.'))return;sg.learn={...sg.learn,lv:0,weak:{},clean:0};saveSong(sg);trStop();tr.part='all';paintLearn()};
 /* a round: plays from a bar before the first line to the end of the last. the weak-line drill plays each line on its own */
 async function trStart(){const sg=trSong();if(!sg)return;tr.lines=trLines(sg);if(!tr.lines.length){toast(tr.part==='weak'?'no lines to work on.':'no timed words in this part.');return}
  tr.on=true;tr.pass=0;tr.slips=new Set();tr.drill=tr.part==='weak';tr.k=0;await trRound();paintLearn()}
@@ -3328,6 +3349,12 @@ async function keepSongs(){try{if(navigator.storage&&navigator.storage.persist){
  {const dq=new URLSearchParams(location.search).get('draft');if(dq)takeDraft(dq)}
  /* a link opens a song here (#song=<id>), never over a show that is picking up mid-song */
  {const hs=new URLSearchParams(location.hash.slice(1)).get('song');if(hs){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(songs.has(hs)&&!(r&&r.play&&Date.now()-r.at<6*3600e3))openWords(hs)}}
+ /* "gig it with dep." in draft.: its song pack is waiting here. looked at first, like any pack, and never over a show that is picking up mid-song */
+ if(location.hash==='#from=draft'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(!(r&&r.play&&Date.now()-r.at<6*3600e3)){const p=await SP.store.base('hand','dep');if(p){await SP.store.setBase('hand','dep',null).catch(()=>{});showTab('song');const ed0=edId;try{await spOpen(SP.toFile(p))}catch(e){spSay("couldn't open that. nothing has changed.")}
+  /* they came with a song of their own, so straight to it: no welcome over the top */
+  if(own().length&&!$('#welcome').hidden){S.welcomed=true;save();welcome(false)}
+  /* a rough vocal came with it: straight to learning it */
+  const sg=ed();if(sg&&sg.id!==ed0&&(sg.layers||[]).some(l=>l.guide)&&timedN(sg)){edGuide=true;showTab('learn');toast('"'+sg.name+'" is in, with your rough vocal as the guide. press start.')}}}}
  if(!S.demoDone&&!songs.size){try{await makeDemo(true);if(tab==='set')paintSet();else if(tab==='stage'){paintStage(true);prepare().catch(()=>{})}if($('#welcome').hidden&&!PG.on&&tab!=='stage')toast('here\'s a demo song to try. press go on stage, then play.');paintPath()}catch(e){S.demoDone=true;save()}}})();
 
 })();

@@ -2797,7 +2797,9 @@ export function App() {
             </div>
           )}
 
-          <div className="sticky top-0 z-30 bg-[var(--bg)] pb-2 pt-1 lg:static lg:pb-0 lg:pt-0">
+          {/* what the stage gives up as it shrinks is left as space under it,
+              so the page under your thumb never jumps */}
+          <div className={`sticky top-0 z-30 bg-[var(--bg)] pb-2 pt-1 lg:static lg:!mb-0 lg:pb-0 lg:pt-0 ${miniStage ? "mb-[calc(min(52dvh,min(100%,430px)*16/9)-10rem)]" : ""}`}>
           {/* step chips */}
           {mode === "preview" ? (
             <div className="mx-auto flex w-full max-w-[430px] gap-2 pb-2" role="navigation" aria-label="Take steps">
