@@ -1,6 +1,6 @@
 // the two week test page: linked from next thing. and the landing, the version agrees, the emails carry the questions, it opens with no signal. node stitch/tests/evaluators.e2e.js
 const{run,sleep,until}=require('./lib.js');
-run('evaluators',async({t,base,phone,shot})=>{const p=await phone({serviceWorkers:'allow'});p.setDefaultTimeout(9000);
+run('evaluators',async({t,base,phone,shot,signal})=>{const p=await phone({serviceWorkers:'allow'});p.setDefaultTimeout(9000);
  await p.goto(base+'/stitch/');const ver=(await p.locator('#ver').innerText()).trim();t('the landing goes to next thing.',await p.locator('a[href="/next/"]').count()>0);await p.locator('a[href="/stitch/evaluators/"]').first().click();await p.waitForURL('**/stitch/evaluators/');
  t('it opens from the landing, with the same version and date',(await p.locator('#ver').innerText()).trim()===ver,ver);
  const mail=async id=>{const u=new URL(await p.locator(id).getAttribute('href'));return{to:u.pathname,s:u.searchParams.get('subject'),b:u.searchParams.get('body')||''}},a=await mail('#tell'),j=await mail('#join'),h=await mail('#help');
@@ -13,5 +13,5 @@ run('evaluators',async({t,base,phone,shot})=>{const p=await phone({serviceWorker
  await shot(p,'evaluators');for(const w of [320,390,1280]){await p.setViewportSize({width:w,height:844});await sleep(150);const g=await p.evaluate(()=>document.documentElement.scrollWidth);t('fits at '+w,g<=w,g)}await p.setViewportSize({width:390,height:844});
  await p.goto(base+'/next/');const l=p.locator('main a[href="/stitch/evaluators/"]');await l.waitFor();await shot(p,'next');t('next thing. goes to the landing and the test, before there is a song',await p.locator('main a[href="/stitch/"]').isVisible());
  await p.getByRole('button',{name:'start my song blank.'}).click();await sleep(400);t('and after there is one',await p.locator('main a[href="/stitch/"]').count()===1&&await l.count()===1);
- await until(p,()=>navigator.serviceWorker.ready.then(()=>caches.match('/stitch/evaluators/')).then(r=>!!r),20000);await p.context().setOffline(true);await p.goto(base+'/stitch/evaluators/');t('it opens with no signal',/two week test/.test(await p.locator('h1').innerText()));await p.context().setOffline(false);
+ await until(p,()=>navigator.serviceWorker.ready.then(()=>caches.match('/stitch/evaluators/')).then(r=>!!r),20000);await signal(p,false);await p.goto(base+'/stitch/evaluators/');t('it opens with no signal',/two week test/.test(await p.locator('h1').innerText()));await signal(p,true);
 });
