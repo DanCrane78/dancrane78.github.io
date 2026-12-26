@@ -1173,10 +1173,10 @@ const homeNeed=()=>!matchMedia('(hover:hover) and (pointer:fine)').matches;
 const isHome=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 let instEv=null,instCan=false,offOK=false,offKnown=!('serviceWorker' in navigator);
 async function checkOff(){try{const need=[...new Set(['/stage/','/stage/engine.js',...[...document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=preload][as=font]')].map(e=>new URL(e.src||e.href)).filter(u=>u.origin===location.origin&&u.pathname!=='/stats.js').map(u=>u.pathname)])];let ok=false;
- /* one question for the whole list, not one a file */
- if(navigator.serviceWorker&&navigator.serviceWorker.controller)for(const k of await caches.keys()){if(!k.startsWith('dc-studio-'))continue;const has=new Set((await(await caches.open(k)).keys()).map(r=>new URL(r.url).pathname));const gone=need.filter(u=>!has.has(u));if(!gone.length){ok=true;break}
-  /* a file the first save missed: fetched again here, so it doesn't stay missing */
-  if(navigator.onLine!==false&&k===(await caches.keys()).filter(x=>x.startsWith('dc-studio-')).pop()){const c=await caches.open(k);let n=0;for(const u of gone)await c.add(u).then(()=>n++,()=>{});if(n===gone.length){ok=true;break}}}
+ /* asked without opening a copy by name: a newer version may have just cleared it, and opening would make it again, empty */
+ if(navigator.serviceWorker&&navigator.serviceWorker.controller){const ks=(await caches.keys()).filter(k=>k.startsWith('dc-studio-'));let gone=need;for(const k of ks){const has=await Promise.all(need.map(u=>caches.match(u,{cacheName:k,ignoreSearch:true})));gone=need.filter((u,i)=>!has[i]);if(!gone.length){ok=true;break}}
+  /* a file the first save missed: fetched again here, so it doesn't stay missing. never while a newer version is on its way in or taking over */
+  const r=await navigator.serviceWorker.getRegistration();if(!ok&&ks.length===1&&navigator.onLine!==false&&r&&!r.installing&&!r.waiting&&r.active&&r.active.state==='activated'&&await caches.has(ks[0])){const c=await caches.open(ks[0]);let n=0;for(const u of gone)await c.add(u).then(()=>n++,()=>{});ok=n===gone.length}}
  offOK=ok}catch(e){offOK=false}offKnown=true;if(typeof paintTonight==='function')paintTonight();if(typeof paintPath==='function')paintPath()}
 function paintInstall(){const home=isHome(),o=$('#instOpt');if(!o)return;o.hidden=home;$('#instBtn').hidden=!instCan;
  $('#instNote').innerHTML=instCan?'it opens full screen from its own icon and works with no signal. your sets and songs stay as they are.'
@@ -2664,7 +2664,7 @@ function paintTakes(){const ul=$('#lTakes');if(!ul)return;const sg=trSong(),b=$(
   li.querySelector('[data-a=hear]').onclick=()=>tk.playing?stopTake():hearTake(tk);li.querySelector('[data-a=keep]').onclick=()=>keepTake(tk);
   li.querySelector('[data-a=rm]').onclick=()=>{if(tk.playing)stopTake();takes.splice(takes.indexOf(tk),1);paintTakes()};ul.append(li)}}
 $('#lRec').onclick=()=>rec.on?finishTake():startTake();
-window.__dep={pos,startTake,finishTake,rec,takes,paintTakes,get takeSrc(){return takeSrc},get at(){return at},trSong:()=>trSong(),get sr(){return ctx&&ctx.sampleRate},audioLen:async id=>{const ab=await db.get('audio',id);return ab?ab.byteLength:0}};
+window.__dep={checkOff,get offOK(){return offOK},pos,startTake,finishTake,rec,takes,paintTakes,get takeSrc(){return takeSrc},get at(){return at},trSong:()=>trSong(),get sr(){return ctx&&ctx.sampleRate},audioLen:async id=>{const ab=await db.get('audio',id);return ab?ab.byteLength:0}};
 
 /* ---------- keys, pedals and midi ---------- */
 const keyAct=e=>{if(e.key===' ')return'space';if(e.key==='Escape')return'esc';if(e.key==='ArrowRight'||e.key==='PageDown'||e.key==='ArrowDown')return S.pedR;if(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp')return S.pedL;
