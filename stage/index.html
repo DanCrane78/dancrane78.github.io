@@ -2388,6 +2388,8 @@ function secLine(sg){const el=$('#stSec');if(!sg||!sg.sections.length||sg.manual
  else if(JB.pend&&at.seg&&JB.pend.kind==='song')h='<b>'+esc(now)+'</b><i>next bar → '+esc((song((items()[JB.pend.to]||{}).id)||{name:'the next song'}).name)+'</i>';
  else{const nx=sc[i+1];h='<b>'+esc(now)+'</b>'+(nx?'<i>next: '+esc(nx.n)+'</i>':'<i>last part</i>')}
  if(el._h!==h){el._h=h;el.innerHTML=h}}
+/* the words on a stage button, written only when they change. safari drops a tap if the text under the finger is swapped before it lifts, even for the same text */
+const $S=q=>{const e=$(q);return{set textContent(t){if(e.textContent!==String(t))e.textContent=t}}};
 function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of ['mvCut','mvLoop','mvSweep','mvRew','mvEcho'])$('#'+id).disabled=!live;
  $('#mvLine').hidden=!(sg&&sg.manual);
  $('#mvCut').classList.toggle('on',at.cut&&!at.back);$('#mvCut').classList.toggle('wait',at.cut&&at.back);$('#mvLoop').classList.toggle('on',!!at.loop);
@@ -2395,24 +2397,24 @@ function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of 
  $('#mvRew').classList.toggle('on',at.spin);$('#mvEcho').classList.toggle('on',at.echo);
  const tap=S.latch==='latch'?' · tap':'';
  const lp=!!at.loop;$('#mvLoop').setAttribute('aria-pressed',String(lp));
- $('#loopLen').textContent=lp?'looping · '+(S.latch==='latch'||tapped.loop?'tap to end':'let go to end'):(S.loopBars==='part'?'this part':S.loopBars+' bar'+(S.loopBars>1?'s':''))+tap;$('#rewTo').textContent=S.rewTo==='part'?"to this part":'to the top';
- $('#swLen').textContent=(S.swMode==='high'?'thin':'muffle')+' · '+S.swBars+(S.latch==='latch'?' · tap':'');
+ $S('#loopLen').textContent=lp?'looping · '+(S.latch==='latch'||tapped.loop?'tap to end':'let go to end'):(S.loopBars==='part'?'this part':S.loopBars+' bar'+(S.loopBars>1?'s':''))+tap;$S('#rewTo').textContent=S.rewTo==='part'?"to this part":'to the top';
+ $S('#swLen').textContent=(S.swMode==='high'?'thin':'muffle')+' · '+S.swBars+(S.latch==='latch'?' · tap':'');
  /* each move says what it's doing while it does it */
  const end=k=>S.latch==='latch'||tapped[k]?'tap to end':'let go to end',cOn=!!at.cut&&!at.back,sOn=!!at.sweep&&!at.swBack;
  $('#mvCut').setAttribute('aria-pressed',String(cOn));$('#mvSweep').setAttribute('aria-pressed',String(sOn));$('#mvRew').setAttribute('aria-pressed',String(!!at.spin));$('#mvEcho').setAttribute('aria-pressed',String(!!at.echo));
- $('#cutLen').textContent=cOn?'cut · '+end('cut'):at.cut&&at.back?'coming back…':'tap on, off';
- if(sOn)$('#swLen').textContent='sweeping · '+end('sweep');else if(at.sweep&&at.swBack)$('#swLen').textContent='opening…';
- if(at.spin)$('#rewTo').textContent='rewinding…';$('#echoLen').textContent=at.echo?'ending…':'ends it';
+ $S('#cutLen').textContent=cOn?'cut · '+end('cut'):at.cut&&at.back?'coming back…':'tap on, off';
+ if(sOn)$S('#swLen').textContent='sweeping · '+end('sweep');else if(at.sweep&&at.swBack)$S('#swLen').textContent='opening…';
+ if(at.spin)$S('#rewTo').textContent='rewinding…';$S('#echoLen').textContent=at.echo?'ending…':'ends it';
  const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: coming back':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opening':'sweep');if(at.loop)tags.push('looping');if(at.jump&&!(sg&&sg.sections&&sg.sections.length))tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
  if(sg&&sg.manual)tags.push('words move when you tap');if(sg&&((sg.tempo||1)!==1||sg.key))tags.push((sg.tempo&&sg.tempo!==1?Math.round(sg.tempo*100)+'%':'')+(sg.key?' key '+(sg.key>0?'+':'−')+Math.abs(sg.key):''));
  $('#stTags').innerHTML=tags.map(t=>'<span class="tag">'+t+'</span>').join(' ')}
 let paintSig='',lineSig='';
 function paintStage(force){const its=items(),sg=curSong();
- $('#stSet').textContent=set?set.name:'';$('#stCount').textContent=its.length?(show.idx+1)+' / '+its.length+' ▾':'–';
+ $('#stSet').textContent=set?set.name:'';$S('#stCount').textContent=its.length?(show.idx+1)+' / '+its.length+' ▾':'–';
  if(!sg){$('#stName').textContent=demoBusy?'making the demo song…':its.length?'–':'no songs in this set';$('#stTime').textContent='';lv.set(null,{none:demoBusy?'making the demo song on this device. a few seconds, then press play.':its.length?'this song isn\'t on this device any more. pick another at the top.':'nothing to play yet. add a song in the set list and its words show here.'});$('#stBeats').hidden=true;$('#stNext').innerHTML=demoBusy?'<span>nearly there.</span>':'<span>add songs in the <a href="#" id="toSet">set list</a>.</span>';const a=$('#toSet');if(a)a.onclick=e=>{e.preventDefault();showTab('set')};paintMoves();return}
  $('#stBeats').hidden=false;const sig=sg.id+'|'+show.idx;if(sig!==lineSig){lineSig=sig;show.line=-1}if(force||sig!==paintSig){paintSig=sig;mediaMeta();$('#stName').textContent=sg.name;$('#stLyr').style.setProperty('--ls',S.size);$('#stLyr').classList.toggle('mirror',S.mirror);lv.set(sg,{show:S.show});setTimeout(()=>lv.refit(),0)}
- $('#stStop').disabled=!at.play&&!at.fading&&!show.wait&&!show.starting&&!recov&&!(performance.now()-show.panicAt<4000);wsPaint();const p=$('#stPlay');p.classList.toggle('playing',at.play);p.innerHTML=at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';
- $('#prevHint').textContent=at.play?'hold: again':pos()>3?'start again':'last song';$('#nextHint').textContent=at.play?'hold: skip':'next song';
+ $('#stStop').disabled=!at.play&&!at.fading&&!show.wait&&!show.starting&&!recov&&!(performance.now()-show.panicAt<4000);wsPaint();const p=$('#stPlay');p.classList.toggle('playing',at.play);{const h=at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';if(p.innerHTML!==h)p.innerHTML=h}
+ $S('#prevHint').textContent=at.play?'hold: again':pos()>3?'start again':'last song';$S('#nextHint').textContent=at.play?'hold: skip':'next song';
  $('#stNextB').disabled=show.idx>=its.length-1&&!at.play;
  const nx=its[show.idx+1],go=parseGo(curItem().go);let h='';
  if(show.ended)h='<span class="wait">end of the set.</span> press play to go again from the first song.';
