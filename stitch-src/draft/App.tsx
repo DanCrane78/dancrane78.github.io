@@ -5660,6 +5660,9 @@ export function App() {
               </span>
             )}
           </p>
+          <button type="button" aria-pressed={rhymeOpen} aria-label="rhyme and syllable help for this line" onClick={() => setRhymeOpen((x) => !x)} className="kb-only shrink-0 px-2 text-base underline underline-offset-4">
+            rhyme.
+          </button>
           <div aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
             {Array.from({ length: beatsPerBar }, (_, i) => (
               <span

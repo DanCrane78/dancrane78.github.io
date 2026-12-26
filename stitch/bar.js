@@ -12,6 +12,25 @@
      the staging and evaluator copies add which build they are (stitch-src/pages.js) */
   nav.append(el('p', { class: 'ss-v' }, 'stitch song. beta 0.2. 26 december 2026.'));
   d.append(el('summary', {}, 'tools.'), nav);
+  /* a newer version is saved beside this one and waits. nothing pops up and nothing reloads by itself: a dot by tools., and a line in the list. dep. says it on its check screen too.
+     window.stitchBusy, where a tool has one, says there is sound playing or being recorded */
+  const say = (t, cls = 'ss-up') => el('button', { type: 'button', class: cls }, t), sw = navigator.serviceWorker, SS = window.stitchApp = { ready: false, reload: null, installed: () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true };
+  st.textContent += 'button,summary,a{touch-action:manipulation}.ss-bar button.ss-up{display:block;width:100%;min-height:48px;padding:8px 14px;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--ss-line,#c0b5a8);text-transform:lowercase;cursor:pointer;line-height:1.25}.ss-new>summary::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ss-mark,#8a5240);margin-left:6px}.ss-how{padding:4px 14px 12px;font-size:16px;line-height:1.35;border-bottom:1px solid var(--ss-line,#c0b5a8)}.ss-how ol{margin:0;padding-left:1.2em}.ss-how li{padding:3px 0}.ss-how p{margin:0}.ss-bar :active{opacity:.7}';
+  if (sw) {
+    let asked = false, up = null; const had = !!sw.controller, fresh = go => { if (up) return; SS.ready = true; SS.reload = () => { if (window.stitchBusy && window.stitchBusy()) { up.textContent = 'stop the sound first, then press this again.'; return false } if (go) { asked = true; go.postMessage('stitch-go') } else location.reload(); return true };
+      up = say('a newer version is ready. reload.'); up.onclick = () => SS.reload(); nav.prepend(up); d.classList.add('ss-new'); d.firstChild.setAttribute('aria-label', 'tools. a newer version is ready.'); dispatchEvent(new Event('stitch-new')) };
+    sw.addEventListener('controllerchange', () => { if (asked) location.reload(); else if (had) fresh(null) });
+    sw.ready.then(r => { const look = () => { if (r.waiting && sw.controller) fresh(r.waiting) }; look(); r.addEventListener('updatefound', () => { const w = r.installing; if (w) w.addEventListener('statechange', look) }); let at = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - at > 36e5) { at = Date.now(); r.update().catch(() => {}) } }) }).catch(() => {});
+  }
+  /* on the home screen. dep. has its own, on its check screen */
+  if (tool !== 'dep' && !SS.installed()) {
+    let ev = null; const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), nm = tool === 'draft' ? 'draft song.' : tool ? tool + '.' : 'stitch song.', b = say('put ' + nm + ' on your home screen'), how = el('div', { class: 'ss-how', id: 'ss-how', role: 'status' });
+    b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'ss-how'); how.hidden = true;
+    how.append(...(ios ? [el('ol', {}, ...['open this page in safari.', 'tap share, the square with the arrow. if you can\'t see it, it\'s under the three dots.', 'tap add to home screen. if it asks, leave open as web app on. then add.', 'open it from the new icon. it\'s full screen and works with no signal.'].map(x => el('li', {}, x))), el('p', {}, 'the icon keeps its own songs. if you have already written here, save your whole library first and open that file in the new one.')] : [el('p', {}, 'look in your browser\'s menu for install, or add to home screen. it then opens from its own icon, full screen, and works with no signal.')]));
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e }); addEventListener('appinstalled', () => { b.remove(); how.remove() });
+    b.onclick = async () => { if (ev) { const e = ev; ev = null; try { await e.prompt() } catch (x) {} return } how.hidden = !how.hidden; b.setAttribute('aria-expanded', String(!how.hidden)) };
+    nav.append(b, how);
+  }
   if (into) { bar.classList.add('ss-in'); st.textContent += '.ss-in a,.ss-in summary,.ss-in nav{font:400 17px/1.2 Jost,Futura,"Century Gothic",system-ui,sans-serif;text-transform:lowercase}'; into.prepend(home); into.append(d); home.classList.add('ss-home'); d.classList.add('ss-tools'); for (const e of [home, d]) { const w = document.createElement('span'); w.className = 'ss-bar ss-in'; e.replaceWith(w); w.append(e) } }
   else { bar.append(home, el('b', {}, tool ? tool + '.' : 'stitch song.'), d); document.body.prepend(bar) }
   document.addEventListener('click', e => { if (d.open && !d.contains(e.target)) d.open = false }); d.addEventListener('keydown', e => { if (e.key === 'Escape' && d.open) { d.open = false; d.firstChild.focus() } });
