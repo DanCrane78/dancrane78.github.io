@@ -78,6 +78,7 @@ export function useVoice(env: VoiceEnv) {
   const [file, setFile] = useState<{ f: File; key: string } | null>(null);
   const [made, setMade] = useState("");
   const [voiceOnly, setVoiceOnly] = useState(false);
+  const [last, setLast] = useState(""); // the take just recorded, to hear it back where it was made
   const unkept = useRef(new Set<string>()); // takes the device had no room for
   const takesR = useRef(takes), compR = useRef(comp), modeR = useRef(mode), loaded = useRef(""), stopR = useRef<(() => Promise<void> | void) | null>(null), loadTok = useRef(0);
   const setTakes = (f: (t: Take[]) => Take[]) => {
@@ -284,6 +285,7 @@ export function useVoice(env: VoiceEnv) {
         const t = await keepTake(got, { from, when, zero, first: zero - 0.5, scope: part ? "part" : "song", part: part?.key ?? "", kind: "note", name: nameFor(part) });
         if (t) {
           setComp({ ...compR.current, k: key(), picks: part ? { ...compR.current.picks, [part.key]: t.id } : Object.fromEntries(Object.entries(compR.current.picks).filter(([, v]) => v === "")) });
+          setLast(t.id);
           setNote(unkept.current.has(t.id) ? "" : `${t.name}. kept. it's the one you'll hear.`);
         }
         setMode("");
@@ -299,7 +301,8 @@ export function useVoice(env: VoiceEnv) {
   async function freestyle(want?: "words" | "voice") {
     if (modeR.current && modeR.current !== "play") return;
     if (pend) return; // the last one is still waiting for an answer
-    const how = want ?? (lsGet(EARS) as "words" | "voice" | null);
+    // a voice note is for this time only, or the words would never be offered again
+    const was = lsGet(EARS), how = want ?? (was === "words" || (was === "voice" && !canHear()) ? was : null);
     if (!how) return setAsk(true);
     setAsk(false);
     if (want) lsSet(EARS, want);
@@ -536,7 +539,7 @@ export function useVoice(env: VoiceEnv) {
   }, []);
 
   return {
-    takes, comp, mode, now, said, deaf, voiceOnly, note, bad, undo, pend, ask, setAsk, file, fresh: file?.key === mixKey, made, plan, here,
+    takes, comp, mode, now, said, deaf, voiceOnly, last, note, bad, undo, pend, ask, setAsk, file, fresh: file?.key === mixKey, made, plan, here,
     stop: () => void stopR.current?.(), lane, hearSong, hearTake, record, freestyle, answer, fix, guideOut, sung, dropTake, memo, takeIn, make, clean,
     bringBack: (id: string) => gone(id, false),
     pick: (part: string, id: string) => setComp({ ...compR.current, k: key(), picks: { ...compR.current.picks, [part]: id } }),
@@ -598,13 +601,24 @@ function pieces(line: string, ds: Doubt[]): { s: string; d?: Doubt }[] {
   if (at < w.length) out.push({ s: w.slice(at).join(" ") });
   return out;
 }
+const Playing = ({ v, name }: { v: Voice; name: string }) => (
+  <section aria-label="hearing it back" className="app-freestyle pb-safe shrink-0 border-t border-[var(--text)] bg-[var(--bg)]">
+    <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-3 px-3 py-3 sm:px-4">
+      <p className="min-w-0 flex-1 truncate text-base">{name}. <span className="tabular-nums text-[var(--dim)]">{mmss(v.now.t)}</span></p>
+      <button type="button" className={small} onClick={v.stop}>stop.</button>
+    </div>
+  </section>
+);
 /* sits under the pad while a freestyle is on, and until you have said what happens to it */
 export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
   const [edit, setEdit] = useState<string | null>(null), [open, setOpen] = useState<Doubt | null>(null), [own, setOwn] = useState("");
   useEffect(() => (setEdit(null), setOpen(null)), [v.pend]);
   const on = v.mode === "free", busy = v.mode === "starting" || v.mode === "ending";
   // the other sheets say these things in their own place
-  if (!v.ask && !v.pend && !on && !(onPad && (busy || v.bad || v.note || v.undo))) return null;
+  const back = onPad && v.mode === "play" && v.takes.find((x) => x.id === v.last && x.id === v.now.id);
+  if (back && !v.ask && !v.pend) return <Playing v={v} name={back.name} />;
+  if (!v.ask && !v.pend && !on && !(onPad && (busy || v.mode === "rec" || v.bad || v.note || v.undo))) return null;
+  const last = v.note && v.takes.find((x) => x.id === v.last && !x.gone && v.note.startsWith(`${x.name}. kept.`));
   const wrap = (kids: React.ReactNode, label: string) => (
     <section aria-label={label} className="app-freestyle pb-safe max-h-[85%] shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)]">
       <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-3 sm:px-4">{kids}</div>
@@ -624,6 +638,17 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
       </>,
       "freestyle",
     );
+  if (v.mode === "rec") {
+    const p = v.plan(), part = p.parts.find((x) => x.key === v.now.id) ?? null, zero = part?.start ?? 0;
+    return wrap(
+      <div className="flex items-center gap-3">
+        <p aria-live="polite" className="min-w-0 flex-1 text-base">{v.now.t < zero ? "one bar to count you in." : <>recording {part ? (p.marked ? part.name : "a voice note") : "the whole song"}. <span className="tabular-nums text-[var(--dim)]">{mmss(v.now.t - zero)}</span></>}</p>
+        <Level v={v} />
+        <button type="button" className={`${brick} shrink-0`} onClick={v.stop}>stop.</button>
+      </div>,
+      "recording",
+    );
+  }
   if (on || (busy && onPad))
     return wrap(
       <div className="flex items-center gap-3">
@@ -673,6 +698,7 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
   return wrap(
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1"><Says v={v} /></div>
+      {last && <button type="button" aria-label="hear it. the take you just did" className={small} onClick={() => void v.hearTake(last)}>hear it.</button>}
       <button type="button" className="min-h-11 px-2 text-sm text-[var(--dim)]" onClick={v.clean}>ok.</button>
     </div>,
     "freestyle",
@@ -689,11 +715,20 @@ const leftAt = (env: VoiceEnv): string => {
     return "";
   }
 };
-export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish: () => void }) {
+/* voice. the page is the pad, just as it is on write. this is what sits along the bottom of it:
+   the part, record, and under them the takes and the sound. tap a line and its part is picked; pick a part and the pad goes to it */
+export function VoiceSheet({ v, env, go, finish }: { v: Voice; env: VoiceEnv; go: (section: number) => void; finish: () => void }) {
   const p = v.plan(), first = v.here(p), [where, setWhere] = useState<string>(() => leftAt(env) || first.key), memoR = useRef<HTMLInputElement | null>(null), [askDel, setAskDel] = useState("");
   const part = where === "song" ? null : (p.parts.find((x) => x.key === where) ?? first), live = v.takes.filter((t) => !t.gone), gone = v.takes.filter((t) => t.gone);
   const list = part ? forPart(v.takes, part) : live.filter((t) => t.scope === "song"), chosen = part && pickFor(part, v.takes, v.comp), lost = live.filter((t) => t.scope === "part" && !p.parts.some((x) => x.key === t.part));
   useEffect(() => lsSet(PART, JSON.stringify([env.voice, env.at, where])), [env.voice, env.at, where]);
+  const was = useRef(env.at), [tall, setTall] = useState(false);
+  useEffect(() => {
+    if (was.current === env.at) return;
+    was.current = env.at;
+    if (v.mode !== "rec" && where !== "song") setWhere(v.here(v.plan()).key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [env.at]);
   const recOn = v.mode === "rec", busy = ["starting", "ending", "mix", "free"].includes(v.mode), playing = v.mode === "play";
   const row = (t: Take, choose: boolean) => (
     <li key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--border)] py-2">
@@ -719,25 +754,26 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
   );
   const c = v.comp, amt = (n: number) => (n === 0 ? "as it is." : `${Math.abs(n)} ${n > 0 ? "up" : "down"}.`);
   return (
-    <section aria-label="voice" className="app-voice app-sheet app-sheet-open">
-      <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-4 px-4 py-4">
-        <div>
-          <h2 className="text-lg">sing it over the beat.</h2>
-          <p className="text-sm">{TRUTH}</p>
-          <p className="mt-1 text-sm text-[var(--dim)]">{HEAD}</p>
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="which part">
-          {p.parts.map((x) => <button key={x.key} type="button" disabled={recOn} aria-pressed={part?.key === x.key} className={chip(part?.key === x.key)} onClick={() => setWhere(x.key)}>{x.name}.{pickFor(x, v.takes, c) ? <span aria-label="has a voice"> ■</span> : ""}</button>)}
-          {p.marked && <button type="button" disabled={recOn} aria-pressed={!part} className={chip(!part)} onClick={() => setWhere("song")}>whole song.</button>}
-        </div>
+    <section aria-label="voice" className={`app-voice shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)] ${tall && !recOn ? "app-voice-tall" : ""}`}>
+      <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
+        {!recOn && (
+          <div className="flex items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" role="group" aria-label="which part">
+              {p.parts.map((x) => <button key={x.key} type="button" aria-pressed={part?.key === x.key} className={chip(part?.key === x.key)} onClick={() => (setWhere(x.key), go(x.i))}>{x.name}.{pickFor(x, v.takes, c) ? <span aria-label="has a voice"> ■</span> : ""}</button>)}
+              {p.marked && <button type="button" aria-pressed={!part} className={chip(!part)} onClick={() => setWhere("song")}>whole song.</button>}
+            </div>
+            <button type="button" aria-expanded={tall} aria-label={tall ? "less. give the words more room" : "more. give the takes more room"} className="min-h-11 shrink-0 px-1 text-sm underline underline-offset-4" onClick={() => setTall(!tall)}>{tall ? "less." : "more."}</button>
+          </div>
+        )}
         <div className="flex items-center gap-3">
           <button type="button" disabled={busy} className={`${brick} min-w-0 flex-1 text-xl`} onClick={() => (recOn ? v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
           {recOn && <Level v={v} />}
         </div>
-        <p aria-live="polite" className="-mt-2 text-sm text-[var(--dim)]">
+        <p aria-live="polite" className="text-sm text-[var(--dim)]">
           {recOn ? (v.now.t < (part?.start ?? 0) ? "one bar to count you in." : `recording. ${mmss(v.now.t - (part?.start ?? 0))}`) : `${env.hasTrack ? "" : "no beat yet, so you'll hear the click. it isn't in the file. "}${p.marked ? "one bar counts you in, and it stops by itself at the end." : "one bar counts you in. stop when you're done."}`}
         </p>
         <Says v={v} />
+        {!recOn && <>
         {list.length > 0 && (
           <div data-at="takes">
             <h3 className="text-base">{part ? `comp. pick the best ${p.marked ? part.name : "take"}.` : "whole song takes."}</h3>
@@ -777,7 +813,8 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
           <button type="button" disabled={recOn || busy} className={small} onClick={() => memoR.current?.click()}>bring in a voice memo.</button>
           {gone.length > 0 && <button type="button" className={small} onClick={() => gone.forEach((t) => v.bringBack(t.id))}>bring back {gone.length} deleted.</button>}
         </div>
-        <p className="text-sm text-[var(--dim)]">your voice stays on this device until you share or download it.</p>
+        <p className="text-sm text-[var(--dim)]">{HEAD} {TRUTH} your voice stays on this device until you share or download it.</p>
+        </>}
       </div>
     </section>
   );

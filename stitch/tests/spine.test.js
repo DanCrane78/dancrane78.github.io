@@ -48,9 +48,9 @@ test('audio that is not on this device is named, never knocks out what the pack 
 test('over 20 mb is named with the reason, and the pack still opens', async () => {
   const f = files(); f.s1 = wav(21e6); const r = await S.fromDep(song(), f); ok(r.pack); const a = r.pack.assets.find(x => x.id === 'instrumental'); assert.strictEqual(a.embedded, false); assert.match(a.missingReason, /20 mb/); assert.ok(r.pack.assets.find(x => x.id === 'ver-v1').embedded);
 });
-test('the promoter only goes in when it is asked for', async () => {
-  const gig = { venue: 'the hall', promoter: { name: 'sam', phone: '1' } }; const a = (await S.fromDep(song(), {}, { gig })).pack, b = (await S.fromDep(song(), {}, { gig, contacts: true })).pack;
-  assert.ok(!JSON.stringify(a).includes('sam')); assert.ok(JSON.stringify(b).includes('sam')); const c = (await S.fromDep(Object.assign(song(), { pack: b }), {}, { gig })).pack; assert.ok(!JSON.stringify(c.song).includes('sam'));
+test('the promoter only goes in when it is asked for', async () => { // a space, so a random id can't spell it
+  const gig = { venue: 'the hall', promoter: { name: 'sam reed', phone: '1' } }; const a = (await S.fromDep(song(), {}, { gig })).pack, b = (await S.fromDep(song(), {}, { gig, contacts: true })).pack;
+  assert.ok(!JSON.stringify(a).includes('sam reed')); assert.ok(JSON.stringify(b).includes('sam reed')); const c = (await S.fromDep(Object.assign(song(), { pack: b }), {}, { gig })).pack; assert.ok(!JSON.stringify(c.song).includes('sam reed'));
 });
 test('damaged, wrong and future files are refused in plain words', async () => {
   for (const t of ['', '{', '[]', '{}', '{"kind":"stitch-song-pack","version":9}', '{"format":"stitch-song-pack","version":99,"song":{"id":"a"}}', 'x'.repeat(50)]) { const r = await S.read(t); assert.strictEqual(r.ok, false); assert.ok(r.errors[0]); assert.strictEqual(r.pack, null) }

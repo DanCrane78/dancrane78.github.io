@@ -99,7 +99,7 @@ class StageEngine extends Base {
         if (m.pitch != null) w.pr = Math.pow(2, m.pitch / 12);
         break;
       }
-      case 'track': { const w = this.V.get(m.id); if (w && w.T[m.k]) { w.T[m.k].on = !!m.on; w.T[m.k].lv = m.lv == null ? 1 : Math.max(0, Math.min(1, +m.lv || 0)) } break }
+      case 'track': { const w = this.V.get(m.id); if (w && w.T[m.k]) { w.T[m.k].on = !!m.on; if (m.c) this.lc = m.c; w.T[m.k].lv = m.lv == null ? 1 : Math.max(0, Math.min(1, +m.lv || 0)) } break }
       // another version of the song: d is how far along the song it starts, vg its own level. the song's length stays the main one's
       case 'addver': { const w = this.V.get(m.id); if (!w || !m.L || m.vid === 'main') break; const t = { L: m.L, R: m.R || m.L, beat: false, on: true, g: 0, vid: m.vid, d: Math.round((m.ofs || 0) * sr), vg: m.vg == null ? 1 : m.vg }, i = w.T.findIndex(x => x.vid === m.vid); if (i > 0) { t.g = w.T[i].g; w.T[i] = t } else w.T.push(t); break }
       case 'vermeta': { const w = this.V.get(m.id), t = w && w.T.find(x => x.vid === m.vid); if (t) { if (m.ofs != null) t.d = Math.round(m.ofs * sr); if (m.vg != null) t.vg = m.vg } break }
@@ -400,7 +400,7 @@ class StageEngine extends Base {
       this.tick = 0; const v = this.cur;
       // with tempo or key changed the overlap-add sounds where the read position is (each grain starts at it), so no offset:
       // measured against clicks in the track, taking half a grain off put the words 23 ms late
-      this.port.postMessage({ t: 'pos', n: this.n || 0, id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h)) / this.sr : 0, at: NOW() + n / this.sr, lost: (this.lost || 0) / this.sr,
+      this.port.postMessage({ t: 'pos', n: this.n || 0, lc: this.lc || 0, id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h)) / this.sr : 0, at: NOW() + n / this.sr, lost: (this.lost || 0) / this.sr,
         play: !!(v && v.on && !v.stop), fading: !!(v && v.on && v.stop), cut: this.cut.on, back: this.cut.back, sweep: this.sw.on, swBack: this.sw.back, loop: this.loop ? [this.loop.a / this.sr, this.loop.b / this.sr] : null,
         jump: this.jump !== null, seg: !!this.seg, fol: this.fol ? this.fol.tag : null, spin: !!this.spin, echo: !!this.echo, rate: this.rate * (v ? v.tempo : 1), tempo: v ? v.tempo : 1,
         layers: v ? v.T.map(t => t.on) : [], ver: v ? v.vi : null, verNext: v ? v.vw : null, pads: this.pi.filter(p => !p.rel).map(p => p.i), gr: this.gr, pk: this.pk,
