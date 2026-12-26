@@ -3,7 +3,10 @@
 const{run,until,sleep,wav,DB}=require('./lib.js'),fs=require('fs'),path=require('path'),S=require('../spine.js');
 const txt=p=>p.evaluate(()=>document.body.innerText),ask=(p,id)=>p.locator('[data-stitch-ask] [data-id="'+id+'"]').click(),askTxt=p=>p.evaluate(()=>{const h=document.querySelector('[data-stitch-ask]');return h?h.shadowRoot.querySelector('.d').textContent:''});
 const v1=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('take-v1')||'{}'));
-run('take',async({t,base,phone,tmp,shot})=>{const p=await phone({permissions:['camera','microphone']});p.setDefaultTimeout(12000);const b=(n,x)=>p.getByRole('button',{name:n,exact:x!==false}).first();
+run('take',async({t,base,phone,tmp,shot})=>{
+ /* stop anywhere on the way down: the stage shrinks once and the page holds still */
+ {const q=await phone();await q.goto(base+'/take/');await sleep(900);const moved=[];for(let y=200;y<=440;y+=60){await q.evaluate(()=>scrollTo(0,0));await sleep(300);moved.push([y,...await q.evaluate(async y=>{scrollTo(0,y);let n=0,h=document.documentElement.scrollHeight;const from=scrollY,end=performance.now()+500;while(performance.now()<end){await new Promise(requestAnimationFrame);const k=document.documentElement.scrollHeight;if(k!==h){n++;h=k}}return[n,scrollY-from]},y)])}t('scrolling: the page changes size once at most and never jumps',moved.every(m=>m[1]<=1&&Math.abs(m[2])<2),moved)}
+ const p=await phone({permissions:['camera','microphone']});p.setDefaultTimeout(12000);const b=(n,x)=>p.getByRole('button',{name:n,exact:x!==false}).first();
  const song={id:'own1',name:'my own song',dur:12,bpm:120,off:0,sections:[{t:0,n:'verse'}],lines:[{t:1,x:'my first line',w:'a',wt:null},{t:3,x:'my second line',w:'b',wt:null},{t:5,x:'my third line',w:'',wt:null}],layers:[],credits:{writer:'me'},releaseLink:'https://example.com/my-own-song'};
  const f=(n,o)=>{const x=path.join(tmp,n);fs.writeFileSync(x,Buffer.isBuffer(o)||typeof o==='string'?o:JSON.stringify(o));return x};
  const made=(await S.fromDep(song,{own1:wav(12)})).pack;made.extensions.press={sheet:7};made.oddity={keep:1};const pack=f('a.song.json',S.contract.serialise(made));

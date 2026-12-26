@@ -884,7 +884,9 @@ export function App() {
         document.body?.scrollTop ?? 0,
         targetTop,
       );
-      setMiniStage(y > 260);
+      // it shrinks at 260 and only grows back near the top. one line for
+      // both made the page flip size over and over when you stopped there.
+      setMiniStage((mini) => (mini ? y > 60 : y > 260));
     };
     onScroll();
     document.addEventListener("scroll", onScroll, { passive: true, capture: true });
