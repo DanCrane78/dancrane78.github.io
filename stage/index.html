@@ -619,8 +619,9 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <div class="bar"><button id="goStage" class="ink big">go on stage →</button><button id="toCheck">check before the show</button></div>
  <h2>a copy of the set</h2>
  <p class="note">one file. set, songs, words, timings.<br>back it up, or send it to the other performer. they open it here.</p>
- <div class="bar"><button id="bkOut">save the set as a file</button><button id="bkIn">open a set file</button><button class="spIn">open a song pack</button></div>
+ <div class="bar"><button id="bkOut">save the set as a file</button><button id="bkIn">open a set file</button><button class="spIn">open a song pack</button><button id="bkBack" hidden>put back what was here before</button></div>
  <p class="note" id="bkStat" role="status" aria-live="polite"></p>
+ <p class="note">every set, every song and everything in the other tools, in one file: <a class="libGo" href="/stitch/library/">whole library.</a></p>
 
 </div></main>
 
@@ -791,7 +792,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <div class="bar"><button id="riderBtn">send the venue your rider.</button><span class="dim" style="font-size:15px">your setup as a pdf to download or email: what you need on stage, the input list and a stage plot.</span></div>
  <div class="bar"><button id="chkRun">check again</button></div>
  <h2 id="bkH">a backup phone</h2>
- <p class="note">if this device dies mid-set, a second phone or tablet can carry on. one file with everything: the songs, words, timings, the desk and the order. on an iphone, airdrop it; on android, nearby share or files. on the backup, open dep. and tap open a saved set. it opens on stage, cued at the first song, and works with no signal. nothing is uploaded, and the two don't follow each other live: the backup is a copy, ready to go.</p>
+ <p class="note">if this device dies mid-set, a second phone or tablet can carry on. one file with everything: the songs, words, timings, the desk and the order. on an iphone, airdrop it; on android, nearby share or files. on the backup, open dep., go to the set list and tap open a set file. it shows you what's in it first, then opens on stage, cued at the first song, and works with no signal. nothing is uploaded, and the two don't follow each other live: the backup is a copy, ready to go. backing up is never behind a paywall. for everything, not just tonight: <a class="libGo" href="/stitch/library/">whole library.</a></p>
  <div class="bar"><button id="bkTonight">send tonight's set to the backup</button><label class="tick"><input type="checkbox" id="bkMark"> the backup has it, and it plays</label></div>
  <p class="note" id="bkTonStat" role="status" aria-live="polite"></p>
  <h2 id="deskH">the little desk</h2>
@@ -1040,7 +1041,7 @@ const db=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=i
  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('songs',{keyPath:'id'});d.createObjectStore('audio');d.createObjectStore('sets',{keyPath:'id'})};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
  const tx=(st,mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),s=t.objectStore(st),r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
- return{get:(st,k)=>tx(st,'readonly',s=>s.get(k)),put:(st,v,k)=>tx(st,'readwrite',s=>k===undefined?s.put(v):s.put(v,k)),del:(st,k)=>tx(st,'readwrite',s=>s.delete(k)),all:st=>tx(st,'readonly',s=>s.getAll())}})();
+ return{get:(st,k)=>tx(st,'readonly',s=>s.get(k)),put:(st,v,k)=>tx(st,'readwrite',s=>k===undefined?s.put(v):s.put(v,k)),del:(st,k)=>tx(st,'readwrite',s=>s.delete(k)),all:st=>tx(st,'readonly',s=>s.getAll()),keys:st=>tx(st,'readonly',s=>s.getAllKeys())}})();
 
 let songs=new Map(),sets=[],set=null;
 const song=id=>songs.get(id);
@@ -2985,7 +2986,7 @@ function deskUse(d){if(!d||typeof d!=='object')return;const n=(v,a,b,f)=>typeof 
 async function saveSetFile(its,st){
  const sgs=its.map(it=>song(it.id)),blobs=[],meta=[],gone=[];
  for(const sg of sgs)for(const[k,nm]of [[sg.id,sg.name],...(sg.layers||[]).map(l=>[l.id,sg.name+', '+l.name]),...(sg.versions||[]).map(v=>[v.id,sg.name+', '+v.name])]){const ab=await db.get('audio',k).catch(()=>null);if(ab){blobs.push(ab);meta.push({k,n:ab.byteLength})}else gone.push(nm)}
- const json=new TextEncoder().encode(JSON.stringify({v:3,app:'backline',set:{name:set.name,items:its.map(i=>({...i}))},songs:sgs,blobs:meta,desk:deskOf()}));
+ const json=new TextEncoder().encode(JSON.stringify({v:3,app:'backline',set:{id:set.id,name:set.name,items:its.map(i=>({...i})),...(set.slot?{slot:set.slot}:{}),...(set.talk!=null?{talk:set.talk}:{})},at:Date.now(),songs:sgs,blobs:meta,desk:deskOf()}));
  const head=new Uint8Array(12);head.set(new TextEncoder().encode(MAGIC));new DataView(head.buffer).setUint32(8,json.length,true);
  const lost=gone.length?' not in it, because the audio isn\'t on this device: '+gone.join(', ')+'.':'';
  const name=(set.name.replace(/[\/\\:*?"<>|]/g,'').trim()||'set')+'.stage',file=new File([head,json,...blobs],name,{type:'application/octet-stream'});
@@ -2999,23 +3000,66 @@ $('#bkTonight').onclick=async()=>{const its=listed(),st=$('#bkTonStat'),btn=$('#
  try{await saveSetFile(its,st)}catch(e){st.textContent="couldn't make the file"+(e&&e.name==='QuotaExceededError'?': this device is full.':'. try again.')}finally{btn.disabled=false}};
 const bkMarked=()=>!!(S.bkMark&&S.bkMark===setSig());
 $('#bkMark').onchange=e=>{S.bkMark=e.target.checked?setSig():null;save();paintTonight()};
-$('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await openSetFile(f)}catch(x){toast("couldn't open that file. is it a stage set file?")}};
-async function openSetFile(f){const ab=await f.arrayBuffer(),u=new Uint8Array(ab);if(ab.byteLength<12||new TextDecoder().decode(u.subarray(0,8))!==MAGIC)return toast("that isn't a stage set file.");
- const n=new DataView(ab).getUint32(8,true),j=JSON.parse(new TextDecoder().decode(u.subarray(12,12+n)));let o=12+n;const bits={};
- for(const b of j.blobs||[]){bits[b.k]=ab.slice(o,o+b.n);o+=b.n}
- let added=0;for(const sg of j.songs||[]){if(!sg||!sg.id||songs.has(sg.id)||!bits[sg.id])continue;
-  // any copy, old or new: parts are a list of {t, n}; anything else is left out
-  sg.sections=(Array.isArray(sg.sections)?sg.sections:[]).filter(x=>x&&isFinite(x.t)&&x.n).map(x=>({t:+x.t,n:String(x.n).slice(0,20)})).sort((a,b)=>a.t-b.t);
-  await db.put('audio',bits[sg.id],sg.id);for(const l of [...(sg.layers||[]),...(sg.versions||[])])if(bits[l.id])await db.put('audio',bits[l.id],l.id);await saveSong(sg,true);added++}
- const clean=sets.length===1&&!sets[0].items.length;
- if(clean){db.del('sets',sets[0].id).catch(()=>{});sets=[]}
- /* the desk: on a clean device it simply comes with the set. on a device with its own songs, only if you say so */
- let deskMsg='';if(j.desk&&!deskSame(j.desk)){if(clean||confirm('this file has its own desk settings (levels, click, loudness). use them here? cancel keeps yours.')){deskUse(j.desk);deskMsg=' the desk settings came with it.'}else deskMsg=' your desk settings are kept.'}
- let name=String(j.set&&j.set.name||'opened set'),k=2;const base=name;while(sets.some(s=>s.name===name))name=base+' '+k++;
- const ns={id:uid(),name,kind:'opened',items:(j.set&&j.set.items||[]).filter(i=>songs.has(i.id)).map(i=>({id:i.id,go:i.go||'wait',skip:!!i.skip}))};
- sets.push(ns);set=ns;S.set=ns.id;save();await saveSet();show.idx=0;show.started=null;show.ended=false;paintSet();
- if(!at.play&&ns.items.length){showTab('stage');prepare().catch(()=>{})}
- toast('opened "'+name+'": '+ns.items.length+' song'+(ns.items.length!==1?'s':'')+(added<ns.items.length?' ('+(ns.items.length-added)+' already here, kept as they were)':'')+'.'+deskMsg)}
+$('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await openSetFile(f)}catch(x){bkSay("couldn't open that file. nothing has changed.")}};
+const bkSay=m=>{$('#bkStat').textContent=m;toast(m)};
+/* a set file, read and checked before anything here is touched. a file cut short on its way (a full disk, a dropped airdrop) is turned away whole */
+function readSetFile(ab){const u=new Uint8Array(ab),dec=new TextDecoder();if(ab.byteLength<12||dec.decode(u.subarray(0,8))!==MAGIC)return{no:"that isn't a set file. nothing has changed."};
+ const n=new DataView(ab).getUint32(8,true);let j=null;if(12+n<=ab.byteLength)try{j=JSON.parse(dec.decode(u.subarray(12,12+n)))}catch(e){}
+ let o=12+n;const bits={},cut={no:"that file isn't all there: it was cut short when it was saved or sent. nothing has changed. save it again and send it over."};if(!j||typeof j!=='object')return cut;
+ for(const b of Array.isArray(j.blobs)?j.blobs:[]){if(!b||!(b.n>=0)||o+b.n>ab.byteLength)return cut;bits[b.k]=[o,b.n];o+=b.n}
+ return{j,bits,get:k=>bits[k]?ab.slice(bits[k][0],bits[k][0]+bits[k][1]):null}}
+/* the same song on both: what you'd notice, not when it was saved or the picture of its wave */
+const songSig=sg=>{const{upd,peaks,wave,added,demo,...x}=sg,o=v=>Array.isArray(v)?v.map(o):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).filter(k=>v[k]!=null&&v[k]!==false&&v[k]!=='').sort().map(k=>[k,o(v[k])])):v;return JSON.stringify(o(x))};
+const songFiles=sg=>[sg.id,...(sg.layers||[]).map(l=>l.id),...(sg.versions||[]).map(v=>v.id)];
+async function openSetFile(f){if(at.play||at.fading)return bkSay('the song is playing. stop it first.');const F=readSetFile(await f.arrayBuffer());if(F.no)return bkSay(F.no);const j=F.j,js=j.set||{};
+ const inc=(Array.isArray(j.songs)?j.songs:[]).filter(x=>x&&x.id&&typeof x.id==='string'),fresh=[],same=[],diff=[],lost=[];
+ for(const sg of inc){/* any copy, old or new: parts are a list of {t, n}; anything else is left out */
+  sg.name=String(sg.name||'untitled');if(!Array.isArray(sg.lines))sg.lines=[];sg.sections=(Array.isArray(sg.sections)?sg.sections:[]).filter(x=>x&&isFinite(x.t)&&x.n).map(x=>({t:+x.t,n:String(x.n).slice(0,20)})).sort((a,b)=>a.t-b.t);
+  const was=songs.get(sg.id);if(was)(songSig(was)===songSig(sg)?same:diff).push(sg);else(F.bits[sg.id]?fresh:lost).push(sg)}
+ const its=(Array.isArray(js.items)?js.items:[]).filter(i=>i&&(songs.has(i.id)||fresh.some(x=>x.id===i.id))).map(i=>({id:i.id,go:i.go||'wait',skip:!!i.skip})),nm=String(js.name||'opened set').slice(0,80);
+ if(!its.length)return bkSay('there are no songs in that file that can be opened. nothing has changed.');
+ const clean=sets.length===1&&!sets[0].items.length&&!songs.size,mine=clean?null:sets.find(x=>x.id===js.id&&x.items.length)||sets.find(x=>x.name===nm&&x.items.length)||null,deskNew=!!j.desk&&!deskSame(j.desk),N=(n,w)=>n+' '+w+(n===1?'':'s');
+ const newer=diff.filter(x=>(+x.upd||0)>(+songs.get(x.id).upd||0)).length,verN=inc.reduce((a,x)=>a+(x.versions||[]).length,0);
+ const warn=[...(lost.length?['not in the file, so not in the set: '+lost.map(x=>x.name).join(', ')+'.']:[]),...(diff.length?[(diff.length===1?'you have your own copy of this one, and it\'s different: ':'you have your own copies of these, and they\'re different: ')+diff.map(x=>x.name+((+x.upd||0)>(+songs.get(x.id).upd||0)?' (the file\'s is newer)':' (yours is newer)')).join(', ')+'. yours stay as they are unless you tick below.']:[])];
+ const a=await SP.ask({title:'"'+nm+'".',lead:[N(its.length,'song')+(verN?', '+N(verN,'other version'):'')+(j.at?', saved '+new Date(j.at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).toLowerCase():'')+'. all of the file is here.',(clean?'this device has nothing on it yet.':[fresh.length?N(fresh.length,'new song'):'',same.length?same.length+' you already have':'',diff.length?diff.length+' different from yours':''].filter(Boolean).join(', ')+'.')+' nothing changes until you choose.'],
+  items:its.map((i,k)=>(k+1)+'. '+(inc.find(x=>x.id===i.id)||songs.get(i.id)).name+(i.skip?' (skipped)':'')),warn,
+  ticks:[...(diff.length?[{id:'over',label:'use the file\'s copy of '+(diff.length===1?'that song':'those '+diff.length+' songs')+'. yours '+(diff.length===1?'is':'are')+' kept, so you can put '+(diff.length===1?'it':'them')+' back.',on:false}]:[]),...(deskNew?[{id:'desk',label:'use its desk settings too: levels, click, loudness.',on:clean}]:[])],
+  choices:[{id:'add',label:clean?'open it.':mine?'add it as another set.':'add this set.',go:true},...(mine?[{id:'merge',label:'add its songs to "'+mine.name+'".'},{id:'swap',label:'replace "'+mine.name+'".',twice:'yes, replace "'+mine.name+'".'}]:[])],close:'leave it.'});
+ if(!a)return bkSay('left alone. nothing has changed.');if(at.play)return bkSay('the song is playing. stop it first.');
+ const over=a.ticks.over?diff:[],cp=x=>JSON.parse(JSON.stringify(x)),rec={songs:[],sets:cp(mine&&a.id!=='add'?[mine]:[]),on:set&&set.id,desk:a.ticks.desk?deskOf():null,added:null};
+ bkSay('opening it…');
+ /* what is about to change is kept first. if it can't be kept, nothing changes */
+ if(!clean&&(over.length||rec.sets.length||rec.desk)){try{for(const x of over)rec.songs.push({song:cp(songs.get(x.id)),files:await spFiles(songs.get(x.id))});await bkKeep(rec,nm)}catch(e){return bkSay("this device couldn't keep a copy of what you have now, so nothing was changed. free up some space and try again.")}}
+ const put=[],made=[];let healed=0;
+ try{const have=new Set(await db.keys('audio'));
+  for(const x of [...fresh,...over,...same,...(a.ticks.over?[]:diff)]){const mineToo=!fresh.includes(x)&&!over.includes(x),want=mineToo?songFiles(songs.get(x.id)):songFiles(x);
+   /* a file this device has lost is mended from the copy. one it has is only written over when you ticked for that */
+   for(const k of want)if(F.bits[k]&&(!have.has(k)||over.includes(x))){if(!have.has(k)){put.push(k);if(mineToo)healed++}await db.put('audio',F.get(k),k);const back=await db.get('audio',k);if(!back||back.byteLength!==F.bits[k][1])throw new Error('not kept')}
+   if(fresh.includes(x)){made.push(x.id);songs.set(x.id,x);await db.put('songs',x)}
+   else if(over.includes(x)){const now=songs.get(x.id);for(const k of Object.keys(now))delete now[k];Object.assign(now,x);await db.put('songs',now);reload(x.id)}}
+  if(a.ticks.desk)deskUse(j.desk);
+  let st;if(a.id==='merge'){st=mine;const got=new Set(st.items.map(i=>i.id));for(const i of its)if(!got.has(i.id))st.items.push(i)}
+  else if(a.id==='swap'){st=mine;st.items=its;if(js.slot)st.slot=js.slot;if(js.talk!=null)st.talk=js.talk}
+  else{let name=nm,k=2;while(!clean&&sets.some(x=>x.name===name))name=nm+' '+k++;if(clean){db.del('sets',sets[0].id).catch(()=>{});sets=[]}st={id:uid(),name,kind:'opened',items:its,...(js.slot?{slot:js.slot}:{}),...(js.talk!=null?{talk:js.talk}:{})};sets.push(st);rec.added=st.id}
+  st.upd=Date.now();if(js.slot&&a.id!=='merge'){S.slots=S.slots||{};S.slots[st.id]=js.slot}await db.put('sets',st);set=st;S.set=st.id;save()}
+ catch(e){/* part way through: everything back as it was */
+  for(const id of made){songs.delete(id);await db.del('songs',id).catch(()=>{})}for(const k of put)await db.del('audio',k).catch(()=>{});await bkUndo(rec).catch(()=>{});await bkDrop();paintSet();return bkSay('it couldn\'t all be saved'+(e&&e.name==='QuotaExceededError'?': this device is full':'')+'. everything is back as it was.')}
+ stopEd();if(over.some(x=>x.id===edId))verWas=null;show.idx=0;show.started=null;show.ended=false;show.restAt=null;paintSet();paintBkBack();if(tab==='song')paintSong();
+ if(set.items.length){showTab('stage');prepare().catch(()=>{})}
+ bkSay('opened "'+set.name+'": '+N(set.items.length,'song')+'.'+(a.id==='merge'?' added to what was there.':a.id==='swap'?' the one before is kept.':'')+(diff.length&&!over.length?' your own '+(diff.length===1?'copy':'copies')+' kept as '+(diff.length===1?'it was':'they were')+'.':'')+(over.length?' '+N(over.length,'song')+' changed, and yours kept.':'')+(healed?' '+N(healed,'missing file')+' mended.':''))}
+/* one step back: the songs, set and desk as they were before the last set file */
+const bkPrev=async()=>(await SP.store.prevs('dep-set'))[0]||null;
+async function bkKeep(rec,name){const old=await SP.store.prevs('dep-set');await SP.store.keep('dep-set',name,rec);for(const o of old)await SP.store.drop(o.k).catch(()=>{})}
+async function bkDrop(){for(const o of await SP.store.prevs('dep-set'))await SP.store.drop(o.k).catch(()=>{});paintBkBack()}
+async function bkUndo(rec){for(const x of rec.songs){for(const k in x.files)if(x.files[k])await db.put('audio',x.files[k],k);const now=songs.get(x.song.id)||{};for(const k of Object.keys(now))delete now[k];Object.assign(now,x.song);songs.set(now.id,now);await db.put('songs',now);reload(now.id)}
+ for(const st of rec.sets){const i=sets.findIndex(x=>x.id===st.id);if(i>=0)sets[i]=st;else sets.push(st);await db.put('sets',st)}
+ if(rec.desk)deskUse(rec.desk);const on=sets.find(x=>x.id===rec.on)||sets[0];if(on){set=on;S.set=on.id;save()}}
+async function paintBkBack(){$('#bkBack').hidden=!(await bkPrev())}
+$('#bkBack').onclick=async()=>{const r=await bkPrev();if(!r)return paintBkBack();if(at.play)return bkSay('stop the song first.');const d=r.data;
+ const a=await SP.ask({title:'put back what was here before "'+r.name+'"?',lead:['as it was at '+new Date(r.at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).toLowerCase()+'. anything you changed in these since then goes. songs and sets the file added stay.'],items:[...d.sets.map(x=>'the set "'+x.name+'"'),...d.songs.map(x=>x.song.name),...(d.desk?['your desk settings']:[])],choices:[{id:'go',label:'put it back.',go:true}]});if(!a)return;
+ try{await bkUndo(d);await bkDrop();stopEd();verWas=null;show.idx=0;paintSet();bkSay('put back.')}catch(e){bkSay("couldn't put it all back. it's still kept, so try again.")}};
+paintBkBack();
+for(const l of $$('.libGo'))l.addEventListener('click',e=>{if(at.play){e.preventDefault();toast('the song is playing. stop it first.')}});
 
 /* sound out to: chrome and edge on a computer */
 const OUTK='dc-stage-out',outSel=$('#outDev');let outPick=null;try{outPick=JSON.parse(localStorage.getItem(OUTK)||'null')}catch(e){}

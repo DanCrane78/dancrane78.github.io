@@ -82,7 +82,7 @@ L.run('dep',async({t,base,phone,tmp,shot})=>{
  /* the set file carries versions; one that is gone is named */
  await p.click('#tb-set');const save=async()=>{const[d]=await Promise.all([p.waitForEvent('download'),p.click('#bkOut')]);const b=fs.readFileSync(await d.path());return{b,j:JSON.parse(b.subarray(12,12+b.readUInt32LE(8)).toString()),say:await(sleep(300),p.textContent('#bkStat'))}};
  const s=await save();t('the set file has the other versions in it',s.j.blobs.some(b=>b.k===vid));
- const q=await phone();await q.goto(base+'/stage/');await until(q,()=>!document.querySelector('#welcome').hidden||document.querySelectorAll('#setList li').length,20000);await q.evaluate(()=>{window.confirm=()=>true});await q.setInputFiles('#bkFile',w('x.stage',s.b));await until(q,()=>/opened|already here/.test(document.querySelector('#toast').textContent),15000);
+ const q=await phone();await q.goto(base+'/stage/');await until(q,()=>!document.querySelector('#welcome').hidden||document.querySelectorAll('#setList li').length,20000);await q.setInputFiles('#bkFile',w('x.stage',s.b));await q.locator('[data-stitch-ask] button.go').click({timeout:15000});await until(q,()=>/opened|already here/.test(document.querySelector('#toast').textContent),15000);
  t('and another device gets them',(await DB.keys(q,'dc-stage','audio')).includes(vid));
  await p.evaluate(id=>new Promise(res=>{const r=indexedDB.open('dc-stage');r.onsuccess=()=>{const x=r.result.transaction('audio','readwrite');x.objectStore('audio').delete(id);x.oncomplete=()=>{r.result.close();res()}}}),vid);
  const m=await save();await sleep(300);t('a version that is gone is named, not hidden',/not in it.*no hook/.test(await p.textContent('#bkStat')),await p.textContent('#bkStat'));
