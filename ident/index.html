@@ -152,7 +152,7 @@ html.plain h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica N
  <span class="acc" data-cr-access></span>
 </div></header>
 <main class="g"><div class="wrap">
- <div class="empty" id="none" hidden>ident makes lyric videos from songs whose words are timed. it uses the songs in <a href="/stage/">dep</a> on this device: add a song there and time its words (or pull them with the lyric pull), and it shows up here. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button class="spkIn">open a song pack…</button><button id="ownBtn2" class="ink">a track of your own…</button></div><canvas id="nonePic" hidden role="img" aria-label="an example: one line of words on a picture frame"></canvas></div>
+ <div class="empty" id="none" hidden>ident makes lyric videos from songs whose words are timed. it uses the songs in <a href="/stage/">dep</a> on this device: add a song there and time its words (or pull them with the lyric pull), and it shows up here. or use <b>a track of your own</b>: an audio file and a timed .lrc file.<div class="bar" style="margin-bottom:0"><button class="spkIn">open a song pack…</button><button id="ownBtn2" class="ink">a track of your own…</button><button id="spkDemo">see it with the demo song…</button></div><canvas id="nonePic" hidden role="img" aria-label="an example: one line of words on a picture frame"></canvas></div>
  <p class="note" id="carryN" hidden></p>
  <div class="cols" id="app" hidden>
   <div class="stagecol">
@@ -1693,6 +1693,7 @@ async function spkOpen(raw,video,videoName){if(spkBusy)return;spkBusy=true;try{
  const miss=filmed?[!TK||!TK.inst?'the instrumental':'',h.soundChoice==='original'&&(!TK||!TK.orig)?'the original song':''].filter(Boolean):[];
  spkSay((filmed?'your take is in, synced: the sound from '+fmtT(TK?TK.anchor:0)+', the words on their lines.':'"'+(s.title||'untitled')+'" is in, words on their lines.')+covS+(miss.length?' not in the pack: '+miss.join(' and ')+'. add '+(miss.length>1?'them':'it')+' under sound.':''))}
  catch(e){spkSay('that didn\'t work. nothing was replaced.')}finally{spkBusy=false}}
+$('#spkDemo').onclick=async()=>{let f;try{f=await SP.demo()}catch(e){return spkSay('the demo song couldn\'t be fetched. try again with a signal.')}spkOpen(await f.text(),null)};
 $$('.spkIn').forEach(b=>b.onclick=()=>{$('#spkFile').value='';$('#spkFile').click()});
 $('#spkFile').onchange=async e=>{const fs=[...e.target.files],v=fs.find(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v)$/i.test(f.name)),j=fs.filter(f=>f!==v);if(!j.length)return v?spkSay('that\'s the video on its own. choose the song pack, or both together.'):null;
  if(j[0].size>60e6)return spkSay('that\'s too big to be a song pack. nothing has changed.');spkOpen(await j[0].text(),v||null,v&&v.name)};

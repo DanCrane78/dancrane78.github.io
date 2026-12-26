@@ -19,7 +19,7 @@ function gather(OUT, sha) {
   fs.writeFileSync(path.join(site, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
   /* which build this is: after the date, wherever the version shows, and in the name of the offline copy, so a new build or a rollback reaches phones that have been here before */
   const id = /^[0-9a-f]{7,40}$/.test(sha || '') ? sha.slice(0, 7) : ''; if (!id) return;
-  for (const [f, re, to] of [['stitch/bar.js', /(beta \d+\.\d+\. \d{1,2} [a-z]+ 20\d\d\.)/g, '$1 build ' + id + '.'], ['stitch/index.html', /(beta \d+\.\d+\. \d{1,2} [a-z]+ 20\d\d\.)/g, '$1 build ' + id + '.'], ['studio-sw.js', /(const C='dc-studio-v\d+)'/g, "$1-" + id + "'"]]) {
+  for (const [f, re, to] of [['stitch/bar.js', /(beta \d+\.\d+\. \d{1,2} [a-z]+ 20\d\d\.)/g, '$1 build ' + id + '.'], ['stitch/evaluators/index.html', /(beta \d+\.\d+\. \d{1,2} [a-z]+ 20\d\d\.)/g, '$1 build ' + id + '.'], ['stitch/index.html', /(beta \d+\.\d+\. \d{1,2} [a-z]+ 20\d\d\.)/g, '$1 build ' + id + '.'], ['studio-sw.js', /(const C='dc-studio-v\d+)'/g, "$1-" + id + "'"]]) {
     const p = path.join(site, f), was = fs.readFileSync(p, 'utf8'), now = was.replace(re, to); if (was === now) throw new Error('nowhere to put the build in ' + f); fs.writeFileSync(p, now) }
 }
 module.exports = { gated, gather };

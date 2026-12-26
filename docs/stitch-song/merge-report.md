@@ -174,3 +174,13 @@ webkit on a server is not an iphone. it has no pinch, no real camera and no shar
 5. **crumbs, make a song:** no 404 found. the link goes to `/song/`, which opens on github pages and on both cloudflare copies. nothing changed.
 6. **a freeze, found by the gate and fixed.** on a first visit dep. makes its demo song in the background. leaving dep. in those seconds held the whole browser up until it was finished: 8 seconds on a fast computer, over 12 on github's. it is now made half a second at a time and stops when you leave. about 0.1 seconds.
 7. **dep. versions.** most of this landed with chunk 8 (`a527a5b`): five kinds, shared words, parts and timings, loaded before the song plays, nudge and level, line-up and drift check, next bar or at once, crossfade, undo, and the song playing on if one is missing. added now: each version says whether it is ready, and the song says how much memory it all takes; and the line-up check no longer picks a match a beat or more away on a looped beat. test: `node stage/tests/versions.e2e.js`. twenty switches in a row with the place held to a thousandth of a second, and every version's kind, nudge, level and audio through a song pack and the whole library.
+
+## before evaluators. 26 december 2026. beta 0.2.
+
+1. **dep.'s stage** (`2b778b5`). the count and beat lights are drawn, so nothing shows as an empty square. an empty stage says why. nothing is cut off at nine sizes, upright and on its side. whole-song drift was 4 ms, and it opens and plays with the server gone. `node stage/tests/stage.e2e.js`
+2. **the two week test** (`03623f7`), `/stitch/evaluators/`. linked from next thing. and the landing. answers and asking to join go by email, with the questions in. no form and nothing stored. `node stitch/tests/evaluators.e2e.js`
+3. **versions** (`7b3b3cd`). four steps under versions in dep., starting with "bring two cuts of your own song". the engine underneath did not change. `node stage/tests/versions.e2e.js`
+4. **one demo song** (`9b99568`), `stitch/demo.song.json`: dep.'s own demo as a song pack. every tool opens blank and offers it in a tap. dep. still makes its own. sleeve. starts with "your name." and "your song.". `node stitch/tests/demo.e2e.js`
+5. **whole library** (`06a7c3f`). a draft the older page left behind is counted once. settings and untouched pages are not counted as things. the preview says what adding and replacing would each do. `node stitch/tests/library.e2e.js`
+6. **links and the front page** (`1755140`). the front page leaves out shows that have been and gone. the date itself is in the press kit's own repo, `epk`, so the press kit page still lists it.
+7. **cloudflare**: staging has all of this. production waits for dan.

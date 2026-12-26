@@ -162,27 +162,33 @@ function Picker({ children, busy, onFile, className }: { children: ReactNode; bu
 export function StartFromPack({ onSheet }: { onSheet: (id: number) => void }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const bring = async (f: File) => {
+    setBusy(true);
+    try {
+      const got = await pickIn(f, null);
+      if (!got) setNote("left as it was.");
+      else if ("say" in got) setNote(got.say);
+      else onSheet(await newSheet(got));
+    } catch {
+      setNote("that couldn’t be saved on this device. nothing changed.");
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div className="mt-3">
       <Picker
         busy={busy}
         className="border border-[var(--text)] px-8 py-4 text-lg disabled:opacity-50"
-        onFile={async (f) => {
-          setBusy(true);
-          try {
-            const got = await pickIn(f, null);
-            if (!got) setNote("left as it was.");
-            else if ("say" in got) setNote(got.say);
-            else onSheet(await newSheet(got));
-          } catch {
-            setNote("that couldn’t be saved on this device. nothing changed.");
-          } finally {
-            setBusy(false);
-          }
-        }}
+        onFile={bring}
       >
         open a song pack.
       </Picker>
+      <p className="mt-3">
+        <button type="button" disabled={busy} className="min-h-11 text-lg underline underline-offset-4 disabled:opacity-50" onClick={() => void StitchSpine.demo().then(bring, () => setNote("the demo song couldn’t be fetched. try again with a signal."))}>
+          see it with the demo song.
+        </button>
+      </p>
       {note && <p role="status" className="mt-2 text-base">{note}</p>}
     </div>
   );

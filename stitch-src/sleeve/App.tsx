@@ -29,8 +29,8 @@ const DEFAULTS: Design = {
   duoDark: INK, duoLight: PAPER, grain: 0,
   imgScale: 1, imgX: 0, imgY: 0, frame: 0, frameColor: INK, credits: "",
   words: {
-    artist: { text: "dan crane.", font: "Jost", size: 0.052, color: INK, x: 0.5, y: 0.13, spacing: 0.18, upper: false, show: true, rot: 0 },
-    title: { text: "stay home.", font: "Jost", size: 0.105, color: BRICK, x: 0.5, y: 0.82, spacing: 0.02, upper: false, show: true, rot: 0 },
+    artist: { text: "your name.", font: "Jost", size: 0.052, color: INK, x: 0.5, y: 0.13, spacing: 0.18, upper: false, show: true, rot: 0 },
+    title: { text: "your song.", font: "Jost", size: 0.105, color: BRICK, x: 0.5, y: 0.82, spacing: 0.02, upper: false, show: true, rot: 0 },
     logo: { text: "", font: "Jost", size: 0.04, color: INK, x: 0.5, y: 0.93, spacing: 0.3, upper: false, show: true, rot: 0 },
   },
 };
@@ -834,7 +834,7 @@ export function App() {
     clearImage(); setConfirm(null); setSheet(null); setGeneratedPrompt("");
     setDesign(DEFAULTS);
     void persistImage(null);
-    setNotice("back to the dan crane / stay home. example, house and all. undo brings yours back.");
+    setNotice("back to a blank cover, house and all. undo brings yours back.");
   }
 
   /* pointer: drag words by hand, drag image, pinch to crop/zoom */
@@ -1216,7 +1216,7 @@ export function App() {
     const got = await songPack.read(file);
     if ("say" in got) return got.say;
     const { pack } = got, says = songPack.saysIn(pack), w = design.words;
-    const example = (id: "artist" | "title") => w[id].text === DEFAULTS.words[id].text;
+    const example = (id: "artist" | "title") => [DEFAULTS.words[id].text, id === "artist" ? "dan crane." : "stay home."].includes(w[id].text);
     const now = { artist: w.artist.text, title: w.title.text, credits: design.credits };
     const free = { artist: example("artist") || !now.artist.trim(), title: example("title") || !now.title.trim(), credits: !now.credits.trim() };
     const ids = (["title", "artist", "credits"] as const).filter((k) => says[k] && !songPack.same(says[k], now[k]));
@@ -1481,6 +1481,11 @@ export function App() {
             </button>
           )}
           <p className="pt-1 text-center text-sm text-[var(--dim)]">drag the words. pinch the image. tap a word to change it.</p>
+          {!img && !packIn && design.words.artist.text === DEFAULTS.words.artist.text && design.words.title.text === DEFAULTS.words.title.text && (
+            <button type="button" disabled={packBusy} className="block min-h-11 w-full text-center text-base underline underline-offset-4" onClick={() => void StitchSpine.demo().then(openSongPack, () => setNotice("the demo song couldn't be fetched. try again with a signal."))}>
+              see it with the demo song.
+            </button>
+          )}
         </div>
       )}
 
@@ -1538,12 +1543,12 @@ export function App() {
                 )}
                 {confirm === "reset" ? (
                   <div className="mt-4 flex items-center gap-2">
-                    <span className="flex-1 text-base">start again? words, look and image go back to the example.</span>
+                    <span className="flex-1 text-base">start again? words, look and image go back to blank.</span>
                     <button type="button" className={`${btn} flex-1`} onClick={resetAll}>yes, start again.</button>
                     <button type="button" className={`${btn} flex-1`} onClick={() => setConfirm(null)}>keep mine.</button>
                   </div>
                 ) : (
-                  <button type="button" className={`${btn} mt-4`} onClick={() => setConfirm("reset")}>start again from the example.</button>
+                  <button type="button" className={`${btn} mt-4`} onClick={() => setConfirm("reset")}>start again from blank.</button>
                 )}
             </div>
             <h3 className="mt-5 border-t border-[var(--border)] pt-3 text-lg">look.</h3>

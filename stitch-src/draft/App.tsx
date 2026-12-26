@@ -6847,6 +6847,18 @@ export function App() {
               </div>
             );
           })}
+          {body.trim() === "" && !trackName && !packPreview && (
+            <button
+              type="button"
+              className="absolute left-4 top-16 min-h-11 px-2 text-left text-base text-[var(--dim)] underline underline-offset-4"
+              onClick={() => {
+                setSheet("drafts");
+                void StitchSpine.demo().then(pickPackFile, () => setPackMsg("the demo song couldn't be fetched. try again with a signal."));
+              }}
+            >
+              or see it with the demo song.
+            </button>
+          )}
         </div>
       </main>
 
