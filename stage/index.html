@@ -1120,7 +1120,10 @@ const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S
 /* installing: the browser's own install where it has one (chrome, edge, android), steps for an iphone or ipad, where there's none */
 const isHome=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 let instEv=null,instCan=false,offOK=false,offKnown=!('serviceWorker' in navigator);
-async function checkOff(){try{const need=[...new Set(['/stage/','/stage/engine.js',...[...document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=preload][as=font]')].map(e=>new URL(e.src||e.href)).filter(u=>u.origin===location.origin&&u.pathname!=='/stats.js').map(u=>u.pathname)])];offOK=!!(navigator.serviceWorker&&navigator.serviceWorker.controller)&&(await Promise.all(need.map(u=>caches.match(u)))).every(Boolean)}catch(e){offOK=false}offKnown=true;if(typeof paintTonight==='function')paintTonight();if(typeof paintPath==='function')paintPath()}
+async function checkOff(){try{const need=[...new Set(['/stage/','/stage/engine.js',...[...document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=preload][as=font]')].map(e=>new URL(e.src||e.href)).filter(u=>u.origin===location.origin&&u.pathname!=='/stats.js').map(u=>u.pathname)])];let ok=false;
+ /* one question for the whole list, not one a file */
+ if(navigator.serviceWorker&&navigator.serviceWorker.controller)for(const k of await caches.keys()){if(!k.startsWith('dc-studio-'))continue;const has=new Set((await(await caches.open(k)).keys()).map(r=>new URL(r.url).pathname));if(need.every(u=>has.has(u))){ok=true;break}}
+ offOK=ok}catch(e){offOK=false}offKnown=true;if(typeof paintTonight==='function')paintTonight();if(typeof paintPath==='function')paintPath()}
 function paintInstall(){const home=isHome(),o=$('#instOpt');if(!o)return;o.hidden=home;$('#instBtn').hidden=!instCan;
  $('#instNote').innerHTML=instCan?'it opens full screen from its own icon and works with no signal. your sets and songs stay as they are.'
   :isIOS?'<ol><li>open dep. in safari (other browsers on an iphone can\'t add it).</li><li>tap share: the square with the arrow.</li><li>tap add to home screen, then add.</li><li>open dep. from the new icon. it\'s full screen and works with no signal.</li></ol>'
