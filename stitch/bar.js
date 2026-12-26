@@ -19,7 +19,7 @@
   if (sw) {
     let asked = false, up = null; const had = !!sw.controller, fresh = go => { if (up) return; SS.ready = true; SS.reload = () => { if (window.stitchBusy && window.stitchBusy()) { up.textContent = 'stop the sound first, then press this again.'; return false } if (go) { asked = true; go.postMessage('stitch-go') } else location.reload(); return true };
       up = say('a newer version is ready. reload.'); up.onclick = () => SS.reload(); nav.prepend(up); d.classList.add('ss-new'); d.firstChild.setAttribute('aria-label', 'tools. a newer version is ready.'); dispatchEvent(new Event('stitch-new')) };
-    sw.addEventListener('controllerchange', () => { if (asked) location.reload(); else if (had) fresh(null) });
+    sw.addEventListener('controllerchange', () => { if (asked) { /* only once the newer one has finished taking over */ const c = sw.controller, go = () => location.reload(); if (c && c.state === 'activating') c.addEventListener('statechange', go, { once: true }); else go() } else if (had) fresh(null) });
     sw.ready.then(r => { const look = () => { if (r.waiting && sw.controller) fresh(r.waiting) }; look(); r.addEventListener('updatefound', () => { const w = r.installing; if (w) w.addEventListener('statechange', look) }); let at = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - at > 36e5) { at = Date.now(); r.update().catch(() => {}) } }) }).catch(() => {});
   }
   /* on the home screen. dep. has its own, on its check screen */
