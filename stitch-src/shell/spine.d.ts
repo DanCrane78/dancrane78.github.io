@@ -27,6 +27,8 @@ type Spine = {
   contents(p: Pack): string[];
   look(current: Pack | null, incoming: Pack, o: Record<string, unknown>): Promise<{ id: string; ticks: Record<string, boolean> } | null>;
   ask(o: Record<string, unknown>): Promise<{ id: string; ticks: Record<string, boolean> } | null>;
+  DEMO: string;
+  demo(): Promise<File>;
   toFile(pack: Pack, name?: string): File;
   fileName(title: string): string;
   send(file: File): Promise<Sent>;

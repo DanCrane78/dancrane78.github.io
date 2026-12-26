@@ -290,5 +290,9 @@
   }
   function download(file, pre) { try { const u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return { how: 'download', say: (pre || '') + 'the download has started. check your downloads for ' + file.name + '.' } } catch (e) { return { how: 'failed', say: (pre || '') + 'the file couldn\'t be saved. nothing has changed. try again.' } } }
 
-  return { MAIN, INSTR, mediaType, asset, assetBytes, embedded, linesFrom, keepIds, timesFor, wordsOf, markerOf, splitWho, forward, fromDraft, toDraft, fromDep, toDep, fromTake, toTake, fromNext, write, slim, read, plain, contents, mainAsset, mainVersion, store, ask, look, toFile, fileName, fresh, send, download, sec, uid, contract: P };
+  /* the one demo song, the same in every tool and named as a demo. it comes in like any song pack: you see it first */
+  const DEMO = 'demo song (try me)';
+  async function demo() { const r = await fetch('/stitch/demo.song.json'); if (!r.ok) throw new Error('no demo'); return new File([await r.blob()], 'demo.song.json', { type: 'application/json' }) }
+
+  return { DEMO, demo, MAIN, INSTR, mediaType, asset, assetBytes, embedded, linesFrom, keepIds, timesFor, wordsOf, markerOf, splitWho, forward, fromDraft, toDraft, fromDep, toDep, fromTake, toTake, fromNext, write, slim, read, plain, contents, mainAsset, mainVersion, store, ask, look, toFile, fileName, fresh, send, download, sec, uid, contract: P };
 });

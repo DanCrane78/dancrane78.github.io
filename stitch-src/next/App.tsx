@@ -187,7 +187,7 @@ function demoSong(): Song {
   return {
     id: uid(),
     artist: "example artist.",
-    title: "first song.",
+    title: StitchSpine.DEMO,
     release: iso(addDays(today(), 28)),
     demo: true,
     jobs: {
@@ -1594,7 +1594,7 @@ export function App() {
           <span className="mt-2 block text-lg">play live.</span>
           <span className="mt-1 block text-sm">
             {!song
-              ? "no song yet."
+              ? "no song of yours yet. the demo song is ready to play."
               : depUpcoming
                 ? `${depUpcoming.job} ${dueWords(jobDue(depUpcoming))}`
                 : "learned. ready to play."}
@@ -1625,9 +1625,9 @@ export function App() {
           {recoveryBanner}
           <h1 className="mt-6 text-4xl font-medium leading-[1.05]">start from nothing.</h1>
           <p className="mt-3 text-lg text-[var(--dim)]">
-            no song yet, and nothing pre-filled for you. the tools are open
-            anyway, any order. start blank, look at a demo, or import a
-            backup you exported before.
+            no song yet, here or in the tools. each one opens blank, with the
+            same demo song one tap away. dep. has it ready to play. any order.
+            start blank, look at the demo, or import a backup.
           </p>
           {toolsSection}
           <button

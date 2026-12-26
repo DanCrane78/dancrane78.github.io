@@ -2329,6 +2329,30 @@ export function App() {
     return true;
   };
 
+  // the demo song: the same one in every tool, opened like any song pack
+  const isDemo = title === StitchSpine.DEMO && !!song && song.name.startsWith(StitchSpine.DEMO);
+  const tryDemo = async () => {
+    try {
+      await openPack(await (await StitchSpine.demo()).text());
+    } catch {
+      setNotice("the demo song could not be fetched. try again with a signal.");
+    }
+  };
+  const clearDemo = () => {
+    pushUndo("demo song taken away.");
+    audioRef.current?.pause();
+    setSong(null);
+    setSongDuration(0);
+    setTitle("");
+    setLyricsText("");
+    setStamps([]);
+    setStartAt(0);
+    setWordsSource("none");
+    setCredits({ writer: "", producer: "", featured: "", release: "" });
+    void setBase(null);
+    setNotice("the demo song is gone. add your own.");
+  };
+
   const bringIn = async (
     pack: Pack,
     flat: Record<string, unknown>,
@@ -2891,6 +2915,11 @@ export function App() {
                     onChange={(e) => { void onVideoFile(e.target.files?.[0]); e.currentTarget.value = ""; }}
                   />
                 </label>
+                {!hasWork && (
+                  <button type="button" className="min-h-11 text-base lowercase text-[var(--paper)] underline underline-offset-4" onClick={() => void tryDemo()}>
+                    or try it with the demo song.
+                  </button>
+                )}
               </div>
             )}
 
@@ -3397,6 +3426,14 @@ export function App() {
                     </button>
                   )}
                 </div>
+                {isDemo && (
+                  <p className="pt-3 text-base lowercase">
+                    this is the demo song, not yours.{" "}
+                    <button type="button" className="min-h-11 underline underline-offset-4" onClick={clearDemo}>
+                      take it away.
+                    </button>
+                  </p>
+                )}
                 {song ? (
                   <>
                     <p className="pt-3 text-base lowercase">
