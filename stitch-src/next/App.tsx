@@ -1657,6 +1657,10 @@ export function App() {
             import a backup.
           </button>
           {noticeBox}
+          <p className="mt-10 border-t border-[var(--border)] pt-4 text-base text-[var(--dim)]">
+            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>{" "}
+            <a className={linkBtn} href="/stitch/evaluators/">the two week test.</a>
+          </p>
         </main>
         {backupSheet}
         {panelJob && (
@@ -1902,6 +1906,10 @@ export function App() {
           </button>
         </nav>
 
+          <p className="mt-10 border-t border-[var(--border)] pt-4 text-base text-[var(--dim)]">
+            <a className={linkBtn} href="/stitch/">what stitch song. is.</a>{" "}
+            <a className={linkBtn} href="/stitch/evaluators/">the two week test.</a>
+          </p>
       </main>
 
       {/* ---------- panels ---------- */}
