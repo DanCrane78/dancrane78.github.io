@@ -1234,7 +1234,8 @@ function reload(id){if(!inWorklet.has(id))return;inWorklet.delete(id);send({t:'f
    any other layer is on unless you said otherwise */
 const layStart=ly=>!ly.guide&&ly.on!==false;
 function guideOff(id){const sg=song(id);if(!sg)return;(sg.layers||[]).forEach((ly,j)=>{if(!ly.guide)return;send({t:'track',id:sg.id,k:j+1,on:false});if(at.id===sg.id&&at.layers){at.layers=at.layers.slice();at.layers[j+1]=false}})}
-function resetLayers(sg){(sg.layers||[]).forEach((ly,j)=>send({t:'track',id:sg.id,k:j+1,on:layStart(ly)}));if((sg.versions||[]).length)send({t:'ver',id:sg.id,vid:'main',now:true})}
+let layTaps=null;/* a layer switched while its song is still on its way in: kept, and done once it's there. gone when the song changes */
+function resetLayers(sg){const w=layTaps&&layTaps.id===sg.id?layTaps.on:{};layTaps=null;(sg.layers||[]).forEach((ly,j)=>send({t:'track',id:sg.id,k:j+1,on:j in w?w[j]:layStart(ly)}));if((sg.versions||[]).length)send({t:'ver',id:sg.id,vid:'main',now:true})}
 /* hold only what's needed: the current song and the one after it */
 function keep(ids){for(const id of [...inWorklet.keys()])if(!ids.includes(id)&&id!==at.id){inWorklet.delete(id);send({t:'free',id})}}
 
@@ -2190,7 +2191,7 @@ async function stageEnter(){edPlaying=false;sync.on=false;if(at.play&&(!curSong(
  send({t:'rate',r:1});rate=1;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='1'));
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');paintStage(true);wake(true);
  if(items().length){await audio().catch(()=>{});await prepare();paintStage(true)}}
-function stageLeave(){if(!at.play)wake(false);clearTimeout(show.wait&&show.wait.t);show.wait=null}
+function stageLeave(){layTaps=null;if(!at.play)wake(false);clearTimeout(show.wait&&show.wait.t);show.wait=null}
 async function goPlay(){if(show.over&&at.play)return comeIn();let sg=curSong();if(!sg)return toast(demoBusy?'the demo song is nearly ready. a few seconds.':'add songs to the set first.');if(show.starting)return;clearWait();show.restAt=null;
  // again, after the set ended: the first song, from 0:00, whatever the last one stopped on (an echo out leaves it part way)
  const again=show.ended;if(again){show.ended=false;S.rq=null;save();show.idx=0}toastOff(true);
@@ -2249,7 +2250,7 @@ function fadeClear(){const t=$('#toast');if(t&&/^fading out/.test(t.textContent)
 /* changing song takes a moment. play pressed in that moment waits for it (show.turn), or the change would land on top of it and the press would be lost */
 async function toSong(i,play){const mine=show.turn=turnTo(i);let ok=false;try{ok=await mine}finally{if(show.turn===mine)show.turn=null}
  if(!ok||show.starting)return;if(play)goPlay();else paintStage(true)}
-async function turnTo(i){const its=items();if(!its.length)return false;clearWait();clearTimeout(show.out);show.over=false;JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
+async function turnTo(i){const its=items();if(!its.length)return false;layTaps=null;clearWait();clearTimeout(show.out);show.over=false;JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
  if(at.play)send({t:'stop',fade:.03});show.idx=i;show.fadeFired=false;show.ended=false;await new Promise(r=>setTimeout(r,40));at.play=false;
  const id=its[i].id;try{await load(id)}catch(e){toast("couldn't open that song.");return false}
  send({t:'cue',id,s:0});resetLayers(song(id));at={...at,id,s:0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx.currentTime};await prepare();return true}
@@ -2461,7 +2462,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pick').hidden){$('#pick
 /* the progress bar: tap to move only while stopped (no accidents mid-song) */
 $('#stProg').addEventListener('pointerdown',e=>{const sg=curSong();if(!sg)return;if(at.play)return toast('stop the song to move around in it.');const r=e.currentTarget.getBoundingClientRect();jumpTo(clamp((e.clientX-r.left)/r.width,0,.999)*sg.dur)});
 /* the parts to jump to, then the song's layers to switch on and off */
-const layerOn=(sg,j)=>at.id===sg.id&&at.layers&&at.layers.length>j+1?!!at.layers[j+1]:layStart(sg.layers[j]);
+const layLate=sg=>at.id!==sg.id||!!show.turn;
+function layTap(sg,j){const on=!layerOn(sg,j);if(layLate(sg)){if(!layTaps||layTaps.id!==sg.id)layTaps={id:sg.id,on:{}};layTaps.on[j]=on}else send({t:'track',id:sg.id,k:j+1,on});
+ if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()}
+const layerOn=(sg,j)=>layTaps&&layTaps.id===sg.id&&j in layTaps.on?layTaps.on[j]:at.id===sg.id&&at.layers&&at.layers.length>j+1?!!at.layers[j+1]:layStart(sg.layers[j]);
 /* more parts than fit: a bar down the side shows there's more, and how far down you are */
 function partsMore(){const b=$('#stParts'),h=b.clientHeight,all=b.scrollHeight,more=h>0&&all>h+8&&getComputedStyle(b).overflowY==='auto';b.classList.toggle('scrolls',more);if(more){b.style.setProperty('--sh',Math.round(h*h/all)+'px');b.style.setProperty('--sy',Math.round(b.scrollTop*h/all)+'px')}}
 $('#stParts').addEventListener('scroll',partsMore,{passive:true});addEventListener('resize',partsMore);if(window.ResizeObserver)new ResizeObserver(partsMore).observe($('#stParts'));
@@ -2473,7 +2477,7 @@ function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JS
   sg.sections.forEach((s,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=(i<9?(i+1)+' ':'')+s.n;b.title='Jump to '+s.n+' on the next bar';b.onclick=()=>jumpTo(s.t);box.append(b)});
   if(sg.layers&&sg.layers.length){if(sg.sections.length){const d=document.createElement('span');d.className='sep';box.append(d)}
    sg.layers.forEach((ly,j)=>{const b=document.createElement('button');b.className='layer';b.dataset.j=j;b.innerHTML='<span class="ln"></span><span class="ls"></span>';b.firstChild.textContent=ly.name;b.setAttribute('aria-label',ly.name);b.title='Switch '+ly.name+' on or off'+(ly.guide?'. For learning: it starts off on stage':'');
-    b.onclick=()=>{const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()};box.append(b)})}
+    b.onclick=()=>layTap(sg,j);box.append(b)})}
   const vs=versOf(sg);if(vs.length){const d=document.createElement('span');d.className='sep';box.append(d);
    for(const v of [{id:'main',name:sg.mainLabel||'full instrumental'},...vs]){const b=document.createElement('button');b.className='ver';b.dataset.v=v.id;b.textContent=v.name;b.title='Change to '+v.name+(verAtOnce(sg)?' at once':' on the next bar');b.onclick=()=>goVer(sg,v);box.append(b)}}}partsMore()}
  if(!sg)return;const p=pos();let here=-1;sg.sections.forEach((s,i)=>{if(s.t<=p+.05)here=i});if(!at.jump)show.going=null;
@@ -2739,7 +2743,7 @@ function rmDo(m){if(m.t==='hello'){rmSend(true);return}
  if(tab!=='stage')showTab('stage');
  if(m.t==='press'&&typeof m.a==='string'&&(RM_ACTS.includes(m.a)||/^pad[0-7]$/.test(m.a))){if(m.on===false)release(m.a);else{audio().catch(()=>{});press(m.a)}}
  else if(m.t==='part'){const sg=curSong(),x=sg&&sg.sections[m.i|0];if(x)jumpTo(x.t)}
- else if(m.t==='layer'){const sg=curSong(),j=m.j|0;if(sg&&sg.layers&&sg.layers[j]){const on=!layerOn(sg,j);send({t:'track',id:sg.id,k:j+1,on});if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()}}
+ else if(m.t==='layer'){const sg=curSong(),j=m.j|0;if(sg&&sg.layers&&sg.layers[j])layTap(sg,j)}
  setTimeout(()=>rmSend(true),120)}
 function rmQr(){try{const q=qrcode(0,'M');q.addData(rmLink());q.make();$('#rmQr').innerHTML=q.createSvgTag({cellSize:4,margin:4,scalable:true})}catch(e){$('#rmQr').textContent=''}}
 addEventListener('online',()=>{if(S.remote)rmPaint()});addEventListener('offline',()=>{if(S.remote)rmPaint()});

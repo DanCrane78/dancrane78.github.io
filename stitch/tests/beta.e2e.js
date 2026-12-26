@@ -1,5 +1,5 @@
 // holes found on the live site, 26 december: the guide vocal on stage, what counts as yours, two songs to try a set with, and a finish sheet with nothing in it.
-// node stitch/tests/beta.e2e.js [guide|set|truth|finish]
+// node stitch/tests/beta.e2e.js [guide|slow|set|truth|finish]
 const{go:place,run,sleep,until,wav,DB}=require('./lib.js'),only=process.argv[2];
 run('beta'+(only?' '+only:''),async({t,base,phone,shot})=>{
  const txt=(p,q)=>p.evaluate(q=>document.querySelector(q).innerText.replace(/\s+/g,' ').trim(),q);
@@ -11,6 +11,15 @@ run('beta'+(only?' '+only:''),async({t,base,phone,shot})=>{
  const guide=()=>[...document.querySelectorAll('#stParts .layer')].map(b=>[b.getAttribute('aria-pressed'),b.innerText.replace(/\s+/g,' ').trim()]).join();
  const OFF='false,guide vocal off',heard=p=>p.evaluate(()=>__dep.at.layers&&__dep.at.layers[1]);
  const parts={
+ /* a phone that takes a second and a half to open each file, and a tap that doesn't wait for it */
+ slow:async()=>{const p=await phone({viewport:{width:390,height:664}});p.setDefaultTimeout(20000);
+  await p.addInitScript(()=>{const D=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=function(a,ok,no){return new Promise(r=>setTimeout(r,window.__slow||0)).then(()=>D.call(this,a)).then(b=>{ok&&ok(b);return b},e=>{no&&no(e);throw e})}});
+  await p.goto(base+'/stage/');await until(p,()=>/demo/.test(document.querySelector('#libList').textContent),60000);if(await p.locator('#wSkip').isVisible())await p.click('#wSkip');await p.click('#tb-set');if(!await p.locator('[data-a=demo2]').count())await p.locator('[data-a=demo]').click();await p.locator('[data-a=demo2]').click();await until(p,()=>/two demo songs, not yours/.test(document.querySelector('#setList').textContent),60000);
+  await p.reload();await until(p,()=>document.querySelectorAll('#setList .n').length===2,20000);await p.evaluate(()=>{window.__slow=1500});
+  await p.click('#tb-stage');await until(p,()=>document.querySelectorAll('#stParts .layer').length===1);await p.locator('#stParts .layer').click();await sleep(300);const g=()=>p.evaluate(()=>[document.querySelector('#stParts .layer').getAttribute('aria-pressed'),__dep.at.id&&__dep.at.layers]);
+  t('tapped before the song is in: the button says on straight away',(await g())[0]==='true',await g());await sleep(5000);t('and it stays on once the song is in',(await g())[0]==='true'&&(await g())[1][1]===true,await g());
+  await p.click('#stNextB');await until(p,()=>/2 \/ 2/.test(document.querySelector('#stCount').textContent),15000);await sleep(4000);t('the next song starts with it off',(await g())[0]==='false',await g());
+  await p.click('#stPrev');await until(p,()=>/1 \/ 2/.test(document.querySelector('#stCount').textContent),15000);await sleep(3500);t('and so does the first, when it comes round again',(await g())[0]==='false',await g())},
  guide:async()=>{const p=await two();await go(p,'wait');
   /* a song saved, by an older dep. or a pack, with its guide set to start on */
   await p.evaluate(()=>new Promise(r=>{const o=indexedDB.open('dc-stage');o.onsuccess=()=>{const z=o.result.transaction('songs','readwrite'),s=z.objectStore('songs');s.getAll().onsuccess=e=>e.target.result.forEach(x=>{x.layers.forEach(l=>l.on=true);s.put(x)});z.oncomplete=()=>{o.result.close();r()}}}));await p.reload();await until(p,()=>document.querySelectorAll('#setList .n').length===2,20000);
