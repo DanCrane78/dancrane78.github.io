@@ -1,4 +1,5 @@
 /* the voice side of draft.: freestyle. on the pad, voice. and finish. the pad itself lives in App.tsx and carries on without any of this */
+import { CoachBox, type Coach, type Go } from "./coach";
 import { useEffect, useRef, useState } from "react";
 import { clickSamples } from "./playback";
 import type { Pack } from "../shell/spine";
@@ -9,6 +10,7 @@ import {
 } from "./takes";
 
 export type VoiceEnv = {
+  draft: number | null; // which draft this is, once it is saved
   loaded: boolean;
   voice: string;
   setVoice(k: string): void;
@@ -768,7 +770,7 @@ export function VoiceSheet({ v, env, finish }: { v: Voice; env: VoiceEnv; finish
 }
 
 /* ---------- finish. ---------- */
-type Done = { at: number; title: string };
+type Done = { at: number; title: string; id?: number };
 const readDone = (): Done[] => {
   try {
     const d = JSON.parse(lsGet(DONE) || "[]") as Done[];
@@ -777,6 +779,8 @@ const readDone = (): Done[] => {
     return [];
   }
 };
+/* finished, by the draft itself where it was kept that way: two called untitled are two songs */
+export const isFinished = (id: number | null) => id != null && readDone().some((d) => d.id === id);
 const week = (t: number) => {
   const d = new Date(t);
   d.setHours(12, 0, 0, 0);
@@ -789,15 +793,16 @@ export function streak(done: Done[], now = Date.now()): number {
   while (w.has(k)) n++, k--;
   return n;
 }
-export function FinishSheet({ v, env, words, pack, gig, goVoice }: { v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
+export function FinishSheet({ v, env, words, pack, gig, goVoice, coach, coachGo, button }: { coach: Coach; coachGo: (to: Go) => void; button: (on: boolean) => string; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
   const p = v.plan(), voiced = p.parts.filter((x) => pickFor(x, v.takes, v.comp)).length, [done, setDone] = useState(readDone), [count, setCount] = useState(lsGet(STREAK) === "on"), [say, setSay] = useState(""), [gigSay, setGigSay] = useState("");
-  const title = env.title.trim() || "untitled", mineNow = done.some((d) => d.title === title && week(d.at) === week(Date.now())), thisWeek = done.filter((d) => week(d.at) === week(Date.now())).length;
+  const title = env.title.trim() || "untitled", mineNow = done.some((d) => (d.id != null && env.draft != null ? d.id === env.draft : d.title === title) && week(d.at) === week(Date.now())), thisWeek = done.filter((d) => week(d.at) === week(Date.now())).length;
   const busy = !["", "play"].includes(v.mode), on = v.mode === "play" && v.now.id === "song", some = words > 0 || voiced > 0 || env.hasTrack;
   const finished = () => {
     if (mineNow) return;
-    const n = [...readDone(), { at: Date.now(), title }].slice(-400);
+    const n = [...readDone(), { at: Date.now(), title, ...(env.draft != null ? { id: env.draft } : {}) }].slice(-400);
     lsSet(DONE, JSON.stringify(n));
     setDone(n);
+    coach.look();
   };
   const can = (() => {
     try {
@@ -822,6 +827,7 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice }: { v: Voice; e
           <button type="button" disabled={busy || (!voiced && !env.hasTrack)} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>
           {!voiced && <button type="button" className={`${small} self-start`} onClick={goVoice}>add your voice.</button>}
         </div>
+        <CoachBox c={coach} go={coachGo} button={button} main={ink} />
         <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
           <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
           <p className="text-sm">{TRUTH}</p>

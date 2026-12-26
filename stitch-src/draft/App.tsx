@@ -10,7 +10,8 @@ type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LookSettings, coloursOf, dress, keepLook, readLook, rootStyleOf, type Look } from "./look";
-import { FinishSheet, FreestyleBar, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
+import { useCoach, type Go } from "./coach";
+import { FinishSheet, FreestyleBar, isFinished, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
 import { dropVoice, newVoiceKey, planSong, voiceIn, voiceOut } from "./takes";
 import { api, basePack, songId, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
 import type { Pack } from "../shell/spine";
@@ -759,6 +760,16 @@ export function App() {
   // the look is remembered: reopening in the dark must not flash paper
   const [look, setLook] = useState<Look>(readLook);
   useLayoutEffect(() => (dress(look), keepLook(look)), [look]);
+  // just the words: the slim bar goes too. escape brings everything back
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("just-words", look.just && sheet === "write");
+    if (!look.just) return;
+    const out = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) setLook((l) => ({ ...l, just: false }));
+    };
+    window.addEventListener("keydown", out);
+    return () => window.removeEventListener("keydown", out);
+  }, [look.just, sheet]);
   const [exportMsg, setExportMsg] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
@@ -1140,6 +1151,7 @@ export function App() {
   /* ----- voices: freestyle., voice. and finish. live in Voice.tsx ----- */
 
   const voiceEnv: VoiceEnv = {
+    draft: activeId,
     loaded, voice, setVoice, title, tempo, beatsPerBar, loopBars,
     sections: sections.map((s) => ({
       name: s.name,
@@ -2531,6 +2543,7 @@ export function App() {
     lines,
     displayCount,
     look.size,
+    look.just,
     effectiveLandscape,
     rotatedStage,
   ]);
@@ -5391,9 +5404,28 @@ export function App() {
 
   /* ----- render ----- */
 
+  const lyric = (l: string) => l.trim() !== "" && !parseMarker(l);
+  const coach = useCoach(
+    activeId,
+    {
+      lines: lines.filter(lyric).length,
+      sections: sections.map((x) => ({ name: x.name, marker: x.markerLine, start: x.start, end: x.end, lines: lines.slice(x.start, x.end).filter(lyric).length })),
+      hasTrack: Boolean(trackName),
+      voiced: v.takes.filter((x) => !x.gone).length,
+    },
+    isFinished(activeId),
+  );
+
   const rootStyle = rootStyleOf(look), night = coloursOf(look).dark;
 
   const drafts = draftsQuery.data?.drafts ?? [];
+  function coachGo(to: Go) {
+    setSheet(to.sheet);
+    if (to.sheet !== "write") return;
+    const last = lastWritten < 0 ? 0 : lastWritten, line = to.line ?? Math.min(focusLine, last);
+    setFocusLine(line);
+    setPendingFocus({ index: line, caret: (lines[line] ?? "").length });
+  }
   const detectionConfidenceWord = !detection
     ? ""
     : detection.confidence >= 0.65
@@ -5448,6 +5480,8 @@ export function App() {
 
   const freeUp = v.ask || Boolean(v.pend) || v.mode === "free" || (sheet === "write" && (v.mode === "starting" || v.mode === "ending"));
   const onPad = sheet === "write";
+  // just the words: the pad, and one thin line to get everything back
+  const quiet = look.just && onPad && !(effectiveLandscape && Boolean(trackUrl));
   const smallButton =
     "border border-[var(--border)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]";
   const toggleButton = (on: boolean) =>
@@ -5525,7 +5559,16 @@ export function App() {
         />
       </label>
       {/* title + saved state */}
-      <header className="app-header pt-safe shrink-0 border-b border-[var(--border)]">
+      {quiet && (
+        <div className="app-just pt-safe shrink-0">
+          <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-2 px-3 sm:px-4">
+            <button type="button" className="min-h-11 text-sm underline underline-offset-4" onClick={() => setLook({ ...look, just: false })}>show everything.</button>
+            <p aria-live="polite" className="min-w-0 flex-1 truncate text-right text-sm text-[var(--dim)]">{saveStatus}</p>
+            {!freeUp && <button type="button" aria-label={playing ? (trackUrl ? "pause. the beat." : "stop. the click.") : trackUrl ? "play. the beat." : "play. the click."} className="min-h-11 px-2 text-sm underline underline-offset-4" onClick={() => (playing ? stopLoop() : startLoop())}>{playing ? (trackUrl ? "pause." : "stop.") : "play."}</button>}
+          </div>
+        </div>
+      )}
+      <header hidden={quiet} className="app-header pt-safe shrink-0 border-b border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-3 px-4 py-2">
           <input
             aria-label="draft title"
@@ -5538,12 +5581,13 @@ export function App() {
           <p aria-live="polite" className="shrink-0 text-sm text-[var(--dim)]">
             {saveStatus}
           </p>
+          {onPad && <button type="button" title="hide everything but the words" className="min-h-11 shrink-0 text-sm underline underline-offset-4" onClick={() => setLook({ ...look, just: true })}>just the words.</button>}
         </div>
       </header>
 
       {/* three destinations. write. is the pad itself; track. and
           drafts. are sheets over it, never squeezing it. */}
-      <nav aria-label="draft" className="app-nav shrink-0 border-b border-[var(--border)]">
+      <nav hidden={quiet} aria-label="draft" className="app-nav shrink-0 border-b border-[var(--border)]">
         <div className="mx-auto grid w-full app-inner max-w-3xl grid-cols-5 px-1 sm:px-4">
           {(
             [
@@ -5589,8 +5633,13 @@ export function App() {
           ))}
         </div>
       </nav>
-      <div className="app-state shrink-0 border-b border-[var(--border)]">
-        <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-3 px-3 py-1 sm:px-4">
+      <div className={`app-state shrink-0 ${quiet ? "" : "border-b border-[var(--border)]"}`}>
+        {coach.line && !quiet && onPad && (
+          <button type="button" className="mx-auto flex min-h-11 w-full app-inner max-w-3xl items-center px-3 text-left text-sm sm:px-4" onClick={() => setSheet("finish")}>
+            <span className="min-w-0 truncate">{coach.line}</span>
+          </button>
+        )}
+        <div className={`mx-auto w-full app-inner max-w-3xl items-center gap-3 px-3 py-1 sm:px-4 ${quiet ? "hidden" : "flex"}`}>
           <p aria-live="polite" className="min-w-0 flex-1 truncate text-sm">
             <span className="text-[var(--brick-text)]">{sectionState}</span>{" "}
             {loopState} {tempo} bpm.
@@ -6991,12 +7040,12 @@ export function App() {
             </p>
           )}
           {Array.from({ length: displayCount }, (_, i) => {
-            const value = lines[i] ?? "";
+            const value = lines[i] ?? "", margins = showSyllables && !quiet, letters = showRhymes && !quiet;
             const marker = parseMarker(value);
-            const count = showSyllables && !marker ? syllablesInLine(value) : 0;
+            const count = margins && !marker ? syllablesInLine(value) : 0;
             const lineTiming = lineTimings[i] ?? null;
-            const hasTimings = lineTimings.some((t) => t != null);
-            const lineRhyme = showRhymes && !marker ? rhymeAnalysis.byLine.get(i) : undefined;
+            const hasTimings = !quiet && lineTimings.some((t) => t != null);
+            const lineRhyme = letters && !marker ? rhymeAnalysis.byLine.get(i) : undefined;
             const inPlayingSection =
               playing && i >= playingSection.start && i < playingSection.end;
             const inSelection =
@@ -7032,7 +7081,7 @@ export function App() {
               {starters}
               {ghosts}
               <div
-                className={`grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : showSyllables || showRhymes ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
+                className={`grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : margins || letters ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
                   marker && i > 0 ? "mt-5" : ""
                 }`}
                 style={
@@ -7068,7 +7117,7 @@ export function App() {
                       : "text-[var(--text)]"
                   }`}
                 />
-                {(showSyllables || showRhymes || hasTimings) && (
+                {(margins || letters || hasTimings) && (
                   <span
                     aria-hidden="true"
                     title={
@@ -7093,7 +7142,7 @@ export function App() {
                         {lineTiming != null ? fmtTime(lineTiming) : ""}
                       </span>
                     )}
-                    {showSyllables && (
+                    {margins && (
                       <span className="text-[var(--dim)]">{count > 0 ? count : ""}</span>
                     )}
                     {lineRhyme && (
@@ -7416,7 +7465,7 @@ export function App() {
       <FreestyleBar v={v} onPad={onPad} />
 
       {/* insert a section */}
-      <div hidden={freeUp} className="app-insert shrink-0 border-t border-[var(--border)]">
+      <div hidden={freeUp || quiet} className="app-insert shrink-0 border-t border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
           {focusMarker && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -7534,6 +7583,7 @@ export function App() {
         <FinishSheet
           v={v}
           env={voiceEnv}
+          coach={coach} coachGo={coachGo} button={toggleButton}
           words={linesFromBody(body).filter((l) => l.trim() && !parseMarker(l)).length}
           pack={{ ready: packReady, busy: packBusy || !packReady, say: packMsg, share: () => shareSongPack(), download: () => void downloadSongPack() }}
           gig={gigIt}
@@ -8171,7 +8221,7 @@ export function App() {
       </div>
 
       {/* tempo and loop length, one quiet row above the dock */}
-      <div hidden={freeUp || sheet === "voice" || sheet === "finish"} className="app-footer shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+      <div hidden={freeUp || quiet || sheet === "voice" || sheet === "finish"} className="app-footer shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl items-stretch gap-2 px-3 py-1.5 sm:px-4">
           <div className="flex items-stretch border border-[var(--border)]">
             <button
@@ -8271,7 +8321,7 @@ export function App() {
           primary. write. is ink and always lands back in the pad.
           start again. sits between them, always in thumb reach on
           the phone and always visible on the laptop. */}
-      <div hidden={freeUp} className="app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+      <div hidden={freeUp || quiet} className="app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
         <div className="mx-auto grid w-full app-inner max-w-3xl grid-cols-[1fr_auto_1fr] gap-2 px-3 py-2 sm:px-4">
           <button
             type="button"
