@@ -85,6 +85,7 @@ class StageEngine extends Base {
   setEq(w, lo, hi) { w.lo = lo || 0; w.hi = hi || 0; w.eq = (w.lo || w.hi) ? { kl: shelf(false, w.lo, 120, this.sr), kh: shelf(true, w.hi, 7000, this.sr), z: [[0, 0], [0, 0], [0, 0], [0, 0]] } : null }
   eqLR(w, l, r) { const e = w.eq; if (!e) { EQ[0] = l; EQ[1] = r; return EQ } EQ[0] = bq(e.kh, e.z[2], bq(e.kl, e.z[0], l)); EQ[1] = bq(e.kh, e.z[3], bq(e.kl, e.z[1], r)); return EQ }
   msg(m) {
+    if (m.n) this.n = m.n; // the last order heard, sent back with every report, so the page can tell an old report from a new one
     const sr = this.sr, v = this.cur;
     switch (m.t) {
       case 'load': this.V.set(m.id, this.voice(m)); break;
@@ -383,7 +384,7 @@ class StageEngine extends Base {
       this.tick = 0; const v = this.cur;
       // with tempo or key changed the overlap-add sounds where the read position is (each grain starts at it), so no offset:
       // measured against clicks in the track, taking half a grain off put the words 23 ms late
-      this.port.postMessage({ t: 'pos', id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h)) / this.sr : 0, at: NOW() + n / this.sr, lost: (this.lost || 0) / this.sr,
+      this.port.postMessage({ t: 'pos', n: this.n || 0, id: v ? v.id : null, s: v ? Math.max(0, (this.spin ? this.spin.p : v.h)) / this.sr : 0, at: NOW() + n / this.sr, lost: (this.lost || 0) / this.sr,
         play: !!(v && v.on && !v.stop), fading: !!(v && v.on && v.stop), cut: this.cut.on, back: this.cut.back, sweep: this.sw.on, swBack: this.sw.back, loop: this.loop ? [this.loop.a / this.sr, this.loop.b / this.sr] : null,
         jump: this.jump !== null, seg: !!this.seg, spin: !!this.spin, echo: !!this.echo, rate: this.rate * (v ? v.tempo : 1), tempo: v ? v.tempo : 1,
         layers: v ? v.T.map(t => t.on) : [], ver: v ? v.vi : null, verNext: v ? v.vw : null, pads: this.pi.filter(p => !p.rel).map(p => p.i), gr: this.gr, pk: this.pk,

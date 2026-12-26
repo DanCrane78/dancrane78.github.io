@@ -1111,11 +1111,13 @@ let onPos=null;
 function audio(){unmuteIOS();
  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.addEventListener('statechange',()=>{if(onPos)onPos(null)});
   ready=(ctx.audioWorklet?ctx.audioWorklet.addModule('/stage/engine.js'):Promise.reject(new Error('no worklet'))).then(()=>{
-   node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
-   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){const o=at;at=m;posAt=performance.now();if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
+   sentN=0;node=new AudioWorkletNode(ctx,'stage',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});node.connect(ctx.destination);
+   node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){posAt=performance.now();/* sent before it heard the last play, stop or cue: old news */if(m.n<sentN)return;const o=at;at=m;if(onPos)onPos(m,o)}else if(listeners[m.t])for(const f of listeners[m.t])f(m)};
    send({t:'mix',mono:S.mono,master:S.master,trk:S.trk==null?1:+S.trk,fx:S.fx==null?1:+S.fx});sendClick();firstSink();for(let i=0;i<8;i++)setTimeout(()=>loadPad(i),300+i*120);return node}).catch(e=>{toast('this browser is too old for dep. try a newer safari, chrome or firefox.');throw e})}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});return ready}
-const send=m=>{if(node)node.port.postMessage(m)};
+/* orders that change what is playing are numbered. on a busy phone the engine's reports lag behind them, and an old one must not undo a press */
+let sentN=0;const ORDERS=new Set(['play','stop','cue','seek','xfade']);
+const send=m=>{if(node)node.port.postMessage(ORDERS.has(m.t)?{...m,n:++sentN}:m)};
 const sendClick=()=>send({t:'click',on:!!S.click,side:S.clickSide||'both',vol:+S.clickVol||.5});
 /* the first tap anywhere starts the sound, so play works at once (an iphone only lets sound start from a tap, and stops it when you leave the app) */
 ['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{if(!ctx||ctx.state!=='running')audio().catch(()=>{})},{capture:true,passive:true}));
