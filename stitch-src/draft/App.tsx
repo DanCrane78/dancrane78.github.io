@@ -10,6 +10,7 @@ type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LookSettings, coloursOf, dress, keepLook, readLook, rootStyleOf, type Look } from "./look";
+import { SayBar, SaySettings, useSay } from "./say";
 import { useCoach, type Go } from "./coach";
 import { FinishSheet, FreestyleBar, isFinished, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
 import { dropVoice, newVoiceKey, planSong, voiceIn, voiceOut } from "./takes";
@@ -5404,6 +5405,7 @@ export function App() {
 
   /* ----- render ----- */
 
+  const say = useSay(["starting", "rec", "free", "ending"].includes(v.mode));
   const lyric = (l: string) => l.trim() !== "" && !parseMarker(l);
   const coach = useCoach(
     activeId,
@@ -5634,6 +5636,7 @@ export function App() {
         </div>
       </nav>
       <div className={`app-state shrink-0 ${quiet ? "" : "border-b border-[var(--border)]"}`}>
+        <SayBar s={say} />
         {coach.line && !quiet && onPad && (
           <button type="button" className="mx-auto flex min-h-11 w-full app-inner max-w-3xl items-center px-3 text-left text-sm sm:px-4" onClick={() => setSheet("finish")}>
             <span className="min-w-0 truncate">{coach.line}</span>
@@ -6603,7 +6606,7 @@ export function App() {
                         aria-pressed={active}
                         aria-label={
                           loopWhole
-                            ? `loop ${bars} bars from bar one`
+                            ? `${bars} bars. loop them from bar one`
                             : `set loop length to ${bars} bars`
                         }
                         disabled={!fits}
@@ -6650,7 +6653,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  aria-label="zoom waveform to selection"
+                  aria-label="zoom to selection"
                   className={smallButton}
                   disabled={loopWhole || loopEnd <= loopStart}
                   onClick={zoomToSelection}
@@ -6659,7 +6662,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  aria-label="reset waveform zoom, fit whole track"
+                  aria-label="fit whole track. waveform zoom back to normal"
                   className={smallButton}
                   disabled={waveZoom <= 1 && Math.abs(waveViewStart) < 0.01}
                   onClick={resetWaveZoom}
@@ -6692,7 +6695,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={snapMode === "off"}
-                  aria-label="snap off"
+                  aria-label="off. handles land anywhere"
                   className={toggleButton(snapMode === "off")}
                   onClick={() => applySnapMode("off")}
                 >
@@ -6701,7 +6704,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={snapMode === "beat"}
-                  aria-label="snap to beat"
+                  aria-label="beat. handles snap to beats"
                   className={toggleButton(snapMode === "beat")}
                   onClick={() => applySnapMode("beat")}
                 >
@@ -6710,7 +6713,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={snapMode === "bar"}
-                  aria-label="snap to bar"
+                  aria-label="bar. handles snap to whole bars"
                   className={toggleButton(snapMode === "bar")}
                   onClick={() => applySnapMode("bar")}
                 >
@@ -6726,7 +6729,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={hapticsOn}
-                  aria-label="buzz when a loop handle lands on a new bar"
+                  aria-label="buzz on bars, when a loop handle lands on a new bar"
                   className={toggleButton(hapticsOn)}
                   onClick={() => setHapticsOn((v) => !v)}
                 >
@@ -6737,7 +6740,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={loopWhole}
-                  aria-label="loop the whole instrumental"
+                  aria-label="loop whole track. the instrumental, end to end"
                   className={toggleButton(loopWhole)}
                   onClick={() => setLoopWhole(true)}
                 >
@@ -6746,7 +6749,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={!loopWhole}
-                  aria-label="loop part of the instrumental"
+                  aria-label="loop part. of the instrumental"
                   className={toggleButton(!loopWhole)}
                   onClick={() => {
                     setLoopWhole(false);
@@ -6885,7 +6888,7 @@ export function App() {
                     <button
                       key={kind}
                       type="button"
-                      aria-label={`mark this ${loopWhole ? "track" : "loop"} as ${kind}, ${markBars} bars`}
+                      aria-label={`${kind}. mark this ${loopWhole ? "track" : "loop"} as one, ${markBars} bars`}
                       className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
                       onClick={() => markLoopAs(kind)}
                     >
@@ -6925,7 +6928,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={trackClickOn}
-                  aria-label="synced click over the track"
+                  aria-label="click over track, in time with it"
                   className={toggleButton(trackClickOn)}
                   onClick={() => setTrackClickOn((v) => !v)}
                 >
@@ -7016,7 +7019,7 @@ export function App() {
               <button
                 type="button"
                 aria-pressed={clickOn}
-                aria-label="click when there is no track"
+                aria-label="click alone, when there is no track"
                 className={toggleButton(clickOn)}
                 onClick={() => setClickOn((v) => !v)}
               >
@@ -7240,10 +7243,10 @@ export function App() {
       {/* rhyme. help, over the insert row: this section's scheme
           and syllable pattern, this line picked apart, and words
           that rhyme with its ending for the tricky ones. */}
-      {rhymeOpen && (
+      {rhymeOpen && !quiet && (
         <section
           aria-label="rhyme and syllable help"
-          className="app-rhyme max-h-[52dvh] shrink-0 overflow-y-auto border-t border-[var(--border)]"
+          className="app-rhyme max-h-[52dvh] min-h-0 shrink overflow-y-auto border-t border-[var(--border)]"
         >
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
             <div className="flex items-baseline gap-2">
@@ -7465,7 +7468,7 @@ export function App() {
       <FreestyleBar v={v} onPad={onPad} />
 
       {/* insert a section */}
-      <div hidden={freeUp || quiet} className="app-insert shrink-0 border-t border-[var(--border)]">
+      <div hidden={freeUp || quiet || rhymeOpen} className="app-insert shrink-0 border-t border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
           {focusMarker && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -7502,7 +7505,7 @@ export function App() {
               {confirmDeleteSection !== focusLine ? (
                 <button
                   type="button"
-                  aria-label={`delete the ${focusMarker.name} section marker`}
+                  aria-label={`delete section. the ${focusMarker.name} marker`}
                   className={smallButton}
                   onClick={() => setConfirmDeleteSection(focusLine)}
                 >
@@ -7542,7 +7545,7 @@ export function App() {
           <div className="flex gap-2">
             <button
               type="button"
-              aria-label="insert verse marker"
+              aria-label="+ verse. put in a marker"
               className="flex-1 whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
               onClick={() => insertMarker("verse")}
             >
@@ -7550,7 +7553,7 @@ export function App() {
             </button>
             <button
               type="button"
-              aria-label="insert chorus marker"
+              aria-label="+ chorus. put in a marker"
               className="flex-1 whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
               onClick={() => insertMarker("chorus")}
             >
@@ -7558,7 +7561,7 @@ export function App() {
             </button>
             <button
               type="button"
-              aria-label="insert bridge marker"
+              aria-label="+ bridge. put in a marker"
               className="flex-1 whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
               onClick={() => insertMarker("bridge")}
             >
@@ -7566,7 +7569,7 @@ export function App() {
             </button>
             <button
               type="button"
-              aria-label="insert instrumental marker"
+              aria-label="+ instrumental. put in a marker"
               className="flex-[1.6] whitespace-nowrap border border-[var(--border)] px-1 py-2 text-[13px] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
               onClick={() => insertMarker("instrumental")}
             >
@@ -7642,7 +7645,7 @@ export function App() {
                       >
                         <button
                           type="button"
-                          aria-label={`open draft ${label}`}
+                          aria-label={`${label}. open this draft`}
                           className="min-w-0 flex-1 truncate py-2 text-left text-base"
                           onClick={() => {
                             if (draft.id !== activeId) {
@@ -7795,7 +7798,7 @@ export function App() {
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  aria-label="share the song pack. one file with words, sections, tempo, timings and the instrumental if included. save it to files from the share sheet."
+                  aria-label="share song pack. one file with words, sections, tempo, timings and the instrumental if included. save it to files from the share sheet."
                   className="bg-[var(--text)] px-2 py-2.5 text-base text-[var(--bg)]"
                   onClick={() => shareSongPack()}
                 >
@@ -7804,7 +7807,7 @@ export function App() {
                 <button
                   type="button"
                   disabled={packBusy}
-                  aria-label="download the song pack as a file"
+                  aria-label="download pack. the song pack as a file"
                   className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)] disabled:opacity-40"
                   onClick={() => void downloadSongPack()}
                 >
@@ -7997,7 +8000,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  aria-label="paste words from the clipboard"
+                  aria-label="paste from clipboard. words"
                   className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)]"
                   onClick={() => void pasteFromClipboard()}
                 >
@@ -8035,7 +8038,7 @@ export function App() {
               <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
                 <button
                   type="button"
-                  aria-label="import as a new draft"
+                  aria-label="import as new draft"
                   className="border border-[var(--border)] px-3 py-3 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
                   onClick={() => doImport("new")}
                 >
@@ -8043,7 +8046,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  aria-label="append imported words to this draft"
+                  aria-label="add to this pad. the imported words, after yours"
                   className="border border-[var(--border)] px-3 py-3 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
                   onClick={() => doImport("append")}
                 >
@@ -8065,6 +8068,7 @@ export function App() {
             </div>
 
             <LookSettings look={look} set={setLook} button={toggleButton} />
+            <SaySettings s={say} button={toggleButton} />
 
             <div>
               <h2 className="mb-2 text-base">draft.</h2>
@@ -8080,7 +8084,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={showRhymes}
-                  aria-label="rhyme scheme letters in the margin"
+                  aria-label="rhyme letters, in the margin"
                   className={toggleButton(showRhymes)}
                   onClick={() => setShowRhymes((v) => !v)}
                 >
@@ -8089,7 +8093,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={hapticsOn}
-                  aria-label="buzz when a loop handle lands on a new bar"
+                  aria-label="buzz on bars, when a loop handle lands on a new bar"
                   className={toggleButton(hapticsOn)}
                   onClick={() => setHapticsOn((v) => !v)}
                 >
@@ -8097,7 +8101,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  aria-label="test the buzz"
+                  aria-label="test buzz"
                   disabled={!hapticsOn}
                   className={`${smallButton} disabled:opacity-40`}
                   onClick={() => tick([25, 50, 25], true)}
@@ -8107,7 +8111,7 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={sideways}
-                  aria-label="flip sideways. waveform beside the pad."
+                  aria-label="flip, sideways. waveform beside the pad."
                   className={toggleButton(sideways)}
                   onClick={() => setSideways((v) => !v)}
                 >
@@ -8161,7 +8165,7 @@ export function App() {
                 <button
                   type="button"
                   className={smallButton}
-                  aria-label={`share the words as a text file, starting with ${beatLine} on iphone, save it to files from the share sheet.`}
+                  aria-label={`share words. as a text file, starting with ${beatLine} on iphone, save it to files from the share sheet.`}
                   onClick={() => void doShare(`${fileStem(title)}.txt`, plainText, "words")}
                 >
                   share words.
@@ -8169,7 +8173,7 @@ export function App() {
                 <button
                   type="button"
                   className={smallButton}
-                  aria-label={`copy the words, starting with ${beatLine}`}
+                  aria-label={`copy words. starting with ${beatLine}`}
                   onClick={() => void doCopy(plainText, "words")}
                 >
                   copy words.
@@ -8361,11 +8365,11 @@ export function App() {
             aria-label={
               playing
                 ? trackUrl
-                  ? "big pause button. pause the instrumental."
-                  : "big stop button. stop the loop."
+                  ? "pause. the instrumental."
+                  : "stop. the loop."
                 : trackUrl
-                  ? "big play button. play the instrumental."
-                  : "big play button. play the loop."
+                  ? "play. the instrumental."
+                  : "play. the loop."
             }
             aria-pressed={playing}
             onClick={() => (playing ? stopLoop() : startLoop())}
