@@ -794,6 +794,7 @@ export function App() {
      permission. packReady says the cached file matches the pad
      as it stands now. */
   const [packReady, setPackReady] = useState(false);
+  const packDownRef = useRef(false);
   const packCacheRef = useRef<{ key: string; name: string; text: string } | null>(null);
   const packBuildTokenRef = useRef(0);
   /* the whole pack being looked at, for what draft. itself has no use for */
@@ -4884,6 +4885,10 @@ export function App() {
       setPackMsg("nothing to pack yet. write a line or add the instrumental first.");
       return;
     }
+    // never greyed out while the pack is made behind the sheet: a tap then
+    // would be lost without a word. a second tap waits for the first.
+    if (packDownRef.current) return;
+    packDownRef.current = true;
     setPackBusy(true);
     try {
       const cached = packCacheRef.current;
@@ -4898,6 +4903,7 @@ export function App() {
     } catch {
       setPackMsg("the pack didn't build here. try again, or untick the instrumental.");
     } finally {
+      packDownRef.current = false;
       setPackBusy(false);
     }
   }
@@ -7809,7 +7815,6 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  disabled={packBusy}
                   aria-label="download pack. the song pack as a file"
                   className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)] disabled:opacity-40"
                   onClick={() => void downloadSongPack()}
