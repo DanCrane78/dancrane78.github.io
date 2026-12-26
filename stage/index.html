@@ -114,7 +114,7 @@ main.tabpane{padding-top:18px;padding-bottom:64px}
 .setlist li.empty{display:block;color:var(--ink);padding:18px 0;font-size:18px;line-height:1.4}
 .setlist li.empty .bar{margin:12px 0 0}
 @media (max-width:560px){.setlist li{grid-template-columns:1.8em minmax(0,1fr)}.setlist .acts{grid-column:2}}
-#setList li.med{box-shadow:inset 3px 0 0 var(--acc);padding-left:10px}.after{min-width:0}.after>select{flex:0 1 20em;width:20em;min-width:0;max-width:100%}.after .cuts select{min-width:0;max-width:100%}.trans .cin{font-size:20px;white-space:nowrap}.after .cuts{min-width:0;max-width:100%;display:inline-flex;flex-wrap:wrap;gap:6px}.after .cuts[hidden]{display:none}
+#setList li.med{box-shadow:inset 3px 0 0 var(--acc);padding-left:10px}.after{min-width:0}.after select{overflow:hidden;text-overflow:ellipsis}.after{overflow-x:clip;overflow-clip-margin:4px}.after>select{flex:0 1 20em;width:20em;min-width:0;max-width:100%}.after .cuts select{min-width:0;max-width:100%}.trans .cin{font-size:20px;white-space:nowrap}.after .cuts{min-width:0;max-width:100%;display:inline-flex;flex-wrap:wrap;gap:6px}.after .cuts[hidden]{display:none}
 html.bigtext .setlist .acts,html.bigtext .seg{flex-wrap:wrap}
 .lib{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--edge)}
 .lib li{flex-wrap:wrap;row-gap:4px}.lib li>span:first-child{flex:1 1 9em;min-width:9em;font-weight:500}
@@ -1549,7 +1549,7 @@ $$('.tabs [role=tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function newSet(name){set={id:uid(),name,items:[]};sets.push(set);S.set=set.id;save();saveSet();return set}
 /* what happens after a song: wait, the next after a gap you choose, or a crossfade */
 /* what happens after a song: wait, the next after a gap, a crossfade, or a mix on the beat */
-const GOK=[['wait','then i talk, about'],['next','then the next after'],['cut','then cut straight to the next'],['fade','then crossfade over'],['mix','then mix in on the beat over'],['over','then talk over the next one\'s intro, going round'],['enc','then that\'s the set. the rest is the encore']];
+const GOK=[['wait','then i talk, about'],['next','then the next after'],['cut','then cut straight to the next'],['fade','then crossfade over'],['mix','then mix in on the beat over'],['over','then talk over the next intro'],['enc','then that\'s the set. encore next']];
 const barOf=sg=>4*60/(sg.bpm*(sg.tempo||1));
 function goRow(it){const g=parseGo(it.go),d=document.createElement('div');d.className='after';
  const NUM={wait:1,next:1,fade:1,mix:1,over:1},sg=song(it.id),nx=(()=>{const b=base();return b[b.indexOf(it)+1]})(),ns=nx&&song(nx.id),dt=set.talk!=null?set.talk:20;
