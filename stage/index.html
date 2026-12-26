@@ -1333,7 +1333,11 @@ const DEMO_LINES=[[2,'a','lights down low and the room goes quiet'],[3,'b','one,
  [6,'a','tap a part and it lands on the bar'],[7,'b','cut the beat, let them hear who we are'],[8,'a','loop it round while the crowd gets loud'],[9,'b','then echo out and take a bow'],
  [10,'ab','[hands up] press play, we\'re on'],[11,'ab','the words come up in time'],[12,'ab','press play, we\'re on'],[13,'ab','and every word in line'],[14,null,'']];
 const DEMO_PA={pkey:'Am',ts:'4/4',chords:'Am7 Fmaj7 Cmaj7 G6 | Am7 Fmaj7 Cmaj7 G6 | Am7 Fmaj7 Cmaj7 G6 | Am7 Fmaj7 Cmaj7 G6'};
-function demoWords(){const out=[];for(const[bar,w,x]of DEMO_LINES){const t=Math.round(bar*DEMO_BAR*1000)/1000;if(!x){out.push({t,x:'',w:'',wt:null});continue}
+/* a second one, a little quicker and up a fourth, so there are two to put together: a medley, talking over, an encore, a request. added only when asked for */
+const DEMO1={name:'demo song (try me)',bpm:DEMO_BPM,up:0,lines:DEMO_LINES,pa:DEMO_PA},DEMO2={name:'demo song two',two:true,bpm:96,up:5,lines:[[2,'a','this is the other demo song'],[3,'b','a different beat, the set goes on'],[4,'a','it came in how you told it to'],[5,'b','a cut, a fade, or talking through'],
+ [6,'a','tap the count to pick a song'],[7,'b','it comes up next, it won\'t take long'],[8,'a','the words change over with the tune'],[9,'b','the end of the set is coming soon'],
+ [10,'ab','[hands up] one more song, one more time'],[11,'ab','the words still come up line by line'],[12,'ab','one more song, then say goodnight'],[13,'ab','stop now stops it all, outright'],[14,null,'']],pa:{pkey:'Dm',ts:'4/4',chords:'Dm7 Bbmaj7 Fmaj7 C6 | Dm7 Bbmaj7 Fmaj7 C6 | Dm7 Bbmaj7 Fmaj7 C6 | Dm7 Bbmaj7 Fmaj7 C6'}};
+function demoWords(D=DEMO1){const DEMO_BAR=240/D.bpm,out=[];for(const[bar,w,x]of D.lines){const t=Math.round(bar*DEMO_BAR*1000)/1000;if(!x){out.push({t,x:'',w:'',wt:null});continue}
   const n=nWords(x),step=Math.min(DEMO_BAR/8,DEMO_BAR*.86/n),lead=w==='ab'?DEMO_BAR/8:0,wt=[];for(let k=0;k<n;k++)wt.push(Math.round((t+lead+k*step)*1000)/1000);out.push({t,x,w,wt})}
  return out}
 function demoNoise(c,len){const b=c.createBuffer(1,Math.round(len*c.sampleRate),c.sampleRate),d=b.getChannelData(0);let s=7;for(let i=0;i<d.length;i++){s=(s*16807)%2147483647;d[i]=s/1073741823.5-1}return b}
@@ -1341,8 +1345,8 @@ function demoNoise(c,len){const b=c.createBuffer(1,Math.round(len*c.sampleRate),
    leave part way and it stops there: come back and it carries on, or it's made again next time */
 let leaving=false;const waiting=new Set();addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false;for(const f of waiting)f();waiting.clear()});
 function inBits(c,len){if(c.suspend)for(let t=.5;t<len;t+=.5)try{c.suspend(t).then(()=>{const go=()=>c.resume().catch(()=>{});leaving?waiting.add(go):go()}).catch(()=>{})}catch(e){/* this browser does it in one go */}return c.startRendering()}
-async function demoRender(withVoice){const bars=16,len=bars*DEMO_BAR+2,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new OAC(withVoice?1:2,Math.round(len*DEMO_SR),DEMO_SR),out=c.createGain();out.gain.value=.9;out.connect(c.destination);
- const nz=demoNoise(c,1.2),beat=DEMO_BAR/4,six=DEMO_BAR/16,swing=six*.18,hz=m=>440*Math.pow(2,(m-69)/12);
+async function demoRender(withVoice,D=DEMO1){const DEMO_BAR=240/D.bpm,bars=16,len=bars*DEMO_BAR+2,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new OAC(withVoice?1:2,Math.round(len*DEMO_SR),DEMO_SR),out=c.createGain();out.gain.value=.9;out.connect(c.destination);
+ const nz=demoNoise(c,1.2),beat=DEMO_BAR/4,six=DEMO_BAR/16,swing=six*.18,hz=m=>440*Math.pow(2,(m+D.up-69)/12);
  const env=(g,t,a,peak,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+d)};
  if(withVoice){ // the guide: a hummed "ah" on every word, voice 1 lower, voice 2 higher, both together on the chorus
   const fm=[[730,1090],[570,840],[640,1190],[500,950]];let wi=0;
@@ -1383,16 +1387,18 @@ function wavFrom(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,buf=n
  w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
  const d=[];for(let k=0;k<ch;k++)d.push(b.getChannelData(k));let o=44;for(let i=0;i<n;i++)for(let k=0;k<ch;k++){const x=Math.max(-1,Math.min(1,d[k][i]));v.setInt16(o,Math.round(x*32767),true);o+=2}return buf}
 let demoBusy=null;
-async function makeDemo(put){if(demoBusy)return demoBusy;demoBusy=(async()=>{
-  const [mix,voice]=await Promise.all([demoRender(false),demoRender(true)]);
+async function makeDemo(put,D=DEMO1){if(demoBusy)return demoBusy;demoBusy=(async()=>{
+  const DEMO_BAR=240/D.bpm,[mix,voice]=await Promise.all([demoRender(false,D),demoRender(true,D)]);
   const id=uid(),gid=uid();let lufs=null;try{lufs=loudness(mix)}catch(e){}
-  const sg={id,name:'demo song (try me)',demo:true,dur:mix.length/mix.sampleRate,bpm:DEMO_BPM,off:0,lufs,trim:0,peaks:peaksOf(mix),wave:waveOf(mix),
+  const sg={id,name:D.name,demo:true,...(D.two?{demo2:true}:{}),dur:mix.length/mix.sampleRate,bpm:D.bpm,off:0,lufs,trim:0,peaks:peaksOf(mix),wave:waveOf(mix),
    sections:[{t:0,n:'intro'},{t:Math.round(2*DEMO_BAR*1000)/1000,n:'verse'},{t:Math.round(10*DEMO_BAR*1000)/1000,n:'chorus'},{t:Math.round(14*DEMO_BAR*1000)/1000,n:'outro'}],
-   ...DEMO_PA,lines:demoWords(),layers:[{id:gid,name:'guide vocal',beat:false,on:false,guide:true}],added:Date.now()};
+   ...D.pa,lines:demoWords(D),layers:[{id:gid,name:'guide vocal',beat:false,on:false,guide:true}],added:Date.now()};
   await db.put('audio',wavFrom(mix),id);await db.put('audio',wavFrom(voice),gid);await saveSong(sg);
   S.demoDone=true;save();if(put&&set&&!own().length&&!set.items.some(i=>song(i.id)&&song(i.id).demo))addToSet(id);return sg})();
  try{return await demoBusy}finally{demoBusy=null}}
-const demoSong=()=>[...songs.values()].find(s=>s.demo);
+const demoSong=()=>[...songs.values()].find(s=>s.demo&&!s.demo2);
+/* both demos in this set, one straight into the other. what happens between them is changed on the row, like any set */
+async function demoSet(){const a=demoSong()||await makeDemo(false),b=[...songs.values()].find(s=>s.demo2)||await makeDemo(false,DEMO2);for(const d of[a,b])if(!set.items.some(i=>i.id===d.id))addToSet(d.id);const it=set.items.find(i=>i.id===a.id);if(it.go==='wait')it.go='cut';saveSet();paintSet();toast('two demo songs, a medley. go on stage, then play.')}
 
 
 /* ---------- the words, drawn in time (on stage and in the words window) ---------- */
@@ -1691,6 +1697,8 @@ function paintSet(){paintCards();
   if(it.skip){const d=document.createElement('div');d.className='after';d.textContent='skipped tonight';li.append(d)}
   else if(pi<play.length-1)li.append(goRow(it));else{const d=document.createElement('div');d.className='after';d.textContent='end of the set';li.append(d)}
   list.append(li)});
+ if(all.length&&all.every(it=>song(it.id).demo)){const li=document.createElement('li');li.className='empty';li.innerHTML=all.length>1?'<b>two demo songs, not yours.</b> change what happens between them above: a cut, a crossfade, talking over, an encore. on stage, tap the count at the top to pick a song or take a request. stop now stops everything.':'medleys, crossfades, talking over, encores and requests need two songs.<div class="bar"><button data-a="demo2">add a second demo song</button></div>';
+  const b=li.querySelector('[data-a=demo2]');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='making the second demo song…';try{await demoSet()}catch(e){toast("couldn't make the second demo song on this device.");b.disabled=false;b.textContent='add a second demo song'}};list.append(li)}
  paintTotal();medMarks();
  const its=all;
  // songs you've added before that aren't in this set
