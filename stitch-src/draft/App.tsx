@@ -48,7 +48,7 @@ import {
   internalRhymes,
   syllablesInLine,
 } from "./rhyme";
-import { RhymeGrid, RhymeSwitches, Suggest } from "./RhymeTools";
+import { QuickRhyme, RhymeGrid, RhymeSwitches, Suggest } from "./RhymeTools";
 
 
 /* A song pack read back in, normalised for the preview. Null
@@ -1146,6 +1146,39 @@ export function App() {
     applyPadEdit(next, { line, offset }, "word", `'${word}' is in line ${line + 1}.`);
     tick(15, true);
   }
+  /* rhyme. on the pad. a highlighted word is swapped by the one you tap.
+     with nothing highlighted it's the word you're on, or the last one
+     written when the line is empty, and the one you tap goes in */
+  const [quick, setQuick] = useState<{ word: string; line: number; from: number; to: number; swap: boolean } | null>(null);
+  function quickRhyme() {
+    if (quick) return setQuick(null);
+    const line = focusLine, value = linesRef.current[line] ?? "", el = caretRef.current === line ? rowRefs.current.get(line) : undefined;
+    if (parseMarker(value)) return setPadMsg("that line is a section marker. tap a line of words first.");
+    const a = el?.selectionStart ?? value.length, z = el?.selectionEnd ?? value.length, picked = a < z;
+    const words = [...value.matchAll(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu)].map((m) => ({ w: m[0], from: m.index, to: m.index + m[0].length }));
+    const hit = picked ? words.filter((x) => x.from < z && x.to > a).pop() : (words.find((x) => x.from <= a && x.to >= a) ?? [...words].reverse().find((x) => x.to <= a) ?? words[0]);
+    let word = hit?.w ?? "";
+    if (!word) for (let i = line - 1; i >= 0 && !word; i--) if (!parseMarker(linesRef.current[i] ?? "")) word = endWord(linesRef.current[i] ?? "");
+    if (!word) return setPadMsg("write a word first, then rhyme. finds what goes with it.");
+    setMarking(false);
+    setRhymeOpen(false);
+    setPadMsg("");
+    setQuick({ word, line, from: hit?.from ?? 0, to: hit?.to ?? 0, swap: picked && Boolean(hit) });
+  }
+  function putQuick(word: string) {
+    if (!quick?.swap) return putRhymeWord(word);
+    const { line, from, to } = quick, now = linesRef.current, value = now[line] ?? "", was = value.slice(from, to);
+    if (!was || was !== (quickIn.current || quick.word)) return setPadMsg("that word has changed since. highlight it again.");
+    const put = /^\p{Lu}/u.test(was) ? word.charAt(0).toUpperCase() + word.slice(1) : word, next = [...now];
+    next[line] = value.slice(0, from) + put + value.slice(to);
+    applyPadEdit(next, { line, offset: from + put.length }, "word", `'${put}' is in, for '${was}'.`);
+    setPendingFocus({ index: line, caret: from, selectTo: from + put.length });
+    quickIn.current = put;
+    setQuick({ ...quick, to: from + put.length });
+    tick(15, true);
+  }
+  const quickIn = useRef("");
+  if (!quick) quickIn.current = "";
   playingRef.current = playing;
   beatOffsetRef.current = beatOffset;
   loopRef.current = { whole: loopWhole, start: loopStart, end: loopEnd };
@@ -1226,9 +1259,15 @@ export function App() {
   // marking parts on the pad. over the line you're on, or under it when it's the last thing written
   const [marking, setMarking] = useState(false), [markSide, setMarkSide] = useState<{ line: number; above: boolean } | null>(null);
   useEffect(() => {
-    if (marking) scrollLineIntoPad(focusLine, "nearest");
+    const pad = padRef.current;
+    if (!(marking || quick) || !pad) return;
+    // what's under the pad grows as it fills, so keep the line in view as the pad shrinks
+    const see = () => scrollLineIntoPad(focusLine, "nearest"), watch = new ResizeObserver(see);
+    see();
+    watch.observe(pad);
+    return () => watch.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marking, focusLine]);
+  }, [marking, quick, focusLine]);
   const markText = (lines[focusLine] ?? "").trim(), markAbove = markSide?.line === focusLine ? markSide.above : lines.slice(focusLine + 1).some((l) => l.trim());
   // the line you should be on stays in view while you record
   useEffect(() => {
@@ -5823,7 +5862,7 @@ export function App() {
   // sing the part you're in without leaving the words
   const recPart = loaded && body.trim() && !look.just ? v.here(v.plan()) : null, recName = recPart && (sections.some((s) => s.markerLine != null) ? recPart.name : "a voice note");
   const recBtn = recPart && onPad && (
-    <button type="button" disabled={freeUp} aria-label={`record ${recName}. with the words in view`} className={`app-rec min-h-11 ${hasVoice ? "shrink-0 px-3" : "min-w-[5rem] flex-1 px-2"} truncate bg-[var(--brick)] text-base text-[var(--on-accent)] disabled:opacity-40`} onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setSelectMode(false); void v.record(recPart.key); }}>
+    <button type="button" disabled={freeUp} aria-label={`record ${recName}. with the words in view`} className={`app-rec min-h-11 ${hasVoice ? "shrink-0 px-3" : "min-w-[4rem] flex-1 px-1"} truncate bg-[var(--brick)] text-base text-[var(--on-accent)] disabled:opacity-40`} onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setSelectMode(false); void v.record(recPart.key); }}>
       {hasVoice || !trackUrl ? "record." : `record ${recName}.`}
     </button>
   );
@@ -5966,15 +6005,20 @@ export function App() {
             <span className="min-w-0 truncate">{coach.line}</span>
           </button>
         )}
-        <div className={`mx-auto w-full app-inner max-w-3xl flex-wrap items-center gap-x-3 px-3 py-1 sm:flex-nowrap sm:px-4 ${quiet || !(playing || trackName || addBeat || (onPad && !quiet)) ? "hidden" : "flex"}`}>
+        <div className={`mx-auto w-full app-inner max-w-3xl flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1 sm:flex-nowrap sm:gap-x-3 sm:px-4 ${quiet || !(playing || trackName || addBeat || (onPad && !quiet)) ? "hidden" : "flex"}`}>
           {addBeat && (
             <button type="button" aria-label="add beat. your own audio file" className="app-add-beat min-h-11 shrink-0 border border-[var(--text)] px-3" onClick={() => startBeatRef.current?.click()}>
               add beat.
             </button>
           )}
           {onPad && !quiet && (
-            <button type="button" disabled={freeUp} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" className={`app-add-part min-h-11 shrink-0 border border-[var(--text)] px-3 disabled:opacity-40 ${marking ? "bg-[var(--text)] text-[var(--bg)]" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => setMarking(!marking)}>
+            <button type="button" disabled={freeUp} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" className={`app-add-part min-h-11 shrink-0 border border-[var(--text)] px-3 disabled:opacity-40 ${marking ? "bg-[var(--text)] text-[var(--bg)]" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => (setQuick(null), setMarking(!marking))}>
               add part.
+            </button>
+          )}
+          {onPad && !quiet && rhymeHelp && Boolean(body.trim()) && (
+            <button type="button" disabled={freeUp} aria-expanded={Boolean(quick)} aria-label="rhyme. words that go with the one you're on, or the one you highlight" className={`app-rhyme-now min-h-11 shrink-0 border border-[var(--text)] px-2 disabled:opacity-40 ${quick ? "bg-[var(--text)] text-[var(--bg)]" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={quickRhyme}>
+              rhyme.
             </button>
           )}
           {addBeat && !hasVoice && recBtn}
@@ -7440,14 +7484,14 @@ export function App() {
                   value={value}
                   rows={1}
                   placeholder={i === 0 ? "write here. however it comes." : undefined}
-                  onChange={(e) => (setMarking(false), setLine(i, e.target.value.replace(/\n/g, " ")))}
+                  onChange={(e) => (setMarking(false), setQuick(null), setLine(i, e.target.value.replace(/\n/g, " ")))}
                   onKeyDown={(e) => onLineKeyDown(i, e)}
                   onBeforeInput={onLineBeforeInput}
                   onPaste={(e) => onLinePaste(i, e)}
                   onPointerDown={(e) => onLinePointerDown(i, e)}
                   onPointerEnter={(e) => onLinePointerEnter(i, e)}
                   onClick={() => onLineClick(i)}
-                  onFocus={() => { caretRef.current = i; setFocusLine(i); }}
+                  onFocus={() => { caretRef.current = i; setFocusLine(i); if (quick && quick.line !== i) setQuick(null); }}
                   className={`pad-line min-h-[2.75rem] w-full resize-none overflow-hidden bg-transparent px-3 py-1 text-[length:var(--pad-type)] leading-[1.45] outline-none placeholder:text-[var(--dim)] ${selectMode ? "cursor-pointer" : ""} ${
                     marker
                       ? "pad-marker font-medium tracking-wide text-[var(--brick-text)]"
@@ -7718,6 +7762,10 @@ export function App() {
         </section>
       )}
 
+      {quick && onPad && !quiet && !freeUp && !rhymeOpen && (
+        <QuickRhyme word={quick.word} swap={quick.swap} put={putQuick} close={() => setQuick(null)} more={() => (setRhymeTarget(cleanWord(quick.word)), setQuick(null), openRhyme())} />
+      )}
+
       <FreestyleBar v={v} onPad={onPad} />
 
       {/* mark the parts, where the words are */}
@@ -7737,7 +7785,7 @@ export function App() {
       )}
 
       {/* insert a section */}
-      <div hidden={freeUp || quiet || marking || !focusMarker || (rhymeOpen && rhymeHelp)} className="app-insert shrink-0 border-t border-[var(--border)]">
+      <div hidden={freeUp || quiet || marking || Boolean(quick) || !focusMarker || (rhymeOpen && rhymeHelp)} className="app-insert shrink-0 border-t border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
           {focusMarker && (
             <div className="flex flex-wrap items-center gap-2 text-sm">

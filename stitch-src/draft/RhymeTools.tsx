@@ -1,6 +1,6 @@
 /* The parts of rhyme. help that wait to be asked: words that rhyme,
    and the grid. Nothing here runs, or fetches, until a tap. */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { lookUp, type Found, type Rhymes } from "./dictionary";
 import { cleanWord, countWord, type LineRhyme } from "./rhyme";
 
@@ -91,6 +91,54 @@ export function Suggest({ word, put }: { word: string; put: (word: string) => vo
         </>
       )}
     </div>
+  );
+}
+
+/* one tap from the pad: the word you highlighted, or the one you're on, and what rhymes with it.
+   presses here leave the line you're on alone, so the highlight and the keyboard stay */
+export function QuickRhyme({ word, swap, put, more, close }: { word: string; swap: boolean; put: (word: string) => void; more: () => void; close: () => void }) {
+  const [found, setFound] = useState<Rhymes | null>(null);
+  useEffect(() => {
+    let on = true;
+    setFound(null);
+    void lookUp(word).then((f) => on && setFound(f));
+    return () => {
+      on = false;
+    };
+  }, [word]);
+  const link = "min-h-11 shrink-0 px-2 text-sm underline underline-offset-4";
+  const row = (title: string, list: Found[]) =>
+    list.length > 0 && (
+      <div role="group" aria-label={title} className="flex flex-wrap items-center gap-1.5">
+        <span className="text-sm text-[var(--brick-text)]">{title}</span>
+        {list.slice(0, 40).map((x) => (
+          <button key={x.word} type="button" aria-label={`${x.word}. ${swap ? `swap it for ${word}` : "put it where the cursor is"}`} className="min-h-11 min-w-11 border border-[var(--border)] px-2.5 text-base" onClick={() => put(x.word)}>
+            {x.word}
+          </button>
+        ))}
+      </div>
+    );
+  return (
+    <section aria-label="words that rhyme" className="app-quick max-h-[45%] min-h-0 shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)]" onMouseDown={(e) => e.preventDefault()}>
+      <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 pb-2 sm:px-4">
+        <div className="sticky top-0 flex items-center gap-1 bg-[var(--bg)]">
+          <p role="status" className="min-w-0 flex-1 truncate text-base">{found ? "rhymes with" : "looking up"} '{word}'.</p>
+          <button type="button" aria-label="more. syllables, scheme and the grid" className={link} onClick={more}>more.</button>
+          <button type="button" aria-label="close the rhymes" className={link} onClick={close}>close.</button>
+        </div>
+        {found && (
+          <>
+            {row("perfect.", found.perfect)}
+            {row("near.", found.near)}
+            {!found.perfect.length && !found.near.length && <p className="text-sm">nothing found. more. has a box to try another word.</p>}
+            <p className="text-sm text-[var(--dim)]">
+              {swap ? `tap one to swap it for '${word}'. ` : "tap one and it goes in where the cursor is. "}
+              {found.from === "offline" ? "couldn't reach the dictionary, so these are from the short list kept in draft." : found.from === "spelling" ? "it isn't in the dictionary, so these are a guess from how it's spelt." : ""}
+            </p>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
