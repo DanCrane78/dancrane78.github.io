@@ -1,4 +1,5 @@
 import {
+Fragment,
 useEffect,
 useLayoutEffect,
 useMemo,
@@ -8,6 +9,8 @@ type CSSProperties,
 type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FinishSheet, FreestyleBar, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
+import { dropVoice, newVoiceKey, planSong, voiceIn, voiceOut } from "./takes";
 import { api, basePack, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
 import type { Pack } from "../shell/spine";
 import { fileToBase64 } from "../shell/sdk";
@@ -65,6 +68,8 @@ type PackPreview = {
   exportedFrom: string;
   exportedAt: string;
   missing: string[];
+  voices: number;
+  guest: { part: string; name: string; song: string } | null;
 };
 
 const LOOP_CHOICES = [1, 2, 4, 8];
@@ -374,6 +379,8 @@ type PadSnapshot = {
   // Carried in from a song pack, shown in the margin, saved
   // with the draft, and sent back out in pack and .lrc.
   lineTimings: (number | null)[];
+  // Where this draft's voices are kept, once it has any.
+  voice?: string;
 } & TrackMeta;
 
 const EMPTY_TRACK_META: TrackMeta = {
@@ -659,10 +666,13 @@ export function App() {
   const [title, setTitle] = useState("");
   const [lines, setLines] = useState<string[]>([""]);
   const [lineTimings, setLineTimings] = useState<(number | null)[]>([]);
-  // Importing an instrumental offers the dep. hand-off: a
-  // preview of the song pack, shared or downloaded only on a
-  // tap. Nothing syncs anywhere by itself.
-  const [depOffer, setDepOffer] = useState(false);
+  const [voice, setVoice] = useState("");
+  // The part a guest pack goes into, and whether replacing words was agreed.
+  const [guestTo, setGuestTo] = useState("");
+  const [guestSure, setGuestSure] = useState(false);
+  const [guestPart, setGuestPart] = useState("");
+  const [guestFile, setGuestFile] = useState<File | null>(null);
+  const [guestSay, setGuestSay] = useState("");
   // Tapping a section marker offers deleting it: the marker
   // alone, or the whole section with its lines. Either way it
   // asks first and keeps an undo.
@@ -678,7 +688,7 @@ export function App() {
   const [loopBars, setLoopBars] = useState(4);
   const [beatsPerBar, setBeatsPerBar] = useState(4);
   const [saveStatus, setSaveStatus] = useState("opening.");
-  const [sheet, setSheet] = useState<"write" | "track" | "drafts">("write");
+  const [sheet, setSheet] = useState<"write" | "track" | "voice" | "finish" | "drafts">("write");
   const [focusLine, setFocusLine] = useState(0);
   const [showSyllables, setShowSyllables] = useState<boolean>(() => {
     try {
@@ -971,6 +981,9 @@ export function App() {
   } | null>(null);
   const trackElRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const startWordsRef = useRef<HTMLInputElement | null>(null);
+  const startBeatRef = useRef<HTMLInputElement | null>(null);
+  const startMemoRef = useRef<HTMLInputElement | null>(null);
   const trackUrlRef = useRef<string | null>(null);
 
   const [playing, setPlaying] = useState(false);
@@ -1106,6 +1119,7 @@ export function App() {
     loopStart: round3(loopStart),
     loopEnd: round3(loopEnd),
     beatOffset: round3(beatOffset),
+    ...(voice ? { voice } : {}),
   };
   const snapshot = JSON.stringify(padSnapshot);
   snapshotRef.current = snapshot;
@@ -1115,6 +1129,54 @@ export function App() {
   titleRef.current = title;
   const recoveryRef = useRef(recovery);
   recoveryRef.current = recovery;
+
+  /* ----- voices: freestyle., voice. and finish. live in Voice.tsx ----- */
+
+  const voiceEnv: VoiceEnv = {
+    loaded, voice, setVoice, title, tempo, beatsPerBar, loopBars,
+    sections: sections.map((s) => ({
+      name: s.name,
+      bars: sectionDuration(s, loopBars),
+      marked: s.markerLine != null,
+      lines: lines.slice(s.markerLine != null ? s.start + 1 : s.start, s.end).filter((l) => l.trim()).length,
+    })),
+    at: focusSectionIndex,
+    trackName, hasTrack: Boolean(trackUrl), whole: loopWhole, loopStart, loopEnd, duration: trackDuration, beatOffset,
+    buffer: () => bufferRef.current,
+    ctx: ensureAudioCtx,
+    stopBeat: () => {
+      if (intendedRef.current || playingRef.current) stopLoop();
+    },
+    addWords,
+  };
+  const v = useVoice(voiceEnv);
+  const vRef = useRef(v);
+  vRef.current = v;
+
+  // New words go after the last thing written, never over it.
+  function addWords(words: string[], say = "kept. it's on your pad.") {
+    const base = [...linesRef.current];
+    while (base.length > 0 && (base[base.length - 1] ?? "").trim() === "") base.pop();
+    const next = [...base, ...words];
+    if (bodyFromLines(next).length > 50000) {
+      setBackgroundMsg("that is more than one draft holds, so it wasn't added. the words are on your clipboard if the phone allows it.");
+      void copyText(words.join("\n"));
+      return;
+    }
+    applyPadEdit(next, { line: next.length - 1, offset: (next[next.length - 1] ?? "").length }, "new words", say);
+    setSheet("write");
+  }
+
+  // The blank pad's way in: a note from anywhere, straight on.
+  async function pasteOn() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) return setBackgroundMsg("the clipboard looks empty. copy your note first, then tap paste words. again.");
+      addWords(parseImportedWords(text).lines, "pasted.");
+    } catch {
+      setBackgroundMsg("the phone didn't hand over the clipboard. hold your finger on the first line, then tap paste.");
+    }
+  }
 
   /* ----- saving ----- */
 
@@ -1293,15 +1355,27 @@ export function App() {
       trackKey: options?.trackKey ?? trackKeyFor(idRef.current),
       ownsTrack: options?.ownsTrack ?? false,
     };
-    const next = [entry, ...recoveryRef.current].slice(0, 5);
+    const next = [entry, ...recoveryRef.current].slice(0, 5), pushedOut = recoveryRef.current.slice(4);
     recoveryRef.current = next;
+    for (const old of pushedOut) letVoiceGo(old);
     setRecovery(next);
     writeRecovery(next);
     setLastRecoveryId(entry.id);
     return entry;
   }
 
-  function dropRecovery(id: string) {
+  // A deleted draft's voices go with its last recovery copy, and
+  // only if no draft still uses them.
+  function letVoiceGo(entry: RecoveryEntry) {
+    const k = entry.pad.voice;
+    if (!k || k === padSnapshotRef.current.voice || recoveryRef.current.some((e) => e.id !== entry.id && e.pad.voice === k)) return;
+    void api
+      .listDrafts({})
+      .then((r) => (r.drafts.some((d) => d.voice === k) || padSnapshotRef.current.voice === k || recoveryRef.current.some((e) => e.pad.voice === k) ? undefined : dropVoice(k)))
+      .catch(() => {});
+  }
+
+  function dropRecovery(id: string, restored = false) {
     const dropped = recoveryRef.current.find((entry) => entry.id === id);
     if (dropped?.ownsTrack && dropped.trackKey) {
       void idbDelete("blobs", dropped.trackKey);
@@ -1312,6 +1386,7 @@ export function App() {
     setRecovery(next);
     writeRecovery(next);
     if (lastRecoveryId === id) setLastRecoveryId(null);
+    if (dropped && !restored) letVoiceGo(dropped);
   }
 
   // Put a whole pad (words, tempo, loop, first beat, track
@@ -1325,6 +1400,7 @@ export function App() {
     clearPadSelectionState();
     setTempo(clampNumber(Math.round(pad.tempo) || 92, 40, 240));
     tempoUserSetRef.current = true;
+    setVoice(pad.voice ?? "");
     setLoopBars(clampNumber(Math.round(pad.loopBars) || 4, 1, 16));
     setBeatsPerBar(clampNumber(Math.round(pad.beatsPerBar) || 4, 2, 6));
     setFocusLine(0);
@@ -1403,7 +1479,7 @@ export function App() {
       loadDraft(null);
     }
     applyPad(entry.pad, entry.trackKey);
-    dropRecovery(entry.id);
+    dropRecovery(entry.id, true);
     setSheet("write");
     setPendingFocus({ index: 0, caret: 0 });
     setBackgroundMsg(
@@ -1471,6 +1547,7 @@ export function App() {
       loopBars: draft.loopBars,
       beatsPerBar: draft.beatsPerBar,
       ...meta,
+      ...(draft.voice ? { voice: draft.voice } : {}),
     };
   }
 
@@ -1494,10 +1571,11 @@ export function App() {
     setTitle(next.title);
     setLines(linesFromBody(next.body));
     setLineTimings(trimLineTimings(next.lineTimings ?? [], linesFromBody(next.body).length));
-    setDepOffer(false);
     clearPadSelectionState();
     setTempo(next.tempo);
-    if (draft) tempoUserSetRef.current = true;
+    // a new song has no tempo of its own yet, so its beat can set it
+    tempoUserSetRef.current = Boolean(draft);
+    setVoice(next.voice ?? "");
     setLoopBars(next.loopBars);
     setBeatsPerBar(next.beatsPerBar);
     setFocusLine(0);
@@ -1618,6 +1696,8 @@ export function App() {
   /* ----- the pad ----- */
 
   const displayCount = Math.max(12, lines.length + 2);
+  let lastWritten = lines.length - 1;
+  while (lastWritten >= 0 && !(lines[lastWritten] ?? "").trim()) lastWritten--;
 
   function setLine(index: number, value: string) {
     setPadUndo(null);
@@ -2789,6 +2869,7 @@ export function App() {
   }
 
   function startLoop() {
+    vRef.current.stop();
     intendedRef.current = true;
     setPlayingSectionStart(focusSection.start);
     let pos = desiredPosRef.current;
@@ -2816,6 +2897,7 @@ export function App() {
   // paused starts playing: one tap and you hear the section
   // from its top, on phone and laptop alike.
   function restartSection() {
+    vRef.current.stop();
     const section = focusSection;
     const sectionIndex = sections.findIndex(
       (s) => section.start >= s.start && section.start < s.end,
@@ -3105,10 +3187,6 @@ export function App() {
       });
     }
     setTrackFileSize(file.size);
-    // A hand-imported instrumental offers the dep. hand-off.
-    // Restored files (kept, pack, undo) do not: they already
-    // arrived from somewhere.
-    if (!restore?.restored) setDepOffer(true);
     stopLoop();
     preparedKeyRef.current = "";
     preparedKindRef.current = "";
@@ -3241,7 +3319,6 @@ export function App() {
   // whether the reference stays (switching drafts, restoring)
   // or goes (remove, confirmed in the UI first).
   function clearLoadedTrack() {
-    setDepOffer(false);
     stopLoop();
     preparedKeyRef.current = "";
     preparedKindRef.current = "";
@@ -4436,13 +4513,14 @@ export function App() {
     return out;
   }
 
-  async function buildSongPack(): Promise<string> {
+  const packNotesRef = useRef<string[]>([]);
+  async function buildSongPack(withAudio = packIncludeAudio): Promise<string> {
     const trackFile = trackFileRef.current;
     let embedded: { name: string; type: string; dataBase64: string } | null = null;
     // Why the audio is named only, when it is. The receiving tool
     // (and the writer, reading the pack) should not have to guess.
     let embeddedOmittedReason: string | null = null;
-    if (trackName && !packIncludeAudio) {
+    if (trackName && !withAudio) {
       embeddedOmittedReason = "the writer unticked putting the instrumental inside.";
     } else if (trackName && !trackFile) {
       embeddedOmittedReason =
@@ -4451,7 +4529,7 @@ export function App() {
       embeddedOmittedReason =
         "the instrumental is over 20 mb, so the pack names it only. carry the audio file separately.";
     }
-    if (packIncludeAudio && trackFile && trackFile.size <= PACK_AUDIO_CAP) {
+    if (withAudio && trackFile && trackFile.size <= PACK_AUDIO_CAP) {
       const encoded = await fileToBase64(trackFile);
       embedded = {
         name: trackFile.name,
@@ -4507,8 +4585,110 @@ export function App() {
       base: await basePack(idRef.current, sessionRef.current),
       lineTimings: trimLineTimings(lineTimings, lines.length),
     });
+    const own = vRef.current.now2();
+    packNotesRef.current = await voiceOut(made.pack, own.takes, own.comp, vRef.current.plan());
     return StitchSpine.contract.serialise(made.pack);
   }
+
+  // Straight into dep. on this device, where it is looked at
+  // before it is added. The draft stays as it is.
+  async function gigIt(): Promise<string> {
+    try {
+      flushSave();
+      const read = await StitchSpine.read(await buildSongPack(true));
+      if (!read.pack) return "the song pack didn't build here. share the pack from above and open it in dep.";
+      await StitchSpine.store.setBase("hand", "dep", read.pack);
+      location.href = "/stage/#from=draft";
+      return "";
+    } catch {
+      return "it couldn't go straight there. share the pack from above and open it in dep.";
+    }
+  }
+
+  /* ----- guest verse: one part out, one part back ----- */
+
+  const guestKey = guestPart && v.plan().parts.some((x) => x.key === guestPart) ? guestPart : (v.plan().parts[0]?.key ?? "");
+  const guestLines = (key: string): { from: number; to: number } | null => {
+    const s = sections[v.plan().parts.find((x) => x.key === key)?.i ?? -1];
+    return s && s.markerLine != null ? { from: s.start + 1, to: s.end } : null;
+  };
+  const guestAt = guestTo === "end" ? null : guestLines(guestTo);
+  const guestWas = guestAt ? lines.slice(guestAt.from, guestAt.to).filter((l) => l.trim()) : [];
+
+  async function makeGuest() {
+    const plan = v.plan(), part = plan.parts.find((x) => x.key === guestKey), at = guestLines(guestKey);
+    if (!part || !at) return;
+    setGuestSay("");
+    const file = trackFileRef.current, fits = file && file.size <= PACK_AUDIO_CAP, words = [`[${sections[part.i]?.name || "verse"} ${part.bars} bars]`, ...lines.slice(at.from, at.to)];
+    while (words.length > 1 && !(words[words.length - 1] ?? "").trim()) words.pop();
+    // their loop is this part of the beat
+    const cut = plan.beat.kind === "track" && !plan.beat.wrap;
+    try {
+      const { pack } = await StitchSpine.fromDraft({
+        kind: "stitch-song-pack", version: 1, exportedFrom: "draft.", exportedAt: new Date().toISOString(),
+        title: `${title.trim() || "untitled"}. ${part.name}`.slice(0, 120), tempo, beatsPerBar, loopBars, body: words.join("\n"),
+        beat: { name: trackName || "click", tempo, header: beatLine },
+        sections: [{ name: sections[part.i]?.name || "verse", bars: part.bars, startLine: 1, endLine: words.length }], timings: [],
+        audio: trackName ? {
+          name: trackName, duration: round3(trackDuration), loopWhole: cut ? false : loopWhole, loopStart: round3(cut ? part.start : loopStart), loopEnd: round3(cut ? part.end : loopEnd), beatOffset: round3(cut ? part.start : beatOffset),
+          embedded: fits ? { name: file.name, type: file.type || "audio/mpeg", dataBase64: (await fileToBase64(file)).dataBase64 } : null,
+          embeddedOmittedReason: fits ? null : "the beat is too big for the file, or isn't on this device. send it separately.",
+        } : null,
+      });
+      (pack.extensions.draft ??= {}).guest = { version: 1, part: part.key, name: part.name, song: title.trim() };
+      const f = StitchSpine.toFile(pack);
+      setGuestFile(f);
+      setGuestSay(`ready. ${(f.size / 1e6).toFixed(1)} mb. it has the words of ${part.name}, the tempo${trackName ? (fits ? " and the whole beat" : ", and names the beat only") : ""}. none of your other words, and no voices.`);
+    } catch {
+      setGuestSay("the guest file didn't build here. nothing changed.");
+    }
+  }
+
+  function mergeGuest() {
+    const preview = packPreview, pack = packInRef.current?.pack;
+    if (!preview?.guest || !pack) return;
+    if (guestWas.length > 0 && !guestSure) {
+      setGuestSure(true);
+      return;
+    }
+    const theirs = linesFromBody(preview.body), only = theirs.filter((l) => !parseMarker(l));
+    while (only.length > 0 && !(only[only.length - 1] ?? "").trim()) only.pop();
+    while (only.length > 0 && !(only[0] ?? "").trim()) only.shift();
+    let next: string[], line: number, key = guestTo;
+    if (guestAt) {
+      if (guestWas.length > 0) pushRecovery(`draft before a guest part went in (${title.trim() || "untitled."})`, padSnapshotRef.current);
+      next = [...lines.slice(0, guestAt.from), ...only, ...(guestAt.to < lines.length ? [""] : []), ...lines.slice(guestAt.to)];
+      line = guestAt.from;
+    } else {
+      const base = [...lines];
+      while (base.length > 0 && !(base[base.length - 1] ?? "").trim()) base.pop();
+      const marker = theirs.find((l) => parseMarker(l)) ?? `[${preview.guest.name.replace(/ \d+$/, "") || "verse"} 8 bars]`;
+      next = [...base, "", marker, ...only];
+      line = base.length + 2;
+    }
+    if (bodyFromLines(next).length > 50000) {
+      setPackMsg("with the guest part, this draft would be longer than it can hold. nothing changed.");
+      return;
+    }
+    if (!guestAt) {
+      const ss = parseSections(next), p = planSong({ sections: ss.map((s) => ({ name: s.name, bars: 1, marked: s.markerLine != null, lines: 1 })), barSec: 1, loopBars: 1, hasTrack: false, whole: false, loopStart: 0, loopEnd: 0, duration: 0, beatOffset: 0 });
+      key = p.parts[p.parts.length - 1]?.key ?? "";
+    }
+    const k = voice || newVoiceKey(), sung = voiceIn(pack, k), mineThere = v.takes.some((t) => !t.gone && t.scope === "part" && t.part === key);
+    const picked = Object.values(sung.comp.picks).find(Boolean) ?? sung.takes[sung.takes.length - 1]?.id;
+    packInRef.current = null;
+    setPackPreview(null);
+    setPackMsg("");
+    applyPadEdit(next, { line, offset: 0 }, "the guest part", `the guest part is in.${sung.takes.length ? ` ${sung.takes.length} ${sung.takes.length === 1 ? "take is" : "takes are"} in voice.` : ""}`);
+    if (sung.takes.length) {
+      if (!voice) setVoice(k);
+      void v.takeIn(sung.takes.map((t) => ({ ...t, scope: "part" as const, part: key, kind: "guest" as const, name: `guest. ${t.name}`.slice(0, 80) })), voice ? null : { ...sung.comp, picks: {} }).then(() => {
+        if (!mineThere && picked) vRef.current.pick(key, picked);
+      });
+    }
+    setSheet("write");
+  }
+
 
   /* The pack is built before the tap, while drafts. is open, and
      rebuilt whenever the pad changes. Base64-encoding the
@@ -4516,13 +4696,13 @@ export function App() {
      sheet's permission, so share only ever hands over a pack
      that is already built; if it is still building, it says so
      and the next tap shares. */
-  const packKey = `${snapshot}|${packIncludeAudio ? "audio" : "named"}|${trackFileSize}`;
+  const packKey = `${snapshot}|${packIncludeAudio ? "audio" : "named"}|${trackFileSize}|${v.takes.map((t) => t.id + (t.gone ? "x" : "")).join()}|${JSON.stringify(v.comp)}`;
   const packKeyRef = useRef(packKey);
   packKeyRef.current = packKey;
 
   useEffect(() => {
-    if (sheet !== "drafts" && !depOffer) return;
-    if (!body.trim() && !trackName) {
+    if (sheet !== "drafts" && sheet !== "finish") return;
+    if (!body.trim() && !trackName && !v.takes.some((t) => !t.gone)) {
       packCacheRef.current = null;
       setPackReady(false);
       return;
@@ -4544,6 +4724,7 @@ export function App() {
             text,
           };
           setPackReady(packKeyRef.current === packKey);
+          if (packNotesRef.current.length) setPackMsg(packNotesRef.current.join(" "));
         })
         .catch(() => {
           if (token !== packBuildTokenRef.current) return;
@@ -4559,10 +4740,10 @@ export function App() {
     return () => clearTimeout(timer);
     // buildSongPack reads the pad as it stands; packKey is the trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheet, packKey, depOffer]);
+  }, [sheet, packKey]);
 
   function shareSongPack() {
-    if (!body.trim() && !trackName) {
+    if (!body.trim() && !trackName && !v.takes.some((t) => !t.gone)) {
       setPackMsg("nothing to pack yet. write a line or add the instrumental first.");
       return;
     }
@@ -4605,7 +4786,7 @@ export function App() {
   }
 
   async function downloadSongPack() {
-    if (!body.trim() && !trackName) {
+    if (!body.trim() && !trackName && !v.takes.some((t) => !t.gone)) {
       setPackMsg("nothing to pack yet. write a line or add the instrumental first.");
       return;
     }
@@ -4945,6 +5126,8 @@ export function App() {
         exportedFrom: asString(pack.exportedFrom),
         exportedAt,
         missing: notes,
+        voices: 0,
+        guest: null,
       },
     };
   }
@@ -4965,7 +5148,18 @@ export function App() {
       }
       packInRef.current = { pack: shared.pack, song };
       const result = readSongPack(JSON.stringify(StitchSpine.toDraft(shared.pack)), file.name);
-      if (!("error" in result)) result.preview.missing.push(...shared.warnings);
+      if (!("error" in result)) {
+        result.preview.missing.push(...shared.warnings);
+        const d = shared.pack.extensions?.draft, g = d?.guest, heard = voiceIn(shared.pack, "look");
+        result.preview.voices = heard.takes.length;
+        if (heard.missing) result.preview.missing.push(`${heard.missing} ${heard.missing === 1 ? "take is" : "takes are"} named in the pack but not inside it.`);
+        if (g && typeof g === "object" && typeof g.name === "string") {
+          result.preview.guest = { part: String(g.part ?? "").slice(0, 120), name: g.name.slice(0, 80), song: String(g.song ?? "").slice(0, 120) };
+          const own = vRef.current.plan();
+          setGuestTo(own.marked && own.parts.some((x) => x.key === result.preview.guest?.part) ? result.preview.guest.part : "end");
+          setGuestSure(false);
+        }
+      }
       if ("error" in result) {
         setPackPreview(null);
         setPackMsg(result.error);
@@ -5000,6 +5194,12 @@ export function App() {
       flushSave();
       loadDraft(null);
     }
+    const carried = packInRef.current ? voiceIn(packInRef.current.pack, newVoiceKey()) : null;
+    if (carried?.takes.length) {
+      const k = carried.comp.k;
+      setVoice(k);
+      void vRef.current.takeIn(carried.takes, carried.comp);
+    } else setVoice("");
     if (packInRef.current)
       void keepPack(idRef.current, sessionRef.current, packInRef.current.pack, packInRef.current.song).catch(() => {
         setPackMsg("this draft has the words. what other tools put in the pack couldn't be kept here.");
@@ -5159,6 +5359,8 @@ export function App() {
     );
   }
 
+  const freeUp = v.ask || Boolean(v.pend) || v.mode === "free" || (sheet === "write" && (v.mode === "starting" || v.mode === "ending"));
+  const onPad = sheet === "write";
   const smallButton =
     "border border-[var(--border)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]";
   const toggleButton = (on: boolean) =>
@@ -5255,11 +5457,13 @@ export function App() {
       {/* three destinations. write. is the pad itself; track. and
           drafts. are sheets over it, never squeezing it. */}
       <nav aria-label="draft" className="app-nav shrink-0 border-b border-[var(--border)]">
-        <div className="mx-auto grid w-full app-inner max-w-3xl grid-cols-3 px-3 sm:px-4">
+        <div className="mx-auto grid w-full app-inner max-w-3xl grid-cols-5 px-1 sm:px-4">
           {(
             [
               ["write", "write."],
               ["track", "track."],
+              ["voice", "voice."],
+              ["finish", "finish."],
               ["drafts", "drafts."],
             ] as const
           ).map(([key, label]) => (
@@ -5272,6 +5476,10 @@ export function App() {
                   ? trackUrl
                     ? `track. ${trackName}`
                     : "track. add an instrumental."
+                  : key === "voice"
+                    ? "voice. sing it over the beat, pick the best takes."
+                    : key === "finish"
+                      ? "finish. hear it, make an mp3 or wav, song pack."
                   : key === "drafts"
                     ? "drafts. saved drafts, song pack, import words, take it with you."
                     : "write. the pad."
@@ -5287,7 +5495,7 @@ export function App() {
               {key === "track" && playing && (
                 <span
                   aria-hidden="true"
-                  className="absolute right-3 top-1/2 h-2 w-2 -translate-y-1/2 bg-[var(--brick)]"
+                  className="absolute right-1 top-1/2 h-1.5 w-1.5 -translate-y-1/2 bg-[var(--brick)]"
                 />
               )}
             </button>
@@ -5681,68 +5889,6 @@ export function App() {
                 </div>
               )}
 
-              {depOffer && (
-                <div
-                  aria-label="take this beat to dep"
-                  className="flex flex-col gap-2 border border-[var(--text)] px-3 py-2"
-                >
-                  <p className="text-base">take this beat to dep. too?</p>
-                  <p aria-live="polite" className="text-sm">
-                    the song pack carries {beatLine}{" "}
-                    {loopWhole
-                      ? "whole track loops."
-                      : `loop ${fmtTime(loopStart)}–${fmtTime(loopEnd)}.`}{" "}
-                    {linesFromBody(body).filter((l) => l.trim()).length} lines,{" "}
-                    {packTimings().length} timed{" "}
-                    {packTimings().length === 1 ? "line" : "lines"}
-                    {lineTimings.some((t) => t != null)
-                      ? ` (${lineTimings.filter((t) => t != null).length} with timings from draft)`
-                      : ""}
-                    .{" "}
-                    {trackFileSize > PACK_AUDIO_CAP
-                      ? "the instrumental is over 20 mb, so the pack names it only."
-                      : packIncludeAudio
-                        ? "the instrumental travels inside the pack."
-                        : "the pack names the instrumental only."}{" "}
-                    <span className="text-[var(--dim)]">
-                      nothing syncs. the pack only leaves when you share or
-                      download it, and dep. opens it there.
-                    </span>
-                  </p>
-                  {packMsg && (
-                    <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
-                      {packMsg}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      aria-label={`share the song pack for dep. ${beatLine} words, sections, timings and the instrumental if included.`}
-                      className="bg-[var(--text)] px-4 py-2.5 text-base text-[var(--bg)]"
-                      onClick={() => shareSongPack()}
-                    >
-                      {packBusy ? "building pack." : "share pack for dep."}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={packBusy}
-                      aria-label="download the song pack for dep as a file"
-                      className={`${smallButton} disabled:opacity-40`}
-                      onClick={() => void downloadSongPack()}
-                    >
-                      download pack.
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="not now. keep the beat in draft only."
-                      className="px-2 py-1 text-sm text-[var(--dim)]"
-                      onClick={() => setDepOffer(false)}
-                    >
-                      not now.
-                    </button>
-                  </div>
-                </div>
-              )}
               {detectionStatus === "listening" && (
                 <p aria-live="polite" className="border border-[var(--border)] px-3 py-2 text-base">
                   listening for the tempo.
@@ -6764,9 +6910,35 @@ export function App() {
               selectionRange != null &&
               i >= selectionRange.start.line &&
               i <= selectionRange.end.line;
+            const starters = i === 1 && body.trim() === "" && !trackName && !packPreview && v.takes.length === 0 && v.mode === "" && !v.pend && !v.ask && (
+            <div className="flex flex-wrap items-center gap-x-3 px-3 text-base text-[var(--dim)]">
+              <p className="basis-full pt-1 text-sm">start typing. or</p>
+              <input ref={startWordsRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-label="choose a notes or text file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void f.text().then((x) => (x.trim() ? addWords(parseImportedWords(x).lines, "brought in.") : setBackgroundMsg("that file is empty.")), () => setBackgroundMsg("couldn't read that file. nothing changed.")); }} />
+              <input ref={startBeatRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" aria-label="choose your beat" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void pickTrack(f, { stayOnWrite: true }); }} />
+              <input ref={startMemoRef} type="file" accept="audio/*,.m4a,.mp3,.wav" aria-label="choose a voice memo" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setSheet("voice"); void v.memo(f); } }} />
+              {([
+                ["paste words.", () => void pasteOn()],
+                ["notes file.", () => startWordsRef.current?.click()],
+                ["add your beat.", () => startBeatRef.current?.click()],
+                ["voice memo.", () => startMemoRef.current?.click()],
+                ["or see it with the demo song.", () => { setSheet("drafts"); void StitchSpine.demo().then(pickPackFile, () => setPackMsg("the demo song couldn't be fetched. try again with a signal.")); }],
+              ] as [string, () => void][]).map(([label, go]) => (
+                <button key={label} type="button" className="min-h-11 text-left underline underline-offset-4" onClick={go}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          );
+            const ghosts = i === lastWritten + 1 && (v.mode === "free" || v.mode === "ending") && (
+              <p key="heard" aria-hidden="true" ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="whitespace-pre-wrap px-3 py-1 text-[22px] leading-[1.45] text-[var(--brick-text)]">
+                {[...v.said.lines, v.said.now].filter(Boolean).join("\n") || (v.voiceOnly ? "" : "say it. it lands here.")}
+              </p>
+            );
             return (
+              <Fragment key={i}>
+              {starters}
+              {ghosts}
               <div
-                key={i}
                 className={`grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : showSyllables || showRhymes ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
                   marker && i > 0 ? "mt-5" : ""
                 }`}
@@ -6845,20 +7017,9 @@ export function App() {
                   </span>
                 )}
               </div>
+              </Fragment>
             );
           })}
-          {body.trim() === "" && !trackName && !packPreview && (
-            <button
-              type="button"
-              className="absolute left-4 top-16 min-h-11 px-2 text-left text-base text-[var(--dim)] underline underline-offset-4"
-              onClick={() => {
-                setSheet("drafts");
-                void StitchSpine.demo().then(pickPackFile, () => setPackMsg("the demo song couldn't be fetched. try again with a signal."));
-              }}
-            >
-              or see it with the demo song.
-            </button>
-          )}
         </div>
       </main>
 
@@ -7159,8 +7320,10 @@ export function App() {
         </section>
       )}
 
+      <FreestyleBar v={v} onPad={onPad} />
+
       {/* insert a section */}
-      <div className="app-insert shrink-0 border-t border-[var(--border)]">
+      <div hidden={freeUp} className="app-insert shrink-0 border-t border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
           {focusMarker && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -7272,6 +7435,18 @@ export function App() {
       </div>
 
       </div>
+
+      {sheet === "voice" && <VoiceSheet v={v} env={voiceEnv} finish={() => setSheet("finish")} />}
+      {sheet === "finish" && (
+        <FinishSheet
+          v={v}
+          env={voiceEnv}
+          words={linesFromBody(body).filter((l) => l.trim() && !parseMarker(l)).length}
+          pack={{ ready: packReady, busy: packBusy || !packReady, say: packMsg, share: () => shareSongPack(), download: () => void downloadSongPack() }}
+          gig={gigIt}
+          goVoice={() => setSheet("voice")}
+        />
+      )}
 
       {/* drafts sheet: saved drafts, the one import, take it with
           you, pad settings, and the merge pack demoted at the end. */}
@@ -7538,6 +7713,7 @@ export function App() {
                     {packPreview.timingsCount > 0
                       ? ` ${packPreview.timingsCount} timed ${packPreview.timingsCount === 1 ? "line" : "lines"}, shown in the pad margin and kept when you export again.`
                       : ""}
+                    {packPreview.voices > 0 ? ` ${packPreview.voices} voice ${packPreview.voices === 1 ? "take" : "takes"}.` : ""}
                     {packPreview.audioName
                       ? ` instrumental: ${packPreview.audioName}${packPreview.audioDuration ? `, ${fmtTime(packPreview.audioDuration)}` : ""}${packPreview.audioEmbedded ? ", inside the pack" : ", named only"}.`
                       : ""}
@@ -7557,6 +7733,30 @@ export function App() {
                       {note}
                     </p>
                   ))}
+                  {packPreview.guest && body.trim() !== "" && (
+                    <div className="flex flex-col gap-2 border border-[var(--text)] p-3">
+                      <p className="text-base">
+                        a guest part: {packPreview.guest.name}
+                        {packPreview.guest.song ? ` for ${packPreview.guest.song}` : ""}.
+                      </p>
+                      <label className="flex flex-wrap items-center gap-2 text-sm">
+                        where does it go?
+                        <select aria-label="where the guest part goes" value={guestTo} onChange={(e) => { setGuestTo(e.target.value); setGuestSure(false); }} className="min-h-11 min-w-0 flex-1 border border-[var(--border)] bg-transparent px-2 text-base">
+                          {v.plan().marked && v.plan().parts.map((x) => <option key={x.key} value={x.key}>in {x.name}.</option>)}
+                          <option value="end">at the end, as a new part.</option>
+                        </select>
+                      </label>
+                      {guestWas.length > 0 && (
+                        <p className="whitespace-pre-wrap text-sm">
+                          <span className="text-[var(--brick-text)]">{guestSure ? "tap again to swap these out. a copy goes to recovery." : "there now:"}</span>
+                          {"\n" + guestWas.join("\n")}
+                        </p>
+                      )}
+                      <button type="button" className="bg-[var(--text)] px-3 py-3 text-base text-[var(--bg)]" onClick={mergeGuest}>
+                        {guestWas.length > 0 ? (guestSure ? "swap them." : "put the guest part here.") : "add it to this draft."}
+                      </button>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
                     <button
                       type="button"
@@ -7598,6 +7798,33 @@ export function App() {
                   {packMsg}
                 </p>
               )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <h2 className="text-base">guest verse.</h2>
+              <p className="text-sm text-[var(--dim)]">
+                give another writer one part. they open the file in draft., write
+                it or say it, and send their song pack back. no account. you look
+                before anything goes in.
+              </p>
+              {v.plan().marked ? (
+                <>
+                  <label className="flex flex-wrap items-center gap-2 text-sm">
+                    which part?
+                    <select aria-label="which part the guest gets" value={guestKey} onChange={(e) => { setGuestPart(e.target.value); setGuestFile(null); setGuestSay(""); }} className="min-h-11 min-w-0 flex-1 border border-[var(--border)] bg-transparent px-2 text-base">
+                      {v.plan().parts.map((x) => <option key={x.key} value={x.key}>{x.name}. {x.bars} bars.</option>)}
+                    </select>
+                  </label>
+                  {!guestFile ? (
+                    <button type="button" className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)]" onClick={() => void makeGuest()}>make the guest file.</button>
+                  ) : (
+                    <button type="button" className="bg-[var(--text)] px-2 py-2.5 text-base text-[var(--bg)]" onClick={() => void StitchSpine.send(guestFile).then((x) => setGuestSay(x.say))}>send {guestFile.name}.</button>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm">mark a part first: + verse. on the pad.</p>
+              )}
+              {guestSay && <p aria-live="polite" className="text-sm text-[var(--brick-text)]">{guestSay}</p>}
             </div>
 
             <div className="flex flex-col gap-2">
@@ -7857,7 +8084,7 @@ export function App() {
       </div>
 
       {/* tempo and loop length, one quiet row above the dock */}
-      <div className="app-footer shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+      <div hidden={freeUp || sheet === "voice" || sheet === "finish"} className="app-footer shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl items-stretch gap-2 px-3 py-1.5 sm:px-4">
           <div className="flex items-stretch border border-[var(--border)]">
             <button
@@ -7957,17 +8184,18 @@ export function App() {
           primary. write. is ink and always lands back in the pad.
           start again. sits between them, always in thumb reach on
           the phone and always visible on the laptop. */}
-      <div className="app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+      <div hidden={freeUp} className="app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
         <div className="mx-auto grid w-full app-inner max-w-3xl grid-cols-[1fr_auto_1fr] gap-2 px-3 py-2 sm:px-4">
           <button
             type="button"
-            aria-label="write. back to the writing pad."
-            onClick={goWrite}
-            className="app-big-btn flex items-center justify-center gap-3 bg-[var(--text)] px-4 py-4 text-[var(--bg)]"
+            aria-label={onPad ? "freestyle. say it over the beat, and it becomes words." : "write. back to the writing pad."}
+            disabled={onPad && (freeUp || v.mode === "rec" || v.mode === "mix")}
+            onClick={onPad ? () => void v.freestyle() : goWrite}
+            className="app-big-btn flex min-w-0 items-center justify-center gap-3 bg-[var(--text)] px-2 py-4 text-[var(--bg)] disabled:opacity-40"
           >
-            <span className="app-big-label text-2xl leading-none min-[480px]:text-3xl">write.</span>
+            <span className="app-big-label text-2xl leading-none min-[480px]:text-3xl">{onPad ? "freestyle." : "write."}</span>
             <span className="app-big-sub hidden text-sm min-[480px]:block">
-              {trackUrl && playing ? "track keeps playing." : "the pad."}
+              {onPad ? "say it." : trackUrl && playing ? "track keeps playing." : "the pad."}
             </span>
           </button>
           <button
