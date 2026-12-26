@@ -1,4 +1,4 @@
-// draft., the writing itself: the look, just the words, the finish coach, and saying a button instead of tapping it. node stitch/tests/drafting.e2e.js [look|just|rhyme|coach|say|day]
+// draft., the writing itself: the look, just the words, the finish coach, and saying a button instead of tapping it. node stitch/tests/drafting.e2e.js [look|just|rhyme|coach|say]
 const{run,wav,until,sleep,DB,ROOT}=require('./lib.js'),fs=require('fs'),path=require('path');
 const only=process.argv[2]||'',b=(p,n)=>p.getByRole('button',{name:n,exact:true}),tab=(p,n)=>p.locator('nav.app-nav button',{hasText:n}).click(),txt=p=>p.evaluate(()=>document.body.innerText);
 const saved=p=>until(p,()=>/(^|\n)saved\./.test(document.body.innerText)),pad=p=>p.evaluate(()=>[...document.querySelectorAll('main textarea')].map(x=>x.value).join('\n').replace(/\n+$/,''));
