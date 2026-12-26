@@ -2876,16 +2876,35 @@ export function App() {
     laneFade(ctx);
     return true;
   }
+  const waitRef = useRef(0); // pause. while waiting means don't start
+  const openingRef = useRef<Promise<void> | null>(null); // the beat, while it's being opened
   function switchVoice(on: boolean) {
     withVoiceRef.current = on;
     setWithVoice(on);
-    if (on && trackUrlStateRef.current && !bufferRef.current) {
+    if (on && trackUrlRef.current && !bufferRef.current) {
+      const url = trackUrlRef.current, opening = openingRef.current, turn = ++waitRef.current;
+      if (opening) {
+        // tapped before the beat was ready: it starts by itself when it is, if you still want it
+        const say = "the beat is still loading. it plays in a moment.";
+        ensureAudioCtx();
+        setBackgroundMsg(say);
+        void opening.then(() => {
+          setBackgroundMsg((m) => (m === say ? "" : m));
+          if (withVoiceRef.current && trackUrlRef.current === url && waitRef.current === turn) switchRef.current(true);
+        });
+        return;
+      }
       setBackgroundMsg("this browser can only play that beat on its own. an mp3 or wav of it will play with your voice.");
       return;
     }
     if (!intendedRef.current) {
       startLoop();
       return;
+    }
+    // it began before the beat was ready, so on a player that can't carry the voice. go on from the same place on the one that can
+    if (on && bufferRef.current && engineRef.current === "element") {
+      desiredPosRef.current = currentTrackPos();
+      return startLoop();
     }
     const ctx = audioRef.current;
     if (!ctx) return;
@@ -2894,6 +2913,9 @@ export function App() {
       if (!ok) setBackgroundMsg("no take is kept for this part yet. voice. at the bottom records one.");
     });
   }
+
+  const switchRef = useRef(switchVoice);
+  switchRef.current = switchVoice;
 
   // Start (or restart) the buffer at a position. The start is
   // scheduled a breath ahead on the audio clock so the first
@@ -3116,6 +3138,7 @@ export function App() {
   }
 
   function stopLoop() {
+    waitRef.current++;
     intendedRef.current = false;
     const pos = currentTrackPos();
     stopWebAudio();
@@ -3635,6 +3658,8 @@ export function App() {
     }
     // Decode locally for the waveform and seamless region looping.
     // If the format won't decode, the plain audio element still plays it.
+    let opened = () => {};
+    const opening = (openingRef.current = new Promise<void>((done) => (opened = done)));
     try {
       const ctx = ensureAudioCtx();
       if (!ctx) {
@@ -3647,6 +3672,7 @@ export function App() {
       const buffer = await ctx.decodeAudioData(bytes.slice(0));
       if (trackUrlRef.current !== url) return;
       bufferRef.current = buffer;
+      opened();
       setTrackDuration(buffer.duration);
       // A restored loop or first beat can point past the end of
       // this file (a different take, a trimmed export). Pull it
@@ -3716,6 +3742,9 @@ export function App() {
     } catch {
       /* element fallback: plays, but no waveform and no tempo guess */
       if (trackUrlRef.current === url) setDetectionStatus("failed");
+    } finally {
+      opened();
+      if (openingRef.current === opening) openingRef.current = null;
     }
   }
 
