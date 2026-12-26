@@ -20,8 +20,8 @@
 <link rel="preload" href="/stitch/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/stitch/fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Jost";font-weight:400 500;font-display:swap;src:url("/stitch/fonts/jost-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}[hidden].pb-steps{display:none!important}
-#addBtn{background:#8a5240;border-color:#8a5240;color:#e8e2d8}
-.ss-home img{filter:none}html.onstage .ss-bar{display:none!important}
+#addBtn{background:var(--own-mk,#8a5240);border-color:var(--own-mk,#8a5240);color:var(--own-on,#e8e2d8)}
+.ss-home img{filter:none}html.onstage .ss-bar{display:none!important}.top{--ss-ink:var(--ink);--ss-bg:var(--bg);--ss-line:var(--edge);--ss-dim:var(--dim);--ss-mark:var(--acc)}
 @media (max-width:640px){.top .brand{flex:1 1 auto;flex-basis:auto}.top .acc{position:static!important;order:0}.top .tabs{order:5;flex:1 0 100%}}
 </style>
 <style>
@@ -113,12 +113,13 @@ main.tabpane{padding-top:18px;padding-bottom:64px}
 .setlist li.empty{display:block;color:var(--ink);padding:18px 0;font-size:18px;line-height:1.4}
 .setlist li.empty .bar{margin:12px 0 0}
 @media (max-width:560px){.setlist li{grid-template-columns:1.8em minmax(0,1fr)}.setlist .acts{grid-column:2}}
+html.bigtext .setlist .acts,html.bigtext .seg{flex-wrap:wrap}
 .lib{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--edge)}
 .lib li{flex-wrap:wrap;row-gap:4px}.lib li>span:first-child{flex:1 1 9em;min-width:9em;font-weight:500}
 .lib li .in{flex:1 1 auto;font-size:15px;color:var(--dim);white-space:nowrap}
 .lib li button{flex:none;min-height:36px;padding:4px 10px;font-size:14px}
 .lib li button+button{border-left:0}
-.lib li button.on{border-color:var(--acc);color:var(--acc)}
+.lib li button.on{border-color:var(--acc);color:var(--acc)}.lib li button.on[aria-pressed=true]{color:var(--bg)}
 .lib li.none{color:var(--ink);display:block;font-size:17px;padding:12px 0}
 .lib .tag{display:inline-block;font-size:13px;font-weight:500;border:1px solid var(--acc);color:var(--acc);padding:0 6px;margin-left:6px;vertical-align:2px;letter-spacing:.04em}
 h2.sh{display:flex;align-items:baseline;gap:8px}h2.sh small{font-size:15px;font-weight:400}
@@ -272,13 +273,16 @@ label.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-s
 .dkloud{list-style:none;margin:0;padding:0;border-top:1px solid var(--edge)}
 .dkloud li{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--edge);font-size:15px}
 .dkloud li b{font-weight:500;flex:1 1 9em}
+.dkloud li .lurch{color:var(--ink)!important;border-left:3px solid var(--acc);padding-left:8px}
 .dkloud li span{color:var(--dim);font-variant-numeric:tabular-nums}
 .midimap li code{font-family:inherit;color:var(--dim);font-size:14px;min-width:5em}
 .midimap li button{min-height:36px;padding:4px 10px}
 .midimap li button.learn{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 
 /* ---------- on stage ---------- */
-html.onstage,html.onstage body{background:#231a15}
+html.onstage,html.onstage body{background:var(--stage-bg,#231a15);overscroll-behavior:none}
+.lkc{display:inline-flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.lkc input{width:56px;height:44px;padding:4px;border:1px solid var(--ink);background:transparent}
+.tabpane:not(#tStage)>.wrap{zoom:var(--big,1)}
 #tStage{padding-top:0;padding-bottom:0;min-height:calc(100svh - var(--toph,64px));background:var(--bg);color:var(--ink)}
 .stage{display:grid;grid-template-rows:auto auto auto auto minmax(140px,1fr) auto auto auto auto;gap:10px;height:auto;min-height:calc(100svh - var(--toph,64px));padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 /* a minimum, never a fixed height: with a fixed one, when it didn't all fit, the grid squashed the chord line and the words nudge to a sliver
@@ -328,7 +332,7 @@ html.onair .stage{height:auto;min-height:100svh;padding-top:calc(env(safe-area-i
 .lyr{position:relative;overflow:hidden;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent)}
 .lyr .ln.far{visibility:hidden}
 .lyr .roll{position:absolute;left:0;right:0;top:0;transition:transform .32s ease-out;will-change:transform}
-.lyr .ln{padding:.24em 0;font-size:calc(var(--ls,1) * clamp(22px,4.8vw,40px));line-height:1.25;color:var(--dim);opacity:.55;text-transform:none;transition:opacity .2s,color .2s}
+.lyr .ln{padding:.24em 0;font-size:calc(var(--ls,1) * clamp(22px,4.8vw,40px));line-height:1.25;color:var(--dim);opacity:var(--ahead,.8);text-transform:none;transition:opacity .2s,color .2s}
 .lyr .ln.past{opacity:.28}
 .lyr .ln.cur{opacity:1;color:var(--ink);font-size:calc(var(--ls,1) * clamp(36px,9.4vw,84px));font-weight:500;line-height:1.15}
 .lyr .ln.wa{color:var(--va)}.lyr .ln.wb{color:var(--vb)}.lyr .ln.wab{color:var(--vab)}
@@ -424,7 +428,7 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
    the levels come from the dim setting (--n-*), set on this device */
 html.nightstage.onstage,html.nightstage.onstage body{background:#000}
 html.nightstage .night{--bg:#000;--face:#000;--face2:#0c0a09;--ink:var(--n-ink);--dim:var(--n-dim);--edge:var(--n-edge);--acc:var(--n-ink);--onb:#000;--va:var(--n-ink);--vb:var(--n-ink);--vab:var(--n-ink)}
-html.nightstage .lyr .ln{opacity:.6}html.nightstage .lyr .ln.past{opacity:.35}
+html.nightstage .lyr .ln{opacity:.6}html:not(.nightstage) .lyr .ln.wa,html:not(.nightstage) .lyr .ln.wb,html:not(.nightstage) .lyr .ln.wab{--ahead:1}html.nightstage .lyr .ln.past{opacity:.35}
 html.nightstage .lyr .ln.cur{opacity:1;color:var(--n-brick)!important}
 html.nightstage .lyr .ln.cur .w{opacity:.8}html.nightstage .lyr .ln.cur .w.sung,html.nightstage .lyr .ln.cur.nowords .w{opacity:1}
 html.nightstage .lyr .ln.cur+.ln{opacity:1;color:var(--n-ink)}html.nightstage .lyr .ln.soon{opacity:1;color:var(--n-ink)!important}
@@ -486,7 +490,7 @@ html.nightstage #nightBtn,html.nightstage #nightBtn[aria-pressed=true]{backgroun
 @media (max-width:340px){.moves button{font-size:13px!important}.st-top{gap:4px;font-size:13px}.st-top button{padding:6px 6px;font-size:13px}.st-top #stCount{min-width:50px}.st-top #lockBtn{min-width:56px}.trans button{font-size:16px}.trans #stPlay{font-size:24px}.trans #stStop{font-size:18px}.trans button small{font-size:11px}.moves button{font-size:15px}}
 
 /* the words window (a second screen) */
-html.prompter,html.prompter body{background:#231a15}
+html.prompter,html.prompter body{background:var(--stage-bg,#231a15)}
 html.prompter .top,html.prompter .tabpane{display:none!important}
 #tPrompt{height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:12px;background:var(--bg);color:var(--ink)}
 #tPrompt .bar{margin:0;font-size:15px;color:var(--dim)}
@@ -863,6 +867,15 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <p class="note" id="calOut"></p>
  </div>
 
+ <h2 id="lookH">look</h2>
+ <div class="opts" id="lookBox">
+  <div class="opt"><span>the stage</span><span class="seg" id="lkStage" role="group" aria-label="Colours on stage"><button data-v="dark">dark</button><button data-v="plain">high contrast</button><button data-v="paper">paper</button><button data-v="own">your own</button></span>
+   <small>dark is the usual one. high contrast is white on black. paper is for outside in the sun. night, on the stage itself, dims whichever you pick.</small></div>
+  <div class="opt"><span>the other screens</span><span class="seg" id="lkPage" role="group" aria-label="Colours on the other screens"><button data-v="auto">as the phone</button><button data-v="paper">paper</button><button data-v="dark">dark</button><button data-v="own">your own</button></span></div>
+  <div class="opt" id="lkOwn" hidden><span>your colours</span><span class="lkc"><label><input type="color" id="lkBg"> page</label><label><input type="color" id="lkTx"> words</label><label><input type="color" id="lkMk"> marker</label><button id="lkRe">start these again</button></span><small id="lkSay" role="status"></small></div>
+  <div class="opt"><span>text on the other screens</span><span class="seg" id="lkBig" role="group" aria-label="Text size"><button data-v="1">normal</button><button data-v="1.2">large</button><button data-v="1.4">largest</button></span><small>the words on stage have their own size, just below.</small></div>
+ </div>
+
  <h2>words on stage</h2>
  <div class="opts">
   <div class="opt"><span>size</span><span class="seg" id="sizeSeg" role="group" aria-label="Words size"><button data-v=".8">small</button><button data-v="1">medium</button><button data-v="1.3">big</button><button data-v="1.6">huge</button></span></div>
@@ -933,7 +946,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <div class="stage g">
   <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stRemote" hidden title="A phone remote">phone</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="cdBtn" aria-pressed="false" title="A big countdown to the end of this song, and what's next">countdown</button><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
-  <div class="st-prog" id="stProg" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
+  <div class="st-prog" id="stProg" role="group" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
   <div class="st-state"><span class="sec" id="stSec" hidden aria-live="off"></span><span class="pa" id="stPa" hidden aria-live="off"></span><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="wsync" id="wsync" hidden role="group" aria-label="move the words to match the sound"><button id="wsDn" aria-label="words sooner">−</button><output id="wsOut" aria-live="polite">on time</output><button id="wsUp" aria-label="words later">+</button><button id="wsNow" title="Tap just as a line starts: the words line up with it, kept with the song">now</button></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
   <button class="st-stall" id="stStall" hidden>the sound isn't playing. tap here to start it.</button>
   <div class="lyr" id="stLyr"></div>
@@ -1035,6 +1048,26 @@ const PAD_DEF=['horn','siren','laser','boom','scratch','riser','cheer','clap'];
 const PAD_KEYS='asdfghjk';
 if(!Array.isArray(S.pads)||S.pads.length!==8)S.pads=PAD_DEF.map(k=>({src:k,name:'',vol:.8,mode:'shot',q:false}));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- look: the stage is dark unless you say so. whatever you pick, every word on it can be read ---------- */
+const LK={paper:{bg:'#e8e2d8',tx:'#231a15',mk:'#8a5240'},dark:{bg:'#231a15',tx:'#e8e2d8',mk:'#d39a83'},plain:{bg:'#000000',tx:'#ffffff',mk:'#ffd34d'}};
+if(!S.look||typeof S.look!=='object')S.look={};
+const lkOwn=()=>{const o=S.look.own||{},ok=x=>/^#[0-9a-f]{6}$/i.test(x);return{bg:ok(o.bg)?o.bg:LK.paper.bg,tx:ok(o.tx)?o.tx:LK.paper.tx,mk:ok(o.mk)?o.mk:LK.paper.mk}};
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHx=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),blend=(a,b,k)=>{const x=hx(a),y=hx(b);return toHx(x.map((v,i)=>v*k+y[i]*(1-k)))};
+const lumi=h=>{const[a,b,c]=hx(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*a+.7152*b+.0722*c},ratio=(a,b)=>{const x=lumi(a),y=lumi(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+/* moved towards black or white, only as far as it takes to read on all of these */
+const legible=(c,on,need)=>{const low=x=>Math.min(...on.map(b=>ratio(x,b)));if(low(c)>=need)return c;const to=low('#ffffff')>low('#000000')?'#ffffff':'#000000';for(let k=.95;k>0;k-=.05){const x=blend(c,to,k);if(low(x)>=need)return x}return to};
+function lookVars(o){const f2=blend(o.tx,o.bg,.09),on=[o.bg,f2],tx=legible(o.tx,on,4.6),dk=lumi(o.bg)<.18;return{'--bg':o.bg,'--face':o.bg,'--face2':f2,'--edge':blend(tx,o.bg,.24),'--ink':tx,'--dim':legible(blend(tx,o.bg,.78),on,4.6),'--acc':legible(o.mk,on,4.6),'--onb':o.bg,'--va':legible(o.mk,on,4.6),'--vb':legible(dk?'#94b6cf':'#3c5d76',on,4.6),'--vab':legible(dk?'#d8c36a':'#6b5c16',on,4.6),'color-scheme':dk?'dark':'light'}}
+const lookOf=(k,stage)=>k==='own'?lkOwn():LK[k]||(stage?LK.dark:null);
+function lookBar(stage,dark){const o=stage?lookOf(S.look.stage||'dark',true):lookOf(S.look.page||'auto')||(dark?LK.dark:LK.paper);return stage&&S.night?'#000000':o.bg}
+function lookPaint(){const L=S.look,css=o=>Object.entries(lookVars(o)).map(([k,v])=>k+':'+v).join(';'),pg=lookOf(L.page||'auto'),st=(L.stage||'dark')!=='dark'?lookOf(L.stage,true):null;let el=document.getElementById('lookCss');if(!el){el=document.createElement('style');el.id='lookCss';document.head.append(el)}
+ /* the plain ones stay exactly as drawn: nothing is written over them */
+ let x='';if(pg)x+=':root{'+(L.page==='own'?css(pg)+';--own-mk:'+pg.mk+';--own-on:'+legible(pg.bg,[pg.mk],4.6):'')+'}';if(L.page==='paper')x+=':root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#4a413a;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#3c5d76;--vab:#6b5c16}';
+ if(L.page==='dark')x+=':root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}';
+ if(st)x+='.night{'+css(st)+'}:root{--stage-bg:'+st.bg+'}';x+=':root{--big:'+([1.2,1.4].includes(+L.big)?+L.big:1)+'}';
+ el.textContent=x;document.documentElement.classList.toggle('bigtext',+L.big>1)}
+lookPaint();
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)try{const o=JSON.parse(e.newValue);if(PROMPTER||COUNTER){S.look=o.look||{};lookPaint()}}catch(x){}});
 
 /* ---------- storage: songs, their audio and the sets live in indexeddb ---------- */
 const db=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('dc-stage',1);
@@ -1495,7 +1528,7 @@ function showTab(t){if(document.documentElement.classList.contains('locked')&&t!
  for(const b of $$('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
  $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tLearn').hidden=t!=='learn';$('#tCheck').hidden=t!=='check';$('#tGig').hidden=t!=='gig';if(t==='gig')gigEnter();else if(gigBag)gigBag.leave();$('#tStage').hidden=t!=='stage';
  document.documentElement.classList.toggle('onstage',t==='stage');$('.top').classList.toggle('night',t==='stage');
- $$('meta[name=theme-color]').forEach(m=>m.setAttribute('content',t==='stage'?'#231a15':(m.media.includes('dark')?'#231a15':'#e8e2d8')));
+ $$('meta[name=theme-color]').forEach(m=>m.setAttribute('content',lookBar(t==='stage',m.media.includes('dark'))));
  if(t!=='learn'){if(tr.on||rec.on)trStop();stopTake()}if(t==='song')paintSong();if(t==='learn')paintLearn();if(t==='check'){runChecks();deskPaint()}if(t==='set')paintSet();
  if(t==='stage'){stageEnter()}else stageLeave();
  scrollTo(0,0)}
@@ -2665,7 +2698,7 @@ function paintMidi(){const ul=$('#midiMap');ul.innerHTML='';for(const a of ['go'
  li.querySelector('button').onclick=()=>{if(!(window.dcMidi&&dcMidi.on))$('#midiBtn').click();learn=learn===a?null:a;paintMidi()};ul.append(li)}}
 
 /* ---------- check screen ---------- */
-const HAND=[['dnd','do not disturb or airplane mode is on','a call or an alarm cuts the sound.'],['power','charger in, or plenty of battery','and low power mode off.'],['vol','device volume all the way up','then set the level on the desk.'],['cable','cable pushed all the way in','or bluetooth paired and tried.'],['sound','played a few seconds through the pa','so you know it all comes out.']];
+const HAND=[['dnd','do not disturb or airplane mode is on','a call or an alarm cuts the sound.'],['power','charger in, or plenty of battery','and low power mode off.'],['vol','device volume all the way up','then set the level on the desk.'],['cable','cable pushed all the way in','or bluetooth paired and tried.'],['sound','played a few seconds through the pa','so you know it all comes out.'],['spare','a spare cable and your backup are with you','a second device with tonight\'s set on it, or the file somewhere you can reach with no signal.']];
 const today=new Date().toDateString();if(!S.ticks||S.ticks.day!==today){S.ticks={day:today};save()}
 let checking=0;
 async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const its=items(),sig=setSig();
@@ -2690,6 +2723,8 @@ async function runChecks(){const n=++checking,ul=$('#autoChecks'),res=[];const i
   res.push(offOK?['ok','saved for offline','everything dep. needs is on this device. no signal needed.']:!('serviceWorker' in navigator)||window.offNo?['bad','this browser can\'t keep dep. for offline','with no signal, dep. won\'t open here. open dep. in safari on an iphone or ipad, or in chrome on anything else, not in a private window or inside another app. your songs don\'t move across by themselves: save your set to a file here first.','check again',()=>{checkOff();runChecks()}]:navigator.onLine===false?['bad','not saved for offline yet','there\'s no signal right now, so it can\'t save. find wifi or signal, keep dep. open for a few seconds, then check again.','check again',()=>{checkOff();runChecks()}]:['bad','not saved for offline yet','keep dep. open with signal for a few seconds, then check again. if it stays like this, reload the page once with signal.','check again',()=>{checkOff();setTimeout(runChecks,1500)}]);
   const home=isHome(),fix=instCan?'install dep. and it opens full screen from its own icon.':isIOS?'tap the share button, then add to home screen. from then on, open dep. from that icon.':'your browser\'s menu has install, or add to home screen.',wipes=!kept&&isWK?'until it is, this browser can delete your songs if you don\'t open dep. for 7 days. ':!kept?'this browser can clear your songs if the device runs short of space. keep a saved set too. ':'';
   res.push(home?['ok','on the home screen','it opens full screen, and your songs are kept.'+used]:[homeNeed()?'bad':'say',homeNeed()?'not on the home screen':'not installed. fine on a laptop',wipes+fix,instCan?'install dep.':'show me how',instCan?doInstall:()=>{paintInstall();openMore('#instOpt')}])}
+ if(its.length>1){const un=its.map(i=>song(i.id)).filter(x=>x.lufs==null).length,lu=lurches();if(un<its.length)res.push(lu.length?['say','the level jumps between songs',esc(lu.slice(0,3).map(j=>j.b.name+' comes in '+Math.abs(Math.round(j.d))+' db '+(j.d>0?'louder':'quieter')+' than '+j.a.name).join('. '))+'. the gig bag listens to the set and shows you new levels before anything changes.','listen to the set',toLoud]:['ok','no big jumps in level','the songs come out close to each other, loudness evening and your own levels counted in.'])}
+ {const g=gigOut(gigInfo()),day=g&&g.leaveHomeAt&&new Date(g.leaveHomeAt);if(day&&day>Date.now()-864e5)res.push(['ok','leave home at '+g.leaveHomeAt.slice(11),(day.toDateString()===new Date().toDateString()?'tonight':day.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'}).toLowerCase())+(g.venue?', for '+esc(g.venue):'')+'. what to pack is in the gig bag.','open the gig bag',()=>showTab('gig')])}
  /* the click: on both sides it goes out with the music, so the room hears it too */
  if(S.click&&S.clickSide!=='l'&&S.clickSide!=='r')res.push(['bad','the click goes out with the music','on both sides, the room hears it too. send it to one side and take that side to your ears only.','send it to one side',()=>openMore('#clickOpt')]);
  /* the battery, where the browser says (chrome on android and laptops. iphones don't, so it stays a tick below) */
@@ -2728,6 +2763,10 @@ $('#chkRun').onclick=runChecks;
 /* sound */
 /* a row of choices: the one picked is lit, and the light moves with the tap, before anything else runs */
 function segPick(sel,val,fn){const bs=$$(sel+' button');bs.forEach(b=>{b.setAttribute('aria-pressed',String(String(b.dataset.v)===String(val)));b.onclick=()=>{bs.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b.dataset.v)}})}
+function paintLook(){const L=S.look,put=(k,v)=>{L[k]=v;save();lookPaint();paintLook();for(const m of $$('meta[name=theme-color]'))m.setAttribute('content',lookBar(tab==='stage',m.media.includes('dark')));sizeCv();drawWave();lv.refit()},own=L.stage==='own'||L.page==='own',c=lkOwn();
+ segPick('#lkStage',L.stage||'dark',v=>put('stage',v));segPick('#lkPage',L.page||'auto',v=>put('page',v));segPick('#lkBig',String(L.big||1),v=>put('big',+v));$('#lkOwn').hidden=!own;
+ for(const[id,k]of [['#lkBg','bg'],['#lkTx','tx'],['#lkMk','mk']]){const e=$(id);if(e.value!==c[k])e.value=c[k];e.oninput=()=>put('own',{...lkOwn(),[k]:e.value.toLowerCase()})}
+ $('#lkRe').onclick=()=>put('own',undefined);const v=lookVars(c);$('#lkSay').textContent=own&&v['--ink']!==c.tx?'those two are too close to read, so the words are shown a bit '+(lumi(v['--ink'])>lumi(c.tx)?'lighter':'darker')+'.':'the page, the words, and the colour for what\'s sounding.'}
 function paintOpts(){segPick('#tgtSeg',S.target==null?'off':S.target,v=>{S.target=v==='off'?null:+v;save();for(const id of inWorklet.keys()){const sg=song(id);if(sg)pushMeta(sg)}paintOpts();paintTonight();if(edId&&ed())paintTrim()});
  $('#monoBtn').setAttribute('aria-pressed',S.mono);$('#mstr').value=Math.round(S.master*100);
  const split=S.clickSide==='l'||S.clickSide==='r';$('#monoBtn').disabled=split;
@@ -2760,7 +2799,11 @@ function deskPaint(){if(!$('#fdTrk'))return;const trk=S.trk==null?1:+S.trk,fx=S.
  /* what loudness evening changed, song by song, in plain numbers */
  const on=S.target!=null;$('#dkLoudN').textContent=on?'every song is evened out to '+String(S.target).replace('-','−')+' lufs, then your level for the song goes on top. change the target in more settings, sound.':'loudness evening is off, so songs play as they are, plus your level for each song. turn it on in more settings, sound.';
  $('#dkLoud').innerHTML=its.map(it=>{const x=song(it.id),ev=on&&x.lufs!=null?clamp(S.target-x.lufs,-24,12):0,tr=x.trim||0;
-  return '<li><b>'+esc(x.name)+'</b><span>'+(x.lufs==null?'not measured':'measured '+String(x.lufs).replace('-','−')+' lufs')+'</span><span>'+(on&&x.lufs!=null?'evened '+sdb(ev):'')+(tr?(on&&x.lufs!=null?', ':'')+'yours '+sdb(tr):'')+(!ev&&!tr?'unchanged':'')+'</span>'+(x.lufs!=null?'<span>plays at '+String(Math.round((x.lufs+ev+tr)*10)/10).replace('-','−')+' lufs</span>':'')+'</li>'}).join('')||'<li><span>no songs in this set yet.</span></li>'}
+  return '<li><b>'+esc(x.name)+'</b><span>'+(x.lufs==null?'not measured':'measured '+String(x.lufs).replace('-','−')+' lufs')+'</span><span>'+(on&&x.lufs!=null?'evened '+sdb(ev):'')+(tr?(on&&x.lufs!=null?', ':'')+'yours '+sdb(tr):'')+(!ev&&!tr?'unchanged':'')+'</span>'+(x.lufs!=null?'<span>plays at '+String(Math.round((x.lufs+ev+tr)*10)/10).replace('-','−')+' lufs</span>':'')+(()=>{const j=lurches().find(j=>j.b===x);return j?'<span class="lurch">'+Math.abs(Math.round(j.d))+' db '+(j.d>0?'louder':'quieter')+' than the one before</span>':''})()+'</li>'}).join('')||'<li><span>no songs in this set yet.</span></li>'}
+/* what each song plays at once the evening and your own level are counted in, and where one lands hard after another. skipped songs aren't in it */
+const LURCH=4,playsAt=x=>x.lufs==null?null:x.lufs+(S.target!=null?clamp(S.target-x.lufs,-24,12):0)+(+x.trim||0);
+function lurches(){const out=[],its=items();for(let i=1;i<its.length;i++){const a=song(its[i-1].id),b=song(its[i].id),x=playsAt(a),y=playsAt(b);if(x!=null&&y!=null&&a!==b&&Math.abs(y-x)>=LURCH)out.push({a,b,d:y-x})}return out}
+function toLoud(){showTab('gig');const go=n=>{const h=document.querySelector('#gigHost'),r=h&&(h.shadowRoot||h),el=r&&r.querySelector('#dep');if(el&&el.offsetHeight)el.scrollIntoView({block:'start'});else if(n)setTimeout(()=>go(n-1),200)};go(20)}
 function deskSave(sg){saveSong(sg);pushMeta(sg);deskPaint();if(edId===sg.id&&ed())paintTrim()}
 $('#dkSong').onchange=e=>{dkId=e.target.value;deskPaint()};
 const dkStep=(k,d,lo,hi)=>()=>{const sg=deskSong();if(!sg)return;sg[k]=clamp((+sg[k]||0)+d,lo,hi);deskSave(sg)};
@@ -2769,7 +2812,7 @@ $('#dkLoDn').onclick=dkStep('lo',-1,-6,6);$('#dkLoUp').onclick=dkStep('lo',1,-6,
 $('#fdTrk').oninput=e=>{S.trk=+e.target.value/100;save();send({t:'mix',trk:S.trk});deskPaint()};
 $('#fdFx').oninput=e=>{S.fx=+e.target.value/100;save();send({t:'mix',fx:S.fx});deskPaint()};
 $('#fdClk').oninput=e=>{S.clickVol=+e.target.value/100;save();sendClick();paintOpts()};
-{const po=paintOpts;paintOpts=function(){po.apply(this,arguments);deskPaint()}}
+{const po=paintOpts;paintOpts=function(){po.apply(this,arguments);deskPaint();paintLook()}}
 $('#mirBtn').onclick=()=>{S.mirror=!S.mirror;save();paintOpts();paintStage(true)};
 $('#latAuto').onclick=()=>{S.lat=S.lat==null?Math.round(delay()*1000):null;save();paintOpts()};
 $('#latDn').onclick=()=>{S.lat=Math.max(0,(S.lat==null?Math.round(delay()*1000):S.lat)-10);save();paintOpts()};
