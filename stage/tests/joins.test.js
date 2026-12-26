@@ -1,0 +1,14 @@
+// songs joined up: a hard cut, a crossfade and an intro to talk over, handed over by the sound itself. node --test stage/tests/joins.test.js
+const test=require('node:test'),A=require('node:assert');
+global.sampleRate=48000;const{StageEngine}=require('../engine.js');const SR=48000;
+const flat=(v,s)=>new Int16Array(Math.round(SR*s)).fill(Math.round(v*32767));
+function rig(a=[.2,4],b=[.4,8],bpm=120){const e=new StageEngine(),got=[];e.port.postMessage=m=>got.push(m);for(const[id,L]of [['a',flat(...a)],['b',flat(...b)]])e.msg({t:'load',id,bpm,off:0,tracks:[{L,R:L,on:true}]});e.msg({t:'cue',id:'a',s:0});
+ const run=sec=>{const n=Math.round(sec*SR/128),o=new Float32Array(n*128);for(let i=0;i<n;i++){const l=new Float32Array(128),r=new Float32Array(128);e.process([],[[l,r]]);o.set(l,i*128)}return o};return{e,run,evs:t=>got.filter(m=>m.t===t),got}}
+const near=(x,y,d=.004)=>A.ok(Math.abs(x-y)<d,x+' is not '+y);
+test('a cut at the end: no hole between the songs, and no click',()=>{const r=rig();r.e.msg({t:'play'});r.e.msg({t:'follow',to:'b',tag:'x'});const o=r.run(5);A.equal(r.evs('followed').length,1);A.equal(r.evs('ended').length,0);let hole=0;for(let i=SR*3;i<SR*4.5;i++)if(Math.abs(o[i])<.05)hole++;A.ok(hole<SR*.004,'quiet for '+hole+' samples');near(o[SR*4+2000],.4)});
+test('a cut after a part lands where it was asked to, into the part of the next song it was asked for',()=>{const r=rig();r.e.msg({t:'play'});r.e.msg({t:'follow',to:'b',at:2,s:3});const o=r.run(2.5);near(o[SR*1.99|0],.2);near(o[SR*2.02|0],.4);const f=r.evs('followed')[0];near(f.fromS,2,.001);near(r.e.cur.h/SR,3.5,.02)});
+test('jumped past the place: it plays to the end, then cuts',()=>{const r=rig();r.e.msg({t:'play'});r.e.msg({t:'follow',to:'b',at:1});r.run(.5);r.e.msg({t:'jump',s:3,now:true});r.run(.3);A.equal(r.evs('followed').length,0);r.run(1);A.equal(r.evs('followed').length,1)});
+test('a crossfade: both are there in the middle, and one is left',()=>{const r=rig([.2,6]);r.e.msg({t:'play'});r.e.msg({t:'follow',to:'b',at:4,len:2,late:true});const o=r.run(7);near(o[SR*5],.3,.01);near(o[SR*6.2|0],.4)});
+test('talking over the intro: quiet, round and round, then up and on from where it is',()=>{const r=rig();r.e.msg({t:'play'});r.e.msg({t:'follow',to:'b',under:1});let o=r.run(14);near(o[o.length-1],.12);A.ok(r.e.cur.h<SR*2.01,'still in the first bar after 10 s');A.equal(r.e.cur.on,true);r.e.msg({t:'up',len:.4});o=r.run(3);near(o[o.length-1],.4);A.ok(r.e.cur.h>SR*2.5)});
+test('stop drops whatever was coming next',()=>{const r=rig();r.e.msg({t:'play'});r.e.msg({t:'follow',to:'b',at:2});r.run(1);r.e.msg({t:'stop',fade:0});const o=r.run(5);A.equal(r.evs('followed').length,0);near(o[o.length-1],0)});
+test('a next song that is not here leaves this one alone',()=>{const r=rig();r.e.msg({t:'play'});r.e.msg({t:'follow',to:'gone',at:1});const o=r.run(3);near(o[o.length-1],.2)});

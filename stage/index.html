@@ -113,6 +113,7 @@ main.tabpane{padding-top:18px;padding-bottom:64px}
 .setlist li.empty{display:block;color:var(--ink);padding:18px 0;font-size:18px;line-height:1.4}
 .setlist li.empty .bar{margin:12px 0 0}
 @media (max-width:560px){.setlist li{grid-template-columns:1.8em minmax(0,1fr)}.setlist .acts{grid-column:2}}
+#setList li.med{box-shadow:inset 3px 0 0 var(--acc);padding-left:10px}.after select{max-width:100%}.trans .cin{font-size:20px;white-space:nowrap}.after .cuts{display:inline-flex;flex-wrap:wrap;gap:6px}.after .cuts[hidden]{display:none}
 html.bigtext .setlist .acts,html.bigtext .seg{flex-wrap:wrap}
 .lib{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--edge)}
 .lib li{flex-wrap:wrap;row-gap:4px}.lib li>span:first-child{flex:1 1 9em;min-width:9em;font-weight:500}
@@ -304,7 +305,7 @@ html.onair .stage{height:auto;min-height:100svh;padding-top:calc(env(safe-area-i
 .st-top #stCount{font-variant-numeric:tabular-nums;min-width:72px}
 .pick{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);overflow:auto;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:24px}
 .pick ol{list-style:none;margin:10px 0 0;padding:0}
-.pick li button{width:100%;display:flex;gap:12px;align-items:baseline;text-align:left;min-height:60px;font-size:20px;border-left:0;border-right:0;border-top:0}
+.pick li{display:flex}.pick li .rq{width:auto;flex:none;font-size:16px;align-items:center;padding:8px 14px;border-top:0}.pick li button:not(.rq){width:100%;min-width:0;display:flex;gap:12px;align-items:baseline;text-align:left;min-height:60px;font-size:20px;border-left:0;border-right:0;border-top:0}
 .pick li button .n{color:var(--acc);min-width:1.6em;font-weight:500}
 .pick li button .d{margin-left:auto;color:var(--dim);font-size:15px}
 .pick li button[aria-current=true]{background:var(--face2)}
@@ -612,7 +613,9 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  <select id="setSel" aria-label="Which set" hidden></select>
  <div class="bar setbar"><b class="setname" id="setName"></b><button id="setNew" hidden>new set</button><button id="setCopy" title="Make a copy of this set to change for another show">copy</button><button id="setRen">rename</button><button id="setDel">delete</button></div>
  <p class="note hint">drag by the number to reorder.</p>
+ <div class="bar" id="rqBar" hidden><span class="note" id="rqTxt"></span><button id="rqClear">put the set back</button></div>
  <ol class="setlist" id="setList"></ol>
+ <p class="note hint">what happens after each song is under it. leave the talking blank and it uses the number below.</p>
  <p class="note" id="setTotal"></p>
  <div class="bar slotbar"><label>your slot <input type="number" id="slotMin" min="0" max="300" step="1" inputmode="numeric" placeholder="–" aria-label="Your slot in minutes"> min</label><label>talking at each stop, about <input type="number" id="talkS" min="0" max="600" step="5" inputmode="numeric" aria-label="Seconds of talking where a song waits for you"> s</label></div>
  <p class="note" id="slotFit"></p>
@@ -972,8 +975,10 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 
 <div class="pick night g" id="pick" hidden role="dialog" aria-label="Pick a song">
  <div class="bar" style="justify-content:space-between"><b style="font-weight:500;font-size:20px">pick a song</b><button id="pickX">close</button></div>
- <p class="note">it's cued up, ready for you to press play. skipped songs aren't here: bring them back in the set list.</p>
+ <p class="note" id="pickSay"></p>
  <ol id="pickList"></ol>
+ <h2 id="pickLibH" hidden>not in tonight's set</h2>
+ <ol id="pickLib"></ol>
 </div>
 
 <!-- ============ the words window ============ -->
@@ -1084,7 +1089,11 @@ function saveSet(){if(set){set.upd=Date.now();return db.put('sets',set).catch(()
 const listed=()=>set?set.items.filter(it=>songs.has(it.id)):[];
 /* how long a song really lasts on stage, with its speed changed */
 const rdur=sg=>sg.dur/(sg.tempo||1);
-const items=()=>listed().filter(it=>!it.skip);
+const base=()=>listed().filter(it=>!it.skip);
+/* asked for on the night: a song put in where you are, then the set carries on. it never changes the saved set.
+   an entry sits before one of the set's own songs (its id, and which time it comes up), and a song asked for early isn't played twice */
+const rqOn=()=>!!(set&&S.rq&&S.rq.set===set.id&&S.rq.list.length),itKey=it=>{let n=0;for(const x of set.items){if(x===it)return it.id+'#'+n;if(x.id===it.id)n++}return''};
+const items=()=>{const b=base();if(!rqOn())return b;const{list,gone}=S.rq,out=[],put=new Set(),ok=e=>songs.has(e.id);for(const it of listed()){const k=itKey(it);for(const e of list)if(e.before===k&&ok(e)){out.push(e);put.add(e)}if(!it.skip&&!gone.includes(k))out.push(it)}for(const e of list)if(!put.has(e)&&ok(e))out.push(e);return out};
 
 /* ---------- words: parsing, cues and lrc files ---------- */
 const WHO=/^\s*(1\s*[+&]\s*2|12|ab|both|1|2|a|b)\s*[:>](?!\d)\s*/i;
@@ -1538,35 +1547,51 @@ $$('.tabs [role=tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function newSet(name){set={id:uid(),name,items:[]};sets.push(set);S.set=set.id;save();saveSet();return set}
 /* what happens after a song: wait, the next after a gap you choose, or a crossfade */
 /* what happens after a song: wait, the next after a gap, a crossfade, or a mix on the beat */
-const GOK=[['wait','then wait for me'],['next','then the next after'],['fade','then crossfade over'],['mix','then mix in on the beat over']];
+const GOK=[['wait','then i talk, about'],['next','then the next after'],['cut','then cut straight to the next'],['fade','then crossfade over'],['mix','then mix in on the beat over'],['over','then talk over the next one\'s intro, going round'],['enc','then that\'s the set. the rest is the encore']];
 const barOf=sg=>4*60/(sg.bpm*(sg.tempo||1));
 function goRow(it){const g=parseGo(it.go),d=document.createElement('div');d.className='after';
+ const NUM={wait:1,next:1,fade:1,mix:1,over:1},sg=song(it.id),nx=(()=>{const b=base();return b[b.indexOf(it)+1]})(),ns=nx&&song(nx.id),dt=set.talk!=null?set.talk:20;
  d.innerHTML='<select aria-label="After this song">'+GOK.map(([v,t])=>'<option value="'+v+'"'+(v===g.k?' selected':'')+'>'+t+'</option>').join('')+'</select>'+
-  '<span class="secs"'+(g.k==='wait'?' hidden':'')+'><input type="number" inputmode="decimal" min="0" max="60" step="0.5" value="'+g.v+'" aria-label="How long"> <span class="u">'+(g.k==='mix'?'bars':'s')+'</span></span>';
- const sel=d.querySelector('select'),inp=d.querySelector('input'),sp=d.querySelector('.secs'),u=d.querySelector('.u');
- const put=()=>{let k=sel.value,v;
-  if(k==='mix'){v=clamp(Math.round(parseFloat(inp.value)||4),1,32);inp.step=1;inp.min=1}
-  else{v=clamp(parseFloat(inp.value)||0,k==='fade'?.5:0,k==='fade'?12:60);v=Math.round(v*2)/2;if(k==='fade'&&!(parseFloat(inp.value)>0))v=4;inp.step=.5;inp.min=0}
-  inp.value=v;u.textContent=k==='mix'?'bars':'s';it.go=k==='wait'?'wait':k+':'+v;sp.hidden=k==='wait';saveSet();paintTotal()};
- sel.onchange=()=>{if(sel.value!==g.k)inp.value={next:2,fade:4,mix:4}[sel.value]||0;g.k=sel.value;put()};inp.onchange=put;return d}
+  '<span class="secs"><input type="number" inputmode="decimal" min="0" max="600" step="0.5" value="'+(g.k==='wait'&&!g.v?'':g.v)+'" placeholder="'+dt+'" aria-label="How long"> <span class="u"></span></span><span class="cuts" hidden></span>';
+ const sel=d.querySelector('select'),inp=d.querySelector('input'),sp=d.querySelector('.secs'),u=d.querySelector('.u'),cuts=d.querySelector('.cuts');
+ const show=()=>{const k=sel.value;sp.hidden=!NUM[k];u.textContent=k==='mix'||k==='over'?'bars':'s';
+  /* a medley leaves a song after one of its parts, and can come into the next at one of its own */
+  const outs=k==='cut'||k==='fade'||k==='over'?sg.sections.slice(1).map((x,i)=>[x.t,'after '+sg.sections[i].n]):[],ins=ns&&(k==='cut'||k==='fade')?ns.sections.slice(1).map(x=>[x.t,'into '+x.n]):[],op=(l,cur,first)=>'<option value="">'+first+'</option>'+l.map(([t,n])=>'<option value="'+t+'"'+(cur!=null&&Math.abs(cur-t)<.05?' selected':'')+'>'+esc(n)+'</option>').join('');
+  cuts.hidden=!outs.length&&!ins.length;cuts.innerHTML=(outs.length?'<select data-c="out" aria-label="Where to leave this song">'+op(outs,it.out,'at the end')+'</select>':'')+(ins.length?'<select data-c="into" aria-label="Where the next song comes in">'+op(ins,it.into&&it.into.id===ns.id?it.into.s:null,'from the top')+'</select>':'');
+  cuts.querySelectorAll('select').forEach(e=>e.onchange=()=>{const v=e.value===''?null:+e.value;if(e.dataset.c==='out'){if(v==null)delete it.out;else it.out=v}else if(v==null)delete it.into;else it.into={id:ns.id,s:v};saveSet();paintTotal()})};
+ const put=()=>{const k=sel.value,n=parseFloat(inp.value);let v=0;
+  if(k==='mix'||k==='over')v=clamp(Math.round(n||4),1,32);else if(k==='wait')v=n>0?clamp(Math.round(n),1,600):0;else if(k==='next')v=Math.round(clamp(n||0,0,60)*2)/2;else if(k==='fade')v=n>0?Math.round(clamp(n,.5,12)*2)/2:4;
+  inp.step=k==='mix'||k==='over'?1:.5;inp.value=k==='wait'&&!v?'':v;it.go=k==='cut'||k==='enc'||(k==='wait'&&!v)?k:k+':'+v;if(k!=='cut'&&k!=='fade'&&k!=='over')delete it.out;if(k!=='cut'&&k!=='fade')delete it.into;show();saveSet();paintTotal();medMarks()};
+ sel.onchange=()=>{if(sel.value!==g.k)inp.value={wait:'',next:2,fade:4,mix:4,over:4}[sel.value]||0;g.k=sel.value;put()};inp.onchange=put;show();return d}
+/* what happens after song k tonight. a song asked for on the night waits for you after it, and stays this side of the encore */
+function goAt(k,its=items()){const it=its[k];if(!it)return{k:'wait',v:0};let g=parseGo(it.go);if(it.req){let j=k;while(j>=0&&its[j].req)j--;const p=its[j]&&parseGo(its[j].go);return p&&p.k==='enc'&&!(its[k+1]||{}).req?p:{k:'wait',v:0}}if(g.k==='enc'&&(its[k+1]||{}).req)return{k:'wait',v:0};return g}
+const talkFor=g=>g&&g.k==='wait'&&g.v?g.v:set&&set.talk!=null?set.talk:20,isTalk=g=>g.k==='wait'||g.k==='over';
+/* where song k is left, and where it comes in: its end and its top, unless the set says a part */
+function leaves(k,its=items()){const it=its[k],sg=it&&song(it.id);if(!sg)return 0;return it.out>0&&it.out<sg.dur&&/^(cut|fade|over)/.test(it.go||'')&&its[k+1]?it.out:sg.dur}
+function enters(k,its=items()){const p=its[k-1],it=its[k];return p&&it&&p.into&&p.into.id===it.id&&/^(cut|fade)/.test(p.go||'')&&p.into.s<song(it.id).dur?p.into.s:0}
+/* songs joined with no gap: which one of how many, and where it ends */
+function medley(k,its=items()){const j=i=>i>=0&&i<its.length-1&&/^(cut|fade|mix)$/.test(goAt(i,its).k);let a=k,b=k;while(j(a-1))a--;while(j(b))b++;return b>a?{n:k-a+1,of:b-a+1,end:b}:null}
+function medMarks(){const all=listed(),b=base();$('#setList').querySelectorAll('li').forEach(li=>{const it=all[li.dataset.i],k=it?b.indexOf(it):-1,m=k<0?null:medley(k,b);li.classList.toggle('med',!!m);const e=li.querySelector('.medn');if(e)e.textContent=m?' · medley, '+m.n+' of '+m.of:''})}
 function paintTotal(){const its=items(),all=listed(),sk=all.length-its.length;let tot=0,gaps=0;
- its.forEach((it,i)=>{const sg=song(it.id);tot+=rdur(sg);if(i<its.length-1){const g=parseGo(it.go);if(g.k==='next')gaps+=g.v;else if(g.k==='fade')gaps-=g.v;else if(g.k==='mix')gaps-=g.v*barOf(sg)}});
+ its.forEach((it,i)=>{const sg=song(it.id);tot+=rdur(sg);if(i<its.length-1){const g=goAt(i,its);if(g.k==='next')gaps+=g.v;else if(g.k==='fade')gaps-=g.v;else if(g.k==='mix')gaps-=g.v*barOf(sg);gaps-=(sg.dur-leaves(i,its)+enters(i,its))/(sg.tempo||1)}else gaps-=enters(i,its)/(sg.tempo||1)});
  paintFit();
- $('#setTotal').textContent=all.length?its.length+' song'+(its.length!==1?'s':'')+(sk?' ('+sk+' skipped tonight)':'')+', '+fmtT(tot)+' of music'+(gaps?', '+fmtT(tot+gaps)+' with the gaps and crossfades':'')+'. '+(()=>{const w=its.slice(0,-1).filter(it=>parseGo(it.go).k==='wait').length;return w?w+' song'+(w>1?'s wait':' waits')+' for you after it, so your talking goes on top: see the plan below.':its.length>1?'no song waits for you between songs, so talking isn\'t added.':'one song, so there\'s no talking between songs to add.'})():''}
+ $('#setTotal').textContent=all.length?its.length+' song'+(its.length!==1?'s':'')+(sk?' ('+sk+' skipped tonight)':'')+', '+fmtT(tot)+' of music'+(gaps?', '+fmtT(tot+gaps)+' with the gaps, joins and crossfades':'')+'. '+(()=>{const w=its.slice(0,-1).filter((it,i)=>isTalk(goAt(i,its))).length;return w?w+' song'+(w>1?'s wait':' waits')+' for you after it, so your talking goes on top: see the plan below.':its.length>1?'no song waits for you between songs, so talking isn\'t added.':'one song, so there\'s no talking between songs to add.'})():''}
 /* how long the rest of the set will take from song i (with r seconds of song i still to go): songs, gaps and crossfades, and the talking where a song waits */
-function planLeft(i,r){const its=items();if(i>=its.length)return 0;let t=r,talk=set.talk!=null?set.talk:20;
- for(let k=i;k<its.length;k++){const sg=song(its[k].id);if(k>i)t+=rdur(sg);if(k<its.length-1){const g=parseGo(its[k].go);t+=g.k==='next'?g.v:g.k==='fade'?-g.v:g.k==='mix'?-g.v*barOf(sg):talk}}return Math.max(0,t)}
+function planLeft(i,r){const its=items();if(i>=its.length)return 0;let t=Math.max(0,r-(song(its[i].id).dur-leaves(i,its))/(song(its[i].id).tempo||1));
+ for(let k=i;k<its.length;k++){const sg=song(its[k].id);if(k>i)t+=(leaves(k,its)-enters(k,its))/(sg.tempo||1);if(k<its.length-1){const g=goAt(k,its);if(g.k==='enc')break;t+=g.k==='next'?g.v:g.k==='fade'?-g.v:g.k==='mix'?-g.v*barOf(sg):g.k==='cut'?0:talkFor(g)}}return Math.max(0,t)}
+/* the encore isn't in the plan: how long it would add */
+const encore=()=>{const its=items(),k=its.findIndex((x,i)=>i<its.length-1&&goAt(i,its).k==='enc');return k<0?null:{from:k+1,n:its.length-1-k,dur:planLeft(k+1,rdur(song(its[k+1].id)))}};
 function paintFit(){if(document.activeElement!==$('#slotMin'))$('#slotMin').value=set&&set.slot?set.slot:'';if(document.activeElement!==$('#talkS'))$('#talkS').value=set&&set.talk!=null?set.talk:20;paintFitText()}
 function paintFitText(){const its=items(),el=$('#slotFit');
  if(!set){el.textContent='';el.classList.remove('over');return}
  if(!its.length){const sl=set.slot||0,tk=set.talk!=null?set.talk:20,ex=5*210+4*tk;el.classList.remove('over');
   el.textContent='no songs playing in this set yet, so there\'s nothing to add up. as a guide: five songs of 3:30 with '+tk+' s of talking at each of the four stops is '+fmtT(ex)+(sl?', against your '+sl+' minute'+(sl===1?'':'s')+(sl*60>=ex?', with '+fmtT(sl*60-ex)+' to spare':', '+fmtT(ex-sl*60)+' over'):'')+'. add songs and this works out your real plan.';return}
  const plan=planLeft(0,rdur(song(its[0].id))),slot=(set.slot||0)*60,talk=set.talk!=null?set.talk:20;
- const stops=its.slice(0,-1).filter(it=>parseGo(it.go).k==='wait').length;
- let x='the plan: '+fmtT(plan)+(stops&&talk?', with '+talk+' s of talking at '+(stops===1?'the one stop':'each of the '+stops+' stops'):'')+'.';
+ const tk=its.slice(0,-1).map((x,i)=>goAt(i,its)).slice(0,(encore()||{from:its.length}).from-1<0?0:(encore()||{from:its.length}).from-1).filter(isTalk),stops=tk.length,same=tk.every(g=>talkFor(g)===talk),en=encore();
+ let x='the plan: '+fmtT(plan)+(stops&&!same?', with '+fmtT(tk.reduce((a,g)=>a+talkFor(g),0))+' of talking over '+stops+' stop'+(stops>1?'s':''):stops&&talk?', with '+talk+' s of talking at '+(stops===1?'the one stop':'each of the '+stops+' stops'):'')+'.'+(en?' the encore would add '+fmtT(en.dur)+'.':'');
  if(its.length===1)x+=talk?' the '+talk+' s of talking isn\'t counted: there\'s one song, so no stop between songs to talk at. add another song, leave this one set to wait, and the talking goes in there.':'';
  else if(!stops&&its.length>1)x+=talk?' no song waits for you, so the talking adds nothing yet: set a song to wait in the set list and the '+talk+' s goes in there.':'';
- else if(stops&&!talk)x+=' no talking counted: put in about how long you talk at each stop.';
+ else if(stops&&!talk&&same)x+=' no talking counted: put in about how long you talk at each stop.';
  if(slot){const d=slot-plan;x+=d>=0?' fits your '+set.slot+' minute'+(set.slot===1?'':'s')+' with '+fmtT(d)+' to spare.':' that runs '+fmtT(-d)+' over your '+set.slot+' minute'+(set.slot===1?'':'s')+': press skip on a song for tonight, or talk less.'}
  else x+=' put in your slot to see if it fits, and the stage clock counts down.';
  {const dm=its.find(it=>song(it.id).demo);if(dm)x+=' the demo song is in this set, so its '+fmtT(rdur(song(dm.id)))+' is counted. it\'s for trying dep. out: swap in your own songs for your real plan.'}
@@ -1578,8 +1603,8 @@ $('#talkS').onchange=()=>{set.talk=Math.max(0,Math.min(600,Math.round(+$('#talkS
 /* ---------- countdown: the time left in this song, big, and what's next. the stage's keys, pedals and midi keep working under it ---------- */
 function cdModel(){const its=items(),i=show.idx,sg=curSong(),m={at:Date.now(),pt:clk(),set:set?set.name:'',started:show.started||null,slot:set&&set.slot?set.slot*60:0};
  if(!sg){m.state='none';return m}
- const rest=its.slice(i+1).map(it=>{const s=song(it.id);return{name:s.name,dur:rdur(s)}}),p=at.id===sg.id?Math.max(0,heard()):(show.resume||0),tp=sg.tempo||1;
- m.name=sg.name;m.dur=rdur(sg);m.left=Math.max(0,(sg.dur-p)/tp);m.rate=moving()&&at.id===sg.id?(at.rate||tp)/tp:0;
+ const rest=its.slice(i+1).map((it,j)=>{const s=song(it.id),k=i+1+j;return{name:s.name,dur:(leaves(k,its)-enters(k,its))/(s.tempo||1)}}),p=at.id===sg.id?Math.max(0,heard()):(show.resume||0),tp=sg.tempo||1;
+ m.name=sg.name;m.dur=rdur(sg);m.left=Math.max(0,(sg.dur-p)/tp-(p<=leaves(i,its)?(sg.dur-leaves(i,its))/tp:0));m.rate=moving()&&at.id===sg.id?(at.rate||tp)/tp:0;
  m.state=show.ended?'end':at.pre>0&&at.play?'pre':at.play&&at.id===sg.id?'play':'ready';m.pre=at.pre>0?(at.preBeat==null?1:((at.preBeat%4)+4)%4+1):0;
  {const sc=[...(sg.sections||[])].sort((a,b)=>a.t-b.t),tot={},seen={};sc.forEach(s=>tot[s.n]=(tot[s.n]||0)+1);
   const named=sc.map(s=>{seen[s.n]=(seen[s.n]||0)+1;return{t:s.t,n:tot[s.n]>1?s.n+' '+seen[s.n]:s.n}});let k=-1;named.forEach((s,j)=>{if(s.t<=p+.02)k=j});
@@ -1607,7 +1632,7 @@ function cdPaint(m){const left=m.state==='play'?Math.max(0,m.left-cdEl(m)*m.rate
 function cdShow(on){show.cd=on;S.cd=on;save();$('#cdView').hidden=!on;$('#cdBtn').setAttribute('aria-pressed',on);if(on)cdPaint(cdModel());try{paintPath()}catch(e){}}
 $('#cdBtn').onclick=()=>cdShow(!show.cd);$('#cdBack').onclick=()=>cdShow(false);$('#cdWin2').onclick=()=>$('#cdWin').click();
 $('#cdWin').onclick=()=>{const w=open('/stage/?count','dccount','popup,width=900,height=640');if(!w)toast("the browser didn't open a window. allow pop-ups for this site.");bcastNow(true)};
-holdBtn($('#cdPlay'),500,()=>at.play,()=>at.play?stopFade(fo()):goPlay(),'hold to stop. it fades out.');
+holdBtn($('#cdPlay'),500,()=>at.play&&!show.over,()=>at.play&&!show.over?stopFade(fo()):goPlay(),'hold to stop. it fades out.');
 holdBtn($('#cdNextB'),700,()=>at.play,()=>at.play?toSong(show.idx+1,false):nextSong(),'hold to skip to the next song.');
 holdBtn($('#cdPrev'),700,()=>at.play,()=>prevSong(),'hold to start this song again.');
 function paintClock(){const el=$('#stClock'),el0=show.started?(Date.now()-show.started)/1000:0,slot=set&&set.slot?set.slot*60:0;
@@ -1642,7 +1667,7 @@ function dragRow(h,it){h.onpointerdown=e=>{if(e.button>0)return;e.preventDefault
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}}
 function paintSet(){paintCards();
  const ss=$('#setSel');ss.innerHTML='';for(const s of sets){const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' ('+s.items.filter(i=>songs.has(i.id)).length+')';ss.append(o)}if(set)ss.value=set.id;
- const list=$('#setList');list.innerHTML='';const all=listed(),play=items();
+ const list=$('#setList');list.innerHTML='';const all=listed(),play=base();{const n=rqOn()?S.rq.list.filter(e=>songs.has(e.id)):[];$('#rqBar').hidden=!n.length;$('#rqTxt').textContent=n.length?'asked for tonight: '+n.map(e=>song(e.id).name).join(', ')+'. the set itself hasn\'t changed.':''}
  if(!all.length){const li=document.createElement('li'),d=demoSong();li.className='empty';
   li.innerHTML='no songs in this set yet. add new ones at the top, or ones you have from your songs below. new here? try the demo song: it has words for two voices and marked parts.<div class="bar"><button class="ink" data-a="demo">'+(d?'put the demo song in this set':S.demoDone?'bring back the demo song':'try the demo song')+'</button></div>';
   li.querySelector('[data-a=demo]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;let d=demoSong();if(!d){b.textContent='making the demo song…';try{d=await makeDemo(false)}catch(x){toast("couldn't make the demo song on this device.");b.disabled=false;return}}
@@ -1650,7 +1675,7 @@ function paintSet(){paintCards();
  all.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li'),pi=play.indexOf(it);const timed=sg.lines.filter(l=>l.t!=null&&l.x!=='').length,words=sg.lines.filter(l=>l.x!=='').length;
   if(it.skip)li.className='skipped';li.dataset.i=i;
   const t=sg.tempo||1,extra=(t!==1?' · '+Math.round(t*100)+'% speed':'')+(sg.key?' · key '+(sg.key>0?'+':'')+sg.key:'')+(sg.layers&&sg.layers.length?' · '+sg.layers.length+' layer'+(sg.layers.length>1?'s':''):'')+(sg.bed?' · loops':'')+(sg.manual?' · words on tap':'')+((sg.countin|0)?' · counts in '+sg.countin:'')+(sg.demo?' · demo':'');
-  li.innerHTML='<span class="n">'+(it.skip?'–':pi+1)+'</span><div class="info"><b>'+esc(sg.name)+'</b><small>'+fmtT(rdur(sg))+' · '+Math.round(sg.bpm*t)+' bpm'+extra+' · '+(words?(timed===words?'words timed':timed?timed+' of '+words+' lines timed':'words not timed yet'):'no words yet')+(sg.sections.length?' · '+sg.sections.length+' part'+(sg.sections.length>1?'s':''):'')+'</small></div>'+
+  li.innerHTML='<span class="n">'+(it.skip?'–':pi+1)+'</span><div class="info"><b>'+esc(sg.name)+'</b><small>'+fmtT(rdur(sg))+' · '+Math.round(sg.bpm*t)+' bpm'+extra+' · '+(words?(timed===words?'words timed':timed?timed+' of '+words+' lines timed':'words not timed yet'):'no words yet')+(sg.sections.length?' · '+sg.sections.length+' part'+(sg.sections.length>1?'s':''):'')+'<span class="medn"></span></small></div>'+
    '<div class="acts"><button data-a="up" aria-label="Move up" title="Move up"'+(i?'':' disabled')+'>↑</button><button data-a="dn" aria-label="Move down" title="Move down"'+(i<all.length-1?'':' disabled')+'>↓</button><button data-a="sk" aria-pressed="'+!!it.skip+'" title="Keep it in the set but pass over it tonight">skip</button><button data-a="ed" title="Parts and words">words</button><button data-a="rm" aria-label="Take out of the set" title="Take out of the set">×</button></div>';
   dragRow(li.querySelector('.n'),it);li.querySelector('.n').title='Drag to move';
   li.querySelector('[data-a=up]').onclick=()=>{move(it,-1)};li.querySelector('[data-a=dn]').onclick=()=>{move(it,1)};
@@ -1660,7 +1685,7 @@ function paintSet(){paintCards();
   if(it.skip){const d=document.createElement('div');d.className='after';d.textContent='skipped tonight';li.append(d)}
   else if(pi<play.length-1)li.append(goRow(it));else{const d=document.createElement('div');d.className='after';d.textContent='end of the set';li.append(d)}
   list.append(li)});
- paintTotal();
+ paintTotal();medMarks();
  const its=all;
  // songs you've added before that aren't in this set
  paintLib()}
@@ -2134,7 +2159,7 @@ $$('.taps .tapbtn').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDe
 $('#syncBack').onclick=backSync;
 
 /* ---------- on stage ---------- */
-const show={idx:0,started:null,wait:null,fadeFired:false,going:null,stopAt:0,lastEsc:0,ended:false,line:-1,resume:null,pads:false,tok:0,starting:false,boot:null,panicAt:0,panicN:0};
+const show={idx:0,started:null,wait:null,fadeFired:false,going:null,stopAt:0,lastEsc:0,ended:false,line:-1,resume:null,over:false,out:0,fol:0,pads:false,tok:0,starting:false,boot:null,panicAt:0,panicN:0};
 const fo=()=>{const sg=curSong();return sg&&sg.fadeOut||2};
 const lv=LyricView($('#stLyr'),$('#stCnt'));
 const curItem=()=>items()[show.idx];
@@ -2152,9 +2177,9 @@ async function stageEnter(){edPlaying=false;sync.on=false;if(at.play&&(!curSong(
  document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');paintStage(true);wake(true);
  if(items().length){await audio().catch(()=>{});await prepare();paintStage(true)}}
 function stageLeave(){if(!at.play)wake(false);clearTimeout(show.wait&&show.wait.t);show.wait=null}
-async function goPlay(){let sg=curSong();if(!sg)return toast(demoBusy?'the demo song is nearly ready. a few seconds.':'add songs to the set first.');if(show.starting)return;clearWait();show.restAt=null;
+async function goPlay(){if(show.over&&at.play)return comeIn();let sg=curSong();if(!sg)return toast(demoBusy?'the demo song is nearly ready. a few seconds.':'add songs to the set first.');if(show.starting)return;clearWait();show.restAt=null;
  // again, after the set ended: the first song, from 0:00, whatever the last one stopped on (an echo out leaves it part way)
- const again=show.ended;if(again){show.ended=false;show.idx=0}toastOff(true);
+ const again=show.ended;if(again){show.ended=false;S.rq=null;save();show.idx=0}toastOff(true);
  // opening a song can take a moment: stop now works all through it, and cancels the start
  const tk=++show.tok;show.starting=true;show.panicAt=0;show.panicN=0;{const b=$('#stStall');b.hidden=true;delete b.dataset.retry}paintStage(true);let ok=false;
  try{while(show.turn)await show.turn.catch(()=>{});ok=tk===show.tok&&await prepare()}catch(e){}finally{if(tk===show.tok)show.starting=false}
@@ -2170,7 +2195,7 @@ function stopFade(sec){if(show.starting||recov)return panicStop();if(!at.play&&!
 /* back to ready on this song, at s, whatever the sound is doing. nothing waits on the sound to answer */
 function toReady(s,msg){const id=at.id;clearTimeout(stopT);show.tok++;show.starting=false;send({t:'stop',fade:0});if(id)send({t:'cue',id,s});
  at={...at,play:false,fading:false,pre:0,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,s,at:ctx?ctx.currentTime:0};
- JB.pend=null;show.going=null;clearWait();show.restAt=Date.now();stallAt=0;stallT=-1;const b=$('#stStall');if(b){b.hidden=true;delete b.dataset.retry}paintStage(true);if(msg)toast(msg)}
+ JB.pend=null;show.going=null;show.over=false;clearTimeout(show.out);clearWait();show.restAt=Date.now();stallAt=0;stallT=-1;const b=$('#stStall');if(b){b.hidden=true;delete b.dataset.retry}paintStage(true);if(msg)toast(msg)}
 /* stop now: one tap cuts it, in every state (opening, counting in, playing, fading, stuck). the page is ready at once.
    if the sound still says it's playing half a second later, or on a second tap, the sound is switched off and started fresh */
 function panicStop(){const now=performance.now(),again=show.panicN>0&&now-show.panicAt<4000,id=at.id,s=id?Math.max(0,pos()):0;show.panicAt=now;
@@ -2210,7 +2235,7 @@ function fadeClear(){const t=$('#toast');if(t&&/^fading out/.test(t.textContent)
 /* changing song takes a moment. play pressed in that moment waits for it (show.turn), or the change would land on top of it and the press would be lost */
 async function toSong(i,play){const mine=show.turn=turnTo(i);let ok=false;try{ok=await mine}finally{if(show.turn===mine)show.turn=null}
  if(!ok||show.starting)return;if(play)goPlay();else paintStage(true)}
-async function turnTo(i){const its=items();if(!its.length)return false;clearWait();JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
+async function turnTo(i){const its=items();if(!its.length)return false;clearWait();clearTimeout(show.out);show.over=false;JB.pend=null;JB.last=null;i=clamp(i,0,its.length-1);
  if(at.play)send({t:'stop',fade:.03});show.idx=i;show.fadeFired=false;show.ended=false;await new Promise(r=>setTimeout(r,40));at.play=false;
  const id=its[i].id;try{await load(id)}catch(e){toast("couldn't open that song.");return false}
  send({t:'cue',id,s:0});resetLayers(song(id));at={...at,id,s:0,play:false,cut:false,sweep:false,loop:null,echo:false,spin:false,jump:false,at:ctx.currentTime};await prepare();return true}
@@ -2219,11 +2244,12 @@ function prevSong(){if(pos()>3||at.play)return toSong(show.idx,false);toSong(sho
 function clearWait(){if(show.wait){clearTimeout(show.wait.t);show.wait=null}}
 /* when a song ends, the set decides what happens */
 listeners.ended.push(m=>{const sg=curSong();if(tab!=='stage'||!sg||m.id!==sg.id){if(m.id===edId){edPlaying=false;paintEdPlay()}return}
- at.play=false;show.restAt=Date.now();const its=items(),last=show.idx>=its.length-1,go=parseGo(curItem().go);
+ at.play=false;show.over=false;show.restAt=Date.now();const its=items(),last=show.idx>=its.length-1,go=goAt(show.idx,its);
  if(last){show.ended=true;paintStage(true);toast('that was the last song. well done.');return}
+ if(go.k==='enc')toast('that\'s the set. well done.');
  if(go.k==='next'){const nx=show.idx+1;show.wait={until:Date.now()+go.v*1000,t:setTimeout(()=>{show.wait=null;toSong(nx,true)},go.v*1000)};show.idx=nx;prepare();paintStage(true);return}
  if(go.k==='fade'){if(!show.fadeFired)toSong(show.idx+1,true);return}
- if(go.k==='mix'){toSong(show.idx+1,true);return}
+ if(go.k==='mix'||go.k==='cut'){toSong(show.idx+1,true);return}
  show.idx++;prepare().then(()=>paintStage(true))});
 /* a mix has started on the bar line: the next song is now the one playing */
 listeners.segued.push(m=>{if(tab!=='stage')return;
@@ -2233,14 +2259,27 @@ listeners.segued.push(m=>{if(tab!=='stage')return;
  show.idx=k;show.fadeFired=false;show.fading=true;at={...at,id:m.id,s:0,play:true,at:ctx.currentTime};
  const nn=its[k+1];if(nn)load(nn.id).catch(()=>{});setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000);paintStage(true)});
 listeners.stopped.push(()=>{show.restAt=Date.now();if(tab==='stage')paintStage(true);paintEdPlay()});
-/* a crossfade starts before the end */
-function checkFade(){if(!at.play||show.fadeFired||show.fading)return;const it=curItem(),sg=curSong();if(!it||!sg||at.id!==sg.id||sg.bed)return;const go=parseGo(it.go);if(go.k!=='fade'&&go.k!=='mix')return;
- const nx=items()[show.idx+1];if(!nx)return;const left=(sg.dur-pos())/(at.tempo||sg.tempo||1);
- // a mix: asked for a bar early, it starts on the next bar line at this song's tempo
- if(go.k==='mix'){if(left<=(go.v+1)*barOf(sg)){show.fadeFired=true;load(nx.id).then(()=>send({t:'segue',to:nx.id,bars:go.v})).catch(()=>{})}return}
- if(left<=go.v){show.fadeFired=true;show.fading=true;setTimeout(()=>show.fading=false,(go.v+.3)*1000);
-  load(nx.id).then(()=>{send({t:'xfade',to:nx.id,len:go.v});show.idx++;show.fadeFired=false;at={...at,id:nx.id,s:0,at:ctx.currentTime,play:true};
-   const nn=items()[show.idx+1];if(nn)load(nn.id).catch(()=>{});setTimeout(()=>{if(tab==='stage')prepare()},(go.v+.5)*1000);paintStage(true)})}}
+/* a cut, a crossfade or an intro to talk over: the sound is told ahead of time where to hand over, so a slow page or a locked phone can't leave a hole.
+   a mix is asked for a bar early and starts on the next bar line at this song's tempo. what's coming is checked all the time, so a change of plan mid-song counts */
+function checkFade(){if(!at.play||show.fadeFired||show.fading||show.over)return;const its=items(),it=its[show.idx],sg=curSong(),nx=its[show.idx+1];if(!it||!sg||at.id!==sg.id)return;const go=goAt(show.idx,its),now=performance.now();
+ if(!nx||sg.bed||!/^(cut|fade|over|mix)$/.test(go.k)){if(at.fol)send({t:'follow',cancel:true});return}
+ if(go.k==='mix'){if(at.fol)send({t:'follow',cancel:true});const left=(sg.dur-pos())/(at.tempo||sg.tempo||1);if(left<=(go.v+1)*barOf(sg)){show.fadeFired=true;load(nx.id).then(()=>send({t:'segue',to:nx.id,bars:go.v})).catch(()=>{})}return}
+ const end=leaves(show.idx,its),s=enters(show.idx+1,its),tp=sg.tempo||1,past=pos()>end-.02,tag=[nx.id,go.k,go.v,past?'end':end,s].join('|');if(at.fol===tag||now-show.fol<400)return;show.fol=now;
+ const e=past?sg.dur:end,on=curSong();load(nx.id).then(()=>{if(curSong()!==on||!at.play)return;send({t:'follow',to:nx.id,tag,len:go.k==='fade'?go.v:.008,at:go.k==='fade'?Math.max(0,e-go.v*tp):e<sg.dur?e:null,late:go.k==='fade'&&e===sg.dur,s,under:go.k==='over'?go.v:0})}).catch(()=>{})}
+listeners.followed=[m=>{if(tab!=='stage')return;const its=items(),k=its.findIndex((x,i)=>i>show.idx&&x.id===m.id);if(k<0)return;const go=goAt(show.idx,its),len=go.k==='fade'?go.v:.1;JB.last=null;JB.pend=null;onSong(k,m.id,len);if(go.k==='over'){show.over=true;show.restAt=Date.now();paintStage(true)}}];
+/* you've finished talking: the intro carries on out of the loop, up to its own level */
+function comeIn(){show.over=false;show.restAt=null;send({t:'up',len:.4});paintStage(true)}
+/* out of a medley: a two second fade, then ready at whatever comes after it. stop now still cuts it dead */
+function endMedley(){const m=medley(show.idx);if(!m||!at.play)return;const its=items(),to=m.end+1;stopFade(2);const tk=show.tok;if(!at.play&&!at.fading)return;toast('out of the medley…');clearTimeout(show.out);show.out=setTimeout(()=>{if(tk!==show.tok)return;if(to<its.length)toSong(to,false);else{show.ended=true;paintStage(true)}},2150)}
+/* a request. playing: it's next, after a medley if you're in one. stopped: it's now. either way the set carries on from where it was */
+async function request(id){const its=items();if(!set||!songs.has(id))return;const live=at.play||at.fading||show.starting,cur=its[show.idx];if(live&&cur&&cur.id===id)return toast('that one\'s playing.');
+ if(!S.rq||S.rq.set!==set.id)S.rq={set:set.id,list:[],gone:[]};
+ let k=live?(medley(show.idx,its)||{end:show.idx}).end+1:show.ended?its.length:pos()>3&&cur?show.idx+1:show.idx;const at0=its[k];if(at0&&at0.id===id&&live){return toast(song(id).name+' is next already.')}
+ const e={id,go:'wait',req:true,before:at0?(at0.req?at0.before:itKey(at0)):'end'},l=S.rq.list;if(at0&&at0.req)l.splice(l.indexOf(at0),0,e);else l.push(e);
+ const later=its.slice(k).find(x=>x.id===id);if(later){if(later.req)l.splice(l.indexOf(later),1);else S.rq.gone.push(itKey(later))}save();show.fadeFired=false;
+ const n=items().indexOf(e);if(live){load(id).catch(()=>{});paintStage(true);toast(song(id).name+' is next. then the set carries on.')}else{show.ended=false;await toSong(n,false);toast(song(id).name+', then the set carries on.')}}
+function rqClear(){const cur=curItem();S.rq=null;save();if(cur)if(cur.req){const k=base().findIndex(x=>itKey(x)===cur.before);show.idx=k<0?Math.max(0,base().length-1):k}else refollow(cur);paintSet()}
+$('#rqClear').onclick=()=>{if(at.play)return toast('stop the song first.');rqClear();toast('back to the set as it was.')};
 /* moves */
 function cutOn(){const sg=curSong();if(!at.play||!sg)return;let mode=S.cutMode;if(mode==='beat'&&!(sg.layers||[]).some(l=>l.beat))mode='silence';send({t:'cut',on:true,mode});at.cut=true;at.back=false;paintMoves()}
 function cutOff(){send({t:'cut',on:false});at.back=true;paintMoves()}
@@ -2285,7 +2324,7 @@ function skipPart(){const sg=curSong();if(!sg)return;const sc=sg.sections;if(!sc
 function againPart(){const sg=curSong();if(!sg)return;const sc=sg.sections;if(!sc.length)return toast('mark the parts on the song screen to go back to one.');
  const i=secAt(sg,at.play?heard():pos());jumpGo(sg,i>=0?sc[i].t:bar0(sg))}
 function againSong(){const sg=curSong();if(!sg)return;jumpGo(sg,bar0(sg))}
-const onSong=(k,id,len)=>{show.idx=k;show.fadeFired=false;show.ended=false;show.fading=true;at={...at,id,s:0,play:true,at:ctx.currentTime};
+const onSong=(k,id,len)=>{show.over=false;show.idx=k;show.fadeFired=false;show.ended=false;show.fading=true;at={...at,id,s:0,play:true,at:ctx.currentTime};
  const nn=items()[k+1];if(nn)load(nn.id).catch(()=>{});setTimeout(()=>{show.fading=false;if(tab==='stage')prepare()},(len+.5)*1000);paintStage(true)};
 async function skipSong(){const its=items(),sg=curSong();if(!sg)return;const k=show.idx+1,nx=its[k];if(!nx)return toast('this is the last song.');
  if(!at.play)return nextSong();if(at.pre>0||show.fading||at.echo)return;
@@ -2310,7 +2349,7 @@ function toggleClick(){S.click=!S.click;save();audio().catch(()=>{});sendClick()
 function keyStep(sg,d){if(!sg)return;const k=clamp((sg.key|0)+d,-6,6);if(k===(sg.key|0))return toast('key '+(k>0?'+':'')+k+' is as far as it goes.');sg.key=k;saveSong(sg);pushMeta(sg);if(sg===ed())paintSpeed();paintStage(true);toast(k?'key '+(k>0?'+':'−')+Math.abs(k)+'.':'back in the original key.')}
 const HOLDS={cut:[cutOn,cutOff],loop:[loopOn,loopOff],sweep:[swOn,swOff]};
 const pressed={};
-function press(a){if(a==='go'){if(at.play)return;if(show.ended||!curSong())return;goPlay()}
+function press(a){if(a==='go'){if(at.play){if(show.over)comeIn();return}if(show.ended||!curSong())return;goPlay()}
  else if(a==='stop'){if(holdNext())return;const now=performance.now();if(show.starting||recov||now-show.panicAt<4000||at.fading||(at.play&&now-show.stopAt<2500))panicStop();else stopFade(fo())}
  else if(a==='rewind')rewind();else if(a==='echo')echoOut();else if(a==='next'){if(!at.play)nextSong()}else if(a==='prev'){if(!at.play)prevSong()}
  else if(a==='nextPart')skipPart();else if(a==='againPart')againPart();else if(a==='againSong')againSong();else if(a==='skipSong')skipSong();else if(a==='undo')undoJump();else if(a==='line')nextLine(1);else if(a==='lineBack')nextLine(-1);
@@ -2340,7 +2379,7 @@ function holdBtn(el,ms,need,fn,hint){let t=0;el.style.setProperty('--hold',ms+'m
  el.addEventListener('pointerup',cancel);el.addEventListener('pointercancel',()=>{clearTimeout(t);t=0;el.classList.remove('holding')});
  el.addEventListener('click',e=>{if(e.detail===0)fn()});el.addEventListener('contextmenu',e=>e.preventDefault())}
 /* a song on its way out is not the one the button is for: play means the one you just picked */
-holdBtn($('#stPlay'),500,()=>at.play&&!show.turn,()=>at.play&&!show.turn?stopFade(fo()):goPlay(),'hold to stop. it fades out.');
+holdBtn($('#stPlay'),500,()=>at.play&&!show.turn&&!show.over,()=>at.play&&!show.turn&&!show.over?stopFade(fo()):goPlay(),'hold to stop. it fades out.');
 /* the stop for when it goes wrong: one tap, a quick fade so it doesn't click */
 /* between songs, stop also holds a song that was about to start by itself */
 const holdNext=()=>{if(!show.wait)return false;clearWait();show.restAt=Date.now();paintStage(true);toast('held. press play when you are.');return true};
@@ -2393,10 +2432,14 @@ function lock(on){const d=document.documentElement;d.classList.toggle('locked',o
  if(on){(d.requestFullscreen||d.webkitRequestFullscreen||(()=>Promise.resolve())).call(d)?.catch?.(()=>{});toast('locked. only the stage buttons work. hold unlock to get out.')}
  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  setTimeout(()=>{sizeCv();lv.refit()},300)}
-function openPick(){const its=items();if(!its.length)return;if(at.play)return toast('stop the song first. to skip ahead while it plays, hold skip.');
- const ol=$('#pickList');ol.innerHTML='';its.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li'),b=document.createElement('button');
-  b.innerHTML='<span class="n">'+(i+1)+'</span><span>'+esc(sg.name)+'</span><span class="d">'+(sg.bed?'loops':fmtT(rdur(sg)))+'</span>';if(i===show.idx)b.setAttribute('aria-current','true');
-  b.onclick=()=>{$('#pick').hidden=true;toSong(i,false)};li.append(b);ol.append(li)});$('#pick').hidden=false;const c=ol.querySelector('[aria-current]');if(c)c.focus()}
+function openPick(){const its=items();if(!its.length)return;const live=at.play||at.fading;
+ $('#pickSay').textContent=live?'tap a song and it plays after this one'+(medley(show.idx)?', once the medley is done':'')+'. then the set carries on. nothing stops.':'tap a song to go there and carry on from it. request plays just that one, then goes back to where you were.';
+ const row=(sg,n,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.innerHTML='<span class="n">'+n+'</span><span>'+esc(sg.name)+'</span><span class="d">'+(i===show.idx&&live?'playing':sg.bed?'loops':fmtT(rdur(sg)))+'</span>';if(i===show.idx)b.setAttribute('aria-current','true');
+  const ask=()=>{$('#pick').hidden=true;request(sg.id)};b.onclick=()=>{if(live||i==null)return ask();$('#pick').hidden=true;toSong(i,false)};li.append(b);
+  if(!live&&i!=null&&i!==show.idx){const q=document.createElement('button');q.className='rq';q.textContent='request';q.setAttribute('aria-label','request '+sg.name+': play it now, then back to the set');q.onclick=ask;li.append(q)}return li};
+ const ol=$('#pickList');ol.innerHTML='';its.forEach((it,i)=>ol.append(row(song(it.id),it.req?'·':i+1,i)));
+ const inSet=new Set(its.map(x=>x.id)),lib=[...songs.values()].filter(x=>!inSet.has(x.id)).sort((a,b)=>a.name.localeCompare(b.name)),ul=$('#pickLib');ul.innerHTML='';for(const sg of lib)ul.append(row(sg,'+',null));$('#pickLibH').hidden=!lib.length;
+ $('#pick').hidden=false;const c=ol.querySelector('[aria-current]');if(c)c.focus()}
 $('#stCount').onclick=openPick;$('#pickX').onclick=()=>$('#pick').hidden=true;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pick').hidden){$('#pick').hidden=true;e.stopImmediatePropagation()}},true);
 /* the progress bar: tap to move only while stopped (no accidents mid-song) */
@@ -2408,7 +2451,7 @@ function partsMore(){const b=$('#stParts'),h=b.clientHeight,all=b.scrollHeight,m
 $('#stParts').addEventListener('scroll',partsMore,{passive:true});addEventListener('resize',partsMore);if(window.ResizeObserver)new ResizeObserver(partsMore).observe($('#stParts'));
 function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JSON.stringify(sg.sections)+JSON.stringify((sg.layers||[]).map(l=>l.name))+JSON.stringify(versOf(sg).map(v=>[v.id,v.name]))+(sg.mainLabel||'')+!!sg.verNow:'';
  if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML='';if(sg){
-  for(const[k,txt,ti,f]of [['skip','skip part','Skip this part (x). Lands on the next bar',skipPart],['again','again','This part again (z)',againPart],['top','top','This song again from the top (0)',againSong],['song','next song','The next song now, on the next bar (m)',skipSong],['undo','undo','Undo the last jump (u)',undoJump]]){
+  for(const[k,txt,ti,f]of [['skip','skip part','Skip this part (x). Lands on the next bar',skipPart],['again','again','This part again (z)',againPart],['top','top','This song again from the top (0)',againSong],['song','next song','The next song now, on the next bar (m)',skipSong],['undo','undo','Undo the last jump (u)',undoJump],['med','end medley','Fade out of the medley and get ready for the song after it',endMedley]]){
    const b=document.createElement('button');b.className='jmp';b.dataset.k=k;b.textContent=txt;b.title=ti;b.onclick=()=>f();box.append(b)}
   if(sg.sections.length){const d=document.createElement('span');d.className='sep';box.append(d)}
   sg.sections.forEach((s,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=(i<9?(i+1)+' ':'')+s.n;b.title='Jump to '+s.n+' on the next bar';b.onclick=()=>jumpTo(s.t);box.append(b)});
@@ -2420,7 +2463,7 @@ function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JS
  if(!sg)return;const p=pos();let here=-1;sg.sections.forEach((s,i)=>{if(s.t<=p+.05)here=i});if(!at.jump)show.going=null;
  const noSec=!sg.sections.length,uo=!!(JB.pend&&(at.jump||at.seg))||undoOk();
  [...box.children].forEach(b=>{if(b.dataset.v!=null){const on=at.id===sg.id?at.ver||'main':'main',st=b.dataset.v==='main'?'ready':verIs(sg,{id:b.dataset.v}),off=st!=='ready';b.setAttribute('aria-pressed',on===b.dataset.v);b.classList.toggle('going',at.id===sg.id&&at.verNext===b.dataset.v);if(b.disabled!==off)b.disabled=off;const n=(b.dataset.v==='main'?sg.mainLabel||'full instrumental':((sg.versions||[]).find(v=>v.id===b.dataset.v)||{}).name||'')+(st==='bad'?' (won\'t open)':st==='ready'?'':' …');if(b.textContent!==n)b.textContent=n;return}if(b.dataset.j!=null){const on=layerOn(sg,+b.dataset.j),w=on?'on':'off';b.setAttribute('aria-pressed',on);if(b.lastChild.textContent!==w)b.lastChild.textContent=w;return}
-  if(b.dataset.k){const k=b.dataset.k;if(k==='undo'){if(b.disabled===uo)b.disabled=!uo}else if(k==='song'){const d=show.idx>=items().length-1;if(b.disabled!==d)b.disabled=d}else b.classList.toggle('none',noSec&&k!=='top');return}
+  if(b.dataset.k){const k=b.dataset.k;if(k==='undo'){if(b.disabled===uo)b.disabled=!uo}else if(k==='med'){const d=!(at.play&&medley(show.idx));if(b.hidden!==d)b.hidden=d}else if(k==='song'){const d=show.idx>=items().length-1;if(b.disabled!==d)b.disabled=d}else b.classList.toggle('none',noSec&&k!=='top');return}
   if(b.dataset.i==null)return;const i=+b.dataset.i,s=sg.sections[i];if(!s)return;const nw=i===here&&show.going==null;if(nw&&!b.classList.contains('here')&&box.scrollHeight>box.clientHeight+8)box.scrollTop=b.offsetTop-box.offsetTop-49;b.classList.toggle('here',nw);b.classList.toggle('going',show.going!=null&&Math.abs(s.t-show.going)<.01)});
  secLine(sg)}
 /* the part now and the part next, plainly. while a jump waits: where it lands */
@@ -2460,17 +2503,18 @@ function paintStage(force){const its=items(),sg=curSong();
  $('#stSet').textContent=set?set.name:'';$S('#stCount').textContent=its.length?(show.idx+1)+' / '+its.length+' ▾':'–';
  if(!sg){$('#stName').textContent=demoBusy?'making the demo song…':its.length?'–':'no songs in this set';$('#stTime').textContent='';lv.set(null,{none:demoBusy?'making the demo song on this device. a few seconds, then press play.':its.length?'this song isn\'t on this device any more. pick another at the top.':'nothing to play yet. add a song in the set list and its words show here.'});$('#stBeats').hidden=true;$('#stNext').innerHTML=demoBusy?'<span>nearly there.</span>':'<span>add songs in the <a href="#" id="toSet">set list</a>.</span>';const a=$('#toSet');if(a)a.onclick=e=>{e.preventDefault();showTab('set')};paintMoves();return}
  $('#stBeats').hidden=false;const sig=sg.id+'|'+show.idx;if(sig!==lineSig){lineSig=sig;show.line=-1}if(force||sig!==paintSig){paintSig=sig;mediaMeta();$('#stName').textContent=sg.name;$('#stLyr').style.setProperty('--ls',S.size);$('#stLyr').classList.toggle('mirror',S.mirror);lv.set(sg,{show:S.show});setTimeout(()=>lv.refit(),0)}
- $('#stStop').disabled=!at.play&&!at.fading&&!show.wait&&!show.starting&&!recov&&!(performance.now()-show.panicAt<4000);wsPaint();const p=$('#stPlay');p.classList.toggle('playing',at.play);{const h=at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';if(p.innerHTML!==h)p.innerHTML=h}
+ $('#stStop').disabled=!at.play&&!at.fading&&!show.wait&&!show.starting&&!recov&&!(performance.now()-show.panicAt<4000);wsPaint();const p=$('#stPlay');p.classList.toggle('playing',at.play);{const h=at.play&&show.over?'<span class="cin">come in</span><small>done talking</small>':at.play?'stop<small>hold</small>':show.ended?'again<small>from the top</small>':'play';if(p.innerHTML!==h)p.innerHTML=h}
  $S('#prevHint').textContent=at.play?'hold: again':pos()>3?'start again':'last song';$S('#nextHint').textContent=at.play?'hold: skip':'next song';
  $('#stNextB').disabled=show.idx>=its.length-1&&!at.play;
- const nx=its[show.idx+1],go=parseGo(curItem().go);let h='';
+ const nx=its[show.idx+1],go=goAt(show.idx,its),md=medley(show.idx,its),mt=md?'medley '+md.n+' of '+md.of+' · ':'';let h='';
  if(show.ended)h='<span class="wait">end of the set.</span> press play to go again from the first song.';
  else if(show.wait){const s=Math.max(0,Math.ceil((show.wait.until-Date.now())/1000));h='<span class="wait">'+(s?'starting in '+s+'…':'starting…')+'</span> <b>'+esc(sg.name)+'</b>. stop holds it.'}
  else if(!at.play&&at.fading)h='<span class="wait">fading out…</span> tap <b>stop now</b> to cut it.';
+ else if(at.play&&show.over){const talk=talkFor(goAt(show.idx-1,its)),tk=Math.floor((Date.now()-show.restAt)/1000);h='<span class="'+(talk&&tk>talk?'wait':'')+'">talking '+fmtT(tk)+(talk?' of '+fmtT(talk):'')+'</span> over the intro of <b>'+esc(sg.name)+'</b>. press <b>come in</b> when you\'re done.'}
  else if(!at.play){/* between songs: how long you've been talking, against the talking time you planned */
-  const talk=set.talk!=null?set.talk:20,tk=show.restAt&&show.started?Math.floor((Date.now()-show.restAt)/1000):null;
-  h=(tk!=null?'<span class="'+(talk&&tk>talk?'wait':'')+'">talking '+fmtT(tk)+(talk?' of '+fmtT(talk):'')+'.</span> ':'<span class="wait">ready.</span> ')+'press play when you are.'+(nx?' then: <b>'+esc(song(nx.id).name)+'</b>':'')}
- else if(nx)h='up next: <b>'+esc(song(nx.id).name)+'</b> · '+(sg.bed?'this one loops until you stop it':go.k==='wait'?'waits for you':go.k==='next'?(go.v?'starts '+go.v+' s after':'starts straight after'):go.k==='mix'?'mixes in on the beat':'crossfades in');
+  const pg=show.idx>0?goAt(show.idx-1,its):null,talk=talkFor(pg),tk=show.restAt&&show.started?Math.floor((Date.now()-show.restAt)/1000):null;
+  h=(tk!=null?'<span class="'+(talk&&tk>talk?'wait':'')+'">talking '+fmtT(tk)+(talk?' of '+fmtT(talk):'')+'.</span> ':'<span class="wait">ready.</span> ')+(pg&&pg.k==='enc'?'<b>that\'s the set.</b> the encore is ready: press play if they want it.':'press play when you are.')+(nx?' then: <b>'+esc(song(nx.id).name)+'</b>':'')}
+ else if(nx)h=mt+'up next: <b>'+esc(song(nx.id).name)+'</b> · '+(sg.bed?'this one loops until you stop it':go.k==='wait'?'waits for you':go.k==='next'?(go.v?'starts '+go.v+' s after':'starts straight after'):go.k==='mix'?'mixes in on the beat':go.k==='cut'?'cuts straight in'+(leaves(show.idx,its)<sg.dur?' at '+fmtT(leaves(show.idx,its)/(sg.tempo||1)):''):go.k==='over'?'its intro comes in under you':go.k==='enc'?'the encore, if they want it':'crossfades in'+(leaves(show.idx,its)<sg.dur?' by '+fmtT(leaves(show.idx,its)/(sg.tempo||1)):''));
  else if(sg.bed)h='last song · it loops until you stop it';
  else h='last song';
  $('#stNext').innerHTML=h;paintMoves();paintParts()}
@@ -2634,7 +2678,7 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=
  if(tab!=='stage')return;const a=keyAct(e);
  if(/^[1-9]$/.test(e.key)){const sg=curSong(),s=sg&&sg.sections[+e.key-1];if(s)jumpTo(s.t);return}
  if(!a)return;e.preventDefault();if(e.repeat)return;
- if(a==='space'){at.play?stopFade(fo()):goPlay();return}
+ if(a==='space'){at.play&&!show.over?stopFade(fo()):goPlay();return}
  if(a==='esc'){press('stop');return}
  press(a)});
 addEventListener('keyup',e=>{if(tab!=='stage')return;if(e.key===' '){e.preventDefault();return}const a=keyAct(e);if(a)release(a)});
@@ -3059,7 +3103,7 @@ async function openSetFile(f){if(at.play||at.fading)return bkSay('the song is pl
  for(const sg of inc){/* any copy, old or new: parts are a list of {t, n}; anything else is left out */
   sg.name=String(sg.name||'untitled');if(!Array.isArray(sg.lines))sg.lines=[];sg.sections=(Array.isArray(sg.sections)?sg.sections:[]).filter(x=>x&&isFinite(x.t)&&x.n).map(x=>({t:+x.t,n:String(x.n).slice(0,20)})).sort((a,b)=>a.t-b.t);
   const was=songs.get(sg.id);if(was)(songSig(was)===songSig(sg)?same:diff).push(sg);else(F.bits[sg.id]?fresh:lost).push(sg)}
- const its=(Array.isArray(js.items)?js.items:[]).filter(i=>i&&(songs.has(i.id)||fresh.some(x=>x.id===i.id))).map(i=>({id:i.id,go:i.go||'wait',skip:!!i.skip})),nm=String(js.name||'opened set').slice(0,80);
+ const its=(Array.isArray(js.items)?js.items:[]).filter(i=>i&&(songs.has(i.id)||fresh.some(x=>x.id===i.id))).map(i=>({id:i.id,go:i.go||'wait',skip:!!i.skip,...(+i.out>0?{out:+i.out}:{}),...(i.into&&i.into.id&&+i.into.s>0?{into:{id:i.into.id,s:+i.into.s}}:{})})),nm=String(js.name||'opened set').slice(0,80);
  if(!its.length)return bkSay('there are no songs in that file that can be opened. nothing has changed.');
  const clean=sets.length===1&&!sets[0].items.length&&!songs.size,mine=clean?null:sets.find(x=>x.id===js.id&&x.items.length)||sets.find(x=>x.name===nm&&x.items.length)||null,deskNew=!!j.desk&&!deskSame(j.desk),N=(n,w)=>n+' '+w+(n===1?'':'s');
  const newer=diff.filter(x=>(+x.upd||0)>(+songs.get(x.id).upd||0)).length,verN=inc.reduce((a,x)=>a+(x.versions||[]).length,0);
@@ -3253,7 +3297,7 @@ function readyState(){const L=readyList(),n=L.length,sig=setSig();
 /* the set in plain words: slot, songs, room to talk */
 /* the guide's line for the set: the same plan as under the set list (songs, gaps, crossfades and the talking at each stop), in full */
 function fitWords(){const its=items();if(!its.length)return'no songs playing in this set yet. add some, and the plan adds up here.';
- const plan=planLeft(0,rdur(song(its[0].id))),slot=(set.slot|0)*60,talk=set.talk!=null?set.talk:20,stops=its.slice(0,-1).filter(it=>parseGo(it.go).k==='wait').length;
+ const plan=planLeft(0,rdur(song(its[0].id))),slot=(set.slot|0)*60,talk=set.talk!=null?set.talk:20,stops=its.slice(0,-1).filter((x,i)=>isTalk(goAt(i,its))).length;
  const how=stops&&talk?', with '+talk+' s of talking at '+(stops===1?'the one stop':'each of '+stops+' stops'):'';
  const why=its.length>1&&!stops?' no song waits for you, so no talking is counted.':stops&&!talk?' no talking counted yet.':'';
  if(!slot)return'the plan: '+fmtT(plan)+how+'.'+why+' put in your slot to see if it fits.';
