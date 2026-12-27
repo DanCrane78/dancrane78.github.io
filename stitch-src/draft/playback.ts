@@ -124,3 +124,25 @@ export function restartPosition(args: {
   if (args.trackDuration > 0 && pos >= args.trackDuration) return 0;
   return Math.max(0, pos);
 }
+
+/* Where a part sits in the beat, to go round on its own.
+   from..to is the beat there is, counted from its first beat.
+   before is how far into the song the part starts: under a
+   song longer than its beat, that comes round too.
+   - It fits: exactly its bars.
+   - It is longer than the beat: all of the beat, from the
+     place the part starts.
+   - The end of the beat cuts it short: the whole bars left,
+     or the first bars of the beat if there isn't one. */
+export function partOfBeat(from: number, to: number, before: number, length: number, bar: number): { start: number; end: number; at: number } {
+  const span = to - from, slack = 0.02;
+  if (!(span > 0) || !(length > 0)) return { start: from, end: to, at: from };
+  let into = before % span;
+  if (span - into < slack) into = 0;
+  if (length >= span - slack) return { start: from, end: to, at: from + into };
+  const at = from + into, end = Math.min(to, at + length);
+  if (end - at >= length - slack) return { start: at, end, at };
+  const bars = Math.floor((to - at + slack) / bar);
+  if (bars >= 1) return { start: at, end: Math.min(to, at + bars * bar), at };
+  return { start: from, end: from + length, at: from };
+}

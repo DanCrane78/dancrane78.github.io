@@ -39,6 +39,7 @@ import {
   clickLoopSeconds,
   clickSamples,
   loopPositionAt,
+  partOfBeat,
   restartPosition,
   wrapIntoLoop,
 } from "./playback";
@@ -159,6 +160,8 @@ function sectionForLine(sections: Section[], lineIndex: number): Section {
   return found ?? sections[sections.length - 1] ?? { start: 0, end: 1, markerLine: null, name: "", kind: null, bars: null };
 }
 
+type Round = "beat" | "part" | "once";
+type Heard = { whole: boolean; start: number; end: number; at: number; once: boolean };
 function sectionDuration(section: Section, loopBars: number): number {
   return section.bars ?? (section.kind === "instrumental" ? 4 : loopBars);
 }
@@ -884,6 +887,15 @@ export function App() {
   const [trackTime, setTrackTime] = useState(0);
   const [trackError, setTrackError] = useState("");
   const [loopWhole, setLoopWhole] = useState(true);
+  /* what comes round while you write: the beat, only the part you're in, or nothing: once through, and stop. how you like it, not part of the song */
+  const [round, setRound] = useState<Round>(() => {
+    try {
+      const r = localStorage.getItem("draft-round");
+      return r === "part" || r === "once" ? r : "beat";
+    } catch {
+      return "beat";
+    }
+  });
   const [loopStart, setLoopStart] = useState(0);
   const [loopEnd, setLoopEnd] = useState(0);
   const [trackVolume, setTrackVolume] = useState(0.9);
@@ -918,6 +930,7 @@ export function App() {
   const lastTickRef = useRef(0);
   const switchLabelRef = useRef<HTMLLabelElement | null>(null);
   const loopPosRef = useRef({ start: 0, end: 0 });
+  const laneAtRef = useRef<{ i: number; zero: number } | undefined>(undefined);
   /* landscape flip. The split layout keys off the measured viewport,
      not an orientation media query alone: in-app browsers can report
      a height that misses a max-height cut-off, and some never rotate
@@ -1019,7 +1032,7 @@ export function App() {
   const waGainRef = useRef<GainNode | null>(null);
   const waStartCtxRef = useRef(0);
   const waStartPosRef = useRef(0);
-  const waLoopRef = useRef({ start: 0, end: 0, kind: "track" as "track" | "click" });
+  const waLoopRef = useRef({ start: 0, end: 0, kind: "track" as "track" | "click", once: false });
   const waKeyRef = useRef("");
   const laneRef = useRef<{ source: AudioBufferSourceNode; gain: GainNode; key: string; level: number } | null>(null);
   const laneTok = useRef(0);
@@ -1037,7 +1050,7 @@ export function App() {
   const desiredPosRef = useRef(0);
   const [backgroundMsg, setBackgroundMsg] = useState("");
   const playingRef = useRef(false);
-  const loopRef = useRef({ whole: true, start: 0, end: 0 });
+  const loopRef = useRef<Heard>({ whole: true, start: 0, end: 0, at: 0, once: false });
   const playheadRef = useRef<HTMLDivElement | null>(null);
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{
@@ -1098,7 +1111,7 @@ export function App() {
   // part repeats inside one section, so the section you pressed
   // play from stays lit instead of cycling the whole structure.
   const playingSection =
-    trackUrl && playing && loopWhole && syncedSection
+    trackUrl && playing && loopWhole && round !== "part" && syncedSection
       ? syncedSection
       : sectionForLine(sections, playingSectionStart);
   const activeSection = playing ? playingSection : focusSection;
@@ -1201,7 +1214,27 @@ export function App() {
   if (!quick) quickIn.current = "";
   playingRef.current = playing;
   beatOffsetRef.current = beatOffset;
-  loopRef.current = { whole: loopWhole, start: loopStart, end: loopEnd };
+  /* the stretch of the beat that is heard, for a part. bars are counted from the first beat, as the page counts them */
+  function loopFor(section: Section): Heard {
+    const region = !loopWhole && loopEnd > loopStart, all = trackDuration || bufferRef.current?.duration || 0, base: Heard = { whole: !region, start: region ? loopStart : 0, end: region ? loopEnd : 0, at: region ? loopStart : 0, once: false };
+    if (!trackUrl || !all || round === "beat") return base;
+    if (round === "once") return region ? { ...base, end: all, once: true } : { ...base, once: true };
+    const i = sections.findIndex((s) => section.start >= s.start && section.start < s.end), used = sections.slice(0, Math.max(0, i)).filter((s) => s.markerLine != null || lines.slice(s.start, s.end).some((l) => l.trim()));
+    return { whole: false, once: false, ...partOfBeat(region ? loopStart : beatOffset, region ? loopEnd : all, used.reduce((n, s) => n + sectionDuration(s, loopBars), 0) * syncBarSeconds, sectionDuration(section, loopBars) * syncBarSeconds, syncBarSeconds) };
+  }
+  const roundPart = playing ? sectionForLine(sections, playingSectionStart) : focusSection, heard = loopFor(roundPart);
+  const roundName = roundPart.markerLine != null || sections.length > 1 ? sectionLabel(roundPart, sections.length).replace(/\.$/, "") : `${sectionDuration(roundPart, loopBars)} bars`;
+  loopRef.current = heard;
+  laneAtRef.current = round === "part" && trackUrl ? { i: sections.indexOf(roundPart), zero: heard.at - heard.start } : undefined;
+  function turnRound(to: Round) {
+    if (to === "part" && playing) setPlayingSectionStart(focusSection.start);
+    setRound(to);
+    try {
+      localStorage.setItem("draft-round", to);
+    } catch {
+      /* it holds for this visit */
+    }
+  }
   loopPosRef.current = { start: loopStart, end: loopEnd };
 
   const idRef = useRef<number | null>(null);
@@ -1262,6 +1295,7 @@ export function App() {
       lines: lines.slice(s.markerLine != null ? s.start + 1 : s.start, s.end).filter((l) => l.trim()).length,
     })),
     at: focusSectionIndex,
+    round: trackUrl ? round : "beat", turn: heard, turnName: roundName,
     trackName, hasTrack: Boolean(trackUrl), whole: loopWhole, loopStart, loopEnd, duration: trackDuration, beatOffset,
     buffer: () => bufferRef.current,
     ctx: ensureAudioCtx,
@@ -2816,6 +2850,7 @@ export function App() {
     buffer: AudioBuffer;
     loopStart: number;
     loopEnd: number;
+    once: boolean;
   } | null {
     if (trackUrlStateRef.current) {
       const buffer = bufferRef.current;
@@ -2823,7 +2858,8 @@ export function App() {
       const loop = loopRef.current;
       if (loop.whole || loop.end <= loop.start) {
         return {
-          key: `wa-whole:${trackUrlStateRef.current}`,
+          once: loop.once,
+          key: `wa-whole:${trackUrlStateRef.current}${loop.once ? ":once" : ""}`,
           kind: "track",
           buffer,
           loopStart: 0,
@@ -2831,7 +2867,8 @@ export function App() {
         };
       }
       return {
-        key: `wa-slice:${trackUrlStateRef.current}:${loop.start.toFixed(3)}:${loop.end.toFixed(3)}`,
+        once: loop.once,
+        key: `wa-slice:${trackUrlStateRef.current}:${loop.start.toFixed(3)}:${loop.end.toFixed(3)}${loop.once ? ":once" : ""}`,
         kind: "track",
         buffer,
         loopStart: Math.min(loop.start, buffer.duration),
@@ -2840,6 +2877,7 @@ export function App() {
     }
     const buffer = clickBuffer(ctx);
     return {
+      once: false,
       key: `wa-click:${tempoRef.current}:${beatsRef.current}:${sectionBarsRef.current}`,
       kind: "click",
       buffer,
@@ -2896,8 +2934,8 @@ export function App() {
   async function laneOn(): Promise<boolean> {
     const ctx = audioRef.current, source = waSourceRef.current;
     if (!ctx || !source || !withVoiceRef.current) return true;
-    const { start, end, kind } = waLoopRef.current, tok = ++laneTok.current;
-    const lane = await vRef.current.lane(end - start, kind === "click").catch(() => null);
+    const { start, end, kind, once } = waLoopRef.current, tok = ++laneTok.current;
+    const lane = await vRef.current.lane(end - start, kind === "click", kind === "track" ? laneAtRef.current : undefined).catch(() => null);
     if (tok !== laneTok.current || waSourceRef.current !== source) return true;
     if (!lane) {
       laneOff();
@@ -2910,7 +2948,7 @@ export function App() {
     laneOff();
     const n = ctx.createBufferSource(), gain = ctx.createGain(), when = Math.max(ctx.currentTime + 0.05, waStartCtxRef.current), lap = end - start;
     n.buffer = lane.buffer;
-    n.loop = true;
+    n.loop = !once;
     n.loopEnd = lane.span;
     gain.gain.value = 0;
     n.connect(gain).connect(ctx.destination);
@@ -2973,7 +3011,7 @@ export function App() {
     stopWebAudio();
     const source = ctx.createBufferSource();
     source.buffer = wa.buffer;
-    source.loop = true;
+    source.loop = !wa.once;
     source.loopStart = wa.loopStart;
     source.loopEnd = wa.loopEnd;
     const gain = masterGain(ctx);
@@ -2981,12 +3019,14 @@ export function App() {
       wa.kind === "click" ? (clickRef.current ? 1 : 0) : volumeRef.current * roomRef.current;
     source.connect(gain);
     const startPos = wrapIntoLoop(pos, wa.loopStart, wa.loopEnd);
+    // once through: at the end it stops, ready at the top again
+    if (wa.once) source.onended = () => { if (waSourceRef.current === source) throughRef.current(); };
     const when = ctx.currentTime + 0.03;
     source.start(when, startPos);
     waSourceRef.current = source;
     waStartCtxRef.current = when;
     waStartPosRef.current = startPos;
-    waLoopRef.current = { start: wa.loopStart, end: wa.loopEnd, kind: wa.kind };
+    waLoopRef.current = { start: wa.loopStart, end: wa.loopEnd, kind: wa.kind, once: wa.once };
     waKeyRef.current = wa.key;
     engineRef.current = "webaudio";
     void laneOn();
@@ -2995,6 +3035,7 @@ export function App() {
   function currentTrackPos(): number {
     const ctx = audioRef.current;
     if (engineRef.current === "webaudio" && waSourceRef.current && ctx) {
+      if (waLoopRef.current.once) return Math.min(waLoopRef.current.end, waStartPosRef.current + Math.max(0, ctx.currentTime - waStartCtxRef.current));
       return loopPositionAt(
         waStartPosRef.current,
         ctx.currentTime - waStartCtxRef.current,
@@ -3020,8 +3061,8 @@ export function App() {
   } {
     if (trackUrlStateRef.current) {
       const loop = loopRef.current;
-      if (loop.whole || loop.end <= loop.start) {
-        return { key: `whole:${trackUrlStateRef.current}`, kind: "whole" };
+      if (loop.whole || loop.once || loop.end <= loop.start) {
+        return { key: `whole:${trackUrlStateRef.current}${loop.once ? ":once" : ""}`, kind: "whole" };
       }
       if (bufferRef.current && loop.end - loop.start <= 120) {
         return {
@@ -3078,7 +3119,7 @@ export function App() {
     preparedKeyRef.current = key;
     preparedKindRef.current = kind;
     offsetRef.current = offset;
-    el.loop = true;
+    el.loop = !(kind === "whole" && loopRef.current.once);
     el.volume = kind === "click" ? (clickRef.current ? 1 : 0) : volumeRef.current;
     el.src = src;
     el.load();
@@ -3202,14 +3243,27 @@ export function App() {
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
   }
 
+  function playedThrough() {
+    const top = loopRef.current.at;
+    stopLoop();
+    desiredPosRef.current = top;
+    setTrackTime(top);
+  }
+  const throughRef = useRef(playedThrough);
+  throughRef.current = playedThrough;
+
   function startLoop() {
     vRef.current.stop();
     intendedRef.current = true;
     setPlayingSectionStart(focusSection.start);
+    loopRef.current = loopFor(focusSection);
     let pos = desiredPosRef.current;
     if (trackUrlStateRef.current) {
       const loop = loopRef.current;
-      if (!loop.whole && loop.end > loop.start) {
+      if (round !== "beat" && !loop.whole && (pos < loop.start - 0.01 || pos >= loop.end - 0.05)) {
+        // coming to this part from somewhere else: from its first bar
+        pos = loop.at;
+      } else if (!loop.whole && loop.end > loop.start) {
         pos = wrapIntoLoop(pos, loop.start, loop.end);
       } else if (trackDuration > 0 && pos >= trackDuration) {
         pos = 0;
@@ -3233,13 +3287,14 @@ export function App() {
   function restartSection() {
     vRef.current.stop();
     const section = focusSection;
+    loopRef.current = loopFor(section);
     const sectionIndex = sections.findIndex(
       (s) => section.start >= s.start && section.start < s.end,
     );
     const barsBeforeSection = sections
       .slice(0, Math.max(0, sectionIndex))
       .reduce((sum, s) => sum + sectionDuration(s, loopBars), 0);
-    const pos = restartPosition({
+    const pos = trackUrlStateRef.current && round === "part" ? loopRef.current.at : restartPosition({
       hasTrack: Boolean(trackUrlStateRef.current),
       loopWhole: loopRef.current.whole,
       loopStart: loopRef.current.start,
@@ -3998,7 +4053,7 @@ export function App() {
     }, 350);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trackUrl, loopWhole, loopStart, loopEnd, tempo, beatsPerBar, activeBars]);
+  }, [trackUrl, loopWhole, loopStart, loopEnd, tempo, beatsPerBar, activeBars, round, heard.start, heard.end]);
 
   // Playhead + time readout while the track plays.
   useEffect(() => {
@@ -5983,7 +6038,9 @@ export function App() {
   // Sideways with a track, waveform and pad share the stage.
   // Everywhere else a sheet overlays the pad at its full size.
   const splitOpen = effectiveLandscape && Boolean(trackUrl) && sheet !== "voice"; // on voice. the recording sits beside the words instead
-  const loopState = trackUrl
+  const loopState = trackUrl && round !== "beat"
+    ? round === "part" ? `loop ${roundName}.` : "plays once through."
+    : trackUrl
     ? loopWhole
       ? "loop whole track."
       : `loop ${
@@ -6007,14 +6064,15 @@ export function App() {
       : hasMarkedSections
         ? `${sectionLabel(focusSection, sections.length)}.`
         : "from the top.";
+  const roundLabel = round === "beat" ? "loop beat." : round === "part" ? `loop ${roundName}.` : "no loop.";
   const restartLabel = `start again. back to the start of ${hasMarkedSections ? `the ${sectionLabel(focusSection, sections.length)} section` : "the song"}. ${playing ? "keeps playing." : "plays from there."}`;
   const addBeat = padUp && !quiet && !trackUrl;
   const sectionState = playing
-    ? trackUrl && loopWhole
+    ? trackUrl && loopWhole && round !== "part"
       ? `${activeLabel}. bar ${Math.min(activeBars, syncedBarInSection + 1)} of ${activeBars}.`
       : trackUrl
         ? `${activeLabel}. bar ${
-            (Math.floor(Math.max(0, trackTime - loopStart) / barSeconds) %
+            (Math.floor(Math.max(0, trackTime - (round === "part" ? heard.at : loopStart)) / barSeconds) %
               activeBars) +
             1
           } of ${activeBars}.`
@@ -6130,6 +6188,11 @@ export function App() {
           {padUp && !quiet && (
             <button type="button" disabled={listening} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" className={`app-rhyme-now min-h-11 shrink-0 border border-[var(--text)] px-2 disabled:opacity-40 ${quick || rhymeOpen ? "bg-[var(--text)] text-[var(--bg)]" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={quickRhyme}>
               rhyme.
+            </button>
+          )}
+          {trackUrl && padUp && !quiet && (
+            <button type="button" disabled={listening} aria-label={`${roundLabel} tap for ${round === "beat" ? "only this part" : round === "part" ? "no loop, once through" : "the whole beat"}`} className="app-round min-h-11 min-w-0 shrink truncate border border-[var(--text)] px-2 disabled:opacity-40" onClick={() => turnRound(round === "beat" ? "part" : round === "part" ? "once" : "beat")}>
+              {roundLabel}
             </button>
           )}
           {addBeat && onPad && !body.trim() && (
@@ -6336,11 +6399,12 @@ export function App() {
               // into a slice: seek back at the end of the region.
               if (
                 preparedKindRef.current === "seek" &&
-                !loopWhole &&
-                loopEnd > loopStart &&
-                el.currentTime >= loopEnd
+                !loopRef.current.whole &&
+                !loopRef.current.once &&
+                loopRef.current.end > loopRef.current.start &&
+                el.currentTime >= loopRef.current.end
               ) {
-                el.currentTime = loopStart;
+                el.currentTime = loopRef.current.start;
               }
               const pos = currentTrackPos();
               desiredPosRef.current = pos;
@@ -6371,6 +6435,7 @@ export function App() {
             }}
             onEnded={(e) => {
               if (engineRef.current !== "element") return;
+              if (loopRef.current.once) return playedThrough();
               if (intendedRef.current) {
                 e.currentTarget.currentTime = 0;
                 void playElement();
@@ -8764,6 +8829,12 @@ export function App() {
                 <Item name="loop." about={trackUrl ? loopState : "once a beat is in."} go={() => openAt("track", "loop")} />
                 <Item name="click." about={trackUrl ? "over the beat, or on its own." : "on its own."} go={() => openAt("track", "click")} />
               </Grid>
+              {trackUrl && (
+                <div role="group" aria-label="what comes round" className="flex flex-wrap gap-2">
+                  {([["beat", "loop beat."], ["part", "loop the part i'm in."], ["once", "no loop."]] as const).map(([k, w]) => <button key={k} type="button" aria-pressed={round === k} className={`${toggleButton(round === k)} min-h-11`} onClick={() => turnRound(k)}>{w}</button>)}
+                </div>
+              )}
+              {trackUrl && <Note>freestyle. follows this. a loop counts you in with two bars. no loop. goes straight in and stops at the end.</Note>}
             </Group>
             <Group id="voice" name="voice." what="record, takes, export." open={group === "voice"} flip={flipGroup}>
               <Grid>

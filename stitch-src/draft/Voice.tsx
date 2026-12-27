@@ -27,13 +27,17 @@ export type VoiceEnv = {
   loopEnd: number;
   duration: number;
   beatOffset: number;
+  /* what comes round, and the stretch of the beat that is, for the part the cursor is in */
+  round: "beat" | "part" | "once";
+  turn: { start: number; end: number; at: number };
+  turnName: string;
   buffer(): AudioBuffer | null;
   ctx(): AudioContext | null;
   stopBeat(): void;
   addWords(lines: string[]): void;
 };
 type Pend = { lines: string[]; doubt?: Doubt[]; take: string; voice: string; at: number };
-const PEND = "draft-freestyle", EARS = "draft-ears", DONE = "draft-finished", STREAK = "draft-streak";
+const COUNT = 2, PEND = "draft-freestyle", EARS = "draft-ears", DONE = "draft-finished", STREAK = "draft-streak";
 const lsGet = (k: string) => {
   try {
     return localStorage.getItem(k);
@@ -210,16 +214,16 @@ export function useVoice(env: VoiceEnv) {
   /* the kept takes as one buffer that goes round with the beat. lap: how long the beat's own loop is.
      over a whole track it is the whole song. over a loop or the click it is the part you're on, in whole laps */
   const laneR = useRef<{ key: string; buffer: AudioBuffer; span: number; zero: number; level: number } | null>(null);
-  const lane = async (lap: number, click: boolean) => {
-    const p = plan(), c = compR.current, whole = p.beat.kind === "track" && !p.beat.wrap, part = here(p), a = whole ? 0 : part.start, b = whole ? p.length : part.end;
+  const lane = async (lap: number, click: boolean, only?: { i: number; zero: number }) => {
+    const p = plan(), c = compR.current, whole = !only && p.beat.kind === "track" && !p.beat.wrap, part = (only && p.parts.find((x) => x.i === only.i)) || here(p), a = whole ? 0 : part.start, b = whole ? p.length : part.end;
     const s = slices(p, takesR.current, c).filter((x) => x.at < b && x.at + x.dur > a);
     if (!s.length || !(lap > 0)) return null;
     const span = whole ? lap : Math.max(1, Math.ceil((b - a) / lap - 0.01)) * lap;
-    const key = JSON.stringify([s.map((x) => [x.take.id, x.at, x.skip, x.dur]), a, b, span, c.level, c.voiceDb, c.beatDb, c.lateMs, beatDb()]);
+    const key = JSON.stringify([s.map((x) => [x.take.id, x.at, x.skip, x.dur]), a, b, span, only?.zero, c.level, c.voiceDb, c.beatDb, c.lateMs, beatDb()]);
     if (laneR.current?.key === key) return laneR.current;
     const ctx = new OfflineAudioContext(1, Math.ceil(span * RATE) + 1, RATE), m = mix(ctx, p, s);
     wire(ctx, ctx.destination, { ...m, beat: null, click: null }, a, 0, b);
-    return (laneR.current = { key, buffer: await ctx.startRendering(), span, zero: click ? 0 : a, level: Math.pow(10, -c.beatDb / 20) });
+    return (laneR.current = { key, buffer: await ctx.startRendering(), span, zero: only ? only.zero : click ? 0 : a, level: Math.pow(10, -c.beatDb / 20) });
   };
   const hearTake = (t: Take) => {
     const p = plan(), at = (t.scope === "song" ? 0 : (p.parts.find((x) => x.key === t.part) ?? (p.parts[0] as Part)).start) + t.from, s = Math.max(0, at), d = durOf(t) - (s - at);
@@ -313,8 +317,20 @@ export function useVoice(env: VoiceEnv) {
     setVoiceOnly(how === "voice" || !canHear());
     setMode("starting");
     let ears: ReturnType<typeof listen> | null = null, tape: Tape | null = null, heard: string[] = [], over = false, tapeAt: Promise<void> | null = null;
-    const p0 = plan(), part = here(p0), p: Plan = p0.beat.kind === "track" ? { ...p0, beat: { ...p0.beat, wrap: true } } : p0;
-    const from = part.start;
+    const e = E.current, p0 = plan(), part = here(p0), b0 = p0.beat, from = part.start;
+    /* a loop counts you in, two bars. straight through goes straight in */
+    let beat = b0, at = from, len = Infinity, count = COUNT * p0.barSec;
+    if (b0.kind === "track" && e.round === "part") {
+      beat = { kind: "track", a: e.turn.start, b: e.turn.end, wrap: true };
+      at = e.turn.at - e.turn.start;
+    } else if (b0.kind === "track" && e.round === "once") {
+      const all = e.buffer()?.duration ?? b0.b, s = b0.wrap ? b0.a + (from % Math.max(0.01, b0.b - b0.a)) : from;
+      beat = { kind: "track", a: s, b: all, wrap: false };
+      at = 0;
+      len = all - s;
+      count = 0;
+    } else if (b0.kind === "track") beat = { ...b0, wrap: true };
+    const p: Plan = { ...p0, beat };
     let ctx: AudioContext, when = 0;
     try {
       ctx = await open();
@@ -358,12 +374,13 @@ export function useVoice(env: VoiceEnv) {
       setMode("");
       return setBad(micProblem(e));
     }
-    when = ctx.currentTime + 0.12;
-    const quiet = wire(ctx, ctx.destination, mix(ctx, p, []), from, when, Infinity);
-    setNow({ t: 0, id: "free", peak: 0 });
+    when = ctx.currentTime + 0.12 + count;
+    const m = mix(ctx, p, []), hush = wire(ctx, ctx.destination, m, at, when, at + len), counting = count ? wire(ctx, ctx.destination, { ...m, plan: { ...p, beat: { kind: "click" } } }, 0, when - count, count) : () => {};
+    const quiet = () => (counting(), hush());
+    setNow({ t: -count, id: "free", peak: 0 });
     setMode("free");
     stayAwake(true);
-    const still = follow(ctx, 0, when, "free", 1200, () => void stopR.current?.());
+    const still = follow(ctx, -count, when - count, "free", Math.min(1200, len), () => void stopR.current?.());
     stopR.current = async () => {
       stopR.current = null;
       over = true;
@@ -371,7 +388,7 @@ export function useVoice(env: VoiceEnv) {
       setMode("ending");
       quiet();
       stayAwake(false);
-      const got = ears ? await ears.stop() : { lines: heard, doubt: [] }, lines = got.lines, t = tape && (await keepTake(tape, { from, when, zero: part.start, first: part.start, scope: "part", part: part.key, kind: "freestyle", name: nameFor(part).replace("take", "freestyle") }));
+      const got = ears ? await ears.stop() : { lines: heard, doubt: [] }, lines = got.lines, t = tape && (await keepTake(tape, { from, when, zero: part.start, first: part.start - (count ? 0.35 : 0), scope: "part", part: part.key, kind: "freestyle", name: nameFor(part).replace("take", "freestyle") }));
       if (t && lines.length) void saveTake(Object.assign(t, { words: lines.join("\n") })).catch(() => {});
       setSaid({ lines: [], now: "" });
       setMode("");
@@ -540,6 +557,8 @@ export function useVoice(env: VoiceEnv) {
 
   return {
     takes, comp, mode, now, said, deaf, voiceOnly, last, note, bad, undo, pend, ask, setAsk, file, fresh: file?.key === mixKey, made, plan, here,
+    /* how a freestyle will begin, in words */
+    start: () => (!E.current.hasTrack || E.current.round === "beat" ? "two bars count you in." : E.current.round === "part" ? `two bars count you in, then ${E.current.turnName} ${/bars$/.test(E.current.turnName) ? "go" : "goes"} round.` : "it goes straight in, and stops when the beat ends."),
     stop: () => void stopR.current?.(), lane, hearSong, hearTake, record, freestyle, answer, fix, guideOut, sung, dropTake, memo, takeIn, make, clean,
     bringBack: (id: string) => gone(id, false),
     pick: (part: string, id: string) => setComp({ ...compR.current, k: key(), picks: { ...compR.current.picks, [part]: id } }),
@@ -628,7 +647,7 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
   if (v.ask)
     return wrap(
       <>
-        <p className="text-base">freestyle over the {v.plan().beat.kind === "track" ? "beat" : "click"}. {canHear() ? "your words come up as you say them." : "this browser can't turn speech into words, so it keeps a voice note."}</p>
+        <p className="text-base">freestyle over the {v.plan().beat.kind === "track" ? "beat" : "click"}. {canHear() ? "your words come up as you say them." : "this browser can't turn speech into words, so it keeps a voice note."} {v.start()}</p>
         <p className="text-sm">{HEAD}</p>
         {canHear() && <p className="text-sm text-[var(--dim)]">for the words, your browser listens. some send what they hear to their maker, apple or google. voice note only stays on this device.</p>}
         <div className="flex flex-wrap gap-2">
@@ -654,7 +673,7 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
     return wrap(
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p aria-live="polite" className="text-base">{v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "one moment." : v.voiceOnly ? "recording a voice note." : "listening."} {on && <span className="tabular-nums text-[var(--dim)]">{mmss(v.now.t)}</span>}</p>
+          <p aria-live="polite" className="text-base">{v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "one moment." : on && v.now.t < 0 ? `counting you in. ${Math.ceil(-v.now.t / v.plan().barSec)}.` : v.voiceOnly ? "recording a voice note." : "listening."} {on && v.now.t >= 0 && <span className="tabular-nums text-[var(--dim)]">{mmss(v.now.t)}</span>}</p>
           {v.deaf && <p className="text-sm text-[var(--brick-text)]">{v.deaf} no words this time, just your voice.</p>}
         </div>
         {on && <Level v={v} />}
