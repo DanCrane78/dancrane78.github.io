@@ -713,8 +713,8 @@ export function App() {
   const [saveStatus, setSaveStatus] = useState("opening.");
   const [firstTime] = useState(() => {
     try {
-      const been = localStorage.getItem("draft-been");
-      localStorage.setItem("draft-been", "1");
+      const been = localStorage.getItem("draft-seen");
+      localStorage.setItem("draft-seen", "1");
       return !been;
     } catch {
       return true;
