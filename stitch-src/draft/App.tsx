@@ -3351,9 +3351,8 @@ export function App() {
   // beat; the click goes to bar one. Playing stays playing,
   // paused starts playing: one tap and you hear the section
   // from its top, on phone and laptop alike.
-  function restartSection() {
+  function restartSection(section = focusSection) {
     vRef.current.stop();
-    const section = focusSection;
     loopRef.current = loopFor(section);
     const sectionIndex = sections.findIndex(
       (s) => section.start >= s.start && section.start < s.end,
@@ -6172,6 +6171,12 @@ export function App() {
         : `${activeLabel}. bar ${(Math.floor(trackTime / barSeconds) % activeBars) + 1} of ${activeBars}.`
     : `${activeLabel}. ${activeBars} ${activeBars === 1 ? "bar" : "bars"}.`;
 
+  /* back to the start of the part or loop you're in, and of the song */
+  const loopPicked = Boolean(trackUrl) && !loopWhole && loopEnd > loopStart, firstPart = sections.find((s) => s.markerLine != null || lines.slice(s.start, s.end).some((l) => l.trim())) ?? sections[0]!;
+  const backTo: [string, string, () => void][] = [
+    ...(hasMarkedSections && (round === "part" || !loopPicked) ? [[`${sectionLabel(focusSection, sections.length).replace(/\.$/, "")}.`, `back to the start of ${sectionLabel(focusSection, sections.length)}`, () => restartSection()] as [string, string, () => void]] : loopPicked ? [["loop.", "back to the start of the loop.", () => restartSection()] as [string, string, () => void]] : []),
+    ...(!loopPicked || round === "part" ? [["song.", round === "part" ? "back to the first part of the song, and loop that." : "back to the start of the song.", () => restartSection(firstPart)] as [string, string, () => void]] : []),
+  ];
   const stateText = (
           <p aria-live="polite" className="min-w-0 flex-1 truncate py-1 text-[var(--dim)]">
             {playing && <span className="text-[var(--brick-text)]">{sectionState} </span>}
@@ -6192,8 +6197,8 @@ export function App() {
               ))}
             </div>
           )}
-          {playing && padUp && (
-            <button type="button" aria-label={restartLabel} className="app-again grid min-h-11 w-9 shrink-0 place-items-center" onClick={restartSection}>
+          {playing && padUp && !desk && (
+            <button type="button" aria-label={restartLabel} className="app-again grid min-h-11 w-9 shrink-0 place-items-center" onClick={() => restartSection()}>
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h2.5v11H2.5zM14 2.5v11L6 8z" /></svg>
             </button>
           )}
@@ -6302,6 +6307,16 @@ export function App() {
               {activeId == null && !body.trim() && savedDrafts > 0 ? `${savedDrafts} ${savedDrafts === 1 ? "draft" : "drafts"} in menu.` : saveStatus}
             </p>
           </div>
+          {desk && (trackUrl || hasVoice) && (
+            <div role="group" aria-label="go back to the start" className="app-back-to flex shrink-0 items-center text-sm">
+              {backTo.map(([name, say, go]) => (
+                <button key={name} type="button" disabled={listening} aria-label={`${say} ${playing ? "keeps playing." : "plays from there."}`} className="app-tool flex min-h-11 items-center gap-1.5 px-1.5 disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} onClick={go}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3 w-3 shrink-0 fill-current"><path d="M2.5 2.500h2.500v11H2.500zM14 2.500v11L6 8z" /></svg>
+                  <span className="max-w-24 truncate">{name}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             aria-label={playing ? (trackUrl ? "pause. the instrumental." : hasVoice ? "stop. the loop." : "stop click. the loop.") : trackUrl ? "play. the instrumental." : hasVoice ? "play. the loop." : "play click. there's no beat yet."}
@@ -9033,7 +9048,7 @@ export function App() {
               <button type="button" disabled={listening} className="app-tiny" aria-label={playing ? (trackUrl ? "pause. the instrumental." : "stop. the loop.") : trackUrl ? "play. the instrumental." : "play. the loop."} onClick={() => (playing ? stopLoop() : startLoop())}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d={!playing ? "M4 2.5v11l9-5.5z" : trackUrl ? "M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" : "M3 3h10v10H3z"} /></svg>
               </button>
-              <button type="button" disabled={listening} className="app-tiny" aria-label={restartLabel} onClick={restartSection}>
+              <button type="button" disabled={listening} className="app-tiny" aria-label={restartLabel} onClick={() => restartSection()}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h2.5v11H2.5zM14 2.5v11L6 8z" /></svg>
               </button>
             </span>
