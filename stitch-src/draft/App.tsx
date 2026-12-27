@@ -5898,7 +5898,9 @@ export function App() {
     );
   }
 
-  const freeUp = v.ask || Boolean(v.pend) || v.mode === "free" || ((sheet === "write" || sheet === "voice") && (v.mode === "rec" || v.mode === "starting" || v.mode === "ending"));
+  // a voice note waiting for its answer doesn't stop you writing: only listening or recording does
+  const listening = v.ask || v.mode === "free" || ((sheet === "write" || sheet === "voice") && (v.mode === "rec" || v.mode === "starting" || v.mode === "ending"));
+  const freeUp = listening || Boolean(v.pend);
   const onPad = sheet === "write", padUp = onPad || sheet === "voice"; // voice. is the same page, with its own row of things along the bottom
   // sing the part you're in without leaving the words
   const recPart = loaded && body.trim() && !look.just ? v.here(v.plan()) : null, recName = recPart && (sections.some((s) => s.markerLine != null) ? recPart.name : "a voice note");
@@ -7810,14 +7812,14 @@ export function App() {
         <VoiceSheet v={v} env={voiceEnv} finish={() => setSheet("finish")} go={(i) => { const s = sections[i]; if (!s) return; const at = Math.min(s.markerLine != null ? s.start + 1 : s.start, Math.max(s.start, s.end - 1)); setFocusLine(at); window.setTimeout(() => scrollLineIntoPad(s.start, "nearest"), 30); }} />
       )}
 
-      {quick && padUp && !quiet && !freeUp && !rhymeOpen && (
+      {quick && padUp && !quiet && !listening && !rhymeOpen && (
         <QuickRhyme word={quick.word} swap={quick.swap} put={putQuick} close={() => setQuick(null)} more={() => (setRhymeTarget(cleanWord(quick.word)), setQuick(null), openRhyme())} />
       )}
 
       <FreestyleBar v={v} onPad={onPad} />
 
       {/* mark the parts, where the words are */}
-      {marking && padUp && !quiet && !freeUp && (
+      {marking && padUp && !quiet && !listening && (
         <section aria-label="add a part" className="app-markbar shrink-0 border-t border-[var(--text)] bg-[var(--bg)]">
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
             {(["verse", "chorus", "bridge", "instrumental"] as const).map((k) => (
@@ -8803,10 +8805,11 @@ export function App() {
       {!quiet && (
         <div role="group" aria-label="while you write" className="app-typing shrink-0 border-t border-[var(--border)]">
           {!/^(opening|saved|saving|new draft)\.$/.test(saveStatus) && <p className="px-3 pt-1 text-sm text-[var(--brick-text)]">{saveStatus}</p>}
+          {v.pend && <p className="px-3 pt-1 text-sm text-[var(--dim)]">{v.pend.lines.length ? "your freestyle words are" : "your voice note is"} waiting. tap done. to keep or delete.</p>}
           <div className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between px-1 sm:px-2">
-            <button type="button" disabled={freeUp} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" onClick={quickRhyme}>rhyme.</button>
-            <button type="button" disabled={freeUp} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" onClick={() => (setQuick(null), setMarking(!marking))}>add part.</button>
-            <button type="button" disabled={freeUp} aria-label={playing ? (trackUrl ? "pause. the instrumental." : "stop. the loop.") : trackUrl ? "play. the instrumental." : "play. the loop."} onClick={() => (playing ? stopLoop() : startLoop())}>{playing ? (trackUrl ? "pause." : "stop.") : "play."}</button>
+            <button type="button" disabled={listening} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" onClick={quickRhyme}>rhyme.</button>
+            <button type="button" disabled={listening} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" onClick={() => (setQuick(null), setMarking(!marking))}>add part.</button>
+            <button type="button" disabled={listening} aria-label={playing ? (trackUrl ? "pause. the instrumental." : "stop. the loop.") : trackUrl ? "play. the instrumental." : "play. the loop."} onClick={() => (playing ? stopLoop() : startLoop())}>{playing ? (trackUrl ? "pause." : "stop.") : "play."}</button>
             <button type="button" aria-label="done. bring everything back" className="text-[var(--brick-text)]" onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>done.</button>
           </div>
         </div>
