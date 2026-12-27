@@ -2,19 +2,21 @@
    whatever you pick, the words stay readable: a colour too close to the background is moved until it isn't. */
 import type { CSSProperties } from "react";
 
-export type Look = { theme: "paper" | "studio" | "own"; bg: string; text: string; mark: string; size: 0 | 1 | 2; just: boolean };
+export type Look = { theme: "paper" | "studio" | "own"; bg: string; text: string; mark: string; size: 0 | 1 | 2; just: boolean; picked?: boolean };
 const KEY = "draft-look";
 const PAPER = "#e8e2d8", INK = "#231a15", BRICK = "#8a5240";
-export const PLAIN: Look = { theme: "paper", bg: PAPER, text: INK, mark: BRICK, size: 0, just: false };
+export const PLAIN: Look = { theme: "studio", bg: PAPER, text: INK, mark: BRICK, size: 0, just: false };
 const isHex = (x: unknown): x is string => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x);
 
 export function readLook(): Look {
   try {
     const o = JSON.parse(window.localStorage.getItem(KEY) || "null") as Partial<Look> | null;
-    // before there were looks there was night. on or off
-    if (!o || typeof o !== "object") return { ...PLAIN, theme: window.localStorage.getItem("draft-night") === "on" ? "studio" : "paper" };
+    if (!o || typeof o !== "object") return PLAIN;
+    // it opened on paper until 27 dec 2026, and wrote that down for everyone. paper stays only where it was picked: said so, or gone back to from colours of your own
+    const picked = o.picked === true || (isHex(o.bg) && o.bg !== PAPER) || (isHex(o.text) && o.text !== INK) || (isHex(o.mark) && o.mark !== BRICK);
     return {
-      theme: o.theme === "studio" || o.theme === "own" ? o.theme : "paper",
+      theme: o.theme === "own" ? "own" : o.theme === "paper" && picked ? "paper" : "studio",
+      picked,
       bg: isHex(o.bg) ? o.bg : PAPER,
       text: isHex(o.text) ? o.text : INK,
       mark: isHex(o.mark) ? o.mark : BRICK,
@@ -75,7 +77,7 @@ export function dress(l: Look) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", c.bg);
 }
 
-const THEMES: [Look["theme"], string, string][] = [["paper", "paper.", "calm. the usual one."], ["studio", "studio.", "dark, for late."], ["own", "your own.", "three colours."]];
+const THEMES: [Look["theme"], string, string][] = [["studio", "studio.", "dark. the usual one."], ["paper", "paper.", "light and calm."], ["own", "your own.", "three colours."]];
 const NAMES = ["normal.", "large.", "largest."] as const;
 export function LookSettings({ look, set, button }: { look: Look; set: (l: Look) => void; button: (on: boolean) => string }) {
   const c = coloursOf(look);
@@ -83,7 +85,7 @@ export function LookSettings({ look, set, button }: { look: Look; set: (l: Look)
     <div className="app-look">
       <h2 className="mb-2 text-base">look.</h2>
       <div role="group" aria-label="colours" className="flex flex-wrap gap-2">
-        {THEMES.map(([k, n, w]) => <button key={k} type="button" aria-pressed={look.theme === k} title={w} className={`${button(look.theme === k)} min-h-11`} onClick={() => set({ ...look, theme: k })}>{n}</button>)}
+        {THEMES.map(([k, n, w]) => <button key={k} type="button" aria-pressed={look.theme === k} title={w} className={`${button(look.theme === k)} min-h-11`} onClick={() => set({ ...look, theme: k, picked: true })}>{n}</button>)}
       </div>
       {look.theme === "own" && (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
