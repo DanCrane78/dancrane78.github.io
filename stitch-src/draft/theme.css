@@ -179,7 +179,7 @@ input[type="number"] {
   top: 50%;
   left: 50%;
   width: 100dvh;
-  height: 100dvw;
+  height: 100dvw !important;
   transform: translate(-50%, -50%) rotate(90deg);
   overflow: hidden;
 }
@@ -308,7 +308,8 @@ body .app-root :is(.app-header, .app-just).pt-safe { padding-top: env(safe-area-
 
 /* menu. */
 .app-menu.app-sheet-open { z-index: 30; }
-.app-menu-grid { display: grid; gap: 0.5rem; font-size: var(--text-base); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
+.app-menu-grid { display: grid; column-gap: 2.5rem; font-size: var(--text-base); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18em), 1fr)); }
+.app-marks.app-menu-grid { gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
 .app-menu button { min-height: 44px; }
 .app-menu-name { overflow-wrap: anywhere; }
 .app-tools nav { position: static !important; width: auto !important; max-height: none !important; border: 0 !important; }
@@ -429,3 +430,32 @@ button:not(:disabled):active { opacity: 0.72; }
 /* the words slip under the top, not cut by it */
 .app-pad { -webkit-mask-image: linear-gradient(transparent, #000 14px); mask-image: linear-gradient(transparent, #000 14px); }
 .app-padwrap > .app-voice { flex-shrink: 1; min-height: 0; }
+
+/* menu. and the pages behind it: rows of words, not a wall of boxes */
+.app-drafts h2 { font-size: var(--text-xl); line-height: 1.4; }
+.app-fold summary { list-style: none; }
+.app-fold summary::-webkit-details-marker { display: none; }
+.app-fold[open] .app-chev { transform: rotate(180deg); }
+@media (max-width: 1023px) {
+  .app-sheet > .app-inner, .app-footer > .app-inner, .app-rhyme > .app-inner, .app-quick > .app-inner { padding-inline: 1.25rem; }
+  .app-beat .waveform-box { height: 9rem; }
+  .app-landscape.app-split .app-beat .waveform-box { height: 5rem; }
+}
+@media (min-width: 1024px) { .app-bigger { display: none; } }
+.app-lengths button { min-height: 44px; min-width: 44px; flex: 1; font-size: var(--text-base); font-variant-numeric: tabular-nums; }
+.app-lengths button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.app-lengths button:disabled { opacity: 0.35; }
+/* the wave fills the screen: its name, the wave, and one row to work it */
+.app-wave > :is(.app-header, .app-first, .app-footer, .app-nav, .app-typing, .app-tools-row), .app-wave .app-state > .app-away { display: none !important; }
+.app-wave .app-track.app-sheet-open { overflow: hidden; }
+.app-wave .app-track > .app-inner { height: 100%; max-width: none; padding: max(0.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+.app-wave.app-rotated .app-track > .app-inner { padding: 0.25rem max(1rem, env(safe-area-inset-bottom)) 0.25rem max(1rem, env(safe-area-inset-top)); }
+.app-wave .app-track > .app-inner > :not(.app-beat) { display: none; }
+.app-wave .app-beat { height: 100%; gap: 0.25rem; }
+.app-wave .app-beat > :not(.app-wavebar, .waveform-box, .app-wavekeep) { display: none; }
+.app-wave .app-beat > .waveform-box { flex: 1; height: auto; min-height: 0; }
+.app-wavebar { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 16px; }
+.app-wavebar button { min-height: 44px; min-width: 44px; }
+.app-wavebar .app-lengths { flex: 0 1 20rem; }
+.app-wavebar button:disabled { opacity: 0.35; }
+@media (max-width: 1023px) { .app-footer-rest { display: none; } }
