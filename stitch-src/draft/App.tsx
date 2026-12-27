@@ -1352,6 +1352,7 @@ export function App() {
      save retries on its own until it lands, so "it will retry"
      is true even if the writer stops typing. */
   type SaveJob = { session: number; snapshot: string; id: number | null };
+  const newBackupRef = useRef(-1); // the session that last backed up a draft with no id yet
   const saveInFlightRef = useRef(false);
   const saveQueuedRef = useRef<SaveJob[]>([]);
   const saveRetryRef = useRef<number | null>(null);
@@ -1379,12 +1380,19 @@ export function App() {
         lastSavedRef.current = vars.snapshot;
         if (snapshotRef.current === vars.snapshot) {
           setSaveStatus("saved.");
-          // The server has these exact words now, so the local
-          // backup of them has done its job.
-          removeLocalBackup(data.draft.id, vars.snapshot);
-          removeLocalBackup(null, vars.snapshot);
+          if (newBackupRef.current === vars.session) removeLocalBackup(null);
+        } else if (newBackupRef.current === vars.session) {
+          // You wrote on while a new draft was being saved for the
+          // first time. Its backup has no id, so move the newest words
+          // to one that has, or the old one is offered back for ever.
+          if (writeLocalBackup({ id: data.draft.id, at: new Date().toISOString(), pad: padSnapshotRef.current })) removeLocalBackup(null);
         }
+        if (newBackupRef.current === vars.session) newBackupRef.current = -1;
       }
+      // These exact words are saved now, so the local backup of them
+      // has done its job, whichever draft you're on by now.
+      removeLocalBackup(data.draft.id, vars.snapshot);
+      removeLocalBackup(null, vars.snapshot);
     },
     onError: (error, vars) => {
       const gone =
@@ -1470,6 +1478,7 @@ export function App() {
   useEffect(() => {
     const flush = () => {
       if (snapshotRef.current !== lastSavedRef.current) {
+        if (idRef.current == null) newBackupRef.current = sessionRef.current;
         writeLocalBackup({
           id: idRef.current,
           at: new Date().toISOString(),
@@ -1498,6 +1507,7 @@ export function App() {
     // Debounced so dragging a loop handle does not rewrite the
     // backup on every move; pagehide writes it straight away.
     const timer = setTimeout(() => {
+      if (idRef.current == null) newBackupRef.current = sessionRef.current;
       writeLocalBackup({
         id: idRef.current,
         at: new Date().toISOString(),
@@ -6165,7 +6175,7 @@ export function App() {
           </div>
         )}
         {backupOffer && loaded && (
-          <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1.5 sm:px-4">
+          <div className="app-away mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1.5 sm:px-4">
             <p aria-live="polite" className="min-w-0 flex-1 text-sm">
               words kept on this device were not saved last time:{" "}
               {backupOffer.pad.title.trim() || "untitled."},{" "}
