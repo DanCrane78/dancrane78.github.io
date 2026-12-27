@@ -1,5 +1,4 @@
 /* the voice side of draft.: freestyle. on the pad, voice. and finish. the pad itself lives in App.tsx and carries on without any of this */
-import { CoachBox, type Coach, type Go } from "./coach";
 import { useEffect, useRef, useState } from "react";
 import { clickSamples } from "./playback";
 import type { Pack } from "../shell/spine";
@@ -580,10 +579,10 @@ export function useVoice(env: VoiceEnv) {
 export type Voice = ReturnType<typeof useVoice>;
 
 /* ---------- what you see ---------- */
-const small = "min-h-11 border border-[var(--border)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)] disabled:opacity-40";
+const small = "min-h-11 bg-[var(--soft)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)] disabled:opacity-40";
 const ink = "min-h-12 bg-[var(--text)] px-4 py-3 text-base text-[var(--bg)] disabled:opacity-40";
 const brick = "min-h-12 bg-[var(--brick)] px-4 py-3 text-base text-[var(--on-accent)] disabled:opacity-40";
-const chip = (on: boolean) => `min-h-11 border px-3 py-2 text-sm ${on ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]" : "border-[var(--border)] text-[var(--text)]"}`;
+const chip = (on: boolean) => `min-h-11 px-3 py-2 text-sm ${on ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--soft)] text-[var(--text)]"}`;
 const TRUTH = "not studio sound. just a draft you can hear.", HEAD = "headphones recommended. they stop the beat bleeding into the mic.";
 
 function Says({ v }: { v: Voice }) {
@@ -601,8 +600,8 @@ function Says({ v }: { v: Voice }) {
 }
 function Level({ v }: { v: Voice }) {
   return (
-    <span aria-hidden="true" className="block h-2 w-16 shrink-0 border border-[var(--text)]">
-      <span className="block h-full bg-[var(--brick)]" style={{ width: `${Math.min(100, Math.round(Math.sqrt(v.now.peak) * 110))}%` }} />
+    <span aria-hidden="true" className="app-level block h-1 shrink-0 bg-[var(--soft)]">
+      <span className="block h-full bg-[var(--brick-text)]" style={{ width: `${Math.min(100, Math.round(Math.sqrt(v.now.peak) * 110))}%` }} />
     </span>
   );
 }
@@ -640,21 +639,21 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
   const last = v.note && v.takes.find((x) => x.id === v.last && !x.gone && v.note.startsWith(`${x.name}. kept.`));
   // while you type, only what is listening or has gone wrong stays under the words. the rest is there when you're done
   const wrap = (kids: React.ReactNode, label: string, away = false) => (
-    <section aria-label={label} className={`${away ? "app-away " : ""}app-freestyle pb-safe max-h-[85%] shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)]`}>
-      <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-3 sm:px-4">{kids}</div>
+    <section aria-label={label} className={`${away ? "app-away " : ""}app-freestyle pb-safe max-h-[85%] shrink-0 overflow-y-auto bg-[var(--bg)]`}>
+      <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-3 px-5 py-4">{kids}</div>
     </section>
   );
   if (v.ask)
     return wrap(
       <>
-        <p className="text-base">freestyle over the {v.plan().beat.kind === "track" ? "beat" : "click"}. {canHear() ? "your words come up as you say them." : "this browser can't turn speech into words, so it keeps a voice note."} {v.start()}</p>
-        <p className="text-sm">{HEAD}</p>
-        {canHear() && <p className="text-sm text-[var(--dim)]">for the words, your browser listens. some send what they hear to their maker, apple or google. voice note only stays on this device.</p>}
-        <div className="flex flex-wrap gap-2">
-          {canHear() && <button type="button" className={brick} onClick={() => void v.freestyle("words")}>go, with words.</button>}
-          <button type="button" className={canHear() ? small : brick} onClick={() => void v.freestyle("voice")}>voice note only.</button>
-          <button type="button" className="min-h-11 px-2 text-sm text-[var(--dim)]" onClick={() => v.setAsk(false)}>not now.</button>
+        <p className="text-xl leading-snug">say it over the {v.plan().beat.kind === "track" ? "beat" : "click"}. {canHear() ? "your words come up as you say them." : "this browser can't turn speech into words, so it keeps a voice note."}</p>
+        <p className="text-sm text-[var(--dim)]">{v.start()} {HEAD}</p>
+        <button type="button" className={`${brick} min-h-14 w-full text-xl`} onClick={() => void v.freestyle(canHear() ? "words" : "voice")}>{canHear() ? "go, with words." : "voice note only."}</button>
+        <div className="flex items-center justify-between">
+          {canHear() && <button type="button" className="min-h-11 text-base" onClick={() => void v.freestyle("voice")}>voice note only.</button>}
+          <button type="button" className="min-h-11 text-base text-[var(--dim)]" onClick={() => v.setAsk(false)}>not now.</button>
         </div>
+        {canHear() && <p className="text-xs text-[var(--dim)]">for the words, your browser listens. some send what they hear to their maker, apple or google. voice note only stays on this device.</p>}
       </>,
       "freestyle",
     );
@@ -669,29 +668,29 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
       "recording",
     );
   }
-  if (on || (busy && onPad))
+  if (on || (busy && onPad)) {
+    const count = on && v.now.t < 0;
     return wrap(
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p aria-live="polite" className="text-base">{v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "one moment." : on && v.now.t < 0 ? `counting you in. ${Math.ceil(-v.now.t / v.plan().barSec)}.` : v.voiceOnly ? "recording a voice note." : "listening."} {on && v.now.t >= 0 && <span className="tabular-nums text-[var(--dim)]">{mmss(v.now.t)}</span>}</p>
-          {v.deaf && <p className="text-sm text-[var(--brick-text)]">{v.deaf} no words this time, just your voice.</p>}
-        </div>
+      <>
+        <p aria-live="polite" className="text-base text-[var(--dim)]">{v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "one moment." : count ? "counting you in. " : v.voiceOnly ? "recording a voice note. " : "listening. "}{on && <span className={`app-clock tabular-nums text-[var(--text)] ${count ? "app-count" : ""}`}>{count ? `${Math.ceil(-v.now.t / v.plan().barSec)}.` : mmss(v.now.t)}</span>}</p>
+        {v.deaf && <p className="text-sm text-[var(--brick-text)]">{v.deaf} no words this time, just your voice.</p>}
         {on && <Level v={v} />}
-        <button type="button" disabled={busy} className={`${brick} shrink-0`} onClick={v.stop}>stop.</button>
-      </div>,
+        <button type="button" disabled={busy} className={`${brick} min-h-14 w-full text-xl`} onClick={v.stop}>stop.</button>
+      </>,
       "freestyle",
     );
+  }
   if (v.pend) {
     const p = v.pend, t = v.takes.find((x) => x.id === p.take);
     return wrap(
       <>
-        <p className="text-base">{p.lines.length ? "keep these words?" : "keep this voice note?"} <span className="text-sm text-[var(--dim)]">nothing is on your pad yet.</span></p>
+        <p className="text-xl">{p.lines.length ? "keep these words?" : "keep this voice note?"} <span className="text-sm text-[var(--dim)]">nothing is on your pad yet.</span></p>
         {v.deaf && !p.lines.length && <p className="text-sm text-[var(--brick-text)]">{v.deaf} your voice was recorded instead.</p>}
         {edit != null ? (
           <textarea aria-label="edit what was heard" autoFocus rows={Math.min(8, Math.max(3, edit.split("\n").length + 1))} value={edit} onChange={(e) => setEdit(e.target.value)} className="w-full resize-y border border-[var(--text)] bg-transparent px-3 py-2 text-lg leading-[1.4] outline-none" />
         ) : (
           p.lines.length > 0 && (
-            <div className="heard max-h-44 shrink-0 overflow-y-auto border border-[var(--border)] px-3 py-2 text-lg leading-[1.5]">
+            <div className="heard max-h-[40dvh] shrink-0 overflow-y-auto py-1 text-[length:var(--pad-type)] leading-[1.5]">
               {p.lines.map((l, i) => <p key={i}>{pieces(l, (p.doubt ?? []).filter((d) => d.l === i)).map((x, k) => x.d ? <button key={k} type="button" aria-label={`not sure of ${x.s}. tap to fix`} aria-expanded={open === x.d} className={`px-0.5 text-left underline decoration-[var(--brick)] decoration-2 underline-offset-4 ${open === x.d ? "bg-[var(--text)] text-[var(--bg)]" : "text-[var(--brick-text)]"}`} onClick={() => (setOpen(open === x.d ? null : (x.d as Doubt)), setOwn(""))}>{x.s}</button> : <span key={k}>{x.s}</span>)}</p>)}
             </div>
           )
@@ -776,7 +775,7 @@ export function VoiceSheet({ v, env, go, finish, blank, addBeat, write }: { v: V
   );
   const c = v.comp, amt = (n: number) => (n === 0 ? "as it is." : `${Math.abs(n)} ${n > 0 ? "up" : "down"}.`);
   return (
-    <section aria-label="voice" className={`app-voice ${recOn ? "" : "app-away"} shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)] ${tall && !recOn ? "app-voice-tall" : ""}`}>
+    <section aria-label="voice" className={`app-voice ${recOn ? "" : "app-away"} shrink-0 overflow-y-auto bg-[var(--bg)] ${tall && !recOn ? "app-voice-tall" : ""}`}>
       <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
         {!recOn && (
           <div className="flex items-start gap-2">
@@ -875,7 +874,7 @@ export function streak(done: Done[], now = Date.now()): number {
   while (w.has(k)) n++, k--;
   return n;
 }
-export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo, coach, coachGo, button }: { goPad: () => void; tryDemo: () => void; coach: Coach; coachGo: (to: Go) => void; button: (on: boolean) => string; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
+export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo, goTo }: { goPad: () => void; tryDemo: () => void; goTo: (to: { sheet: "write" | "track"; line?: number }) => void; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
   const p = v.plan(), voiced = p.parts.filter((x) => pickFor(x, v.takes, v.comp)).length, [done, setDone] = useState(readDone), [count, setCount] = useState(lsGet(STREAK) === "on"), [say, setSay] = useState(""), [gigSay, setGigSay] = useState("");
   const title = env.title.trim() || "untitled", mineNow = done.some((d) => (d.id != null && env.draft != null ? d.id === env.draft : d.title === title) && week(d.at) === week(Date.now())), thisWeek = done.filter((d) => week(d.at) === week(Date.now())).length;
   const busy = !["", "play"].includes(v.mode), on = v.mode === "play" && v.now.id === "song", sound = voiced > 0 || env.hasTrack, some = words > 0 || sound;
@@ -884,7 +883,6 @@ export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo,
     const n = [...readDone(), { at: Date.now(), title, ...(env.draft != null ? { id: env.draft } : {}) }].slice(-400);
     lsSet(DONE, JSON.stringify(n));
     setDone(n);
-    coach.look();
   };
   const can = (() => {
     try {
@@ -911,15 +909,14 @@ export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo,
           {some && !voiced && <button type="button" className={`${small} self-start`} onClick={goVoice}>add your voice.</button>}
         </div>
         {!some ? (
-          <div className="app-coach flex flex-col gap-2 border border-[var(--text)] p-3">
-            <h3 className="text-base">finish coach. nothing here yet.</h3>
-            <p className="text-base">write one line. it doesn't have to be the first one. then come back here to finish it.</p>
+          <div className="flex flex-col gap-3">
+            <p className="text-base">nothing here yet. write one line, then come back.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={ink} onClick={() => coachGo({ sheet: "write", line: 0 })}>go to the pad.</button>
+              <button type="button" className={ink} onClick={() => goTo({ sheet: "write", line: 0 })}>go to the pad.</button>
               <button type="button" className={small} onClick={tryDemo}>try the demo song.</button>
             </div>
           </div>
-        ) : <div data-at="coach"><CoachBox c={coach} go={coachGo} button={button} main={ink} /></div>}
+        ) : null}
         {!sound && (
           <div data-at="file" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
             <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
@@ -928,7 +925,7 @@ export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo,
               <button type="button" disabled className={ink}>make an mp3.</button>
               <button type="button" disabled className={small}>make a wav.</button>
             </div>
-            <button type="button" className={`${small} self-start`} onClick={() => coachGo({ sheet: "track" })}>add your beat.</button>
+            <button type="button" className={`${small} self-start`} onClick={() => goTo({ sheet: "track" })}>add your beat.</button>
           </div>
         )}
         {sound && <div data-at="file" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
@@ -940,7 +937,7 @@ export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo,
           </div>
           {v.made && <p aria-live="polite" className="text-sm">{v.made}</p>}
           {v.file && (
-            <div className="flex flex-col gap-2 border border-[var(--text)] p-3">
+            <div className="flex flex-col gap-2 bg-[var(--soft)] p-3">
               <p aria-live="polite" className="break-words text-base">{v.file.f.name}. <span className="text-sm text-[var(--dim)]">{mb(v.file.f.size)}.</span></p>
               {!v.fresh && <p className="text-sm text-[var(--brick-text)]">you've changed the song since. make it again to hear that.</p>}
               <div className="flex flex-wrap gap-2">
@@ -976,10 +973,10 @@ export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo,
               {gigSay && <p role="alert" className="text-sm text-[var(--brick-text)]">{gigSay}</p>}
             </>
           )}
-          <label className="flex min-h-11 items-center gap-3 text-sm">
+          {(mineNow || count) && <label className="flex min-h-11 items-center gap-3 text-sm">
             <input type="checkbox" checked={count} onChange={(e) => (setCount(e.target.checked), lsSet(STREAK, e.target.checked ? "on" : null))} className="h-5 w-5 shrink-0 accent-[var(--brick)]" />
             <span>count my weeks in a row.{count ? ` ${streak(done)} so far.` : ""} <span className="text-[var(--dim)]">only you see it.</span></span>
-          </label>
+          </label>}
         </div>
         <p className="border-t border-[var(--border)] pt-3 text-sm text-[var(--dim)]">your words and voice stay on this device until you share or download them. no account. to keep a copy of everything, use <a className="underline underline-offset-4" href="/stitch/library/">whole library.</a></p>
       </div>

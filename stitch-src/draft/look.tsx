@@ -56,7 +56,7 @@ export function coloursOf(l: Look): Colours {
   if (l.theme === "studio") return { bg: INK, text: PAPER, dim: mix(PAPER, INK, 0.62), line: mix(PAPER, INK, 0.24), mark: BRICK, markText: mix(BRICK, PAPER, 0.45), onMark: PAPER, dark: true, moved: false };
   const { bg, mark } = l, text = readable(l.text, [bg], 7 > Math.max(contrast(bg, "#ffffff"), contrast(bg, "#000000")) ? 4.6 : 7);
   // a line that is playing or picked sits on a wash of the marker colour, so the words have to read on that too
-  const wash = mix(mark, bg, 0.22), dim = readable(mix(text, bg, 0.68), [bg]), markText = readable(mark, [bg, wash]);
+  const wash = mix(mark, bg, 0.22), dim = readable(mix(text, bg, 0.68), [bg, mix(text, bg, 0.07)]), markText = readable(mark, [bg, wash]);
   const onMark = [bg, text, "#ffffff", "#000000"].find((c) => contrast(c, mark) >= 4.5) ?? "#000000";
   return { bg, text, dim, line: mix(text, bg, 0.24), mark, markText, onMark, dark: lum(bg) < 0.18, moved: text !== l.text };
 }

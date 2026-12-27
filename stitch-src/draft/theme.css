@@ -35,6 +35,7 @@
   --brick-text: var(--brick);
   --on-accent: var(--paper);
   --radius: 0px;
+  --soft: color-mix(in srgb, var(--text) 7%, var(--bg));
   --space-surface: var(--surface);
   --space-surface-alt: var(--surface);
   --space-muted: var(--dim);
@@ -313,8 +314,6 @@ body .app-root :is(.app-header, .app-just).pt-safe { padding-top: env(safe-area-
 .app-tools nav { position: static !important; width: auto !important; max-height: none !important; border: 0 !important; }
 .app-tools summary { display: none !important; }
 
-/* the row over the pad stays one row on the smallest phones */
-@media (max-width: 359px) { .app-state :is(.app-add-beat, .app-add-part, .app-rhyme-now, .app-rec) { padding-inline: 0.35rem; } }
 
 /* voice. the words keep the page, the recording sits under them, and more. gives the takes the room */
 .app-voice { max-height: 47%; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -350,7 +349,7 @@ html.kb-pad .app-typing { display: block; }
 .app-typing button:disabled { opacity: 0.4; }
 /* the beat, small: easy to hit, hard to notice */
 .app-typing .app-tiny { display: grid; place-items: center; padding: 0; width: 46px; }
-.app-tiny svg { width: 15px; height: 15px; fill: currentColor; }
+.app-again svg, .app-tiny svg { width: 15px; height: 15px; fill: currentColor; }
 html.kb-pad .app-insert .app-inner { padding-block: 0.375rem; }
 /* whatever else is open, three lines of yours stay */
 html.kb-pad .app-padwrap { --few: min(max(8.5rem, calc(var(--pad-type) * 4.35 + 1.75rem)), 50%); }
@@ -376,14 +375,57 @@ button:not(:disabled):active { opacity: 0.72; }
 .app-grid-word { border: 1px solid var(--border); padding: 4px 5px; font-size: 0.95rem; white-space: nowrap; }
 .app-grid-end { border: 2px solid var(--brick-text); }
 
-/* a blank pad has faint lines to write on. they go with your first word */
-.app-blank .grid { box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 13%, transparent); }
 .app-chev { width: 18px; height: 18px; }
 .app-chev-open { transform: rotate(180deg); }
-@media (max-width: 359px) { .app-state > div:has(> .app-bpm) { column-gap: 0.25rem; } .app-state > div:has(> .app-bpm) > button { padding-inline: 0.2rem !important; } }
 /* the thin line on a phone: six things, one row */
 @media (max-width: 429px) { .app-typing .app-wide { display: none; } .app-typing button { padding-inline: 0.375rem; } .app-typing .app-tiny { width: 44px; } }
 @media (max-width: 359px) { .app-typing button:not(.app-tiny) { padding-inline: 0.125rem; } .app-typing .app-tiny { width: 38px; min-width: 38px; } }
 /* whatever is under the words scrolls inside itself before it can push the bottom row off */
 .app-padwrap > .app-freestyle { flex-shrink: 1; min-height: 0; }
 .app-padwrap:has(> .app-freestyle) > .app-pad { min-height: 2.75rem; }
+
+/* calm. the page is the thing: words for buttons, no boxes, and brick only for sound and for where you are */
+.app-root { --soft: color-mix(in srgb, var(--text) 7%, var(--bg)); }
+.app-tool { min-height: 44px; padding-inline: 0.5rem; white-space: nowrap; font-size: min(var(--text-base), 4.4vw); color: var(--text); }
+.app-tool[aria-expanded="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--brick-text); text-underline-offset: 8px; }
+.app-tool:disabled { opacity: 0.4; }
+@media (max-width: 359px) { .app-tool { padding-inline: 0.25rem; } }
+.app-nav .app-big-btn { position: relative; padding-block: 0.5rem; }
+.app-here { color: var(--text); }
+.app-here::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 20px; height: 2px; margin-left: -10px; background: var(--brick-text); }
+.app-big-label { font-size: min(var(--text-lg), 4.8vw); }
+.app-title input { font-size: max(16px, min(var(--text-lg), 5vw)); }
+/* under a laptop's width: the name is on your home screen, and the counts keep to the part you're in */
+@media (max-width: 1023px) {
+  .app-brand { display: none; }
+  .app-header .app-inner { padding-left: 1.25rem; }
+  .app-pad > .app-inner { padding-top: 0.75rem; }
+  [data-margin][data-far] { visibility: hidden; }
+}
+/* a laptop keeps its tools over the page, where they were */
+@media (min-width: 1024px) and (min-height: 721px), (min-width: 1024px) and (hover: hover) {
+  .app-root > :is(.app-just, .app-header, .app-first, .app-state) { order: -2; }
+  .app-root > .app-tools-row { order: -1; }
+  .app-tools-row .app-inner { justify-content: flex-start; gap: 1rem; }
+}
+/* freestyle: the page empties, what's written steps back, and what you say is big */
+.app-heard { font-size: calc(var(--pad-type) * 1.5); line-height: 1.3; color: var(--text); }
+.app-live .app-away { display: none !important; }
+.app-live { padding-top: env(safe-area-inset-top); }
+.app-live .pad-line, .app-live [data-margin] { opacity: 0.45; }
+.app-clock { font-size: 1.75rem; line-height: 1; margin-left: 0.25rem; }
+.app-count { font-size: 4.5rem; color: var(--brick-text); }
+.app-level { width: 4rem; }
+.app-freestyle .app-inner > .app-level { width: 100%; }
+/* one left edge for everything on a phone: the title, the faint line, the words, the tools */
+@media (max-width: 1023px) {
+  .app-root > :is(.app-first, .app-state) .app-inner { padding-inline: 1.25rem; }
+  .app-tools-row .app-inner { padding-inline: 0.75rem; }
+  .app-padwrap > :is(.app-voice, .app-selectbar, .app-tempo, .app-markbar) > .app-inner { padding-inline: 1.25rem; }
+  .app-title { padding-left: 0; }
+}
+@media (max-width: 359px) { .app-tools-row .app-inner { padding-inline: 1rem; } .app-padwrap > :is(.app-tempo, .app-markbar) > .app-inner { padding-inline: 0.75rem; } }
+@media (min-width: 1024px) { .app-brand { padding-right: 0.75rem; } }
+/* the words slip under the top, not cut by it */
+.app-pad { -webkit-mask-image: linear-gradient(transparent, #000 14px); mask-image: linear-gradient(transparent, #000 14px); }
+.app-padwrap > .app-voice { flex-shrink: 1; min-height: 0; }

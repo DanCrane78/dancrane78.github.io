@@ -23,7 +23,7 @@ export function Group({ id, name, what, open, flip, children }: { id: GroupKey; 
 export const Grid = ({ children }: { children: ReactNode }) => <div className="app-menu-grid">{children}</div>;
 export function Item({ name, about, label, go, off }: { name: string; about?: string; label?: string; go: () => void; off?: boolean }) {
   return (
-    <button type="button" aria-label={label} disabled={off} className="flex min-h-12 min-w-0 flex-col justify-center border border-[var(--border)] px-3 py-2 text-left disabled:border-dashed disabled:text-[var(--dim)]" onClick={go}>
+    <button type="button" aria-label={label} disabled={off} className="flex min-h-12 min-w-0 flex-col justify-center bg-[var(--soft)] px-3 py-2 text-left disabled:bg-transparent disabled:text-[var(--dim)]" onClick={go}>
       <span className="app-menu-name text-base">{name}</span>
       {about && <span className="max-w-full break-words text-sm text-[var(--dim)]">{about}</span>}
     </button>

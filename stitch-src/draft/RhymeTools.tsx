@@ -47,7 +47,7 @@ export function Suggest({ word, put }: { word: string; put: (word: string) => vo
                 key={x.word}
                 type="button"
                 aria-label={`${x.word}. ${x.syllables} ${x.syllables === 1 ? "syllable" : "syllables"}. put it where the cursor is.`}
-                className="min-h-11 border border-[var(--border)] px-2.5 py-1.5 text-base text-[var(--text)]"
+                className="min-h-11 bg-[var(--soft)] px-2.5 py-1.5 text-base text-[var(--text)]"
                 onClick={() => put(x.word)}
               >
                 {x.word} <span className="text-xs text-[var(--dim)]">{x.syllables}</span>
@@ -112,7 +112,7 @@ export function QuickRhyme({ word, swap, put, more, close }: { word: string; swa
       <div role="group" aria-label={title} className="flex flex-wrap items-center gap-1.5">
         <span className="text-sm text-[var(--brick-text)]">{title}</span>
         {list.slice(0, 40).map((x) => (
-          <button key={x.word} type="button" aria-label={`${x.word}. ${swap ? `swap it for ${word}` : "put it where the cursor is"}`} className="min-h-11 min-w-11 border border-[var(--border)] px-2.5 text-base" onClick={() => put(x.word)}>
+          <button key={x.word} type="button" aria-label={`${x.word}. ${swap ? `swap it for ${word}` : "put it where the cursor is"}`} className="min-h-11 min-w-11 bg-[var(--soft)] px-2.5 text-base" onClick={() => put(x.word)}>
             {x.word}
           </button>
         ))}
