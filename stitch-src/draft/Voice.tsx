@@ -754,7 +754,7 @@ export function VoiceSheet({ v, env, go, finish }: { v: Voice; env: VoiceEnv; go
   );
   const c = v.comp, amt = (n: number) => (n === 0 ? "as it is." : `${Math.abs(n)} ${n > 0 ? "up" : "down"}.`);
   return (
-    <section aria-label="voice" className={`app-voice shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)] ${tall && !recOn ? "app-voice-tall" : ""}`}>
+    <section aria-label="voice" className={`app-voice ${recOn ? "" : "app-away"} shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)] ${tall && !recOn ? "app-voice-tall" : ""}`}>
       <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
         {!recOn && (
           <div className="flex items-start gap-2">

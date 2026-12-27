@@ -1891,6 +1891,8 @@ export function App() {
   /* ----- the pad ----- */
 
   const displayCount = Math.max(12, lines.length + 2);
+  // tap anywhere under the words and you're on the next line, not stranded further down
+  const writeEnd = (lines[lines.length - 1] ?? "").trim() ? lines.length : Math.max(0, lines.length - 1);
   let lastWritten = lines.length - 1;
   while (lastWritten >= 0 && !(lines[lastWritten] ?? "").trim()) lastWritten--;
 
@@ -5993,9 +5995,10 @@ export function App() {
           </div>
         </div>
       )}
-      {/* the top bar. it stays put over everything, and with the
-          keyboard up, so play. and menu. are always there. */}
-      <header hidden={quiet} className="app-header pt-safe shrink-0 border-b border-[var(--border)]">
+      {/* the top bar. it stays put over everything until the keyboard
+          comes up. then what's marked app-away goes, and it's the
+          words and the thin line at the bottom, like a notes app. */}
+      <header hidden={quiet} className="app-away app-header pt-safe shrink-0 border-b border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-2 px-3 py-1 sm:px-4">
           <p className="app-brand shrink-0">draft song.</p>
           <div className="min-w-0 flex-1 border-l border-[var(--border)] pl-2">
@@ -6038,11 +6041,11 @@ export function App() {
       <div className={`app-state shrink-0 ${quiet || !(playing || trackName || addBeat || hasVoice || say.on || backgroundMsg || backupOffer || (coach.line && onPad)) ? "" : "border-b border-[var(--border)]"}`}>
         <SayBar s={say} />
         {coach.line && !quiet && onPad && (
-          <button type="button" className="mx-auto flex min-h-11 w-full app-inner max-w-3xl items-center px-3 text-left text-sm sm:px-4" onClick={() => setSheet("finish")}>
+          <button type="button" className="app-away mx-auto flex min-h-11 w-full app-inner max-w-3xl items-center px-3 text-left text-sm sm:px-4" onClick={() => setSheet("finish")}>
             <span className="min-w-0 truncate">{coach.line}</span>
           </button>
         )}
-        <div className={`mx-auto w-full app-inner max-w-3xl flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1 sm:flex-nowrap sm:gap-x-3 sm:px-4 ${quiet || !(playing || trackName || addBeat || (padUp && !quiet)) ? "hidden" : "flex"}`}>
+        <div className={`app-away mx-auto w-full app-inner max-w-3xl flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1 sm:flex-nowrap sm:gap-x-3 sm:px-4 ${quiet || !(playing || trackName || addBeat || (padUp && !quiet)) ? "hidden" : "flex"}`}>
           {addBeat && (
             <button type="button" aria-label="add beat. your own audio file" className="app-add-beat min-h-11 shrink-0 border border-[var(--text)] px-3" onClick={() => startBeatRef.current?.click()}>
               add beat.
@@ -6103,9 +6106,9 @@ export function App() {
             ))}
           </div>
         </div>
-        {!hasVoice && !addBeat && !quiet && recBtn && <div className="mx-auto flex w-full app-inner max-w-3xl px-3 pb-1.5 sm:px-4">{recBtn}</div>}
+        {!hasVoice && !addBeat && !quiet && recBtn && <div className="app-away mx-auto flex w-full app-inner max-w-3xl px-3 pb-1.5 sm:px-4">{recBtn}</div>}
         {hasVoice && !quiet && padUp && (
-          <div role="group" aria-label="what you hear" className="app-hear mx-auto flex w-full app-inner max-w-3xl px-3 pb-1.5 sm:px-4">
+          <div role="group" aria-label="what you hear" className="app-away app-hear mx-auto flex w-full app-inner max-w-3xl px-3 pb-1.5 sm:px-4">
             {recBtn}
             {[false, true].map((on) => (
               <button key={String(on)} type="button" disabled={freeUp} aria-pressed={withVoice === on} className={`min-h-11 flex-auto border border-[var(--text)] px-1 ${on ? "border-l-0" : recBtn ? "ml-2" : ""} ${withVoice === on ? "bg-[var(--text)] text-[var(--bg)]" : ""} disabled:opacity-40`} onClick={() => switchVoice(on)}>
@@ -7499,7 +7502,7 @@ export function App() {
               <Fragment key={i}>
               {ghosts}
               <div
-                className={`grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : margins || letters ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
+                className={`${i === focusLine && !inSelection && cue?.on !== i && !inPlayingSection ? "app-line-on " : ""}grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : margins || letters ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
                   marker && i > 0 ? "mt-5" : ""
                 }`}
                 style={
@@ -7528,7 +7531,8 @@ export function App() {
                   onPointerDown={(e) => onLinePointerDown(i, e)}
                   onPointerEnter={(e) => onLinePointerEnter(i, e)}
                   onClick={() => onLineClick(i)}
-                  onFocus={() => { caretRef.current = i; setFocusLine(i); if (quick && quick.line !== i) setQuick(null); }}
+                  tabIndex={i > writeEnd ? -1 : undefined}
+                  onFocus={() => { if (i > writeEnd && !selectMode) return rowRefs.current.get(writeEnd)?.focus(); caretRef.current = i; setFocusLine(i); if (quick && quick.line !== i) setQuick(null); }}
                   className={`pad-line min-h-[2.75rem] w-full resize-none overflow-hidden bg-transparent px-3 py-1 text-[length:var(--pad-type)] leading-[1.45] outline-none placeholder:text-[var(--dim)] ${selectMode ? "cursor-pointer" : ""} ${
                     marker
                       ? "pad-marker font-medium tracking-wide text-[var(--brick-text)]"
@@ -7537,6 +7541,7 @@ export function App() {
                 />
                 {(margins || letters || hasTimings) && (
                   <span
+                    data-margin=""
                     aria-hidden="true"
                     title={
                       [
@@ -8792,9 +8797,22 @@ export function App() {
         </div>
       </div>
 
+      {/* while you write: only this, under the words */}
+      {!quiet && (
+        <div role="group" aria-label="while you write" className="app-typing shrink-0 border-t border-[var(--border)]">
+          {!/^(opening|saved|saving|new draft)\.$/.test(saveStatus) && <p className="px-3 pt-1 text-sm text-[var(--brick-text)]">{saveStatus}</p>}
+          <div className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between px-1 sm:px-2">
+            <button type="button" disabled={freeUp} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" onClick={quickRhyme}>rhyme.</button>
+            <button type="button" disabled={freeUp} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" onClick={() => (setQuick(null), setMarking(!marking))}>add part.</button>
+            <button type="button" disabled={freeUp} aria-label={playing ? (trackUrl ? "pause. the instrumental." : "stop. the loop.") : trackUrl ? "play. the instrumental." : "play. the loop."} onClick={() => (playing ? stopLoop() : startLoop())}>{playing ? (trackUrl ? "pause." : "stop.") : "play."}</button>
+            <button type="button" aria-label="done. bring everything back" className="text-[var(--brick-text)]" onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>done.</button>
+          </div>
+        </div>
+      )}
+
       {/* the row at the bottom, always these four. the pad, and the
           three things you do to a song. */}
-      <nav hidden={quiet} aria-label="draft" className="app-nav app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+      <nav hidden={quiet} aria-label="draft" className="app-away app-nav app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
         <div className="app-dock mx-auto grid w-full app-inner max-w-3xl gap-1 px-2 py-1.5 sm:px-4">
           {(
             [
