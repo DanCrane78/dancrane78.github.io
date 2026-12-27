@@ -1,7 +1,7 @@
 /* The parts of rhyme. help that wait to be asked: words that rhyme,
    and the grid. Nothing here runs, or fetches, until a tap. */
 import { useEffect, useRef, useState } from "react";
-import { lookUp, type Found, type Rhymes } from "./dictionary";
+import { lookUp, lookUpAll, type Found, type Rhymes } from "./dictionary";
 import { cleanWord, countWord, type LineRhyme } from "./rhyme";
 
 const chip = (on: boolean) =>
@@ -96,23 +96,26 @@ export function Suggest({ word, put }: { word: string; put: (word: string) => vo
 
 /* one tap from the pad: the word you highlighted, or the one you're on, and what rhymes with it.
    presses here leave the line you're on alone, so the highlight and the keyboard stay */
-export function QuickRhyme({ word, swap, put, more, close }: { word: string; swap: boolean; put: (word: string) => void; more: () => void; close: () => void }) {
-  const [found, setFound] = useState<Rhymes | null>(null);
+type Several = { whole: Found[]; each: { word: string; list: Found[] }[] };
+export function QuickRhyme({ word, parts, whole, swap, put, more, close }: { word: string; parts?: string[]; whole: boolean; swap: boolean; put: (word: string, part?: number) => void; more: () => void; close: () => void }) {
+  const [found, setFound] = useState<{ word: string; one?: Rhymes; all?: Several } | null>(null);
+  const many = Boolean(parts) || whole;
   useEffect(() => {
     let on = true;
-    setFound(null);
-    void lookUp(word).then((f) => on && setFound(f));
+    setFound((f) => (f?.word === word ? f : null));
+    void (many ? lookUpAll(word).then((all) => ({ word, all })) : lookUp(word).then((one) => ({ word, one }))).then((f) => on && setFound(f));
     return () => {
       on = false;
     };
-  }, [word]);
+  }, [word, many]);
+  const one = found?.one, all = found?.all;
   const link = "min-h-11 shrink-0 px-2 text-sm underline underline-offset-4";
-  const row = (title: string, list: Found[]) =>
+  const row = (title: string, list: Found[], part?: number) =>
     list.length > 0 && (
-      <div role="group" aria-label={title} className="flex flex-wrap items-center gap-1.5">
+      <div key={title + (part ?? "")} role="group" aria-label={title} className="flex flex-wrap items-center gap-1.5">
         <span className="text-sm text-[var(--brick-text)]">{title}</span>
         {list.slice(0, 40).map((x) => (
-          <button key={x.word} type="button" aria-label={`${x.word}. ${swap ? `swap it for ${word}` : "put it where the cursor is"}`} className="min-h-11 min-w-11 bg-[var(--soft)] px-2.5 text-base" onClick={() => put(x.word)}>
+          <button key={x.word} type="button" aria-label={`${x.word}. ${swap ? `swap it for ${part == null ? word : parts?.[part]}` : "put it where the cursor is"}`} className="min-h-11 min-w-11 bg-[var(--soft)] px-2.5 text-base" onClick={() => put(x.word, part)}>
             {x.word}
           </button>
         ))}
@@ -126,15 +129,23 @@ export function QuickRhyme({ word, swap, put, more, close }: { word: string; swa
           <button type="button" aria-label="more. syllables, scheme and the grid" className={link} onClick={more}>more.</button>
           <button type="button" aria-label="close the rhymes" className={link} onClick={close}>close.</button>
         </div>
-        {found && (
+        {one && (
           <>
-            {row("perfect.", found.perfect)}
-            {row("near.", found.near)}
-            {!found.perfect.length && !found.near.length && <p className="text-sm">nothing found. more. has a box to try another word.</p>}
+            {row("perfect.", one.perfect)}
+            {row("near.", one.near)}
+            {!one.perfect.length && !one.near.length && <p className="text-sm">nothing found. more. has a box to try another word.</p>}
             <p className="text-sm text-[var(--dim)]">
-              {swap ? `tap one to swap it for '${word}'. ` : "tap one and it goes in where the cursor is. "}
-              {found.from === "offline" ? "couldn't reach the dictionary, so these are from the short list kept in draft." : found.from === "spelling" ? "it isn't in the dictionary, so these are a guess from how it's spelt." : ""}
+              {swap ? `tap one to swap it for '${word}'. highlight a few words to rhyme them together. ` : "tap one and it goes in where the cursor is. tap another of your words to rhyme that. "}
+              {one.from === "offline" ? "couldn't reach the dictionary, so these are from the short list kept in draft." : one.from === "spelling" ? "it isn't in the dictionary, so these are a guess from how it's spelt." : ""}
             </p>
+          </>
+        )}
+        {all && (
+          <>
+            {row("the whole sound.", all.whole)}
+            {!all.whole.length && <p className="text-sm">no one word has that whole sound. build it from these.</p>}
+            {parts && all.each.map((x, i) => row(`${x.word}.`, x.list, i))}
+            <p className="text-sm text-[var(--dim)]">{all.whole.length ? "the whole sound: one word for all of them, matched by its vowels, closest first. " : ""}{parts ? "under each word: swaps that word only." : ""}</p>
           </>
         )}
       </div>

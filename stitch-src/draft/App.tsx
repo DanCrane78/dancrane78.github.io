@@ -1188,47 +1188,96 @@ export function App() {
   /* rhyme. on the pad. a highlighted word is swapped by the one you tap.
      with nothing highlighted it's the word you're on, or the last one
      written when the line is empty, and the one you tap goes in */
-  const [quick, setQuick] = useState<{ word: string; line: number; from: number; to: number; swap: boolean } | null>(null);
+  type Quick = { word: string; line: number; from: number; to: number; swap: boolean; now: string; parts?: { word: string; from: number; to: number; now: string }[] };
+  const [quick, setQuick] = useState<Quick | null>(null);
+  /* what's highlighted on a line, one word or several, or the word the cursor is on */
+  function rhymeAt(line: number, a: number, z: number): Quick | null {
+    const value = linesRef.current[line] ?? "", picked = a < z;
+    const words = [...value.matchAll(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu)].map((m) => ({ word: m[0], now: m[0], from: m.index, to: m.index + m[0].length }));
+    const over = picked ? words.filter((x) => x.from < z && x.to > a) : [], hit = over.length ? over[over.length - 1] : picked ? undefined : (words.find((x) => x.from <= a && x.to >= a) ?? [...words].reverse().find((x) => x.to <= a) ?? words[0]);
+    if (!hit) return null;
+    if (over.length < 2) return { ...hit, line, swap: picked };
+    const from = (over[0] as typeof hit).from, word = value.slice(from, hit.to);
+    return { word, now: word, line, from, to: hit.to, swap: true, parts: over };
+  }
   function quickRhyme() {
     if (desk && sheet !== "write") setSheet("write");
     if (quick) return setQuick(null);
     if (rhymeOpen) return setRhymeOpen(false);
     const line = focusLine, value = linesRef.current[line] ?? "", el = caretRef.current === line ? rowRefs.current.get(line) : undefined;
     if (parseMarker(value)) return setPadMsg("that line is a section marker. tap a line of words first.");
-    const a = el?.selectionStart ?? value.length, z = el?.selectionEnd ?? value.length, picked = a < z;
-    const words = [...value.matchAll(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu)].map((m) => ({ w: m[0], from: m.index, to: m.index + m[0].length }));
-    const hit = picked ? words.filter((x) => x.from < z && x.to > a).pop() : (words.find((x) => x.from <= a && x.to >= a) ?? [...words].reverse().find((x) => x.to <= a) ?? words[0]);
-    let word = hit?.w ?? "";
-    if (!word) for (let i = line - 1; i >= 0 && !word; i--) if (!parseMarker(linesRef.current[i] ?? "")) word = endWord(linesRef.current[i] ?? "");
+    let to = rhymeAt(line, el?.selectionStart ?? value.length, el?.selectionEnd ?? value.length), word = "";
+    if (!to) for (let i = line - 1; i >= 0 && !word; i--) if (!parseMarker(linesRef.current[i] ?? "")) word = endWord(linesRef.current[i] ?? "");
+    if (!to && word) to = { word, now: word, line, from: 0, to: 0, swap: false };
     // nothing written: the dictionary itself, with a box to type a word in
-    if (!word) return rhymeOpen ? setRhymeOpen(false) : openRhyme();
+    if (!to) return rhymeOpen ? setRhymeOpen(false) : openRhyme();
     setMarking(false);
     setRhymeOpen(false);
     setPadMsg("");
-    setQuick({ word, line, from: hit?.from ?? 0, to: hit?.to ?? 0, swap: picked && Boolean(hit) });
+    setQuick(to);
   }
-  function putQuick(word: string) {
+  /* it's open and you go to another word, or highlight a few: it goes with you */
+  const quickWait = useRef(0), quickHush = useRef(0), quickR = useRef<() => void>(() => {});
+  quickR.current = () => {
+    const line = caretRef.current, el = line == null ? undefined : rowRefs.current.get(line), more = rhymeOpen && Boolean(rhymeFrom);
+    if (line == null || !el || document.activeElement !== el || (!quick && !more) || selectMode || parseMarker(linesRef.current[line] ?? "")) return;
+    const a = el.selectionStart ?? 0, z = el.selectionEnd ?? 0, was = quick ?? rhymeFrom, to = rhymeAt(line, a, z);
+    if (more) {
+      if (to && (to.line !== was?.line || to.from !== was.from || to.to !== was.to)) (setRhymeFrom(to), setRhymeTarget(cleanWord((to.parts?.[to.parts.length - 1] ?? to).word)));
+      return;
+    }
+    // an empty line: the same rhymes, and the one you tap goes in here
+    if (!to) return was && (was.line !== line || was.swap) ? setQuick({ word: (was.parts?.[was.parts.length - 1] ?? was).word, now: "", line, from: 0, to: 0, swap: false }) : undefined;
+    if (was && was.line === line && was.swap === to.swap && was.from === to.from && was.to === to.to) return;
+    setPadMsg("");
+    setQuick(to);
+  };
+  function followWord() {
+    if ((!quick && !rhymeOpen) || performance.now() < quickHush.current) return;
+    window.clearTimeout(quickWait.current);
+    quickWait.current = window.setTimeout(() => quickR.current(), 160); // when the highlight has settled
+  }
+  function putQuick(word: string, part?: number) {
+    quickHush.current = performance.now() + 500; // the cursor moves by itself now: that isn't you picking a word
+    window.clearTimeout(quickWait.current);
     if (!quick?.swap) return putRhymeWord(word);
-    const { line, from, to } = quick, now = linesRef.current, value = now[line] ?? "", was = value.slice(from, to);
-    if (!was || was !== (quickIn.current || quick.word)) return setPadMsg("that word has changed since. highlight it again.");
-    const put = /^\p{Lu}/u.test(was) ? word.charAt(0).toUpperCase() + word.slice(1) : word, next = [...now];
-    next[line] = value.slice(0, from) + put + value.slice(to);
-    applyPadEdit(next, { line, offset: from + put.length }, "word", `'${put}' is in, for '${was}'.`);
-    setPendingFocus({ index: line, caret: from, selectTo: from + put.length });
-    quickIn.current = put;
-    setQuick({ ...quick, to: from + put.length });
+    const { line } = quick, at = (part != null && quick.parts?.[part]) || quick, now = linesRef.current, value = now[line] ?? "", was = value.slice(at.from, at.to);
+    if (!was || was !== at.now || value.slice(quick.from, quick.to) !== quick.now) return setPadMsg(quick.parts ? "those words have changed since. highlight them again." : "that word has changed since. highlight it again.");
+    const put = /^\p{Lu}/u.test(was) ? word.charAt(0).toUpperCase() + word.slice(1) : word, next = [...now], by = put.length - was.length, end = quick.to + by;
+    next[line] = value.slice(0, at.from) + put + value.slice(at.to);
+    applyPadEdit(next, { line, offset: end }, "word", `'${put}' is in, for '${was}'.`);
+    setPendingFocus({ index: line, caret: quick.from, selectTo: end });
+    // one of the words, or one word in place of them all
+    const parts = part == null ? undefined : quick.parts?.map((x, i) => (i === part ? { ...x, to: x.to + by, now: put } : i > part ? { ...x, from: x.from + by, to: x.to + by } : x));
+    setQuick({ ...quick, to: end, now: next[line].slice(quick.from, end), parts });
     tick(15, true);
   }
-  const quickIn = useRef("");
+  useEffect(() => {
+    if (!quick && !rhymeOpen) return;
+    const out = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setQuick(null);
+      setRhymeOpen(false);
+    };
+    // however it was picked: a mouse, the phone's own handles, or the arrow keys
+    const moved = () => followR.current();
+    window.addEventListener("keydown", out);
+    document.addEventListener("selectionchange", moved, true);
+    return () => {
+      window.removeEventListener("keydown", out);
+      document.removeEventListener("selectionchange", moved, true);
+    };
+  }, [quick, rhymeOpen]);
+  const followR = useRef(followWord);
+  followR.current = followWord;
   // more. came from the short list, so back. goes there, if that word is still where it was
   const [rhymeFrom, setRhymeFrom] = useState<typeof quick>(null);
   function rhymeBack() {
-    const f = rhymeFrom, same = f && f.line === focusLine && (!f.to || (linesRef.current[f.line] ?? "").slice(f.from, f.to) === f.word);
+    const f = rhymeFrom, same = f && f.line === focusLine && (!f.to || (linesRef.current[f.line] ?? "").slice(f.from, f.to) === f.now);
     setRhymeOpen(false);
     setRhymeFrom(null);
     if (same) setQuick(f);
   }
-  if (!quick) quickIn.current = "";
   playingRef.current = playing;
   beatOffsetRef.current = beatOffset;
   /* the stretch of the beat that is heard, for a part. bars are counted from the first beat, as the page counts them */
@@ -3406,6 +3455,7 @@ export function App() {
       )
         return;
       event.preventDefault();
+      if (listeningRef.current) return; // it would end what you're recording
       if (playing) stopLoop();
       else startLoop();
     };
@@ -4146,9 +4196,10 @@ export function App() {
         /* unsupported action on this phone */
       }
     };
-    set("play", () => startLoopRef.current());
-    set("pause", () => stopLoopRef.current());
-    set("stop", () => stopLoopRef.current());
+    // headphones can send these by themselves when a mic opens. a recording has its own stop.
+    set("play", () => listeningRef.current || startLoopRef.current());
+    set("pause", () => listeningRef.current || stopLoopRef.current());
+    set("stop", () => listeningRef.current || stopLoopRef.current());
     // Previous-track on headphones or the lock screen is start
     // again.: back to the top of the section.
     set("previoustrack", () => restartSectionRef.current());
@@ -7686,7 +7737,8 @@ export function App() {
                   onPointerEnter={(e) => onLinePointerEnter(i, e)}
                   onClick={() => (v.setAsk(false), onLineClick(i))}
                   tabIndex={i > writeEnd ? -1 : undefined}
-                  onFocus={() => { if (i > writeEnd && !selectMode) return rowRefs.current.get(writeEnd)?.focus(); caretRef.current = i; setFocusLine(i); if (quick && quick.line !== i) setQuick(null); }}
+                  onFocus={() => { if (i > writeEnd && !selectMode) return rowRefs.current.get(writeEnd)?.focus(); caretRef.current = i; setFocusLine(i); followWord(); }}
+                  onSelect={followWord}
                   className={`pad-line min-h-[2.75rem] w-full resize-none overflow-hidden bg-transparent px-3 py-1 text-[length:var(--pad-type)] leading-[1.45] outline-none placeholder:text-[var(--dim)] ${selectMode ? "cursor-pointer" : ""} ${
                     marker
                       ? "pad-marker font-medium tracking-wide text-[var(--brick-text)]"
@@ -7968,7 +8020,7 @@ export function App() {
       )}
 
       {quick && padUp && !quiet && !listening && !rhymeOpen && (
-        <QuickRhyme word={quick.word} swap={quick.swap} put={putQuick} close={() => setQuick(null)} more={() => (setRhymeTarget(cleanWord(quick.word)), setRhymeFrom(quick), setQuick(null), openRhyme(), setRhymeFrom(quick))} />
+        <QuickRhyme word={quick.word} parts={quick.parts?.map((x) => x.word)} whole={quick.swap && !quick.parts && /\s/.test(quick.word)} swap={quick.swap} put={putQuick} close={() => setQuick(null)} more={() => (setRhymeTarget(cleanWord(quick.word.split(/\s+/).pop() ?? "")), setRhymeFrom(quick), setQuick(null), openRhyme(), setRhymeFrom(quick))} />
       )}
 
       <FreestyleBar v={v} onPad={onPad} />

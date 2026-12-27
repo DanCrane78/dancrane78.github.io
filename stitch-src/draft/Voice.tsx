@@ -4,7 +4,7 @@ import { clickSamples } from "./playback";
 import type { Pack } from "../shell/spine";
 import {
   EARS_OFF, canHear, durOf, evenOut, forPart, hearsAndTapes, hearsHere, listen, loadVoice, loudness, micProblem, mixDown, mp3File, newComp, newTakeId,
-  newVoiceKey, openTape, pickFor, plainVoice, planSong, saveComp, saveTake, RATE, slices, toInt, voiceTarget, wavBytes, wavFile, whyNotKept, wire,
+  newVoiceKey, openTape, steady, pickFor, plainVoice, planSong, saveComp, saveTake, RATE, slices, toInt, voiceTarget, wavBytes, wavFile, whyNotKept, wire,
   sungIn, type Comp, type Doubt, type Mix, type Part, type Plan, type Slice, type Take, type Tape,
 } from "./takes";
 
@@ -178,8 +178,22 @@ export function useVoice(env: VoiceEnv) {
     return ctx;
   };
   /* the place on the page follows the audio clock */
-  const follow = (ctx: AudioContext, from: number, when: number, id: string, end: number, over: () => void) => {
+  const follow = (ctx: AudioContext, from: number, when: number, id: string, end: number, over: () => void, dead?: () => void) => {
+    let seen = -1, since = performance.now(), kicked = false;
     const go = window.setInterval(() => {
+      // the sound was paused under a recording. both sides of it wait on the same clock, so it goes on from the same place
+      if (dead && ctx.currentTime === seen) {
+        const gone = performance.now() - since;
+        if (gone > 5000) return dead();
+        if (gone > 1500 && !kicked) {
+          kicked = true;
+          void ctx.suspend().then(() => ctx.resume()).catch(() => {});
+        } else if (gone > 250) void ctx.resume().catch(() => {});
+      } else {
+        seen = ctx.currentTime;
+        since = performance.now();
+        kicked = false;
+      }
       const t = from + Math.max(0, ctx.currentTime - when);
       setNow((n) => ({ ...n, t, id }));
       if (t >= end) over();
@@ -261,7 +275,8 @@ export function useVoice(env: VoiceEnv) {
     const base = p ? p.name : "whole song", n = takesR.current.filter((t) => t.name.startsWith(base + ". ")).length + 1;
     return `${base}. take ${n}`;
   };
-  async function record(where: string | "song") {
+  const CUT = "this device stopped the sound, so the recording stopped too. what you had is kept if there was enough. if it happens again, try without bluetooth headphones.";
+  async function record(where: string | "song", again = false) {
     if (modeR.current && modeR.current !== "play") return;
     await stopR.current?.();
     clean();
@@ -270,7 +285,24 @@ export function useVoice(env: VoiceEnv) {
     try {
       const p = plan(), part = where === "song" ? null : (p.parts.find((x) => x.key === where) ?? here(p)), zero = part?.start ?? 0, ctx = await open();
       const m = mix(ctx, p, []);
-      tape = await openTape(ctx, (peak) => setNow((n) => ({ ...n, peak })), () => void stopR.current?.());
+      // the mic can be taken away while the laptop changes over. one more go, by itself, if you haven't sung yet
+      let lost = false, sings = Infinity;
+      const gone = () => {
+        lost = true;
+        const early = !again && ctx.currentTime < sings, end = stopR.current;
+        if (!end) return;
+        if (!early) return void Promise.resolve(end()).then(() => setBad(CUT));
+        halt?.();
+      };
+      let halt: (() => void) | null = null;
+      tape = await openTape(ctx, (peak) => setNow((n) => ({ ...n, peak })), gone);
+      const ok = await steady(ctx);
+      if (lost && !again) {
+        await tape.stop().catch(() => {});
+        setMode("");
+        return void record(where, true);
+      }
+      if (!ok || lost) throw new Error(lost ? "lost" : "no sound");
       // one bar to count you in. an unmarked draft has no end of its own, so it runs until you stop
       const loose = !p.marked && !(p.beat.kind === "track" && !p.beat.wrap), from = zero - p.barSec, when = ctx.currentTime + 0.12;
       const to = loose ? 1200 : (part?.end ?? p.length) + (p.barSec / E.current.beatsPerBar), quiet = wire(ctx, ctx.destination, m, from, when, loose ? Infinity : Math.min(to, p.beat.kind === "track" && !p.beat.wrap ? p.length : to));
@@ -278,7 +310,19 @@ export function useVoice(env: VoiceEnv) {
       setNow({ t: from, id: where, peak: 0 });
       setMode("rec");
       stayAwake(true);
-      const still = follow(ctx, from, when, where, to, () => void stopR.current?.());
+      const still = follow(ctx, from, when, where, to, () => void stopR.current?.(), () => void Promise.resolve(stopR.current?.()).then(() => setBad(CUT)));
+      sings = when + p.barSec;
+      halt = () => {
+        stopR.current = null;
+        still();
+        quiet();
+        stayAwake(false);
+        setMode("starting");
+        void got.stop().catch(() => {}).then(() => {
+          setMode("");
+          return record(where, true);
+        });
+      };
       stopR.current = async () => {
         stopR.current = null;
         still();
@@ -296,7 +340,7 @@ export function useVoice(env: VoiceEnv) {
     } catch (e) {
       await tape?.stop().catch(() => {});
       setMode("");
-      setBad((e as Error).message === "no sound" ? "no sound came out, so nothing was recorded. tap it again." : micProblem(e));
+      setBad((e as Error).message === "no sound" ? "no sound came out, so nothing was recorded. tap it again." : (e as Error).message === "lost" ? "the mic was taken away as it started. check which mic this device is using, then try again." : micProblem(e));
     }
   }
 
@@ -373,13 +417,20 @@ export function useVoice(env: VoiceEnv) {
       setMode("");
       return setBad(micProblem(e));
     }
+    if (!(await steady(ctx))) {
+      over = true;
+      void ears?.stop();
+      void (tape as Tape | null)?.stop().catch(() => {});
+      setMode("");
+      return setBad("no sound came out. tap freestyle. again.");
+    }
     when = ctx.currentTime + 0.12 + count;
     const m = mix(ctx, p, []), hush = wire(ctx, ctx.destination, m, at, when, at + len), counting = count ? wire(ctx, ctx.destination, { ...m, plan: { ...p, beat: { kind: "click" } } }, 0, when - count, count) : () => {};
     const quiet = () => (counting(), hush());
     setNow({ t: -count, id: "free", peak: 0 });
     setMode("free");
     stayAwake(true);
-    const still = follow(ctx, -count, when - count, "free", Math.min(1200, len), () => void stopR.current?.());
+    const still = follow(ctx, -count, when - count, "free", Math.min(1200, len), () => void stopR.current?.(), () => void Promise.resolve(stopR.current?.()).then(() => setBad(CUT)));
     stopR.current = async () => {
       stopR.current = null;
       over = true;
@@ -796,7 +847,7 @@ export function VoiceSheet({ v, env, go, finish, blank, addBeat, write }: { v: V
           </div>
         )}
         <div className="flex items-center gap-3">
-          <button type="button" disabled={busy} className={`${bare ? small : brick} min-w-0 flex-1 ${bare ? "" : "text-xl"}`} onClick={() => (recOn ? v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
+          <button type="button" disabled={busy} className={`${bare ? small : brick} min-w-0 flex-1 ${bare ? "" : "text-xl"}`} onClick={(e) => (recOn ? e.detail < 2 && v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
           {recOn && <Level v={v} />}
         </div>
         <p aria-live="polite" className="text-sm text-[var(--dim)]">
