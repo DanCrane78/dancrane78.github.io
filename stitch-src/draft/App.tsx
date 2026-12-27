@@ -4134,6 +4134,9 @@ export function App() {
     // iPhone Safari has no Vibration API. Toggling a native switch
     // control is the one haptic iOS gives web pages; where the
     // in-app browser does not allow it, this stays silent.
+    // That press can take the cursor with it, and the keyboard, so
+    // never while there's somewhere to type.
+    if ((document.activeElement as HTMLElement | null)?.matches("textarea, input:not([type=checkbox], [type=range], [type=file])")) return;
     try {
       switchLabelRef.current?.click();
     } catch {
