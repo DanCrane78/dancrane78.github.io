@@ -1,6 +1,12 @@
 /* the phone's keyboard. an iPhone lays it over the page and doesn't tell the layout, so the pad's bottom rows would sit behind it.
    here the page is made exactly as tall as what's left, and while you're on the pad it keeps only
    the words and one thin line under them. everything comes back when the keyboard goes, and the line you're on stays put both ways. */
+/* how much of what's round a line to keep in view with it: two lines before, one after, or what there's room for */
+export const around = (pad: HTMLElement, el: HTMLElement) => {
+  const room = Math.max(0, pad.clientHeight - el.offsetHeight), one = parseFloat(getComputedStyle(el).minHeight) || 44;
+  const above = Math.min(one * 2, room);
+  return [above, Math.min(one, room - above)] as const;
+};
 export function watchKeyboard() {
   const html = document.documentElement, vv = window.visualViewport;
   if (!vv) return;
@@ -31,8 +37,9 @@ export function watchKeyboard() {
     pad.scrollTop += held.getBoundingClientRect().top - from;
     if (writing) requestAnimationFrame(() => {
       const r = held.getBoundingClientRect(), b = pad.getBoundingClientRect();
-      if (r.bottom > b.bottom) pad.scrollTop += r.bottom - b.bottom + 8;
-      else if (r.top < b.top) pad.scrollTop -= b.top - r.top + 8;
+      const [above, below] = around(pad, held);
+      if (r.top - above < b.top) pad.scrollTop -= b.top - r.top + above;
+      else if (r.bottom + below > b.bottom) pad.scrollTop += r.bottom + below - b.bottom;
     });
   };
   const soon = () => { look(); setTimeout(look, 60); setTimeout(look, 350) };

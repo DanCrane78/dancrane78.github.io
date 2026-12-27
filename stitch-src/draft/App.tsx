@@ -8,6 +8,7 @@ useState,
 type CSSProperties,
 type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { around } from "./keyboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LookSettings, coloursOf, dress, keepLook, readLook, rootStyleOf, type Look } from "./look";
 import { Grid, Group, type GroupKey, Item, Note, Tools } from "./Menu";
@@ -2640,11 +2641,12 @@ export function App() {
         0,
         top - Math.max(0, (pad.clientHeight - el.offsetHeight) / 2),
       );
-    } else if (top < viewTop) {
-      pad.scrollTop = top;
-    } else if (top + el.offsetHeight > viewBottom) {
-      pad.scrollTop = top + el.offsetHeight - pad.clientHeight;
+      return;
     }
+    // never the line on its own: the two before it, and the one after, where there's room
+    const [above, below] = around(pad, el);
+    if (top - above < viewTop) pad.scrollTop = Math.max(0, top - above);
+    else if (top + el.offsetHeight + below > viewBottom) pad.scrollTop = top + el.offsetHeight + below - pad.clientHeight;
   }
 
   function focusLineEl(index: number, caret: number, selectTo?: number) {
