@@ -375,3 +375,15 @@ button:not(:disabled):active { opacity: 0.72; }
 .app-grid-line { display: grid; flex: 1; gap: 3px; }
 .app-grid-word { border: 1px solid var(--border); padding: 4px 5px; font-size: 0.95rem; white-space: nowrap; }
 .app-grid-end { border: 2px solid var(--brick-text); }
+
+/* a blank pad has faint lines to write on. they go with your first word */
+.app-blank .grid { box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 13%, transparent); }
+.app-chev { width: 18px; height: 18px; }
+.app-chev-open { transform: rotate(180deg); }
+@media (max-width: 359px) { .app-state > div:has(> .app-bpm) { column-gap: 0.25rem; } .app-state > div:has(> .app-bpm) > button { padding-inline: 0.2rem !important; } }
+/* the thin line on a phone: six things, one row */
+@media (max-width: 429px) { .app-typing .app-wide { display: none; } .app-typing button { padding-inline: 0.375rem; } .app-typing .app-tiny { width: 44px; } }
+@media (max-width: 359px) { .app-typing button:not(.app-tiny) { padding-inline: 0.125rem; } .app-typing .app-tiny { width: 38px; min-width: 38px; } }
+/* whatever is under the words scrolls inside itself before it can push the bottom row off */
+.app-padwrap > .app-freestyle { flex-shrink: 1; min-height: 0; }
+.app-padwrap:has(> .app-freestyle) > .app-pad { min-height: 2.75rem; }
