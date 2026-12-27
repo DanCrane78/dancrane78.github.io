@@ -7516,7 +7516,7 @@ export function App() {
               <Fragment key={i}>
               {ghosts}
               <div
-                className={`${i === focusLine && !inSelection && cue?.on !== i && !inPlayingSection ? "app-line-on " : ""}grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : margins || letters ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
+                className={`${(i === focusLine || inPlayingSection) && !inSelection && cue?.on !== i ? "app-line-on " : ""}grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : margins || letters ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
                   marker && i > 0 ? "mt-5" : ""
                 }`}
                 style={
@@ -8819,7 +8819,14 @@ export function App() {
           <div className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between px-1 sm:px-2">
             <button type="button" disabled={listening} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" onClick={quickRhyme}>rhyme.</button>
             <button type="button" disabled={listening} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" onClick={() => (setQuick(null), setMarking(!marking))}>add part.</button>
-            <button type="button" disabled={listening} aria-label={playing ? (trackUrl ? "pause. the instrumental." : "stop. the loop.") : trackUrl ? "play. the instrumental." : "play. the loop."} onClick={() => (playing ? stopLoop() : startLoop())}>{playing ? (trackUrl ? "pause." : "stop.") : "play."}</button>
+            <span className="flex shrink-0">
+              <button type="button" disabled={listening} className="app-tiny" aria-label={playing ? (trackUrl ? "pause. the instrumental." : "stop. the loop.") : trackUrl ? "play. the instrumental." : "play. the loop."} onClick={() => (playing ? stopLoop() : startLoop())}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d={!playing ? "M4 2.5v11l9-5.5z" : trackUrl ? "M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" : "M3 3h10v10H3z"} /></svg>
+              </button>
+              <button type="button" disabled={listening} className="app-tiny" aria-label={restartLabel} onClick={restartSection}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h2.5v11H2.5zM14 2.5v11L6 8z" /></svg>
+              </button>
+            </span>
             <button type="button" aria-label="done. bring everything back" className="text-[var(--brick-text)]" onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>done.</button>
           </div>
         </div>
