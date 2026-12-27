@@ -374,6 +374,19 @@ export function micProblem(e: unknown): string {
         ? "something else is using the mic. close it, then try again."
         : "the mic didn't start. try again.";
 }
+/* opening a mic can make a laptop change over its sound: headphones go to their call setting, safari pauses the page.
+   so nothing starts until the clock has been seen to run. false if it never does */
+export async function steady(ctx: AudioContext, most = 5000): Promise<boolean> {
+  const by = performance.now() + most;
+  for (let good = 0; performance.now() < by; ) {
+    const t = ctx.currentTime, w = performance.now();
+    await new Promise((r) => setTimeout(r, 120));
+    good = ctx.state === "running" && ctx.currentTime - t > ((performance.now() - w) / 1000) * 0.4 ? good + 1 : 0;
+    if (good >= 3) return true;
+    if (!good) void ctx.resume().catch(() => {});
+  }
+  return false;
+}
 /* the mic as it is: no echo cancelling, which would turn the beat down */
 export async function openTape(ctx: AudioContext, onLoud: (peak: number) => void, onLost: () => void): Promise<Tape> {
   if (!navigator.mediaDevices?.getUserMedia || !ctx.audioWorklet) throw Object.assign(new Error("no mic"), { name: "NotFoundError" });

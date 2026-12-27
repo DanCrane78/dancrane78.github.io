@@ -101,3 +101,60 @@ export async function lookUp(raw: string): Promise<Rhymes> {
   const near = take(close.sort((a, z) => z.s - a.s || sort(a.e, z.e)).map((x) => x.e), 90);
   return { word, perfect, near, from: "dictionary" };
 }
+
+/* several words at once. "late at night" is one sound, so: single words with the same vowels in the same order, then rhymes for each word by itself.
+   only what is in the dictionary is offered. it never writes a phrase */
+const WEAK: Record<string, string> = { AH: "~", IH: "~", ER: "~" };
+type Beat = { v: string; after: string[] };
+function beats(sound: string[]): Beat[] {
+  const out: Beat[] = [];
+  for (const p of sound) VOWEL.test(p) || p === "?" ? out.push({ v: p, after: [] }) : out[out.length - 1]?.after.push(p);
+  return out;
+}
+function fit(a: Beat[], b: Beat[]): number {
+  if (a.length !== b.length) return 0;
+  let s = 1;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i] as Beat, y = b[i] as Beat;
+    // the first is the one that's leaned on, so it has to be the same. after it, the weak ones sound alike
+    if (x.v !== y.v && x.v !== "?" && !(i > 0 && WEAK[x.v] && WEAK[y.v])) return 0;
+    if (x.v === y.v) s += 1;
+    const p = x.after.join(" "), q = y.after.join(" ");
+    s += p === q ? 3 : loose(p) === loose(q) ? 2 : 0;
+  }
+  return s;
+}
+export async function lookUpAll(phrase: string): Promise<{ whole: Found[]; each: { word: string; list: Found[] }[] }> {
+  const words = phrase.match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu) ?? [];
+  const each: { word: string; list: Found[] }[] = [];
+  for (const w of words) {
+    const f = await lookUp(w);
+    each.push({ word: w, list: [...f.perfect.slice(0, 18), ...f.near].slice(0, 24) });
+  }
+  let b: Book;
+  try {
+    b = await open();
+  } catch {
+    return { whole: [], each };
+  }
+  const said = words.map((w) => {
+    const p = plain(w), key = b.of.get(p)?.[0], e = key && b.rows.get(key)?.find((x) => x.word === p);
+    if (!key || !e) return null;
+    const own = key.split(" ");
+    return { key: own, full: [...Array<string>(Math.max(0, e.syllables - beats(own).length)).fill("?"), ...(e.lead && !VOWEL.test(e.lead) ? [e.lead] : []), ...own] };
+  });
+  const mine = new Set(words.map(plain)), best = new Map<string, { e: Entry; s: number }>();
+  // the most of it first: from the first word on, then from the second
+  for (let i = 0; i < said.length; i++) {
+    const rest = said.slice(i);
+    if (rest.some((x) => !x)) continue;
+    const want = beats([...(rest[0]?.key ?? []), ...rest.slice(1).flatMap((x) => x?.full ?? [])]);
+    if (want.length < 2) continue;
+    for (const [k, row] of b.rows) {
+      const s = fit(want, beats(k.split(" ")));
+      if (s) for (const e of row) if (!mine.has(e.word) && !best.has(e.word)) best.set(e.word, { e, s: s + want.length * 100 - (e.rare ? 4 : 0) });
+    }
+  }
+  const whole = [...best.values()].sort((a, z) => z.s - a.s).slice(0, 14).map(({ e }) => ({ word: e.word, syllables: e.syllables, rare: e.rare }));
+  return { whole, each };
+}
