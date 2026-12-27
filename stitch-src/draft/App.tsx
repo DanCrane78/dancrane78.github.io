@@ -796,6 +796,12 @@ export function App() {
   // elsewhere.
   const padClipboardRef = useRef("");
   const [clickOn, setClickOn] = useState(true);
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== "undefined" ? window.innerWidth : 390,
+    h: typeof window !== "undefined" ? window.innerHeight : 844,
+  }));
+  /* a laptop, or a tablet on its side: the words in the middle, and one panel beside them for whatever you open */
+  const desk = viewport.w >= 1024;
   // the look is remembered: reopening in the dark must not flash paper
   const [look, setLook] = useState<Look>(readLook);
   useLayoutEffect(() => (dress(look), keepLook(look)), [look]);
@@ -813,13 +819,14 @@ export function App() {
     const on = document.activeElement;
     // the keyboard goes when the pad is covered. sideways the pad is still there beside the beat
     if (sheet !== "write" && sheet !== "voice" && !splitOpenRef.current && on instanceof HTMLTextAreaElement && on.closest(".app-pad")) on.blur();
-    if (sheet !== "menu") return;
+    if (sheet !== "menu" && !desk) return;
+    if (sheet === "write") return;
     const out = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.defaultPrevented) setSheet("write");
     };
     window.addEventListener("keydown", out);
     return () => window.removeEventListener("keydown", out);
-  }, [sheet]);
+  }, [sheet, desk]);
   useEffect(() => {
     const on = () => setNewer(true);
     window.addEventListener("stitch-new", on);
@@ -937,10 +944,6 @@ export function App() {
      viewport is still portrait the page itself turns (app-rotated),
      so turning the phone still lands on a landscape page. */
   const [sideways, setSideways] = useState(false);
-  const [viewport, setViewport] = useState(() => ({
-    w: typeof window !== "undefined" ? window.innerWidth : 390,
-    h: typeof window !== "undefined" ? window.innerHeight : 844,
-  }));
   useEffect(() => {
     const measure = () =>
       setViewport((prev) => {
@@ -993,25 +996,28 @@ export function App() {
   /* the wave fills the screen: from its button, or by turning the phone while the beat is open */
   const [bigAsked, setBigAsked] = useState(false);
   const [bigShut, setBigShut] = useState(false);
-  const [fine, setFine] = useState(() => typeof window !== "undefined" && window.innerWidth >= 1024);
-  const onItsSide = viewport.w > viewport.h && viewport.w < 1024 && viewport.h <= 500;
+  const [fine, setFine] = useState(false);
+  const onItsSide = viewport.w > viewport.h && !desk && viewport.h <= 500;
   const bigWave = Boolean(trackUrl) && sheet === "track" && (bigAsked || (onItsSide && !bigShut));
   useEffect(() => {
     if (sheet !== "track") { setBigAsked(false); setBigShut(false); }
   }, [sheet]);
   // turned back upright: the page goes back to how it was
   useEffect(() => { if (!onItsSide) { setBigAsked(false); setBigShut(false); } }, [onItsSide]);
-  const effectiveLandscape = sideways || autoLandscape || bigWave;
-  const rotatedStage = (sideways || bigWave) && viewport.w <= viewport.h;
+  const effectiveLandscape = !desk && (sideways || autoLandscape || bigWave);
+  const rotatedStage = !desk && (sideways || bigWave) && viewport.w <= viewport.h;
   const rotatedStageRef = useRef(false);
   rotatedStageRef.current = rotatedStage;
   // The track sheet overlays the pad in portrait, so opening it
   // never squeezes the words. Sideways with a track loaded, the
   // waveform sits beside the pad instead: that is what flip. is for.
   const trackSheetOpen = sheet === "track";
+  const paned = desk && sheet !== "write" && sheet !== "voice" && !bigWave;
   const effectiveTrackOpen = trackSheetOpen || effectiveLandscape;
   const splitOpenRef = useRef(false);
-  splitOpenRef.current = effectiveLandscape && Boolean(trackUrl) && sheet !== "voice" && !bigWave;
+  splitOpenRef.current = paned || (effectiveLandscape && Boolean(trackUrl) && sheet !== "voice" && !bigWave);
+  // one panel at a time: opening anything puts the rhymes away
+  useEffect(() => { if (desk && sheet !== "write") { setQuick(null); setRhymeOpen(false); } }, [desk, sheet]);
   const [detection, setDetection] = useState<TempoEstimate | null>(null);
   const [detectionStatus, setDetectionStatus] = useState<
     "idle" | "listening" | "done" | "failed"
@@ -1184,6 +1190,7 @@ export function App() {
      written when the line is empty, and the one you tap goes in */
   const [quick, setQuick] = useState<{ word: string; line: number; from: number; to: number; swap: boolean } | null>(null);
   function quickRhyme() {
+    if (desk && sheet !== "write") setSheet("write");
     if (quick) return setQuick(null);
     if (rhymeOpen) return setRhymeOpen(false);
     const line = focusLine, value = linesRef.current[line] ?? "", el = caretRef.current === line ? rowRefs.current.get(line) : undefined;
@@ -2309,6 +2316,7 @@ export function App() {
   }
 
   function onLineKeyDown(index: number, event: ReactKeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) return; // that plays or pauses the beat, below
     // Enter that confirms an IME composition is not a new line.
     if (event.nativeEvent.isComposing) return;
     const el = event.currentTarget;
@@ -3373,8 +3381,14 @@ export function App() {
 
   useEffect(() => stopLoop, []);
 
+  const listeningRef = useRef(false);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // from inside the words, where space is a space
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !listeningRef.current) {
+        event.preventDefault();
+        return playing ? stopLoop() : void startLoop();
+      }
       if (event.code !== "Space") return;
       const target = event.target as HTMLElement | null;
       // Space belongs to whatever is focused: a button, a slider,
@@ -6011,8 +6025,22 @@ export function App() {
 
   // a voice note waiting for its answer doesn't stop you writing: only listening or recording does
   const listening = v.mode === "free" || ((sheet === "write" || sheet === "voice") && (v.mode === "rec" || v.mode === "starting" || v.mode === "ending"));
+  listeningRef.current = listening;
   const freeUp = listening || Boolean(v.pend);
-  const onPad = sheet === "write", padUp = onPad || sheet === "voice"; // voice. is the same page, with its own row of things along the bottom
+  /* drop a file anywhere: a beat, a page of words, or a song pack. a beat never replaces one that's there */
+  function dropFile(file: File | undefined) {
+    if (!file || listening) return;
+    if (/\.(json|songpack)$/i.test(file.name)) return openPage("pack"), void pickPackFile(file);
+    if (/\.(txt|md|markdown)$/i.test(file.name) || file.type.startsWith("text/")) return bringWords(file);
+    if (!file.type.startsWith("audio/") && !/\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(file.name)) return setBackgroundMsg("draft. can't open that. drop a beat, a .txt file or a song pack.");
+    if (trackName) return openAt("track", "top"), setBackgroundMsg("there's a beat here already, so nothing changed. replace. is at the end of the beat panel.");
+    setSheet("write");
+    void pickTrack(file, { stayOnWrite: true });
+  }
+  function bringWords(f: File) {
+    void f.text().then((x) => (x.trim() ? addWords(parseImportedWords(x).lines, "brought in.") : setBackgroundMsg("that file is empty.")), () => setBackgroundMsg("couldn't read that file."));
+  }
+  const onPad = sheet === "write" || paned, padUp = onPad || sheet === "voice"; // voice. is the same page, with its own row of things along the bottom
   // sing the part you're in without leaving the words
   const recPart = loaded && body.trim() && !look.just ? v.here(v.plan()) : null, recName = recPart && (sections.some((s) => s.markerLine != null) ? recPart.name : "a voice note");
   const recBtn = recPart && onPad && (
@@ -6022,7 +6050,7 @@ export function App() {
     </button>
   );
   // just the words: the pad, and one thin line to get everything back
-  const quiet = look.just && onPad && !(effectiveLandscape && Boolean(trackUrl));
+  const quiet = look.just && sheet === "write" && !(effectiveLandscape && Boolean(trackUrl));
   const smallButton =
     "bg-[var(--soft)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]";
   const toggleButton = (on: boolean) =>
@@ -6093,12 +6121,87 @@ export function App() {
         : `${activeLabel}. bar ${(Math.floor(trackTime / barSeconds) % activeBars) + 1} of ${activeBars}.`
     : `${activeLabel}. ${activeBars} ${activeBars === 1 ? "bar" : "bars"}.`;
 
+  const stateText = (
+          <p aria-live="polite" className="min-w-0 flex-1 truncate py-1 text-[var(--dim)]">
+            {playing && <span className="text-[var(--brick-text)]">{sectionState} </span>}
+            {playing && trackUrl ? `${fmtTime(trackTime)} of ${fmtTime(trackDuration)}. ` : ""}
+            {trackName ? `${trackName}${trackUrl ? "" : " named, not loaded"}. ` : ""}
+            {tempo} bpm.
+            {detection && !detectionApplied && !detectionDismissed && ` heard ${detection.bpm} bpm. menu. beat. to use it.`}
+          </p>
+  );
+  const stateRight = (
+    <>
+          {hasVoice && padUp && (
+            <div role="group" aria-label="what you hear" className="app-hear flex shrink-0">
+              {[false, true].map((on) => (
+                <button key={String(on)} type="button" disabled={freeUp} aria-pressed={withVoice === on} className={`min-h-11 px-1.5 ${withVoice === on ? "underline decoration-[var(--brick-text)] decoration-2 underline-offset-8" : "text-[var(--dim)]"} disabled:opacity-40`} onClick={() => switchVoice(on)}>
+                  {on ? "with my voice." : trackName ? "beat only." : "click only."}
+                </button>
+              ))}
+            </div>
+          )}
+          {playing && padUp && (
+            <button type="button" aria-label={restartLabel} className="app-again grid min-h-11 w-9 shrink-0 place-items-center" onClick={restartSection}>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h2.5v11H2.5zM14 2.5v11L6 8z" /></svg>
+            </button>
+          )}
+          {playing && !hasVoice && (
+            <div aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
+              {Array.from({ length: beatsPerBar }, (_, i) => (
+                <span
+                  key={i}
+                  className="block h-1.5 w-1.5"
+                  style={{
+                    background:
+                      i === ((Math.floor((trackTime - (trackUrl ? beatOffset : 0)) / (60 / tempo)) % beatsPerBar) + beatsPerBar) % beatsPerBar
+                        ? "var(--brick-text)"
+                        : "color-mix(in srgb, var(--text) 25%, transparent)",
+                  }}
+                />
+              ))}
+            </div>
+          )}
+    </>
+  );
+  const nav = (
+      <nav hidden={quiet} aria-label="draft" className="app-away app-nav app-write-row pb-safe shrink-0 bg-[var(--bg)]">
+        <div className="app-dock mx-auto grid w-full app-inner max-w-3xl gap-1 px-2 py-1.5 sm:px-4">
+          {(
+            [
+              ["write", "write.", "write. the pad.", goWrite],
+              ["freestyle", "freestyle.", "freestyle. say it over the beat, and it becomes words.", freestyleNow],
+              ["voice", "voice.", "voice. sing it over the beat, pick the best takes.", goVoice],
+              ["finish", "finish.", "finish. hear it, make an mp3 or wav, song pack.", goFinish],
+            ] as const
+          ).map(([key, label, say, go]) => {
+            const asking = v.ask || v.mode === "free", here = key === "freestyle" ? asking : (sheet === key || (key === "write" && paned && sheet !== "finish")) && !asking;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-current={key !== "freestyle" && here ? "page" : undefined}
+                aria-expanded={key === "freestyle" ? here : undefined}
+                aria-label={say}
+                disabled={key === "freestyle" && (listening || v.mode === "mix")}
+                onClick={go}
+                className={`app-big-btn min-w-0 disabled:opacity-40 ${here ? "app-here" : "text-[var(--dim)]"}`}
+              >
+                <span className="app-big-label">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+  );
   return (
     <div
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+      onDrop={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dropFile(e.dataTransfer.files[0]); } }}
       style={rootStyle}
       className={`app-root flex h-dvh flex-col bg-[var(--bg)] text-[var(--text)] ${
         night ? "app-night" : ""
-      } ${look.size ? "app-large" : ""} ${effectiveLandscape ? "app-landscape" : ""} ${rotatedStage ? "app-rotated" : ""} ${v.mode === "free" ? "app-live" : ""} ${bigWave ? "app-wave" : ""} ${
+      } ${look.size ? "app-large" : ""} ${effectiveLandscape ? "app-landscape" : ""} ${rotatedStage ? "app-rotated" : ""} ${v.mode === "free" ? "app-live" : ""} ${bigWave ? "app-wave" : ""} ${desk ? "app-desk" : ""} ${paned ? "app-paned" : ""} ${
         splitOpen ? "app-split" : ""
       }`}
     >
@@ -6170,6 +6273,7 @@ export function App() {
           </button>
         </div>
       </header>
+      {desk && nav}
 
       {/* the first visit only: where it's kept, and how to have a copy */}
       {firstTime && !quiet && onPad && !v.ask && !listening && !v.pend && (
@@ -6184,44 +6288,9 @@ export function App() {
       {/* one faint line: what's playing, and where it is. nothing on it until there's a beat or a sound */}
       <div className="app-state shrink-0">
         <SayBar s={say} />
-        <div className={`app-away mx-auto w-full app-inner max-w-3xl items-center gap-x-3 px-4 text-sm ${quiet || !(playing || trackName || (hasVoice && padUp)) ? "hidden" : "flex"}`}>
-          <p aria-live="polite" className="min-w-0 flex-1 truncate py-1 text-[var(--dim)]">
-            {playing && <span className="text-[var(--brick-text)]">{sectionState} </span>}
-            {playing && trackUrl ? `${fmtTime(trackTime)} of ${fmtTime(trackDuration)}. ` : ""}
-            {trackName ? `${trackName}${trackUrl ? "" : " named, not loaded"}. ` : ""}
-            {tempo} bpm.
-            {detection && !detectionApplied && !detectionDismissed && ` heard ${detection.bpm} bpm. menu. beat. to use it.`}
-          </p>
-          {hasVoice && padUp && (
-            <div role="group" aria-label="what you hear" className="app-hear flex shrink-0">
-              {[false, true].map((on) => (
-                <button key={String(on)} type="button" disabled={freeUp} aria-pressed={withVoice === on} className={`min-h-11 px-1.5 ${withVoice === on ? "underline decoration-[var(--brick-text)] decoration-2 underline-offset-8" : "text-[var(--dim)]"} disabled:opacity-40`} onClick={() => switchVoice(on)}>
-                  {on ? "with my voice." : trackName ? "beat only." : "click only."}
-                </button>
-              ))}
-            </div>
-          )}
-          {playing && padUp && (
-            <button type="button" aria-label={restartLabel} className="app-again grid min-h-11 w-9 shrink-0 place-items-center" onClick={restartSection}>
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h2.5v11H2.5zM14 2.5v11L6 8z" /></svg>
-            </button>
-          )}
-          {playing && !hasVoice && (
-            <div aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
-              {Array.from({ length: beatsPerBar }, (_, i) => (
-                <span
-                  key={i}
-                  className="block h-1.5 w-1.5"
-                  style={{
-                    background:
-                      i === ((Math.floor((trackTime - (trackUrl ? beatOffset : 0)) / (60 / tempo)) % beatsPerBar) + beatsPerBar) % beatsPerBar
-                        ? "var(--brick-text)"
-                        : "color-mix(in srgb, var(--text) 25%, transparent)",
-                  }}
-                />
-              ))}
-            </div>
-          )}
+        <div className={`app-away mx-auto w-full app-inner max-w-3xl items-center gap-x-3 px-4 text-sm ${desk || quiet || !(playing || trackName || (hasVoice && padUp)) ? "hidden" : "flex"}`}>
+          {stateText}
+          {stateRight}
         </div>
         {backgroundMsg && (
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1.5 sm:px-4">
@@ -6300,6 +6369,12 @@ export function App() {
       </div>
 
       <div className="app-stage relative min-h-0 flex-1">
+      {paned && (
+        <div className="app-pane-top">
+          <p className="min-w-0 flex-1 truncate">{sheet === "track" ? "beat." : sheet === "menu" ? "menu." : sheet === "drafts" ? <button type="button" aria-label="back to menu." className="underline underline-offset-4" onClick={() => setSheet("menu")}>back to menu.</button> : ""}</p>
+          <button type="button" aria-label="close. the panel" className="min-h-11 px-2 underline underline-offset-4" onClick={() => setSheet("write")}>close.</button>
+        </div>
+      )}
       {/* track sheet. Always mounted, so the one media element in
           here keeps playing with the sheet closed. */}
       <section
@@ -7105,7 +7180,7 @@ export function App() {
                     . goes in the pad at your cursor.
                   </span>
                 </p>
-                <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4 app-four">
                   {(
                     ["verse", "chorus", "bridge", "instrumental"] as const
                   ).map((kind) => (
@@ -8026,7 +8101,7 @@ export function App() {
       {sheet === "drafts" && (
         <section key={page} aria-label={PAGES[page].slice(0, -1)} className="app-drafts app-sheet app-sheet-open">
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-5 px-4 pb-4">
-            <button type="button" className="app-back -mb-3 min-h-11 self-start text-sm underline underline-offset-4" onClick={() => setSheet("menu")}>back to menu.</button>
+            {!desk && <button type="button" className="app-back -mb-3 min-h-11 self-start text-sm underline underline-offset-4" onClick={() => setSheet("menu")}>back to menu.</button>}
             {page === "sections" && (
               <div className="flex flex-col gap-3">
                 <h2 className="text-base">sections.</h2>
@@ -8663,10 +8738,10 @@ export function App() {
       {sheet === "menu" && (
         <section aria-label="menu" className="app-menu app-sheet app-sheet-open">
           <div className="mx-auto w-full app-inner max-w-3xl px-4 pb-6">
-            <div className="app-menu-top sticky top-0 z-10 flex items-center justify-between bg-[var(--bg)]">
+            {!desk && <div className="app-menu-top sticky top-0 z-10 flex items-center justify-between bg-[var(--bg)]">
               <p className="text-base">menu.</p>
               <button type="button" aria-label="close. the menu" className="min-w-11 px-2 underline underline-offset-4" onClick={openMenu}>close.</button>
-            </div>
+            </div>}
             <Group id="song" name="song." what="new, drafts, import, song pack." open={group === "song"} flip={flipGroup}>
               <Grid>
                 <Item name="new blank pad." about="this one stays in drafts." go={newBlank} />
@@ -8812,7 +8887,7 @@ export function App() {
                 >
                   test buzz.
                 </button>
-                <button
+                {!desk && <button
                   type="button"
                   aria-pressed={sideways}
                   aria-label="flip, sideways. waveform beside the pad."
@@ -8820,9 +8895,9 @@ export function App() {
                   onClick={() => setSideways((v) => !v)}
                 >
                   flip {sideways ? "on." : "off."}
-                </button>
+                </button>}
               </div>
-              <Note>flip. is sideways, waveform beside the pad. large text and dark are in write help.</Note>
+              <Note>{desk ? "space plays and stops the beat. in the middle of a line, hold ctrl or cmd and press enter. escape shuts the panel." : "flip. is sideways, waveform beside the pad."} large text and dark are in write help.</Note>
               <Fold name="offline.">once it has opened with a signal, draft. opens and writes without one. the word dictionary needs a signal the first time. freestyle. with words may need one, depending on the browser.</Fold>
               <h3 className="text-base">backup.</h3>
               <Note>it saves as you type, on this device only. a copy somewhere else is yours to keep: <a className="underline underline-offset-4" href="/stitch/library/">whole library.</a> saves every song in one file and brings it back.</Note>
@@ -8841,7 +8916,7 @@ export function App() {
       </div>
 
       {/* tempo and loop length, one quiet row above the dock */}
-      <div hidden={sheet !== "track"} className={`${trackUrl && !fine ? "app-footer-rest" : ""} app-footer shrink-0 bg-[var(--bg)]`}>
+      <div hidden={sheet !== "track" || (desk && Boolean(trackUrl))} className={`${trackUrl && !fine ? "app-footer-rest" : ""} app-footer shrink-0 bg-[var(--bg)]`}>
         <div className="mx-auto flex w-full app-inner max-w-3xl items-stretch gap-2 px-3 py-1.5 sm:px-4">
           <div className="flex items-stretch">
             <button
@@ -8926,9 +9001,11 @@ export function App() {
       )}
 
       {/* what you write with, as plain words. they step back while anything is listening */}
-      {padUp && !quiet && !freeUp && !v.ask && (
-        <div role="group" aria-label="tools" className="app-away app-tools-row shrink-0">
-          <div className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between gap-1 px-2 sm:px-3">
+      {padUp && !quiet && (desk ? v.mode !== "free" : !freeUp && !v.ask) && (
+        <div className="app-away app-tools-row shrink-0">
+          {desk && <div className="app-bar-left min-w-0 text-sm">{trackName || playing ? stateText : <p className="truncate text-[var(--dim)]">{listening || v.pend ? "" : "drop a beat anywhere on the page."}</p>}</div>}
+          {!freeUp && !v.ask && <div role="group" aria-label="tools" className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between gap-1 px-2 sm:px-3">
+            {desk && trackUrl && <button type="button" aria-expanded={sheet === "track"} aria-label="beat. its wave, loop and tempo" className="app-tool app-beat-btn" onClick={() => (sheet === "track" ? setSheet("write") : openAt("track", "top"))}>beat.</button>}
             {addBeat && <button type="button" aria-label="add beat. your own audio file" className="app-tool app-add-beat" onClick={() => startBeatRef.current?.click()}>add beat.</button>}
             <button type="button" disabled={listening} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" className="app-tool app-add-part" onMouseDown={(e) => e.preventDefault()} onClick={() => (setQuick(null), setMarking(!marking))}>add part.</button>
             <button type="button" disabled={listening} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" className="app-tool app-rhyme-now" onMouseDown={(e) => e.preventDefault()} onClick={quickRhyme}>rhyme.</button>
@@ -8939,42 +9016,16 @@ export function App() {
               <button type="button" aria-expanded={tempoOpen} aria-label={`${tempo} bpm. change the tempo`} className="app-tool app-bpm tabular-nums" onClick={() => (setMarking(false), setQuick(null), setRhymeOpen(false), setTempoOpen(!tempoOpen))}>{tempo} bpm.</button>
             )}
             {recBtn}
-          </div>
+          </div>}
+          {desk && <div className="app-bar-right flex items-center justify-end gap-3 text-sm">{stateRight}</div>}
         </div>
       )}
 
       {/* the row at the bottom, always these four. the pad, and the
           three things you do to a song. */}
-      <nav hidden={quiet} aria-label="draft" className="app-away app-nav app-write-row pb-safe shrink-0 bg-[var(--bg)]">
-        <div className="app-dock mx-auto grid w-full app-inner max-w-3xl gap-1 px-2 py-1.5 sm:px-4">
-          {(
-            [
-              ["write", "write.", "write. the pad.", goWrite],
-              ["freestyle", "freestyle.", "freestyle. say it over the beat, and it becomes words.", freestyleNow],
-              ["voice", "voice.", "voice. sing it over the beat, pick the best takes.", goVoice],
-              ["finish", "finish.", "finish. hear it, make an mp3 or wav, song pack.", goFinish],
-            ] as const
-          ).map(([key, label, say, go]) => {
-            const asking = v.ask || v.mode === "free", here = key === "freestyle" ? asking : sheet === key && !asking;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-current={key !== "freestyle" && here ? "page" : undefined}
-                aria-expanded={key === "freestyle" ? here : undefined}
-                aria-label={say}
-                disabled={key === "freestyle" && (listening || v.mode === "mix")}
-                onClick={go}
-                className={`app-big-btn min-w-0 disabled:opacity-40 ${here ? "app-here" : "text-[var(--dim)]"}`}
-              >
-                <span className="app-big-label">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {!desk && nav}
       {/* files menu. opens, straight into the draft */}
-      <input ref={startWordsRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-label="choose a notes or text file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void f.text().then((x) => (x.trim() ? addWords(parseImportedWords(x).lines, "brought in.") : setBackgroundMsg("that file is empty.")), () => setBackgroundMsg("couldn't read that file.")); }} />
+      <input ref={startWordsRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-label="choose a notes or text file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) bringWords(f); }} />
       <input ref={startBeatRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" aria-label="choose your beat" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setSheet("write"); void pickTrack(f, { stayOnWrite: true }); } }} />
       <input ref={startMemoRef} type="file" accept="audio/*,.m4a,.mp3,.wav" aria-label="choose a voice memo" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setSheet("voice"); void v.memo(f); } }} />
     </div>
