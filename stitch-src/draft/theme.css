@@ -35,6 +35,7 @@
   --brick-text: var(--brick);
   --on-accent: var(--paper);
   --radius: 0px;
+  --soft: color-mix(in srgb, var(--text) 7%, var(--bg));
   --space-surface: var(--surface);
   --space-surface-alt: var(--surface);
   --space-muted: var(--dim);
@@ -178,15 +179,9 @@ input[type="number"] {
   top: 50%;
   left: 50%;
   width: 100dvh;
-  height: 100dvw;
+  height: 100dvw !important;
   transform: translate(-50%, -50%) rotate(90deg);
   overflow: hidden;
-}
-
-@media (orientation: landscape) and (min-width: 1024px) and (min-height: 721px) {
-  .app-root:not(.app-landscape) .app-inner {
-    max-width: 56rem;
-  }
 }
 
 .app-landscape .app-inner {
@@ -307,14 +302,13 @@ body .app-root :is(.app-header, .app-just).pt-safe { padding-top: env(safe-area-
 
 /* menu. */
 .app-menu.app-sheet-open { z-index: 30; }
-.app-menu-grid { display: grid; gap: 0.5rem; font-size: var(--text-base); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
+.app-menu-grid { display: grid; column-gap: 2.5rem; font-size: var(--text-base); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18em), 1fr)); }
+.app-marks.app-menu-grid { gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
 .app-menu button { min-height: 44px; }
 .app-menu-name { overflow-wrap: anywhere; }
 .app-tools nav { position: static !important; width: auto !important; max-height: none !important; border: 0 !important; }
 .app-tools summary { display: none !important; }
 
-/* the row over the pad stays one row on the smallest phones */
-@media (max-width: 359px) { .app-state :is(.app-add-beat, .app-add-part, .app-rhyme-now, .app-rec) { padding-inline: 0.35rem; } }
 
 /* voice. the words keep the page, the recording sits under them, and more. gives the takes the room */
 .app-voice { max-height: 47%; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -350,7 +344,7 @@ html.kb-pad .app-typing { display: block; }
 .app-typing button:disabled { opacity: 0.4; }
 /* the beat, small: easy to hit, hard to notice */
 .app-typing .app-tiny { display: grid; place-items: center; padding: 0; width: 46px; }
-.app-tiny svg { width: 15px; height: 15px; fill: currentColor; }
+.app-again svg, .app-tiny svg { width: 15px; height: 15px; fill: currentColor; }
 html.kb-pad .app-insert .app-inner { padding-block: 0.375rem; }
 /* whatever else is open, three lines of yours stay */
 html.kb-pad .app-padwrap { --few: min(max(8.5rem, calc(var(--pad-type) * 4.35 + 1.75rem)), 50%); }
@@ -376,14 +370,134 @@ button:not(:disabled):active { opacity: 0.72; }
 .app-grid-word { border: 1px solid var(--border); padding: 4px 5px; font-size: 0.95rem; white-space: nowrap; }
 .app-grid-end { border: 2px solid var(--brick-text); }
 
-/* a blank pad has faint lines to write on. they go with your first word */
-.app-blank .grid { box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 13%, transparent); }
 .app-chev { width: 18px; height: 18px; }
 .app-chev-open { transform: rotate(180deg); }
-@media (max-width: 359px) { .app-state > div:has(> .app-bpm) { column-gap: 0.25rem; } .app-state > div:has(> .app-bpm) > button { padding-inline: 0.2rem !important; } }
 /* the thin line on a phone: six things, one row */
 @media (max-width: 429px) { .app-typing .app-wide { display: none; } .app-typing button { padding-inline: 0.375rem; } .app-typing .app-tiny { width: 44px; } }
 @media (max-width: 359px) { .app-typing button:not(.app-tiny) { padding-inline: 0.125rem; } .app-typing .app-tiny { width: 38px; min-width: 38px; } }
 /* whatever is under the words scrolls inside itself before it can push the bottom row off */
 .app-padwrap > .app-freestyle { flex-shrink: 1; min-height: 0; }
 .app-padwrap:has(> .app-freestyle) > .app-pad { min-height: 2.75rem; }
+
+/* calm. the page is the thing: words for buttons, no boxes, and brick only for sound and for where you are */
+.app-root { --soft: color-mix(in srgb, var(--text) 7%, var(--bg)); }
+.app-tool { min-height: 44px; padding-inline: 0.5rem; white-space: nowrap; font-size: min(var(--text-base), 4.4vw); color: var(--text); }
+.app-tool[aria-expanded="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--brick-text); text-underline-offset: 8px; }
+.app-tool:disabled { opacity: 0.4; }
+@media (max-width: 359px) { .app-tool { padding-inline: 0.25rem; } }
+.app-nav .app-big-btn { position: relative; padding-block: 0.5rem; }
+.app-here { color: var(--text); }
+.app-here::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 20px; height: 2px; margin-left: -10px; background: var(--brick-text); }
+.app-big-label { font-size: min(var(--text-lg), 4.8vw); }
+.app-title input { font-size: max(16px, min(var(--text-lg), 5vw)); }
+/* under a laptop's width: the name is on your home screen, and the counts keep to the part you're in */
+@media (max-width: 1023px) {
+  .app-brand { display: none; }
+  .app-header .app-inner { padding-left: 1.25rem; }
+  .app-pad > .app-inner { padding-top: 0.75rem; }
+  [data-margin][data-far] { visibility: hidden; }
+}
+/* freestyle: the page empties, what's written steps back, and what you say is big */
+.app-heard { font-size: calc(var(--pad-type) * 1.5); line-height: 1.3; color: var(--text); }
+.app-live .app-away { display: none !important; }
+.app-live { padding-top: env(safe-area-inset-top); }
+.app-live .pad-line, .app-live [data-margin] { opacity: 0.45; }
+.app-clock { font-size: 1.75rem; line-height: 1; margin-left: 0.25rem; }
+.app-count { font-size: 4.5rem; color: var(--brick-text); }
+.app-level { width: 4rem; }
+.app-freestyle .app-inner > .app-level { width: 100%; }
+/* one left edge for everything on a phone: the title, the faint line, the words, the tools */
+@media (max-width: 1023px) {
+  .app-root > :is(.app-first, .app-state) .app-inner { padding-inline: 1.25rem; }
+  .app-tools-row .app-inner { padding-inline: 0.75rem; }
+  .app-padwrap > :is(.app-voice, .app-selectbar, .app-tempo, .app-markbar) > .app-inner { padding-inline: 1.25rem; }
+  .app-title { padding-left: 0; }
+}
+@media (max-width: 359px) { .app-tools-row .app-inner { padding-inline: 1rem; } .app-padwrap > :is(.app-tempo, .app-markbar) > .app-inner { padding-inline: 0.75rem; } }
+/* the words slip under the top, not cut by it */
+.app-pad { -webkit-mask-image: linear-gradient(transparent, #000 14px); mask-image: linear-gradient(transparent, #000 14px); }
+.app-padwrap > .app-voice { flex-shrink: 1; min-height: 0; }
+
+/* menu. and the pages behind it: rows of words, not a wall of boxes */
+.app-drafts h2 { font-size: var(--text-xl); line-height: 1.4; }
+.app-fold summary { list-style: none; }
+.app-fold summary::-webkit-details-marker { display: none; }
+.app-fold[open] .app-chev { transform: rotate(180deg); }
+@media (max-width: 1023px) {
+  .app-sheet > .app-inner, .app-footer > .app-inner, .app-rhyme > .app-inner, .app-quick > .app-inner { padding-inline: 1.25rem; }
+  .app-beat .waveform-box { height: 9rem; }
+  .app-landscape.app-split .app-beat .waveform-box { height: 5rem; }
+}
+.app-lengths button { min-height: 44px; min-width: 44px; flex: 1; font-size: var(--text-base); font-variant-numeric: tabular-nums; }
+.app-lengths button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.app-lengths button:disabled { opacity: 0.35; }
+/* the wave fills the screen: its name, the wave, and one row to work it */
+.app-wave > :is(.app-header, .app-first, .app-footer, .app-nav, .app-typing, .app-tools-row), .app-wave .app-state > .app-away { display: none !important; }
+.app-wave .app-track.app-sheet-open { overflow: hidden; }
+.app-wave .app-track > .app-inner { height: 100%; max-width: none; padding: max(0.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+.app-wave.app-rotated .app-track > .app-inner { padding: 0.25rem max(1rem, env(safe-area-inset-bottom)) 0.25rem max(1rem, env(safe-area-inset-top)); }
+.app-wave .app-track > .app-inner > :not(.app-beat) { display: none; }
+.app-wave .app-beat { height: 100%; gap: 0.25rem; }
+.app-wave .app-beat > :not(.app-wavebar, .waveform-box, .app-wavekeep) { display: none; }
+.app-wave .app-beat > .waveform-box { flex: 1; height: auto; min-height: 0; }
+.app-wavebar { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 16px; }
+.app-wavebar button { min-height: 44px; min-width: 44px; }
+.app-wavebar .app-lengths { flex: 0 1 20rem; }
+.app-wavebar button:disabled { opacity: 0.35; }
+@media (max-width: 1023px) { .app-footer-rest { display: none; } }
+
+/* a laptop, or a tablet on its side. the top says where you are, the bottom is what you can do, the words are in the
+   middle, and one panel opens beside them. nothing ever covers the words */
+.app-desk { position: relative; --pane: clamp(22rem, 32vw, 30rem); --col: 44rem; }
+.app-desk > .app-header .app-inner { max-width: none; min-height: 60px; padding-inline: 1.5rem; gap: 1rem; }
+.app-desk .app-title { flex: 0 1 15rem; margin-right: auto; }
+.app-desk > .app-nav { position: absolute; z-index: 5; top: env(safe-area-inset-top); left: 50%; transform: translateX(-50%); width: 25rem; padding: 0; background: none; }
+.app-desk > .app-nav .app-inner { min-height: 60px; padding: 0; align-items: center; }
+.app-desk .app-big-label { font-size: var(--text-lg); }
+.app-desk > :is(.app-first, .app-state) .app-inner { max-width: none; padding-inline: 1.5rem; }
+.app-desk > .app-tools-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; min-height: 60px; padding: 0 1.5rem env(safe-area-inset-bottom); }
+.app-desk .app-tools-row .app-inner { grid-column: 2; width: auto; max-width: none; padding: 0; gap: 0.75rem; }
+.app-bar-left { grid-column: 1; }
+.app-bar-right { grid-column: 3; }
+.app-desk .app-stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.app-desk .app-padwrap { grid-column: 1; grid-row: 1 / span 2; min-width: 0; min-height: 0; }
+.app-desk.app-paned .app-stage { grid-template-columns: minmax(0, 1fr) var(--pane); }
+.app-pane-top { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 1rem; padding: 0.25rem 1rem 0 1.5rem; border-left: 1px solid var(--border); font-size: var(--text-base); color: var(--dim); }
+.app-pane-top button { min-height: 44px; color: var(--text); }
+.app-desk.app-paned .app-sheet-open { position: static; grid-column: 2; grid-row: 2; min-height: 0; border-left: 1px solid var(--border); }
+.app-desk.app-paned .app-sheet > .app-inner { padding: 0.25rem 1.5rem 1.5rem; }
+.app-desk.app-paned .app-menu-grid:not(.app-marks) { grid-template-columns: minmax(0, 1fr); }
+.app-desk .app-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* voice. and rhyme. sit in the same place */
+.app-desk .app-padwrap:has(> :is(.app-voice, .app-rhyme, .app-quick)) { display: grid; grid-template-columns: minmax(0, 1fr) var(--pane); grid-template-rows: minmax(0, 1fr); }
+.app-desk .app-padwrap > :is(.app-voice, .app-rhyme, .app-quick) { grid-column: 2; grid-row: 1 / span 9; max-height: none !important; border-top: 0; border-left: 1px solid var(--border); }
+.app-desk .app-padwrap > :is(.app-voice, .app-rhyme, .app-quick) > .app-inner { padding: 0.5rem 1.5rem 1.5rem; }
+.app-desk .app-padwrap:has(> :is(.app-voice, .app-rhyme, .app-quick)) > :not(.app-voice, .app-rhyme, .app-quick) { grid-column: 1; }
+.app-desk .app-padwrap > :not(.app-voice, .app-rhyme, .app-quick) > .app-inner { max-width: var(--col); padding-inline: 1.5rem; }
+.app-desk .app-pad > .app-inner { padding-top: clamp(1rem, 5vh, 3.5rem); padding-bottom: 20vh; }
+.app-desk .app-insert { border-top: 0; }
+.app-desk .app-freestyle .app-inner > :is(button, .app-level) { max-width: 20rem; }
+.app-desk .app-freestyle .app-inner > div.justify-between { justify-content: flex-start; gap: 2rem; }
+html.kb-pad .app-desk .app-stage { grid-template-columns: minmax(0, 1fr); }
+html.kb-pad .app-desk :is(.app-pane-top, .app-sheet-open) { display: none; }
+/* a pointer says what it's over */
+@media (hover: hover) {
+  .app-root :is(.app-tool, .app-play, .app-menu-btn, .app-big-btn, .app-row):hover:not(:disabled) { color: var(--brick-text); }
+  .app-root button:not(:disabled) { cursor: pointer; }
+}
+/* a tablet held upright: the phone's page, with room round it and words to match */
+@media (min-width: 600px) and (max-width: 1023px) and (min-height: 501px) {
+  .app-root:not(.app-large) { --pad-type: 24px !important; }
+  .app-root:not(.app-landscape) .app-inner { max-width: 42rem; }
+  .app-root .app-pad > .app-inner { padding-top: 1.5rem; }
+  .app-root .app-beat .waveform-box { height: 12rem; }
+  .app-root .app-freestyle .app-inner > :is(button, .app-level) { max-width: 22rem; }
+}
+/* a short laptop screen keeps the size it had, so as many lines show */
+@media (min-width: 1024px) and (max-height: 720px) {
+  .app-desk:not(.app-large) { --pad-type: 20px !important; }
+  .app-desk .pad-line { min-height: 2.25rem; line-height: 1.35; padding-block: 0.15rem; }
+}
+/* no beat yet: the tempo stands under the panel it belongs to */
+.app-desk > .app-footer { width: var(--pane); margin-left: auto; border-left: 1px solid var(--border); }
+.app-desk > .app-footer .app-inner { padding-inline: 1rem; }

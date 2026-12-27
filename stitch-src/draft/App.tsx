@@ -11,10 +11,9 @@ type KeyboardEvent as ReactKeyboardEvent,
 import { around } from "./keyboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LookSettings, coloursOf, dress, keepLook, readLook, rootStyleOf, type Look } from "./look";
-import { Grid, Group, type GroupKey, Item, Note, Tools } from "./Menu";
+import { Fold, Grid, Group, type GroupKey, Item, Note, Tools } from "./Menu";
 import { SayBar, SaySettings, useSay } from "./say";
-import { useCoach, type Go } from "./coach";
-import { FinishSheet, FreestyleBar, isFinished, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
+import { FinishSheet, FreestyleBar, VoiceSheet, useVoice, type VoiceEnv } from "./Voice";
 import { dropVoice, loadVoice, newTakeId, newVoiceKey, planSong, saveComp, saveTake, voiceIn, voiceOut } from "./takes";
 import { api, basePack, songId, borrowedTrack, keepPack, songAsked, type Draft } from "./api";
 import type { Pack } from "../shell/spine";
@@ -797,6 +796,12 @@ export function App() {
   // elsewhere.
   const padClipboardRef = useRef("");
   const [clickOn, setClickOn] = useState(true);
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== "undefined" ? window.innerWidth : 390,
+    h: typeof window !== "undefined" ? window.innerHeight : 844,
+  }));
+  /* a laptop, or a tablet on its side: the words in the middle, and one panel beside them for whatever you open */
+  const desk = viewport.w >= 1024;
   // the look is remembered: reopening in the dark must not flash paper
   const [look, setLook] = useState<Look>(readLook);
   useLayoutEffect(() => (dress(look), keepLook(look)), [look]);
@@ -814,13 +819,14 @@ export function App() {
     const on = document.activeElement;
     // the keyboard goes when the pad is covered. sideways the pad is still there beside the beat
     if (sheet !== "write" && sheet !== "voice" && !splitOpenRef.current && on instanceof HTMLTextAreaElement && on.closest(".app-pad")) on.blur();
-    if (sheet !== "menu") return;
+    if (sheet !== "menu" && !desk) return;
+    if (sheet === "write") return;
     const out = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.defaultPrevented) setSheet("write");
     };
     window.addEventListener("keydown", out);
     return () => window.removeEventListener("keydown", out);
-  }, [sheet]);
+  }, [sheet, desk]);
   useEffect(() => {
     const on = () => setNewer(true);
     window.addEventListener("stitch-new", on);
@@ -938,10 +944,6 @@ export function App() {
      viewport is still portrait the page itself turns (app-rotated),
      so turning the phone still lands on a landscape page. */
   const [sideways, setSideways] = useState(false);
-  const [viewport, setViewport] = useState(() => ({
-    w: typeof window !== "undefined" ? window.innerWidth : 390,
-    h: typeof window !== "undefined" ? window.innerHeight : 844,
-  }));
   useEffect(() => {
     const measure = () =>
       setViewport((prev) => {
@@ -991,17 +993,31 @@ export function App() {
   }, [showSyllables, showRhymes, rhymeHelp, showGrid]);
   const autoLandscape =
     viewport.w > viewport.h && viewport.h <= 720 && viewport.w >= 600;
-  const effectiveLandscape = sideways || autoLandscape;
-  const rotatedStage = sideways && viewport.w <= viewport.h;
+  /* the wave fills the screen: from its button, or by turning the phone while the beat is open */
+  const [bigAsked, setBigAsked] = useState(false);
+  const [bigShut, setBigShut] = useState(false);
+  const [fine, setFine] = useState(false);
+  const onItsSide = viewport.w > viewport.h && !desk && viewport.h <= 500;
+  const bigWave = Boolean(trackUrl) && sheet === "track" && (bigAsked || (onItsSide && !bigShut));
+  useEffect(() => {
+    if (sheet !== "track") { setBigAsked(false); setBigShut(false); }
+  }, [sheet]);
+  // turned back upright: the page goes back to how it was
+  useEffect(() => { if (!onItsSide) { setBigAsked(false); setBigShut(false); } }, [onItsSide]);
+  const effectiveLandscape = !desk && (sideways || autoLandscape || bigWave);
+  const rotatedStage = !desk && (sideways || bigWave) && viewport.w <= viewport.h;
   const rotatedStageRef = useRef(false);
   rotatedStageRef.current = rotatedStage;
   // The track sheet overlays the pad in portrait, so opening it
   // never squeezes the words. Sideways with a track loaded, the
   // waveform sits beside the pad instead: that is what flip. is for.
   const trackSheetOpen = sheet === "track";
+  const paned = desk && sheet !== "write" && sheet !== "voice" && !bigWave;
   const effectiveTrackOpen = trackSheetOpen || effectiveLandscape;
   const splitOpenRef = useRef(false);
-  splitOpenRef.current = effectiveLandscape && Boolean(trackUrl) && sheet !== "voice";
+  splitOpenRef.current = paned || (effectiveLandscape && Boolean(trackUrl) && sheet !== "voice" && !bigWave);
+  // one panel at a time: opening anything puts the rhymes away
+  useEffect(() => { if (desk && sheet !== "write") { setQuick(null); setRhymeOpen(false); } }, [desk, sheet]);
   const [detection, setDetection] = useState<TempoEstimate | null>(null);
   const [detectionStatus, setDetectionStatus] = useState<
     "idle" | "listening" | "done" | "failed"
@@ -1174,6 +1190,7 @@ export function App() {
      written when the line is empty, and the one you tap goes in */
   const [quick, setQuick] = useState<{ word: string; line: number; from: number; to: number; swap: boolean } | null>(null);
   function quickRhyme() {
+    if (desk && sheet !== "write") setSheet("write");
     if (quick) return setQuick(null);
     if (rhymeOpen) return setRhymeOpen(false);
     const line = focusLine, value = linesRef.current[line] ?? "", el = caretRef.current === line ? rowRefs.current.get(line) : undefined;
@@ -2299,6 +2316,7 @@ export function App() {
   }
 
   function onLineKeyDown(index: number, event: ReactKeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) return; // that plays or pauses the beat, below
     // Enter that confirms an IME composition is not a new line.
     if (event.nativeEvent.isComposing) return;
     const el = event.currentTarget;
@@ -3363,8 +3381,14 @@ export function App() {
 
   useEffect(() => stopLoop, []);
 
+  const listeningRef = useRef(false);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // from inside the words, where space is a space
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !listeningRef.current) {
+        event.preventDefault();
+        return playing ? stopLoop() : void startLoop();
+      }
       if (event.code !== "Space") return;
       const target = event.target as HTMLElement | null;
       // Space belongs to whatever is focused: a button, a slider,
@@ -3470,6 +3494,7 @@ export function App() {
   // sheet moves: scrollIntoView would shift the page behind it too
   function openAt(to: "track" | "voice" | "finish", at?: string) {
     setSheet(to);
+    if (to === "track" && (at === "click" || at === "first")) (setFine(true), setBigShut(true));
     if (at) window.setTimeout(() => {
       const box = document.querySelector<HTMLElement>(`.app-${to}`), el = box?.querySelector(`[data-at="${at}"]`);
       if (box) box.scrollTop = el ? box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 8 : 0;
@@ -5925,18 +5950,6 @@ export function App() {
   /* ----- render ----- */
 
   const say = useSay(["starting", "rec", "free", "ending"].includes(v.mode));
-  const lyric = (l: string) => l.trim() !== "" && !parseMarker(l);
-  const coach = useCoach(
-    activeId,
-    {
-      lines: lines.filter(lyric).length,
-      sections: sections.map((x) => ({ name: x.name, marker: x.markerLine, start: x.start, end: x.end, lines: lines.slice(x.start, x.end).filter(lyric).length })),
-      hasTrack: Boolean(trackName),
-      voiced: v.takes.filter((x) => !x.gone).length,
-    },
-    isFinished(activeId),
-  );
-
   const rootStyle = rootStyleOf(look), night = coloursOf(look).dark;
 
   const drafts = draftsQuery.data?.drafts ?? [];
@@ -5951,7 +5964,7 @@ export function App() {
   const liveTakes = v.takes.filter((t) => !t.gone).length;
   const lastOther = drafts.find((d) => d.id !== activeId && d.title !== StitchSpine.DEMO && (d.body ?? "").trim() !== "");
   const savedDrafts = drafts.filter((d) => d.id !== activeId && d.title !== StitchSpine.DEMO && (d.body ?? "").trim() !== "").length;
-  function coachGo(to: Go) {
+  function goTo(to: { sheet: "write" | "track"; line?: number }) {
     setSheet(to.sheet);
     if (to.sheet !== "write") return;
     const last = lastWritten < 0 ? 0 : lastWritten, line = to.line ?? Math.min(focusLine, last);
@@ -5989,7 +6002,7 @@ export function App() {
         <div className="flex gap-2">
           <button
             type="button"
-            className="border border-[var(--text)] px-4 py-2"
+            className="bg-[var(--soft)] px-4 py-2"
             onClick={() => void draftsQuery.refetch()}
           >
             try again.
@@ -6012,32 +6025,61 @@ export function App() {
 
   // a voice note waiting for its answer doesn't stop you writing: only listening or recording does
   const listening = v.mode === "free" || ((sheet === "write" || sheet === "voice") && (v.mode === "rec" || v.mode === "starting" || v.mode === "ending"));
+  listeningRef.current = listening;
   const freeUp = listening || Boolean(v.pend);
-  const onPad = sheet === "write", padUp = onPad || sheet === "voice"; // voice. is the same page, with its own row of things along the bottom
+  /* drop a file anywhere: a beat, a page of words, or a song pack. a beat never replaces one that's there */
+  function dropFile(file: File | undefined) {
+    if (!file || listening) return;
+    if (/\.(json|songpack)$/i.test(file.name)) return openPage("pack"), void pickPackFile(file);
+    if (/\.(txt|md|markdown)$/i.test(file.name) || file.type.startsWith("text/")) return bringWords(file);
+    if (!file.type.startsWith("audio/") && !/\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(file.name)) return setBackgroundMsg("draft. can't open that. drop a beat, a .txt file or a song pack.");
+    if (trackName) return openAt("track", "top"), setBackgroundMsg("there's a beat here already, so nothing changed. replace. is at the end of the beat panel.");
+    setSheet("write");
+    void pickTrack(file, { stayOnWrite: true });
+  }
+  function bringWords(f: File) {
+    void f.text().then((x) => (x.trim() ? addWords(parseImportedWords(x).lines, "brought in.") : setBackgroundMsg("that file is empty.")), () => setBackgroundMsg("couldn't read that file."));
+  }
+  const onPad = sheet === "write" || paned, padUp = onPad || sheet === "voice"; // voice. is the same page, with its own row of things along the bottom
   // sing the part you're in without leaving the words
   const recPart = loaded && body.trim() && !look.just ? v.here(v.plan()) : null, recName = recPart && (sections.some((s) => s.markerLine != null) ? recPart.name : "a voice note");
   const recBtn = recPart && onPad && (
-    <button type="button" disabled={freeUp} aria-label={`record ${recName}. with the words in view`} className={`app-rec min-h-11 ${hasVoice ? "shrink-0 px-3" : "min-w-[4rem] flex-1 px-1"} truncate bg-[var(--brick)] text-base text-[var(--on-accent)] disabled:opacity-40`} onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setSelectMode(false); void v.record(recPart.key); }}>
-      {hasVoice || !trackUrl ? "record." : `record ${recName}.`}
+    <button type="button" disabled={freeUp} aria-label={`record ${recName}. with the words in view`} className="app-tool app-rec flex min-w-0 items-center gap-2" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setSelectMode(false); void v.record(recPart.key); }}>
+      <svg viewBox="0 0 12 12" aria-hidden="true" className="h-3 w-3 shrink-0"><circle cx="6" cy="6" r="6" fill="var(--brick-text)" /></svg>
+      record.
     </button>
   );
   // just the words: the pad, and one thin line to get everything back
-  const quiet = look.just && onPad && !(effectiveLandscape && Boolean(trackUrl));
+  const quiet = look.just && sheet === "write" && !(effectiveLandscape && Boolean(trackUrl));
   const smallButton =
-    "border border-[var(--border)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]";
+    "bg-[var(--soft)] px-3 py-2 text-sm text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]";
   const toggleButton = (on: boolean) =>
-    `border px-3 py-2 text-sm ${
-      on
-        ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
-        : "border-[var(--border)] text-[var(--text)]"
-    }`;
+    `px-3 py-2 text-sm ${on ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--soft)] text-[var(--text)]"}`;
   // Section selector controls: at least 48px tall, thumb-sized.
+  const loopLengths = (
+    <div role="group" aria-label="how much loops" className="app-lengths flex items-stretch">
+      <button type="button" aria-pressed={loopWhole} aria-label="all. loop the whole track" onClick={() => setLoopWhole(true)}>all.</button>
+      {[2, 4, 8, 16].map((bars) => (
+        <button
+          key={bars}
+          type="button"
+          aria-pressed={!loopWhole && selectionWholeBars && Math.round(loopBarsCount) === bars}
+          aria-label={loopWhole ? `${bars} bars. loop them from bar one` : `${bars} bars. set the loop to that length`}
+          disabled={bars * syncBarSeconds > loopEndCap() - loopFloor() + 0.01}
+          onClick={() => setLoopLengthBars(bars)}
+        >
+          {bars}
+        </button>
+      ))}
+      <span aria-hidden="true" className="self-center pl-1 text-sm text-[var(--dim)]">bars.</span>
+    </div>
+  );
   const bigStepButton =
-    "flex min-h-12 min-w-12 flex-1 items-center justify-center border border-[var(--border)] text-2xl leading-none text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)] disabled:opacity-35";
+    "flex min-h-12 w-14 shrink-0 items-center justify-center bg-[var(--soft)] text-2xl leading-none text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)] disabled:opacity-35";
 
   // Sideways with a track, waveform and pad share the stage.
   // Everywhere else a sheet overlays the pad at its full size.
-  const splitOpen = effectiveLandscape && Boolean(trackUrl) && sheet !== "voice"; // on voice. the recording sits beside the words instead
+  const splitOpen = effectiveLandscape && Boolean(trackUrl) && sheet !== "voice" && !bigWave; // on voice. the recording sits beside the words instead
   const loopState = trackUrl && round !== "beat"
     ? round === "part" ? `loop ${roundName}.` : "plays once through."
     : trackUrl
@@ -6064,7 +6106,7 @@ export function App() {
       : hasMarkedSections
         ? `${sectionLabel(focusSection, sections.length)}.`
         : "from the top.";
-  const roundLabel = round === "beat" ? "loop beat." : round === "part" ? `loop ${roundName}.` : "no loop.";
+  const roundLabel = round === "beat" ? (trackUrl && !loopWhole && selectionWholeBars ? `loop ${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}.` : "loop beat.") : round === "part" ? `loop ${roundName}.` : "no loop.";
   const restartLabel = `start again. back to the start of ${hasMarkedSections ? `the ${sectionLabel(focusSection, sections.length)} section` : "the song"}. ${playing ? "keeps playing." : "plays from there."}`;
   const addBeat = padUp && !quiet && !trackUrl;
   const sectionState = playing
@@ -6079,12 +6121,87 @@ export function App() {
         : `${activeLabel}. bar ${(Math.floor(trackTime / barSeconds) % activeBars) + 1} of ${activeBars}.`
     : `${activeLabel}. ${activeBars} ${activeBars === 1 ? "bar" : "bars"}.`;
 
+  const stateText = (
+          <p aria-live="polite" className="min-w-0 flex-1 truncate py-1 text-[var(--dim)]">
+            {playing && <span className="text-[var(--brick-text)]">{sectionState} </span>}
+            {playing && trackUrl ? `${fmtTime(trackTime)} of ${fmtTime(trackDuration)}. ` : ""}
+            {trackName ? `${trackName}${trackUrl ? "" : " named, not loaded"}. ` : ""}
+            {tempo} bpm.
+            {detection && !detectionApplied && !detectionDismissed && ` heard ${detection.bpm} bpm. menu. beat. to use it.`}
+          </p>
+  );
+  const stateRight = (
+    <>
+          {hasVoice && padUp && (
+            <div role="group" aria-label="what you hear" className="app-hear flex shrink-0">
+              {[false, true].map((on) => (
+                <button key={String(on)} type="button" disabled={freeUp} aria-pressed={withVoice === on} className={`min-h-11 px-1.5 ${withVoice === on ? "underline decoration-[var(--brick-text)] decoration-2 underline-offset-8" : "text-[var(--dim)]"} disabled:opacity-40`} onClick={() => switchVoice(on)}>
+                  {on ? "with my voice." : trackName ? "beat only." : "click only."}
+                </button>
+              ))}
+            </div>
+          )}
+          {playing && padUp && (
+            <button type="button" aria-label={restartLabel} className="app-again grid min-h-11 w-9 shrink-0 place-items-center" onClick={restartSection}>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h2.5v11H2.5zM14 2.5v11L6 8z" /></svg>
+            </button>
+          )}
+          {playing && !hasVoice && (
+            <div aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
+              {Array.from({ length: beatsPerBar }, (_, i) => (
+                <span
+                  key={i}
+                  className="block h-1.5 w-1.5"
+                  style={{
+                    background:
+                      i === ((Math.floor((trackTime - (trackUrl ? beatOffset : 0)) / (60 / tempo)) % beatsPerBar) + beatsPerBar) % beatsPerBar
+                        ? "var(--brick-text)"
+                        : "color-mix(in srgb, var(--text) 25%, transparent)",
+                  }}
+                />
+              ))}
+            </div>
+          )}
+    </>
+  );
+  const nav = (
+      <nav hidden={quiet} aria-label="draft" className="app-away app-nav app-write-row pb-safe shrink-0 bg-[var(--bg)]">
+        <div className="app-dock mx-auto grid w-full app-inner max-w-3xl gap-1 px-2 py-1.5 sm:px-4">
+          {(
+            [
+              ["write", "write.", "write. the pad.", goWrite],
+              ["freestyle", "freestyle.", "freestyle. say it over the beat, and it becomes words.", freestyleNow],
+              ["voice", "voice.", "voice. sing it over the beat, pick the best takes.", goVoice],
+              ["finish", "finish.", "finish. hear it, make an mp3 or wav, song pack.", goFinish],
+            ] as const
+          ).map(([key, label, say, go]) => {
+            const asking = v.ask || v.mode === "free", here = key === "freestyle" ? asking : (sheet === key || (key === "write" && paned && sheet !== "finish")) && !asking;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-current={key !== "freestyle" && here ? "page" : undefined}
+                aria-expanded={key === "freestyle" ? here : undefined}
+                aria-label={say}
+                disabled={key === "freestyle" && (listening || v.mode === "mix")}
+                onClick={go}
+                className={`app-big-btn min-w-0 disabled:opacity-40 ${here ? "app-here" : "text-[var(--dim)]"}`}
+              >
+                <span className="app-big-label">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+  );
   return (
     <div
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+      onDrop={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dropFile(e.dataTransfer.files[0]); } }}
       style={rootStyle}
       className={`app-root flex h-dvh flex-col bg-[var(--bg)] text-[var(--text)] ${
         night ? "app-night" : ""
-      } ${look.size ? "app-large" : ""} ${effectiveLandscape ? "app-landscape" : ""} ${rotatedStage ? "app-rotated" : ""} ${
+      } ${look.size ? "app-large" : ""} ${effectiveLandscape ? "app-landscape" : ""} ${rotatedStage ? "app-rotated" : ""} ${v.mode === "free" ? "app-live" : ""} ${bigWave ? "app-wave" : ""} ${desk ? "app-desk" : ""} ${paned ? "app-paned" : ""} ${
         splitOpen ? "app-split" : ""
       }`}
     >
@@ -6117,10 +6234,10 @@ export function App() {
       {/* the top bar. it stays put over everything until the keyboard
           comes up. then what's marked app-away goes, and it's the
           words and the thin line at the bottom, like a notes app. */}
-      <header hidden={quiet} className="app-away app-header pt-safe shrink-0 border-b border-[var(--border)]">
+      <header hidden={quiet} className="app-away app-header pt-safe shrink-0">
         <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-2 px-3 py-1 sm:px-4">
           <p className="app-brand shrink-0">draft song.</p>
-          <div className="min-w-0 flex-1 border-l border-[var(--border)] pl-2">
+          <div className="app-title min-w-0 flex-1">
             <input
               ref={titleBox}
               aria-label="draft title"
@@ -6140,7 +6257,7 @@ export function App() {
             aria-pressed={playing}
             disabled={listening}
             onClick={() => (playing ? stopLoop() : startLoop())}
-            className="app-play min-h-11 shrink-0 bg-[var(--brick)] px-3 text-[var(--on-accent)] disabled:opacity-40"
+            className="app-play min-h-11 shrink-0 px-2 font-medium text-[var(--brick-text)] disabled:opacity-40"
           >
             {playing ? (trackUrl ? "pause." : hasVoice ? "stop." : "stop click.") : trackUrl || hasVoice ? "play." : "play click."}
           </button>
@@ -6149,17 +6266,18 @@ export function App() {
             aria-expanded={sheet === "menu"}
             aria-label={newer ? "menu. a newer version is ready." : "menu."}
             onClick={openMenu}
-            className={`app-menu-btn relative min-h-11 shrink-0 border border-[var(--text)] px-3 ${sheet === "menu" ? "bg-[var(--text)] text-[var(--bg)]" : ""}`}
+            className={`app-menu-btn relative min-h-11 shrink-0 px-2 ${sheet === "menu" ? "underline underline-offset-8" : ""}`}
           >
             menu.
             {newer && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 bg-[var(--brick)]" />}
           </button>
         </div>
       </header>
+      {desk && nav}
 
       {/* the first visit only: where it's kept, and how to have a copy */}
       {firstTime && !quiet && onPad && !v.ask && !listening && !v.pend && (
-        <div className="app-away app-first shrink-0 border-b border-[var(--border)]">
+        <div className="app-away app-first shrink-0 text-[var(--dim)]">
           <div className="mx-auto flex min-h-8 w-full app-inner max-w-3xl items-center gap-2 px-3 text-sm sm:px-4">
             <p className="min-w-0 flex-1">{body.trim() && saveStatus === "saved." ? "saved" : "it saves"} on this device only.</p>
             {body.trim() && <button type="button" aria-label="back it up. a song pack, one file to keep" className="min-h-11 shrink-0 underline underline-offset-4" onClick={() => openPage("pack")}>back it up.</button>}
@@ -6167,95 +6285,13 @@ export function App() {
         </div>
       )}
 
-      <div className={`app-state shrink-0 ${quiet || !(playing || trackName || addBeat || hasVoice || say.on || backgroundMsg || backupOffer || (coach.line && onPad)) ? "" : "border-b border-[var(--border)]"}`}>
+      {/* one faint line: what's playing, and where it is. nothing on it until there's a beat or a sound */}
+      <div className="app-state shrink-0">
         <SayBar s={say} />
-        {coach.line && !quiet && onPad && (
-          <button type="button" className="app-away mx-auto flex min-h-11 w-full app-inner max-w-3xl items-center px-3 text-left text-sm sm:px-4" onClick={() => setSheet("finish")}>
-            <span className="min-w-0 truncate">{coach.line}</span>
-          </button>
-        )}
-        <div className={`app-away mx-auto w-full app-inner max-w-3xl flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1 sm:flex-nowrap sm:gap-x-3 sm:px-4 ${quiet || !(playing || trackName || addBeat || (padUp && !quiet)) ? "hidden" : "flex"}`}>
-          {addBeat && (
-            <button type="button" aria-label="add beat. your own audio file" className="app-add-beat min-h-11 shrink-0 border border-[var(--text)] px-3" onClick={() => startBeatRef.current?.click()}>
-              add beat.
-            </button>
-          )}
-          {padUp && !quiet && (
-            <button type="button" disabled={listening} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" className={`app-add-part min-h-11 shrink-0 border border-[var(--text)] px-3 disabled:opacity-40 ${marking ? "bg-[var(--text)] text-[var(--bg)]" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => (setQuick(null), setMarking(!marking))}>
-              add part.
-            </button>
-          )}
-          {padUp && !quiet && (
-            <button type="button" disabled={listening} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" className={`app-rhyme-now min-h-11 shrink-0 border border-[var(--text)] px-2 disabled:opacity-40 ${quick || rhymeOpen ? "bg-[var(--text)] text-[var(--bg)]" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={quickRhyme}>
-              rhyme.
-            </button>
-          )}
-          {trackUrl && padUp && !quiet && (
-            <button type="button" disabled={listening} aria-label={`${roundLabel} tap for ${round === "beat" ? "only this part" : round === "part" ? "no loop, once through" : "the whole beat"}`} className="app-round min-h-11 min-w-0 shrink truncate border border-[var(--text)] px-2 disabled:opacity-40" onClick={() => turnRound(round === "beat" ? "part" : round === "part" ? "once" : "beat")}>
-              {roundLabel}
-            </button>
-          )}
-          {addBeat && onPad && !body.trim() && (
-            <button type="button" aria-expanded={tempoOpen} aria-label={`${tempo} bpm. change the tempo`} className="app-bpm min-h-11 shrink-0 border border-[var(--border)] px-2 tabular-nums" onClick={() => (setMarking(false), setQuick(null), setRhymeOpen(false), setTempoOpen(!tempoOpen))}>
-              {tempo} bpm.
-            </button>
-          )}
-          {addBeat && !hasVoice && recBtn}
-          <p aria-live="polite" className={`min-w-0 truncate text-sm ${playing && padUp && !quiet ? "order-last basis-full sm:order-none sm:flex-1 sm:basis-auto" : "flex-1"} ${playing || trackName ? "" : addBeat && !hasVoice && recBtn ? "hidden" : "invisible"}`}>
-            <span className="text-[var(--brick-text)]">{sectionState}</span>{" "}
-            {loopState} {tempo} bpm.
-            {trackUrl && (
-              <span className="text-[var(--dim)]">
-                {" "}
-                {playing ? `${fmtTime(trackTime)} of ${fmtTime(trackDuration)}. ` : ""}
-                {trackName}
-              </span>
-            )}
-            {detection && !detectionApplied && !detectionDismissed && (
-              <span className="text-[var(--dim)]">
-                {" "}
-                heard {detection.bpm} bpm. menu. beat. to use it.
-              </span>
-            )}
-          </p>
-          {playing && padUp && (
-            <button type="button" aria-label={restartLabel} className="app-again min-h-11 shrink-0 px-1 text-sm underline underline-offset-4" onClick={restartSection}>
-              start again.
-            </button>
-          )}
-          <div aria-hidden="true" className={`flex shrink-0 items-center gap-1.5 ${playing || trackName ? "ml-auto" : addBeat ? "hidden" : "invisible"}`}>
-            {Array.from({ length: beatsPerBar }, (_, i) => (
-              <span
-                key={i}
-                className="block h-2.5 w-2.5"
-                style={{
-                  background:
-                    playing &&
-                    i ===
-                      (trackUrl
-                        ? ((Math.floor((trackTime - beatOffset) / (60 / tempo)) %
-                            beatsPerBar) +
-                            beatsPerBar) %
-                          beatsPerBar
-                        : ((Math.floor(trackTime / (60 / tempo)) % beatsPerBar) + beatsPerBar) % beatsPerBar)
-                      ? "var(--brick)"
-                      : "color-mix(in srgb, var(--text) 25%, transparent)",
-                }}
-              />
-            ))}
-          </div>
+        <div className={`app-away mx-auto w-full app-inner max-w-3xl items-center gap-x-3 px-4 text-sm ${desk || quiet || !(playing || trackName || (hasVoice && padUp)) ? "hidden" : "flex"}`}>
+          {stateText}
+          {stateRight}
         </div>
-        {!hasVoice && !addBeat && !quiet && recBtn && <div className="app-away mx-auto flex w-full app-inner max-w-3xl px-3 pb-1.5 sm:px-4">{recBtn}</div>}
-        {hasVoice && !quiet && padUp && (
-          <div role="group" aria-label="what you hear" className="app-away app-hear mx-auto flex w-full app-inner max-w-3xl px-3 pb-1.5 sm:px-4">
-            {recBtn}
-            {[false, true].map((on) => (
-              <button key={String(on)} type="button" disabled={freeUp} aria-pressed={withVoice === on} className={`min-h-11 flex-auto border border-[var(--text)] px-1 ${on ? "border-l-0" : recBtn ? "ml-2" : ""} ${withVoice === on ? "bg-[var(--text)] text-[var(--bg)]" : ""} disabled:opacity-40`} onClick={() => switchVoice(on)}>
-                {on ? "with my voice." : trackName ? "beat only." : "click only."}
-              </button>
-            ))}
-          </div>
-        )}
         {backgroundMsg && (
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1.5 sm:px-4">
             <p aria-live="polite" className="min-w-0 flex-1 text-sm text-[var(--brick-text)]">
@@ -6267,7 +6303,7 @@ export function App() {
                 <button
                   type="button"
                   aria-label={`undo. ${entry.label}`}
-                  className="shrink-0 border border-[var(--text)] px-3 py-1 text-sm"
+                  className="shrink-0 bg-[var(--soft)] px-3 py-1 text-sm"
                   onClick={() =>
                     restoreRecovery(
                       entry,
@@ -6283,7 +6319,7 @@ export function App() {
               <button
                 type="button"
                 aria-label={`undo track change. bring back ${undoTrackLabel}`}
-                className="shrink-0 border border-[var(--text)] px-3 py-1 text-sm"
+                className="shrink-0 bg-[var(--soft)] px-3 py-1 text-sm"
                 onClick={undoTrackChange}
               >
                 undo track.
@@ -6333,6 +6369,12 @@ export function App() {
       </div>
 
       <div className="app-stage relative min-h-0 flex-1">
+      {paned && (
+        <div className="app-pane-top">
+          <p className="min-w-0 flex-1 truncate">{sheet === "track" ? "beat." : sheet === "menu" ? "menu." : sheet === "drafts" ? <button type="button" aria-label="back to menu." className="underline underline-offset-4" onClick={() => setSheet("menu")}>back to menu.</button> : ""}</p>
+          <button type="button" aria-label="close. the panel" className="min-h-11 px-2 underline underline-offset-4" onClick={() => setSheet("write")}>close.</button>
+        </div>
+      )}
       {/* track sheet. Always mounted, so the one media element in
           here keeps playing with the sheet closed. */}
       <section
@@ -6534,60 +6576,15 @@ export function App() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-1.5">
+            <div className="app-beat flex flex-col gap-4">
               <div className="flex items-center gap-2">
-                <p className="min-w-0 flex-1 truncate text-base" title={trackName}>
-                  <span className="text-[var(--brick-text)]">instrumental.</span> {trackName}
+                <p className="min-w-0 flex-1 truncate text-lg" title={trackName}>
+                  <span className="sr-only">instrumental.</span> {trackName}
                 </p>
                 <span className="shrink-0 text-sm tabular-nums text-[var(--dim)]">
                   {fmtTime(trackTime)} / {fmtTime(trackDuration)}
                 </span>
-                <button
-                  type="button"
-                  aria-label={
-                    confirmReplaceTrack
-                      ? "confirm replace instrumental. choose the new file."
-                      : "replace instrumental"
-                  }
-                  className={`${confirmReplaceTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]" : smallButton} shrink-0`}
-                  onClick={() => {
-                    if (confirmReplaceTrack) {
-                      setConfirmReplaceTrack(false);
-                      fileInputRef.current?.click();
-                    } else {
-                      setConfirmReplaceTrack(true);
-                      setConfirmRemoveTrack(false);
-                    }
-                  }}
-                >
-                  {confirmReplaceTrack ? "replace for good." : "replace."}
-                </button>
-                <button
-                  type="button"
-                  aria-label={
-                    confirmRemoveTrack
-                      ? "confirm remove instrumental"
-                      : "remove instrumental"
-                  }
-                  className={`${confirmRemoveTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]" : smallButton} shrink-0`}
-                  onClick={() => {
-                    if (confirmRemoveTrack) void removeTrack();
-                    else {
-                      setConfirmRemoveTrack(true);
-                      setConfirmReplaceTrack(false);
-                    }
-                  }}
-                >
-                  {confirmRemoveTrack ? "remove for good." : "remove."}
-                </button>
               </div>
-              {(confirmReplaceTrack || confirmRemoveTrack) && (
-                <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
-                  {confirmReplaceTrack
-                    ? `replacing ${trackName} drops its loop. the draft and the file go to recovery, and undo brings it back. tap replace for good to choose the new file.`
-                    : `removing ${trackName} forgets its loop and deletes its kept copy from this device. a recovery copy stays in menu. drafts. tap remove for good if that is what you want.`}
-                </p>
-              )}
               {trackKeepMsg && (
                 <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
                   {trackKeepMsg}
@@ -6607,7 +6604,7 @@ export function App() {
               )}
 
               {detectionStatus === "listening" && (
-                <p aria-live="polite" className="border border-[var(--border)] px-3 py-2 text-base">
+                <p aria-live="polite" className="bg-[var(--soft)] px-3 py-2 text-base">
                   listening for the tempo.
                 </p>
               )}
@@ -6624,14 +6621,12 @@ export function App() {
               {detection && !detectionDismissed && (
                 <div
                   aria-live="polite"
-                  className="detection-box flex flex-col gap-2 border border-[var(--text)] px-3 py-2"
+                  className={`detection-box flex ${detectionApplied ? "flex-wrap items-center gap-x-4" : "flex-col gap-2"}`}
                 >
-                  <p className={detectionApplied ? "text-base" : "text-lg"}>
+                  <p className={detectionApplied ? "text-sm text-[var(--dim)]" : "text-lg"}>
                     heard about {detection.bpm} bpm.{" "}
                     {detectionApplied ? (
-                      <span className="text-sm text-[var(--dim)]">
-                        using it. half or double if it heard the wrong level.
-                      </span>
+                      <span>wrong? try half or double.</span>
                     ) : (
                       <>
                         {detectionConfidenceWord}{" "}
@@ -6660,7 +6655,7 @@ export function App() {
                     <button
                       type="button"
                       aria-label="half the heard tempo"
-                      className={smallButton}
+                      className={detectionApplied ? "min-h-11 pr-3 text-sm underline underline-offset-4" : smallButton}
                       disabled={Math.round(detection.bpm / 2) < 40}
                       onClick={() => scaleDetection(0.5)}
                     >
@@ -6669,19 +6664,19 @@ export function App() {
                     <button
                       type="button"
                       aria-label="double the heard tempo"
-                      className={smallButton}
+                      className={detectionApplied ? "min-h-11 pr-3 text-sm underline underline-offset-4" : smallButton}
                       disabled={detection.bpm * 2 > 240}
                       onClick={() => scaleDetection(2)}
                     >
                       double. {detection.bpm * 2}
                     </button>
                     {!detectionApplied && (
-                      <button type="button" className={smallButton} onClick={tapTempo}>
+                      <button type="button" className={detectionApplied ? "min-h-11 pr-3 text-sm underline underline-offset-4" : smallButton} onClick={tapTempo}>
                         tap instead.
                       </button>
                     )}
                     {detectionApplied && tempoBeforeDetection ? (
-                      <button type="button" className={smallButton} onClick={revertDetection}>
+                      <button type="button" className={detectionApplied ? "min-h-11 pr-3 text-sm underline underline-offset-4" : smallButton} onClick={revertDetection}>
                         back to {tempoBeforeDetection.tempo} bpm.
                       </button>
                     ) : (
@@ -6764,16 +6759,19 @@ export function App() {
                   )}
                 </div>
               )}
+              {bigWave && (
+                <div className="app-wavebar">
+                  <p className="min-w-0 flex-1 truncate">{trackName} <span aria-live="polite" className="text-[var(--dim)]">{loopWhole ? "the whole beat loops." : `${selectionWholeBars ? Math.round(loopBarsCount) : loopBarsCount.toFixed(1)} ${selectionWholeBars && Math.round(loopBarsCount) === 1 ? "bar" : "bars"}, from bar ${Math.max(1, selectionStartBar)}.`}</span></p>
+                  <span className="shrink-0 tabular-nums text-[var(--dim)]">{fmtTime(trackTime)} of {fmtTime(trackDuration)}</span>
+                  <button type="button" aria-label="done. back to the beat" onClick={() => (setBigAsked(false), setBigShut(true))}>done.</button>
+                </div>
+              )}
               <div
                 ref={timelineRef}
-                role="slider"
+                role="group"
                 aria-label="instrumental timeline. tap a bar to start the loop there, tap the loop section itself to delete it, hold and push left or right to slide the track under the loop markers, drag the in and out handles to trim it, pinch to zoom the waveform."
-                aria-valuemin={0}
-                aria-valuemax={Math.round(trackDuration)}
-                aria-valuenow={Math.round(trackTime)}
-                aria-valuetext={`${fmtTime(trackTime)} of ${fmtTime(trackDuration)}`}
                 tabIndex={0}
-                className="waveform-box relative h-24 w-full cursor-grab touch-none select-none overflow-hidden border border-[var(--border)] active:cursor-grabbing"
+                className="waveform-box relative h-24 w-full cursor-grab touch-none select-none overflow-hidden bg-[var(--soft)] active:cursor-grabbing"
                 onKeyDown={(e) => {
                   if (e.key === "ArrowLeft") {
                     e.preventDefault();
@@ -7037,12 +7035,29 @@ export function App() {
                 )}
               </div>
 
+              {bigWave ? (
+                <div className="app-wavebar">
+                  <button type="button" className="font-medium text-[var(--brick-text)]" onClick={() => (playing ? stopLoop() : startLoop())}>{playing ? "pause." : "play."}</button>
+                  {loopLengths}
+                  <span className="flex shrink-0 items-center">
+                    <button type="button" aria-label="zoom waveform out" disabled={waveZoom <= 1} onClick={() => zoomWaveform(waveZoom / 1.6)}>−</button>
+                    <span className="text-[var(--dim)]">zoom.</span>
+                    <button type="button" aria-label="zoom waveform in" disabled={waveZoom >= 32} onClick={() => zoomWaveform(waveZoom * 1.6)}>+</button>
+                  </span>
+                </div>
+              ) : (
+                <button type="button" aria-label="make it big. the wave fills the screen, sideways" className="app-bigger -mt-2 flex min-h-11 items-center gap-2 self-start text-base" onClick={() => setBigAsked(true)}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4"><path d="M10 2h4v4M14 2L9.5 6.5M6 14H2v-4M2 14l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                  make it big.
+                </button>
+              )}
+
               {/* tapping the loop section on the waveform offers
                   deleting it here; undo sits in the same place */}
               {loopDeleteOffer && !loopWhole && (
                 <div
                   aria-label="delete loop section"
-                  className="flex flex-wrap items-center gap-2 border border-[var(--brick)] px-3 py-2"
+                  className="app-wavekeep flex flex-wrap items-center gap-2 bg-[var(--soft)] px-3 py-2"
                 >
                   <p aria-live="polite" className="min-w-0 flex-1 text-sm">
                     this loop section:{" "}
@@ -7073,7 +7088,7 @@ export function App() {
               {loopUndo && loopWhole && (
                 <div
                   aria-label="loop section deleted"
-                  className="flex flex-wrap items-center gap-2 border border-[var(--border)] px-3 py-2"
+                  className="app-wavekeep flex flex-wrap items-center gap-2 bg-[var(--soft)] px-3 py-2"
                 >
                   <p aria-live="polite" className="min-w-0 flex-1 text-sm">
                     loop section deleted. the whole track loops.
@@ -7096,116 +7111,101 @@ export function App() {
                   </button>
                 </div>
               )}
-              {/* section selector: big steppers and length presets,
-                  right under the waveform where the thumb already is */}
-              <div className="flex flex-col gap-2 border border-[var(--border)] px-3 py-2">
-                {loopWhole ? (
-                  <p className="text-base">
-                    pick a section.{" "}
-                    <span className="text-sm text-[var(--dim)]">
-                      tap a bar, or pick a length.
-                    </span>
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="flex flex-col gap-1.5 border border-[var(--border)] px-2 py-2">
-                      <p className="flex items-baseline justify-between text-sm">
-                        start.
-                        <span aria-live="polite" className="text-base tabular-nums">
-                          bar {Math.max(1, selectionStartBar)}
-                        </span>
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          aria-label="move loop start one bar earlier"
-                          className={bigStepButton}
-                          disabled={loopStart <= loopFloor() + 0.01}
-                          onClick={() => shiftLoopBars(-1)}
-                        >
-                          −
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="move loop start one bar later"
-                          className={bigStepButton}
-                          disabled={loopEnd >= loopEndCap() - 0.01}
-                          onClick={() => shiftLoopBars(1)}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-1.5 border border-[var(--border)] px-2 py-2">
-                      <p className="flex items-baseline justify-between text-sm">
-                        length.
-                        <span aria-live="polite" className="text-base tabular-nums">
-                          {selectionWholeBars
-                            ? `${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}`
-                            : `${loopBarsCount.toFixed(1)} bars`}
-                        </span>
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          aria-label="loop one bar shorter"
-                          className={bigStepButton}
-                          disabled={loopBarsCount <= 1.01}
-                          onClick={() => changeLoopBars(-1)}
-                        >
-                          −
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="loop one bar longer"
-                          className={bigStepButton}
-                          disabled={loopEnd >= loopEndCap() - 0.01}
-                          onClick={() => changeLoopBars(1)}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
+              {/* what loops: said once, then picked with one tap */}
+              <div data-at="loop" className="flex flex-col gap-2">
+                <p aria-live="polite" className="text-lg">
+                  {loopWhole ? "the whole beat loops." : selectionWholeBars && loopStart >= beatOffset - 0.01 ? `bars ${Math.max(1, selectionStartBar)}–${Math.max(1, selectionEndBar)} loop.` : "this part loops."}{" "}
+                  {loopWhole && <span className="block text-sm text-[var(--dim)]">tap a bar, or pick how many.</span>}
+                </p>
+                {!bigWave && loopLengths}
+                {!loopWhole && (
+                  <>
+                  <div className="flex items-center gap-2">
+                    <p className="min-w-0 flex-1 text-base">starts at bar <span aria-live="polite" className="tabular-nums">{Math.max(1, selectionStartBar)}.</span></p>
+                    <button
+                      type="button"
+                      aria-label="move loop start one bar earlier"
+                      className={bigStepButton}
+                      disabled={loopStart <= loopFloor() + 0.01}
+                      onClick={() => shiftLoopBars(-1)}
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="move loop start one bar later"
+                      className={bigStepButton}
+                      disabled={loopEnd >= loopEndCap() - 0.01}
+                      onClick={() => shiftLoopBars(1)}
+                    >
+                      +
+                    </button>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <p className="min-w-0 flex-1 text-base">length. <span aria-live="polite" className="tabular-nums">{selectionWholeBars ? `${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}.` : `${loopBarsCount.toFixed(1)} bars.`}</span></p>
+                    <button
+                      type="button"
+                      aria-label="loop one bar shorter"
+                      className={bigStepButton}
+                      disabled={loopBarsCount <= 1.01}
+                      onClick={() => changeLoopBars(-1)}
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="loop one bar longer"
+                      className={bigStepButton}
+                      disabled={loopEnd >= loopEndCap() - 0.01}
+                      onClick={() => changeLoopBars(1)}
+                    >
+                      +
+                    </button>
+                  </div>
+                  </>
                 )}
-                <div className="grid grid-cols-4 gap-2">
-                  {[2, 4, 8, 16].map((bars) => {
-                    const active =
-                      !loopWhole &&
-                      selectionWholeBars &&
-                      Math.round(loopBarsCount) === bars;
-                    const fits =
-                      bars * syncBarSeconds <=
-                      loopEndCap() - loopFloor() + 0.01;
-                    return (
-                      <button
-                        key={bars}
-                        type="button"
-                        aria-pressed={active}
-                        aria-label={
-                          loopWhole
-                            ? `${bars} bars. loop them from bar one`
-                            : `set loop length to ${bars} bars`
-                        }
-                        disabled={!fits}
-                        className={`min-h-12 border px-2 text-base tabular-nums disabled:opacity-35 ${
-                          active
-                            ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
-                            : "border-[var(--border)] text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
-                        }`}
-                        onClick={() => setLoopLengthBars(bars)}
-                      >
-                        {bars} bars.
-                      </button>
-                    );
-                  })}
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-base">
+                  mark this {loopWhole ? "track" : "loop"} as.{" "}
+                  <span className="text-sm text-[var(--dim)]">
+                    {Math.abs(markBarsExact - markBars) < 0.01
+                      ? `${markBars} ${markBars === 1 ? "bar" : "bars"}`
+                      : `about ${markBarsExact.toFixed(1)} bars, marked as ${markBars}`}
+                    {!loopWhole &&
+                    selectionWholeBars &&
+                    loopStart >= beatOffset - 0.01
+                      ? `, bars ${Math.max(1, selectionStartBar)}–${Math.max(1, selectionEndBar)}`
+                      : ""}
+                    . goes in the pad at your cursor.
+                  </span>
+                </p>
+                <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4 app-four">
+                  {(
+                    ["verse", "chorus", "bridge", "instrumental"] as const
+                  ).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-label={`${kind}. mark this ${loopWhole ? "track" : "loop"} as one, ${markBars} bars`}
+                      className="bg-[var(--soft)] px-2 py-2.5 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+                      onClick={() => markLoopAs(kind)}
+                    >
+                      {kind}.
+                    </button>
+                  ))}
                 </div>
-                {!loopWhole && selectionWholeBars && loopStart >= beatOffset - 0.01 && (
-                  <p aria-live="polite" className="text-sm text-[var(--dim)]">
-                    bars {Math.max(1, selectionStartBar)}–{Math.max(1, selectionEndBar)}.
+                {markMsg && (
+                  <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
+                    {markMsg}
                   </p>
                 )}
               </div>
+              <button type="button" aria-expanded={fine} className="flex min-h-11 items-center gap-3 border-t border-[var(--border)] pt-2 text-left" onClick={() => setFine(!fine)}>
+                <span className="min-w-0 flex-1 text-base">fine-tune. {!fine && <span className="text-sm text-[var(--dim)]">zoom, snap, volume, tempo, first beat.</span>}</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true" className={`app-chev shrink-0 ${fine ? "app-chev-open" : ""}`}><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75" /></svg>
+              </button>
+              {fine && (<>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
                 <span className="text-base">zoom.</span>
                 <button
@@ -7318,7 +7318,6 @@ export function App() {
                 <button
                   type="button"
                   aria-pressed={loopWhole}
-                  data-at="loop"
                   aria-label="loop whole track. the instrumental, end to end"
                   className={toggleButton(loopWhole)}
                   onClick={() => setLoopWhole(true)}
@@ -7445,42 +7444,6 @@ export function App() {
                   />
                 </label>
               </div>
-              <div className="flex flex-col gap-2 border border-[var(--border)] px-3 py-2">
-                <p className="text-base">
-                  mark this {loopWhole ? "track" : "loop"} as.{" "}
-                  <span className="text-sm text-[var(--dim)]">
-                    {Math.abs(markBarsExact - markBars) < 0.01
-                      ? `${markBars} ${markBars === 1 ? "bar" : "bars"}`
-                      : `about ${markBarsExact.toFixed(1)} bars, marked as ${markBars}`}
-                    {!loopWhole &&
-                    selectionWholeBars &&
-                    loopStart >= beatOffset - 0.01
-                      ? `, bars ${Math.max(1, selectionStartBar)}–${Math.max(1, selectionEndBar)}`
-                      : ""}
-                    . goes in the pad at your cursor.
-                  </span>
-                </p>
-                <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
-                  {(
-                    ["verse", "chorus", "bridge", "instrumental"] as const
-                  ).map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      aria-label={`${kind}. mark this ${loopWhole ? "track" : "loop"} as one, ${markBars} bars`}
-                      className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
-                      onClick={() => markLoopAs(kind)}
-                    >
-                      {kind}.
-                    </button>
-                  ))}
-                </div>
-                {markMsg && (
-                  <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
-                    {markMsg}
-                  </p>
-                )}
-              </div>
               <div data-at="click" className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
                 <span className="text-base tabular-nums">
                   {tempo} <span className="text-[var(--dim)]">bpm.</span>
@@ -7574,6 +7537,55 @@ export function App() {
                 </button>
               </div>
               )}
+              </>)}
+              <div className="flex items-center gap-4 border-t border-[var(--border)] pt-2">
+                <p className="min-w-0 flex-1 text-base">this file.</p>
+                <button
+                  type="button"
+                  aria-label={
+                    confirmReplaceTrack
+                      ? "confirm replace instrumental. choose the new file."
+                      : "replace instrumental"
+                  }
+                  className={`${confirmReplaceTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]" : smallButton} shrink-0`}
+                  onClick={() => {
+                    if (confirmReplaceTrack) {
+                      setConfirmReplaceTrack(false);
+                      fileInputRef.current?.click();
+                    } else {
+                      setConfirmReplaceTrack(true);
+                      setConfirmRemoveTrack(false);
+                    }
+                  }}
+                >
+                  {confirmReplaceTrack ? "replace for good." : "replace."}
+                </button>
+                <button
+                  type="button"
+                  aria-label={
+                    confirmRemoveTrack
+                      ? "confirm remove instrumental"
+                      : "remove instrumental"
+                  }
+                  className={`${confirmRemoveTrack ? "bg-[var(--brick)] px-3 py-2 text-sm text-[var(--on-accent)]" : smallButton} shrink-0`}
+                  onClick={() => {
+                    if (confirmRemoveTrack) void removeTrack();
+                    else {
+                      setConfirmRemoveTrack(true);
+                      setConfirmReplaceTrack(false);
+                    }
+                  }}
+                >
+                  {confirmRemoveTrack ? "remove for good." : "remove."}
+                </button>
+              </div>
+              {(confirmReplaceTrack || confirmRemoveTrack) && (
+                <p aria-live="polite" className="text-sm text-[var(--brick-text)]">
+                  {confirmReplaceTrack
+                    ? `replacing ${trackName} drops its loop. the draft and the file go to recovery, and undo brings it back. tap replace for good to choose the new file.`
+                    : `removing ${trackName} forgets its loop and deletes its kept copy from this device. a recovery copy stays in menu. drafts. tap remove for good if that is what you want.`}
+                </p>
+              )}
             </div>
           )}
           {trackError && (
@@ -7581,7 +7593,7 @@ export function App() {
               {trackError}
             </p>
           )}
-          <div className="mt-4 border-t border-[var(--border)] pt-3">
+          <div hidden={Boolean(trackUrl) && !fine} className="mt-4">
             <h2 className="mb-2 text-base">beat.</h2>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={toggleButton(beatsPerBar === 4)} onClick={() => setBeatsPerBar(4)}>
@@ -7635,8 +7647,11 @@ export function App() {
               i >= selectionRange.start.line &&
               i <= selectionRange.end.line;
             const ghosts = i === lastWritten + 1 && (v.mode === "free" || v.mode === "ending") && (
-              <p key="heard" aria-hidden="true" ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="whitespace-pre-wrap px-3 py-1 text-[length:var(--pad-type)] leading-[1.45] text-[var(--brick-text)]">
-                {[...v.said.lines, v.said.now].filter(Boolean).join("\n") || (v.voiceOnly ? "" : "say it. it lands here.")}
+              <p key="heard" aria-hidden="true" ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="app-heard whitespace-pre-wrap px-3 pb-6 pt-4">
+                {(() => {
+                  const heard = [...v.said.lines, v.said.now].filter(Boolean), last = heard.pop();
+                  return last ? <>{heard.length > 0 && <span className="text-[var(--dim)]">{heard.join("\n") + "\n"}</span>}{last}</> : v.voiceOnly ? "" : <span className="text-[var(--dim)]">say it. it lands here.</span>;
+                })()}
               </p>
             );
             return (
@@ -7651,9 +7666,7 @@ export function App() {
                     ? { background: "color-mix(in srgb, var(--brick) 22%, transparent)" }
                     : inPlayingSection
                       ? { background: "color-mix(in srgb, var(--brick) 13%, transparent)" }
-                      : i === focusLine
-                        ? { background: "color-mix(in srgb, var(--text) 4%, transparent)" }
-                        : undefined
+                      : undefined
                 }
               >
                 <textarea
@@ -7683,6 +7696,7 @@ export function App() {
                 {(margins || letters || hasTimings) && (
                   <span
                     data-margin=""
+                    data-far={i < focusSection.start || i >= focusSection.end ? "" : undefined}
                     aria-hidden="true"
                     title={
                       [
@@ -7736,15 +7750,17 @@ export function App() {
       {(selectMode || padSelection || padMsg) && (
         <section
           aria-label="selected lines"
-          className="app-selectbar shrink-0 border-t border-[var(--border)] bg-[var(--bg)]"
+          className="app-selectbar shrink-0 bg-[var(--bg)]"
         >
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
-            <p aria-live="polite" className="min-w-0 basis-full text-sm sm:flex-1 sm:basis-auto">
+            <p aria-live="polite" className={`min-w-0 text-sm sm:flex-1 sm:basis-auto ${selectMode || padSelection ? "basis-full" : "flex-1"}`}>
               {padMsg ||
                 (selectMode
                   ? "tap the first line, then the last line."
                   : "")}
             </p>
+            {/* after an edit there is only undo. the rest is for when lines are picked */}
+            {(selectMode || padSelection) && <>
             <button
               type="button"
               aria-label="cut the selected lines"
@@ -7788,6 +7804,7 @@ export function App() {
             >
               send.
             </button>
+            </>}
             {padUndo && (
               <button
                 type="button"
@@ -7820,7 +7837,7 @@ export function App() {
       {rhymeOpen && rhymeHelp && !quiet && (
         <section
           aria-label="rhyme and syllable help"
-          className="app-rhyme max-h-[52dvh] min-h-0 shrink overflow-y-auto border-t border-[var(--border)]"
+          className="app-rhyme max-h-[52dvh] min-h-0 shrink overflow-y-auto"
         >
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
             <div className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--bg)]">
@@ -7852,10 +7869,10 @@ export function App() {
                       type="button"
                       aria-label={`go to ${sectionLabel(section, sections.length)}. scheme ${info.scheme}. syllables ${info.syllablePattern.join(", ")}.`}
                       aria-current={index === focusSectionIndex ? "true" : undefined}
-                      className={`border px-2 py-1 text-sm ${
+                      className={`min-h-9 px-3 py-1 text-sm ${
                         index === focusSectionIndex
-                          ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
-                          : "border-[var(--border)] text-[var(--text)]"
+                          ? "bg-[var(--text)] text-[var(--bg)]"
+                          : "bg-[var(--soft)] text-[var(--text)]"
                       }`}
                       onClick={() => {
                         const target = info.lineIndexes[0] ?? section.start;
@@ -7934,14 +7951,14 @@ export function App() {
               />
             )}
             <RhymeSwitches list={rhymeSwitches} />
-            <p className="text-sm text-[var(--dim)]">
+            <Fold name="what the letters mean.">
               capital letter rhymes. small letter is a near rhyme. syllables are
               counted from the spelling, so about. the dictionary has american
               sounds. your ear wins.{" "}
               <a href="/draft/rhymes-licence.txt" target="_blank" rel="noreferrer" className="underline underline-offset-4">
                 whose dictionary it is.
               </a>
-            </p>
+            </Fold>
           </div>
         </section>
       )}
@@ -7958,7 +7975,7 @@ export function App() {
 
       {/* the tempo, from the number on a blank pad */}
       {tempoOpen && onPad && !quiet && !listening && !marking && !quick && !rhymeOpen && (
-        <section aria-label="tempo" className="app-away app-tempo shrink-0 border-t border-[var(--text)] bg-[var(--bg)]">
+        <section aria-label="tempo" className="app-away app-tempo shrink-0 bg-[var(--bg)]">
           <div className="mx-auto flex w-full app-inner max-w-3xl items-center gap-2 px-3 py-2 sm:px-4">
             <button type="button" aria-label="tempo down" className={`${smallButton} min-h-11 w-11`} onClick={() => setTempoManual((t) => Math.max(40, t - 1))}>−</button>
             <p aria-live="polite" className="shrink-0 text-base tabular-nums">{tempo} bpm.</p>
@@ -7971,10 +7988,10 @@ export function App() {
 
       {/* mark the parts, where the words are */}
       {marking && padUp && !quiet && !listening && (
-        <section aria-label="add a part" className="app-markbar shrink-0 border-t border-[var(--text)] bg-[var(--bg)]">
+        <section aria-label="add a part" className="app-markbar shrink-0 bg-[var(--bg)]">
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
             {(["verse", "chorus", "bridge", "instrumental"] as const).map((k) => (
-              <button key={k} type="button" aria-label={`${k}. mark it ${markText ? (markAbove ? "over" : "under") + " this line" : "here"}`} className="min-h-11 flex-1 border border-[var(--text)] px-2 text-base" onMouseDown={(e) => e.preventDefault()} onClick={() => (insertMarker(k, undefined, markAbove), setMarking(false))}>{k}.</button>
+              <button key={k} type="button" aria-label={`${k}. mark it ${markText ? (markAbove ? "over" : "under") + " this line" : "here"}`} className="min-h-11 flex-1 bg-[var(--soft)] px-2 text-base" onMouseDown={(e) => e.preventDefault()} onClick={() => (insertMarker(k, undefined, markAbove), setMarking(false))}>{k}.</button>
             ))}
             <div className="flex basis-full items-center gap-2 text-sm">
               <p aria-live="polite" className="min-w-0 flex-1 truncate text-[var(--dim)]">{markText ? <>{markAbove ? "over" : "under"} "{markText}"</> : "goes in where you are."}</p>
@@ -8069,7 +8086,7 @@ export function App() {
         <FinishSheet
           v={v}
           env={voiceEnv}
-          coach={coach} coachGo={coachGo} button={toggleButton}
+          goTo={goTo}
           words={linesFromBody(body).filter((l) => l.trim() && !parseMarker(l)).length}
           pack={{ ready: packReady, busy: packBusy || !packReady, say: packMsg, share: () => shareSongPack(), download: () => void downloadSongPack() }}
           gig={gigIt}
@@ -8084,16 +8101,16 @@ export function App() {
       {sheet === "drafts" && (
         <section key={page} aria-label={PAGES[page].slice(0, -1)} className="app-drafts app-sheet app-sheet-open">
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-5 px-4 pb-4">
-            <button type="button" className="app-back -mb-3 min-h-11 self-start text-sm underline underline-offset-4" onClick={() => setSheet("menu")}>back to menu.</button>
+            {!desk && <button type="button" className="app-back -mb-3 min-h-11 self-start text-sm underline underline-offset-4" onClick={() => setSheet("menu")}>back to menu.</button>}
             {page === "sections" && (
               <div className="flex flex-col gap-3">
                 <h2 className="text-base">sections.</h2>
-                <p className="text-sm text-[var(--dim)]">a new one goes in at line {focusLine + 1}, where you were writing. you can also type [verse] on the pad.</p>
+                <p className="text-sm text-[var(--dim)]">goes in at line {focusLine + 1}, where you were writing.</p>
           <div className="app-marks app-menu-grid">
             <button
               type="button"
               aria-label="+ verse. put in a marker"
-              className="min-h-12 border border-[var(--border)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              className="min-h-12 bg-[var(--soft)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
               onClick={() => (insertMarker("verse"), setSheet("write"))}
             >
               + verse.
@@ -8101,7 +8118,7 @@ export function App() {
             <button
               type="button"
               aria-label="+ chorus. put in a marker"
-              className="min-h-12 border border-[var(--border)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              className="min-h-12 bg-[var(--soft)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
               onClick={() => (insertMarker("chorus"), setSheet("write"))}
             >
               + chorus.
@@ -8109,7 +8126,7 @@ export function App() {
             <button
               type="button"
               aria-label="+ bridge. put in a marker"
-              className="min-h-12 border border-[var(--border)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              className="min-h-12 bg-[var(--soft)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
               onClick={() => (insertMarker("bridge"), setSheet("write"))}
             >
               + bridge.
@@ -8117,7 +8134,7 @@ export function App() {
             <button
               type="button"
               aria-label="+ instrumental. put in a marker"
-              className="min-h-12 border border-[var(--border)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+              className="min-h-12 bg-[var(--soft)] px-3 py-2 text-left text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
               onClick={() => (insertMarker("instrumental"), setSheet("write"))}
             >
               + instrumental.
@@ -8135,7 +8152,7 @@ export function App() {
                     ))}
                   </ul>
                 )}
-                {sections.some((x) => x.markerLine != null) && <p className="text-sm text-[var(--dim)]">tap one to go to it. its bars, and delete section., show under the pad while you're on its line.</p>}
+                {sections.some((x) => x.markerLine != null) && <p className="text-sm text-[var(--dim)]">tap one to go to it, change its bars or delete it.</p>}
                 <Grid>
                   <Item name="select lines." label="select lines. to cut, copy or paste over" about="cut, copy or move them." go={() => { setSelectMode(true); clearPadSelection(); setPadMsg("tap the first line, then the last line."); setSheet("write"); }} />
                 </Grid>
@@ -8157,7 +8174,7 @@ export function App() {
                     {about && <span className="block text-sm text-[var(--dim)]">{about}</span>}
                   </span>
                   {!kept && <button type="button" disabled={partBusy} aria-label={`move it to ${name}`} className="min-h-11 shrink-0 bg-[var(--text)] px-3 text-[var(--bg)]" onClick={() => void sendPart(to, true)}>move.</button>}
-                  <button type="button" disabled={partBusy} aria-label={`copy it to ${name}`} className="min-h-11 shrink-0 border border-[var(--text)] px-3" onClick={() => void sendPart(to, false)}>copy.</button>
+                  <button type="button" disabled={partBusy} aria-label={`copy it to ${name}`} className="min-h-11 shrink-0 bg-[var(--soft)] px-3" onClick={() => void sendPart(to, false)}>copy.</button>
                 </li>
               );
               return (
@@ -8200,7 +8217,7 @@ export function App() {
                 </button>
               </div>
               {trackUrl && (
-                <button type="button" disabled={partBusy} className="mb-2 min-h-11 w-full border border-[var(--text)] px-3 text-left" onClick={() => void anotherOnBeat()}>
+                <button type="button" disabled={partBusy} className="mb-2 min-h-11 w-full bg-[var(--soft)] px-3 text-left" onClick={() => void anotherOnBeat()}>
                   another draft on this beat.
                 </button>
               )}
@@ -8328,9 +8345,7 @@ export function App() {
             <div className="flex flex-col gap-2">
               <h2 className="text-base">song pack.</h2>
               <p className="text-sm text-[var(--dim)]">
-                one file for dep., take. or ident. words, sections, tempo and
-                timings, and the instrumental if you include it. draft. stands
-                alone: nothing connects or syncs, you carry the file over.
+                the whole song in one file, for dep., take. or ident., and your backup.
               </p>
               <p aria-live="polite" className="text-sm">
                 {title.trim() || "untitled."} {linesFromBody(body).filter((l) => l.trim()).length}{" "}
@@ -8385,7 +8400,7 @@ export function App() {
                 <button
                   type="button"
                   aria-label="download pack. the song pack as a file"
-                  className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)] disabled:opacity-40"
+                  className="bg-[var(--soft)] px-2 py-2.5 text-base text-[var(--text)] disabled:opacity-40"
                   onClick={() => void downloadSongPack()}
                 >
                   download pack.
@@ -8405,7 +8420,7 @@ export function App() {
               <button
                 type="button"
                 aria-label="open a song pack file. you preview it before anything lands in draft."
-                className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)]"
+                className="bg-[var(--soft)] px-2 py-2.5 text-base text-[var(--text)]"
                 onClick={() => packFileRef.current?.click()}
               >
                 open a song pack.
@@ -8495,7 +8510,7 @@ export function App() {
                       className={`px-3 py-3 text-base ${
                         packConfirmReplace
                           ? "bg-[var(--brick)] text-[var(--on-accent)]"
-                          : "border border-[var(--border)] text-[var(--text)]"
+                          : "bg-[var(--soft)] text-[var(--text)]"
                       }`}
                       onClick={() => applySongPack("replace")}
                     >
@@ -8504,7 +8519,7 @@ export function App() {
                     <button
                       type="button"
                       aria-label="cancel opening this pack"
-                      className="border border-[var(--border)] px-3 py-3 text-base text-[var(--text)]"
+                      className="bg-[var(--soft)] px-3 py-3 text-base text-[var(--text)]"
                       onClick={() => {
                         setPackPreview(null);
                         setPackConfirmReplace(false);
@@ -8529,9 +8544,8 @@ export function App() {
             <div className="flex flex-col gap-2">
               <h2 className="text-base">guest verse.</h2>
               <p className="text-sm text-[var(--dim)]">
-                give another writer one part. they open the file in draft., write
-                it or say it, and send their song pack back. no account. you look
-                before anything goes in.
+                give another writer one part. they write it or say it in draft. and
+                send it back. you look before anything goes in.
               </p>
               {v.plan().marked ? (
                 <>
@@ -8542,7 +8556,7 @@ export function App() {
                     </select>
                   </label>
                   {!guestFile ? (
-                    <button type="button" className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)]" onClick={() => void makeGuest()}>make the guest file.</button>
+                    <button type="button" className="bg-[var(--soft)] px-2 py-2.5 text-base text-[var(--text)]" onClick={() => void makeGuest()}>make the guest file.</button>
                   ) : (
                     <button type="button" className="bg-[var(--text)] px-2 py-2.5 text-base text-[var(--bg)]" onClick={() => void StitchSpine.send(guestFile).then((x) => setGuestSay(x.say))}>send {guestFile.name}.</button>
                   )}
@@ -8551,7 +8565,7 @@ export function App() {
                 <p className="text-sm">mark a part first: menu. song. sections.</p>
               )}
               {guestSay && <p aria-live="polite" className="text-sm text-[var(--brick-text)]">{guestSay}</p>}
-              <button type="button" className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)]" onClick={() => openPage("pack")}>open what they sent back.</button>
+              <button type="button" className="bg-[var(--soft)] px-2 py-2.5 text-base text-[var(--text)]" onClick={() => openPage("pack")}>open what they sent back.</button>
             </div>
 
             )}
@@ -8560,15 +8574,13 @@ export function App() {
             <div className="flex flex-col gap-2">
               <h2 className="text-base">import words.</h2>
               <p className="text-sm text-[var(--dim)]">
-                straight on the pad, after what's there. or look first, below.
+                goes on the end of what's there.
               </p>
               <Grid>
                 <Item name="paste words." label="paste words. straight on the pad" go={() => void pasteOn()} />
                 <Item name="notes file." label="notes file. straight on the pad" go={() => startWordsRef.current?.click()} />
               </Grid>
-              <p className="text-sm text-[var(--dim)]">
-                to look first: open a file, or paste, then choose where it goes.
-              </p>
+              <h3 className="pt-4 text-base">or look first.</h3>
               <input
                 ref={importFileRef}
                 type="file"
@@ -8584,7 +8596,7 @@ export function App() {
                 <button
                   type="button"
                   aria-label="open a txt or md file from notes"
-                  className="bg-[var(--text)] px-2 py-2.5 text-base text-[var(--bg)]"
+                  className="bg-[var(--soft)] px-2 py-2.5 text-base text-[var(--text)]"
                   onClick={() => importFileRef.current?.click()}
                 >
                   open .txt / .md file.
@@ -8592,13 +8604,13 @@ export function App() {
                 <button
                   type="button"
                   aria-label="paste from clipboard. words"
-                  className="border border-[var(--border)] px-2 py-2.5 text-base text-[var(--text)]"
+                  className="bg-[var(--soft)] px-2 py-2.5 text-base text-[var(--text)]"
                   onClick={() => void pasteFromClipboard()}
                 >
                   paste from clipboard.
                 </button>
               </div>
-              <label className="text-sm text-[var(--dim)]" htmlFor="import-words-box">
+              <label className="sr-only" htmlFor="import-words-box">
                 or paste the note here.
               </label>
               <textarea
@@ -8611,7 +8623,7 @@ export function App() {
                   setImportText(e.target.value);
                   setConfirmReplace(false);
                 }}
-                className="w-full resize-y border border-[var(--border)] bg-transparent px-3 py-2 text-lg leading-[1.4] outline-none placeholder:text-[var(--dim)]"
+                className="w-full resize-y bg-[var(--soft)] px-3 py-2 text-lg leading-[1.4] outline-none placeholder:text-[var(--dim)]"
               />
               {importText.trim() && (
                 <p aria-live="polite" className="app-footer-status min-w-0 text-sm text-[var(--dim)]">
@@ -8626,11 +8638,11 @@ export function App() {
                   {importMsg}
                 </p>
               )}
-              <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
+              {importText.trim() && <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
                 <button
                   type="button"
                   aria-label="import as new draft"
-                  className="border border-[var(--border)] px-3 py-3 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+                  className="bg-[var(--soft)] px-3 py-3 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
                   onClick={() => doImport("new")}
                 >
                   import as new draft.
@@ -8638,7 +8650,7 @@ export function App() {
                 <button
                   type="button"
                   aria-label="add to this pad. the imported words, after yours"
-                  className="border border-[var(--border)] px-3 py-3 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
+                  className="bg-[var(--soft)] px-3 py-3 text-base text-[var(--text)] active:bg-[var(--text)] active:text-[var(--bg)]"
                   onClick={() => doImport("append")}
                 >
                   add to this pad.
@@ -8649,19 +8661,19 @@ export function App() {
                   className={`px-3 py-3 text-base ${
                     confirmReplace
                       ? "bg-[var(--text)] text-[var(--bg)]"
-                      : "border border-[var(--border)] text-[var(--text)]"
+                      : "bg-[var(--soft)] text-[var(--text)]"
                   }`}
                   onClick={() => doImport("replace")}
                 >
                   {confirmReplace ? "replace for good." : "replace this draft."}
                 </button>
-              </div>
+              </div>}
             </div>
 
             )}
             {page === "out" && (
             <div>
-              <h2 className="mb-2 text-base">take it with you.</h2>
+              <h2 className="mb-2 text-base">words as a file.</h2>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -8706,12 +8718,11 @@ export function App() {
                 </button>
               </div>
               <p className="mt-2 text-sm text-[var(--dim)]">
-                words start with the beat and tempo: {beatLine} .lrc and the
-                song pack carry the line timings
+                .txt is the words. .lrc has the line timings too
                 {lineTimings.some((t) => t != null)
-                  ? ` (${lineTimings.filter((t) => t != null).length} timed ${lineTimings.filter((t) => t != null).length === 1 ? "line" : "lines"} in the margin)`
+                  ? `, ${lineTimings.filter((t) => t != null).length} timed ${lineTimings.filter((t) => t != null).length === 1 ? "line" : "lines"}`
                   : ""}
-                . ready for dep. or ident.
+                , for dep. or ident.
               </p>
               {exportMsg && (
                 <p aria-live="polite" className="mt-1 text-sm text-[var(--brick-text)]">
@@ -8727,15 +8738,15 @@ export function App() {
       {sheet === "menu" && (
         <section aria-label="menu" className="app-menu app-sheet app-sheet-open">
           <div className="mx-auto w-full app-inner max-w-3xl px-4 pb-6">
-            <div className="app-menu-top sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]">
+            {!desk && <div className="app-menu-top sticky top-0 z-10 flex items-center justify-between bg-[var(--bg)]">
               <p className="text-base">menu.</p>
               <button type="button" aria-label="close. the menu" className="min-w-11 px-2 underline underline-offset-4" onClick={openMenu}>close.</button>
-            </div>
+            </div>}
             <Group id="song" name="song." what="new, drafts, import, song pack." open={group === "song"} flip={flipGroup}>
               <Grid>
                 <Item name="new blank pad." about="this one stays in drafts." go={newBlank} />
                 <Item name="demo song." label="demo song. try it" about="a finished one, to try." go={() => (setSheet("write"), void tryDemo())} />
-                <Item name="drafts." about={drafts.length ? `${drafts.length} saved. recovery is here too.` : "nothing saved yet."} go={() => openPage("drafts")} />
+                <Item name="drafts." about={drafts.length ? `${drafts.length} saved. and recovery.` : "nothing saved yet."} go={() => openPage("drafts")} />
                 <Item name="resume." about={lastOther ? lastOther.title.trim() || lastOther.body.split("\n").find((l) => l.trim() && !parseMarker(l))?.trim() || "untitled." : "no other draft yet."} off={!lastOther} go={() => lastOther && openDraft(lastOther)} />
                 <Item name="rename." about={title.trim() || "untitled."} go={() => (setSheet("write"), titleBox.current?.focus(), titleBox.current?.select())} />
                 <Item name="sections." about="verse, chorus, bridge, bars." go={() => openPage("sections")} />
@@ -8772,7 +8783,7 @@ export function App() {
                     >
                       clear every line.
                     </button>
-                    <button type="button" className="min-h-12 border border-[var(--border)] px-3 py-2 text-base" onClick={() => setConfirmClear(false)}>
+                    <button type="button" className="min-h-12 bg-[var(--soft)] px-3 py-2 text-base" onClick={() => setConfirmClear(false)}>
                       keep writing.
                     </button>
                   </>
@@ -8784,7 +8795,7 @@ export function App() {
             <Group id="help" name="write help." what="rhymes, syllables, text and colour." open={group === "help"} flip={flipGroup}>
               <Grid>
                 <Item name="rhyme." label="rhyme. scheme and syllables for this line" about={rhymeHelp ? "scheme and syllables, this line." : "rhyme help is off, below."} off={!rhymeHelp} go={openRhyme} />
-                <Item name="suggest a word." about={rhymeHelp ? "only when you tap. the dictionary needs signal the first time." : "rhyme help is off, below."} off={!rhymeHelp} go={openRhyme} />
+                <Item name="suggest a word." about={rhymeHelp ? "only when you ask." : "rhyme help is off, below."} off={!rhymeHelp} go={openRhyme} />
                 <Item name="just the words." about="hide everything else." go={() => (setLook({ ...look, just: true }), setSheet("write"))} />
               </Grid>
               <div role="group" aria-label="what shows by your words" className="flex flex-wrap gap-2">
@@ -8848,7 +8859,6 @@ export function App() {
             </Group>
             <Group id="finish" name="finish." what="hear it, share it, gig it." open={group === "finish"} flip={flipGroup}>
               <Grid>
-                <Item name="finish coach." about="one next thing at a time." go={() => openAt("finish", "coach")} />
                 <Item name="hear it." about="the whole song, voice and beat." go={() => openAt("finish", "top")} />
                 <Item name="share." about="an mp3, a wav, or the song pack." go={() => openAt("finish", "pack")} />
                 <Item name="words as a file." about=".txt, .lrc, or copy them." go={() => openPage("out")} />
@@ -8877,7 +8887,7 @@ export function App() {
                 >
                   test buzz.
                 </button>
-                <button
+                {!desk && <button
                   type="button"
                   aria-pressed={sideways}
                   aria-label="flip, sideways. waveform beside the pad."
@@ -8885,18 +8895,15 @@ export function App() {
                   onClick={() => setSideways((v) => !v)}
                 >
                   flip {sideways ? "on." : "off."}
-                </button>
+                </button>}
               </div>
-              <Note>flip. is sideways, waveform beside the pad. large text and dark are in write help.</Note>
-              <h3 className="text-base">offline.</h3>
-              <Note>once it has opened with a signal, draft. opens and writes without one. the word dictionary needs a signal the first time. freestyle. with words may need one, depending on the browser.</Note>
+              <Note>{desk ? "space plays and stops the beat. in the middle of a line, hold ctrl or cmd and press enter. escape shuts the panel." : "flip. is sideways, waveform beside the pad."} large text and dark are in write help.</Note>
+              <Fold name="offline.">once it has opened with a signal, draft. opens and writes without one. the word dictionary needs a signal the first time. freestyle. with words may need one, depending on the browser.</Fold>
               <h3 className="text-base">backup.</h3>
               <Note>it saves as you type, on this device only. a copy somewhere else is yours to keep: <a className="underline underline-offset-4" href="/stitch/library/">whole library.</a> saves every song in one file and brings it back.</Note>
               <button type="button" className={`${smallButton} min-h-11 self-start`} onClick={() => openPage("pack")}>back up this song. song pack.</button>
-              <h3 className="text-base">limits.</h3>
-              <Note>clearing this browser's data clears your drafts. on an iphone, draft. on the home screen and draft. in safari keep separate songs. a beat over 20 mb is named in a song pack, not put inside. recording needs the mic, and stops if you leave the page.</Note>
-              <h3 className="text-base">privacy.</h3>
-              <Note>no account. your words, beat and voice stay on this device until you share or download them. the one exception is freestyle. with words: some browsers send what they hear to apple or google. voice note only doesn't.</Note>
+              <Fold name="limits.">clearing this browser's data clears your drafts. on an iphone, draft. on the home screen and draft. in safari keep separate songs. a beat over 20 mb is named in a song pack, not put inside. recording needs the mic, and stops if you leave the page.</Fold>
+              <Fold name="privacy.">no account. your words, beat and voice stay on this device until you share or download them. the one exception is freestyle. with words: some browsers send what they hear to apple or google. voice note only doesn't.</Fold>
               <h3 className="text-base">feedback.</h3>
               <Note>write to <a className="underline underline-offset-4" href="mailto:dan@massivecranes.com?subject=draft%20song.">dan@massivecranes.com</a>. your song only goes if you attach it.</Note>
               <h3 className="text-base">install, and the other tools.</h3>
@@ -8909,9 +8916,9 @@ export function App() {
       </div>
 
       {/* tempo and loop length, one quiet row above the dock */}
-      <div hidden={sheet !== "track"} className="app-footer shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
+      <div hidden={sheet !== "track" || (desk && Boolean(trackUrl))} className={`${trackUrl && !fine ? "app-footer-rest" : ""} app-footer shrink-0 bg-[var(--bg)]`}>
         <div className="mx-auto flex w-full app-inner max-w-3xl items-stretch gap-2 px-3 py-1.5 sm:px-4">
-          <div className="flex items-stretch border border-[var(--border)]">
+          <div className="flex items-stretch">
             <button
               type="button"
               aria-label="tempo down"
@@ -8936,7 +8943,7 @@ export function App() {
           <button
             type="button"
             aria-label={`section length ${activeBars} bars. tap to change.`}
-            className="flex min-w-[4rem] flex-col items-center justify-center border border-[var(--border)] px-2 leading-none"
+            className="flex min-w-[4rem] flex-col items-center justify-center px-2 leading-none"
             onClick={() => {
               const next = LOOP_CHOICES.find((choice) => choice > activeBars) ?? LOOP_CHOICES[0] ?? 4;
               if (activeSection.markerLine != null) {
@@ -8966,7 +8973,7 @@ export function App() {
 
       {/* while you write: only this, under the words */}
       {!quiet && (
-        <div role="group" aria-label="while you write" className="app-typing shrink-0 border-t border-[var(--border)]">
+        <div role="group" aria-label="while you write" className="app-typing shrink-0">
           {!/^(opening|saved|saving|new draft)\.$/.test(saveStatus) && <p className="px-3 pt-1 text-sm text-[var(--brick-text)]">{saveStatus}</p>}
           {v.pend && <p className="px-3 pt-1 text-sm text-[var(--dim)]">{v.pend.lines.length ? "your freestyle words are" : "your voice note is"} waiting. tap done. to keep or delete.</p>}
           <div className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between px-1 sm:px-2">
@@ -8993,38 +9000,32 @@ export function App() {
         </div>
       )}
 
+      {/* what you write with, as plain words. they step back while anything is listening */}
+      {padUp && !quiet && (desk ? v.mode !== "free" : !freeUp && !v.ask) && (
+        <div className="app-away app-tools-row shrink-0">
+          {desk && <div className="app-bar-left min-w-0 text-sm">{trackName || playing ? stateText : <p className="truncate text-[var(--dim)]">{listening || v.pend ? "" : "drop a beat anywhere on the page."}</p>}</div>}
+          {!freeUp && !v.ask && <div role="group" aria-label="tools" className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between gap-1 px-2 sm:px-3">
+            {desk && trackUrl && <button type="button" aria-expanded={sheet === "track"} aria-label="beat. its wave, loop and tempo" className="app-tool app-beat-btn" onClick={() => (sheet === "track" ? setSheet("write") : openAt("track", "top"))}>beat.</button>}
+            {addBeat && <button type="button" aria-label="add beat. your own audio file" className="app-tool app-add-beat" onClick={() => startBeatRef.current?.click()}>add beat.</button>}
+            <button type="button" disabled={listening} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" className="app-tool app-add-part" onMouseDown={(e) => e.preventDefault()} onClick={() => (setQuick(null), setMarking(!marking))}>add part.</button>
+            <button type="button" disabled={listening} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" className="app-tool app-rhyme-now" onMouseDown={(e) => e.preventDefault()} onClick={quickRhyme}>rhyme.</button>
+            {trackUrl && (
+              <button type="button" disabled={listening} aria-label={`${roundLabel} tap for ${round === "beat" ? "only this part" : round === "part" ? "no loop, once through" : "the whole beat"}`} className="app-tool app-round min-w-0 shrink truncate" onClick={() => turnRound(round === "beat" ? "part" : round === "part" ? "once" : "beat")}>{roundLabel}</button>
+            )}
+            {addBeat && onPad && !body.trim() && (
+              <button type="button" aria-expanded={tempoOpen} aria-label={`${tempo} bpm. change the tempo`} className="app-tool app-bpm tabular-nums" onClick={() => (setMarking(false), setQuick(null), setRhymeOpen(false), setTempoOpen(!tempoOpen))}>{tempo} bpm.</button>
+            )}
+            {recBtn}
+          </div>}
+          {desk && <div className="app-bar-right flex items-center justify-end gap-3 text-sm">{stateRight}</div>}
+        </div>
+      )}
+
       {/* the row at the bottom, always these four. the pad, and the
           three things you do to a song. */}
-      <nav hidden={quiet} aria-label="draft" className="app-away app-nav app-write-row pb-safe shrink-0 border-t border-[var(--border)] bg-[var(--bg)]">
-        <div className="app-dock mx-auto grid w-full app-inner max-w-3xl gap-1 px-2 py-1.5 sm:px-4">
-          {(
-            [
-              ["write", "write.", "write. the pad.", goWrite],
-              ["freestyle", "freestyle.", "freestyle. say it over the beat, and it becomes words.", freestyleNow],
-              ["voice", "voice.", "voice. sing it over the beat, pick the best takes.", goVoice],
-              ["finish", "finish.", "finish. hear it, make an mp3 or wav, song pack.", goFinish],
-            ] as const
-          ).map(([key, label, say, go]) => {
-            const asking = v.ask || v.mode === "free", here = key === "freestyle" ? asking : sheet === key && !asking;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-current={key !== "freestyle" && here ? "page" : undefined}
-                aria-expanded={key === "freestyle" ? here : undefined}
-                aria-label={say}
-                disabled={key === "freestyle" && (listening || v.mode === "mix")}
-                onClick={go}
-                className={`app-big-btn min-w-0 py-3 disabled:opacity-40 ${here ? "bg-[var(--text)] text-[var(--bg)]" : "text-[var(--text)]"}`}
-              >
-                <span className="app-big-label">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {!desk && nav}
       {/* files menu. opens, straight into the draft */}
-      <input ref={startWordsRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-label="choose a notes or text file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void f.text().then((x) => (x.trim() ? addWords(parseImportedWords(x).lines, "brought in.") : setBackgroundMsg("that file is empty.")), () => setBackgroundMsg("couldn't read that file.")); }} />
+      <input ref={startWordsRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-label="choose a notes or text file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) bringWords(f); }} />
       <input ref={startBeatRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" aria-label="choose your beat" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setSheet("write"); void pickTrack(f, { stayOnWrite: true }); } }} />
       <input ref={startMemoRef} type="file" accept="audio/*,.m4a,.mp3,.wav" aria-label="choose a voice memo" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setSheet("voice"); void v.memo(f); } }} />
     </div>
