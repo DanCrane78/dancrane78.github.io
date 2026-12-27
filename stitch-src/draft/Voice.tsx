@@ -619,8 +619,9 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
   if (back && !v.ask && !v.pend) return <Playing v={v} name={back.name} />;
   if (!v.ask && !v.pend && !on && !(onPad && (busy || v.mode === "rec" || v.bad || v.note || v.undo))) return null;
   const last = v.note && v.takes.find((x) => x.id === v.last && !x.gone && v.note.startsWith(`${x.name}. kept.`));
-  const wrap = (kids: React.ReactNode, label: string) => (
-    <section aria-label={label} className="app-freestyle pb-safe max-h-[85%] shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)]">
+  // while you type, only what is listening or has gone wrong stays under the words. the rest is there when you're done
+  const wrap = (kids: React.ReactNode, label: string, away = false) => (
+    <section aria-label={label} className={`${away ? "app-away " : ""}app-freestyle pb-safe max-h-[85%] shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)]`}>
       <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-3 sm:px-4">{kids}</div>
     </section>
   );
@@ -693,6 +694,7 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
         <Says v={v} />
       </>,
       "freestyle",
+      true,
     );
   }
   return wrap(
@@ -702,6 +704,7 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
       <button type="button" className="min-h-11 px-2 text-sm text-[var(--dim)]" onClick={v.clean}>ok.</button>
     </div>,
     "freestyle",
+    !v.bad,
   );
 }
 
@@ -754,7 +757,7 @@ export function VoiceSheet({ v, env, go, finish }: { v: Voice; env: VoiceEnv; go
   );
   const c = v.comp, amt = (n: number) => (n === 0 ? "as it is." : `${Math.abs(n)} ${n > 0 ? "up" : "down"}.`);
   return (
-    <section aria-label="voice" className={`app-voice shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)] ${tall && !recOn ? "app-voice-tall" : ""}`}>
+    <section aria-label="voice" className={`app-voice ${recOn ? "" : "app-away"} shrink-0 overflow-y-auto border-t border-[var(--text)] bg-[var(--bg)] ${tall && !recOn ? "app-voice-tall" : ""}`}>
       <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
         {!recOn && (
           <div className="flex items-start gap-2">

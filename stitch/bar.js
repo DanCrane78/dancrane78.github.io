@@ -13,7 +13,7 @@
      the staging and evaluator copies add which build they are (stitch-src/pages.js) */
   nav.append(el('p', { class: 'ss-v' }, 'stitch song. beta 0.2. 26 december 2026.'));
   d.append(el('summary', {}, 'tools.'), nav);
-  /* a newer version is saved beside this one and waits. nothing pops up and nothing reloads by itself: a dot by tools., and a line in the list. dep. says it on its check screen too.
+  /* a newer version is saved beside this one and waits. nothing pops up: a dot by tools., and a line in the list. dep. says it on its check screen too, and never reloads by itself. draft. swaps to it only as it opens, before you touch anything.
      window.stitchBusy, where a tool has one, says there is sound playing or being recorded */
   const say = (t, cls = 'ss-up') => el('button', { type: 'button', class: cls }, t), sw = navigator.serviceWorker, SS = window.stitchApp = { ready: false, reload: null, installed: () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true };
   st.textContent += 'button,summary,a{touch-action:manipulation}.ss-bar button.ss-up{display:block;width:100%;min-height:48px;padding:8px 14px;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--ss-line,#c0b5a8);text-transform:lowercase;cursor:pointer;line-height:1.25}.ss-new>summary::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ss-mark,#8a5240);margin-left:6px}.ss-how{padding:4px 14px 12px;font-size:16px;line-height:1.35;border-bottom:1px solid var(--ss-line,#c0b5a8)}.ss-how ol{margin:0;padding-left:1.2em}.ss-how li{padding:3px 0}.ss-how p{margin:0}.ss-bar :active{opacity:.7}';

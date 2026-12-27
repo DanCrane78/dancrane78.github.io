@@ -204,6 +204,11 @@ input[type="number"] {
   line-height: 1.35;
   padding-block: 0.15rem;
 }
+/* a phone, or a small tablet, gets the laptop's page: the same words, the same lines, so more of the song shows */
+@media (max-width: 1023px) {
+  .app-root:not(.app-large) { --pad-type: 20px !important; }
+  .pad-line { min-height: 2.25rem; line-height: 1.35; padding-block: 0.15rem; }
+}
 .app-landscape .app-insert .app-inner {
   padding-block: 0.3rem;
   gap: 0.3rem;
@@ -326,14 +331,32 @@ html.kb-pad .app-voice { max-height: 7rem; }
 /* the keyboard is up (keyboard.ts): the page is what's left above it, and on the pad only what writing needs stays */
 html.kb .app-root:not(.app-rotated) { position: fixed; top: var(--kb-top, 0px); left: 0; right: 0; height: var(--kb-h) !important; --app-h: var(--kb-h); }
 html.kb .pb-safe { padding-bottom: 0; }
-html.kb-pad :is(.app-footer, .app-just) { display: none; }
-html.kb-pad .app-header .app-inner { padding-block: 0; }
-html.kb-pad .app-write-row .app-inner { padding-block: 0.125rem; }
-html.kb-pad .app-write-row .app-big-btn { min-height: 44px; padding-block: 0.25rem; }
+/* writing. everything else goes, and nothing you've written moves */
+html.kb-pad :is(.app-footer, .app-just, .app-away) { display: none !important; }
+/* putting right what freestyle heard: that, and nothing else */
+html.kb:has(.app-freestyle :focus) .app-away:not(.app-freestyle) { display: none !important; }
+html.kb-pad .app-root:not(.app-rotated) { padding-top: env(safe-area-inset-top); }
+html.kb-pad .app-state { border: 0; }
+html.kb-pad .app-pad [data-margin] { visibility: hidden; }
+html.kb-pad .app-line-on { background: none !important; }
+html.kb-pad .app-landscape.app-split .app-stage { grid-template-columns: minmax(0, 1fr); }
+html.kb-pad .app-landscape.app-split .app-track { display: none; }
+/* the cursor says where you are. a box round every line you write is a form, not a page */
+.app-pad .pad-line:focus, .app-pad .pad-line:focus-visible { outline: none !important; box-shadow: none; caret-color: var(--brick-text); }
+.app-typing { display: none; }
+html.kb-pad .app-typing { display: block; }
+.app-typing button { min-height: 44px; min-width: 44px; padding-inline: 0.625rem; font-size: min(var(--text-base), 4.6vw); white-space: nowrap; }
+.app-typing button[aria-expanded="true"] { text-decoration: underline; text-underline-offset: 4px; }
+.app-typing button:disabled { opacity: 0.4; }
+/* the beat, small: easy to hit, hard to notice */
+.app-typing .app-tiny { display: grid; place-items: center; padding: 0; width: 46px; }
+.app-tiny svg { width: 15px; height: 15px; fill: currentColor; }
 html.kb-pad .app-insert .app-inner { padding-block: 0.375rem; }
-html.kb-pad .app-pad { min-height: 3.25rem; }
-html.kb-pad .app-rhyme { max-height: 40%; }
-html.kb-pad .app-quick { max-height: 63%; }
+/* whatever else is open, three lines of yours stay */
+html.kb-pad .app-padwrap { --few: min(max(8.5rem, calc(var(--pad-type) * 4.35 + 1.75rem)), 50%); }
+html.kb-pad .app-pad { min-height: var(--few); }
+html.kb-pad :is(.app-rhyme, .app-quick, .app-markbar) { max-height: calc(100% - var(--few)); overflow-y: auto; }
+html.kb-pad .app-markbar .app-inner { padding-block: 0.25rem; gap: 0.25rem 0.375rem; }
 html.kb-short.kb-pad :is(.app-insert, .app-state) { display: none; }
 
 /* a press answers at once, everywhere, for hands that get no buzz */
