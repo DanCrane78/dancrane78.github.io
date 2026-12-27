@@ -628,7 +628,7 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
   if (v.ask)
     return wrap(
       <>
-        <p className="text-base">freestyle over the beat. {canHear() ? "your words come up as you say them." : "this browser can't turn speech into words, so it keeps a voice note."}</p>
+        <p className="text-base">freestyle over the {v.plan().beat.kind === "track" ? "beat" : "click"}. {canHear() ? "your words come up as you say them." : "this browser can't turn speech into words, so it keeps a voice note."}</p>
         <p className="text-sm">{HEAD}</p>
         {canHear() && <p className="text-sm text-[var(--dim)]">for the words, your browser listens. some send what they hear to their maker, apple or google. voice note only stays on this device.</p>}
         <div className="flex flex-wrap gap-2">
@@ -720,7 +720,7 @@ const leftAt = (env: VoiceEnv): string => {
 };
 /* voice. the page is the pad, just as it is on write. this is what sits along the bottom of it:
    the part, record, and under them the takes and the sound. tap a line and its part is picked; pick a part and the pad goes to it */
-export function VoiceSheet({ v, env, go, finish }: { v: Voice; env: VoiceEnv; go: (section: number) => void; finish: () => void }) {
+export function VoiceSheet({ v, env, go, finish, blank, addBeat, write }: { v: Voice; env: VoiceEnv; go: (section: number) => void; finish: () => void; blank: boolean; addBeat: () => void; write: () => void }) {
   const p = v.plan(), first = v.here(p), [where, setWhere] = useState<string>(() => leftAt(env) || first.key), memoR = useRef<HTMLInputElement | null>(null), [askDel, setAskDel] = useState("");
   const part = where === "song" ? null : (p.parts.find((x) => x.key === where) ?? first), live = v.takes.filter((t) => !t.gone), gone = v.takes.filter((t) => t.gone);
   const list = part ? forPart(v.takes, part) : live.filter((t) => t.scope === "song"), chosen = part && pickFor(part, v.takes, v.comp), lost = live.filter((t) => t.scope === "part" && !p.parts.some((x) => x.key === t.part));
@@ -732,7 +732,7 @@ export function VoiceSheet({ v, env, go, finish }: { v: Voice; env: VoiceEnv; go
     if (v.mode !== "rec" && where !== "song") setWhere(v.here(v.plan()).key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [env.at]);
-  const recOn = v.mode === "rec", busy = ["starting", "ending", "mix", "free"].includes(v.mode), playing = v.mode === "play";
+  const recOn = v.mode === "rec", bare = blank && !env.hasTrack && !live.length && !recOn, busy = ["starting", "ending", "mix", "free"].includes(v.mode), playing = v.mode === "play";
   const row = (t: Take, choose: boolean) => (
     <li key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--border)] py-2">
       {choose && part ? (
@@ -768,8 +768,17 @@ export function VoiceSheet({ v, env, go, finish }: { v: Voice; env: VoiceEnv; go
             <button type="button" aria-expanded={tall} aria-label={tall ? "less. give the words more room" : "more. give the takes more room"} className="min-h-11 shrink-0 px-1 text-sm underline underline-offset-4" onClick={() => setTall(!tall)}>{tall ? "less." : "more."}</button>
           </div>
         )}
+        {bare && (
+          <div className="flex flex-col gap-2">
+            <p className="text-base">nothing to sing yet. write a line, or add a beat. or just hum an idea over the click.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={ink} onClick={write}>write a line.</button>
+              <button type="button" className={ink} onClick={addBeat}>add your beat.</button>
+            </div>
+          </div>
+        )}
         <div className="flex items-center gap-3">
-          <button type="button" disabled={busy} className={`${brick} min-w-0 flex-1 text-xl`} onClick={() => (recOn ? v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
+          <button type="button" disabled={busy} className={`${bare ? small : brick} min-w-0 flex-1 ${bare ? "" : "text-xl"}`} onClick={() => (recOn ? v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
           {recOn && <Level v={v} />}
         </div>
         <p aria-live="polite" className="text-sm text-[var(--dim)]">
@@ -847,7 +856,7 @@ export function streak(done: Done[], now = Date.now()): number {
   while (w.has(k)) n++, k--;
   return n;
 }
-export function FinishSheet({ v, env, words, pack, gig, goVoice, tryDemo, coach, coachGo, button }: { tryDemo: () => void; coach: Coach; coachGo: (to: Go) => void; button: (on: boolean) => string; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
+export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo, coach, coachGo, button }: { goPad: () => void; tryDemo: () => void; coach: Coach; coachGo: (to: Go) => void; button: (on: boolean) => string; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
   const p = v.plan(), voiced = p.parts.filter((x) => pickFor(x, v.takes, v.comp)).length, [done, setDone] = useState(readDone), [count, setCount] = useState(lsGet(STREAK) === "on"), [say, setSay] = useState(""), [gigSay, setGigSay] = useState("");
   const title = env.title.trim() || "untitled", mineNow = done.some((d) => (d.id != null && env.draft != null ? d.id === env.draft : d.title === title) && week(d.at) === week(Date.now())), thisWeek = done.filter((d) => week(d.at) === week(Date.now())).length;
   const busy = !["", "play"].includes(v.mode), on = v.mode === "play" && v.now.id === "song", sound = voiced > 0 || env.hasTrack, some = words > 0 || sound;
@@ -878,7 +887,8 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice, tryDemo, coach,
         <div className="flex flex-col gap-2">
           <h2 className="text-lg">finish {title}.</h2>
           <p className="text-sm text-[var(--dim)]">{words} {words === 1 ? "line" : "lines"}. {p.marked ? `${p.parts.length} ${p.parts.length === 1 ? "part" : "parts"}, ${voiced} with a voice. ` : voiced ? "one voice. " : ""}{env.trackName ? env.trackName + "." : "no beat."} {voiced ? "" : "a voice is optional."}</p>
-          {sound && <button type="button" disabled={busy} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>}
+          {v.pend && <p className="text-sm text-[var(--brick-text)]">your freestyle is waiting on the pad. <button type="button" className="min-h-11 underline underline-offset-4" onClick={goPad}>keep or delete it.</button></p>}
+          {<button type="button" disabled={busy || !sound} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>}
           {some && !voiced && <button type="button" className={`${small} self-start`} onClick={goVoice}>add your voice.</button>}
         </div>
         {!some ? (
@@ -891,10 +901,14 @@ export function FinishSheet({ v, env, words, pack, gig, goVoice, tryDemo, coach,
             </div>
           </div>
         ) : <div data-at="coach"><CoachBox c={coach} go={coachGo} button={button} main={ink} /></div>}
-        {some && !sound && (
+        {!sound && (
           <div data-at="file" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
             <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
-            <p className="text-sm">it needs something to hear first: your beat, or your voice.</p>
+            <p className="text-sm">there's nothing to hear yet. add your beat or your voice, and these work.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" disabled className={ink}>make an mp3.</button>
+              <button type="button" disabled className={small}>make a wav.</button>
+            </div>
             <button type="button" className={`${small} self-start`} onClick={() => coachGo({ sheet: "track" })}>add your beat.</button>
           </div>
         )}

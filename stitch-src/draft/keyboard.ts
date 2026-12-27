@@ -50,7 +50,7 @@ export function watchKeyboard() {
   document.addEventListener("focusout", (e) => { if (!(e.relatedTarget as HTMLElement | null)?.closest?.(".app-pad")) soon() });
   // with the keyboard up, a press on these keeps it up: the row can't move from under your thumb between the touch and the tap
   document.addEventListener("mousedown", (e) => {
-    if (on && (e.target as HTMLElement).closest?.(".app-typing button, .app-write-row button, .app-insert button, .app-header button")) e.preventDefault();
+    if (on && (e.target as HTMLElement).closest?.(".app-typing button, .app-rhyme button, .app-write-row button, .app-insert button, .app-header button")) e.preventDefault();
   });
   look();
 }

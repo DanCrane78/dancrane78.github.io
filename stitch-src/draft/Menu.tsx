@@ -13,7 +13,7 @@ export function Group({ id, name, what, open, flip, children }: { id: GroupKey; 
             <span className="app-menu-name block text-xl">{name}</span>
             {!open && <span className="block text-sm text-[var(--dim)]">{what}</span>}
           </span>
-          <span aria-hidden="true" className="shrink-0 text-xl">{open ? "−" : "+"}</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true" className={`app-chev shrink-0 ${open ? "app-chev-open" : ""}`}><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75" /></svg>
         </button>
       </h2>
       {open && <div id={`menu-${id}`} className="flex flex-col gap-3 pb-4">{children}</div>}
