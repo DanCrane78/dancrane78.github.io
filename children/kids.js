@@ -312,7 +312,7 @@ function flipBlock(){const q=s=>document.querySelector(s),pads=q('#pads'),steps=
 /* wobble: with the phone allowed to feel the tip, the tool's own riff starts too, so tipping makes a sound straight away */
 function tipRiff(){const r=document.getElementById('riff'),tl=document.getElementById('tl'),st=document.getElementById('stage');if(!r||!tl)return;let was=false;
  new MutationObserver(()=>{const on=!tl.hidden;if(on===was)return;was=on;if(!on)return;const go=()=>{if(tl.hidden)return;if(document.querySelector('.k-dlg'))return setTimeout(go,200);if(r.getAttribute('aria-pressed')!=='true')r.click()};setTimeout(go,150)}).observe(st,{subtree:true,attributes:true,attributeFilter:['hidden']})}
-function tool(t){rhymeWords();if(TOOL==='chop')flipBlock();if(TOOL==='wobble')tipRiff();rhymeCard();chrome(t);mark(t);gloss();layers(S.size==='big',false);document.title=t.n+' · crumbs. for children';
+function tool(t){rhymeWords();if(TOOL==='chop')flipBlock();if(TOOL==='wobble')tipRiff();rhymeCard();chrome(t);mark(t);gloss();layers(S.size==='big',false);document.title=t.n+' · crumbs. for '+(CT.SCHOOL?'schools':'children');
  let q=0;new MutationObserver(ms=>{if(q||!ms.some(m=>m.addedNodes.length))return;q=setTimeout(()=>{q=0;mark(t);gloss()},40)}).observe(document.getElementById('crmain')||document.body,{childList:true,subtree:true});
  document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('.dock select'))layers(true,true)},true)}
 

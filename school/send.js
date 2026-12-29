@@ -147,7 +147,7 @@ html.kids body[data-send] .stage{border:0!important;background:none!important;bo
   function say(t, show) { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 30); if (show !== false) { toastEl.textContent = t; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, 2600); } }
 
   function shell() {
-    document.title = A.t.replace(/\.$/, '') + ' · crumbs. for children';
+    document.title = A.t.replace(/\.$/, '') + ' · crumbs. for '+(window.kidsControl.SCHOOL?'schools':'children');
     const bar = document.createElement('header'); bar.className = 'sd-bar';
     const K = window.kids, go = K.el('a', { class: 'k-b k-ui', href: '/children/', 'aria-label': 'home', text: 'home' });
     /* sound off keeps the picture, for anyone watching or feeling the beat. stop ends everything */
