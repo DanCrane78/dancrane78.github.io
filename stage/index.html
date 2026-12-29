@@ -2452,13 +2452,15 @@ function lock(on){const d=document.documentElement;d.classList.toggle('locked',o
 function openPick(){const its=items();if(!its.length)return;const live=at.play||at.fading;
  $('#pickSay').textContent=live?'tap a song and it plays after this one'+(medley(show.idx)?', once the medley is done':'')+'. then the set carries on. nothing stops.':'tap a song to go there and carry on from it. request plays just that one, then goes back to where you were.';
  const row=(sg,n,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.innerHTML='<span class="n">'+n+'</span><span>'+esc(sg.name)+'</span><span class="d">'+(i===show.idx&&live?'playing':sg.bed?'loops':fmtT(rdur(sg)))+'</span>';if(i===show.idx)b.setAttribute('aria-current','true');
-  const ask=()=>{$('#pick').hidden=true;request(sg.id)};b.onclick=()=>{if(live||i==null)return ask();$('#pick').hidden=true;toSong(i,false)};li.append(b);
+  const ask=()=>{shutPick();request(sg.id)};b.onclick=()=>{if(live||i==null)return ask();shutPick();toSong(i,false)};li.append(b);
   if(!live&&i!=null&&i!==show.idx){const q=document.createElement('button');q.className='rq';q.textContent='request';q.setAttribute('aria-label','request '+sg.name+': play it now, then back to the set');q.onclick=ask;li.append(q)}return li};
  const ol=$('#pickList');ol.innerHTML='';its.forEach((it,i)=>ol.append(row(song(it.id),it.req?'·':i+1,i)));
  const inSet=new Set(its.map(x=>x.id)),lib=[...songs.values()].filter(x=>!inSet.has(x.id)).sort((a,b)=>a.name.localeCompare(b.name)),ul=$('#pickLib');ul.innerHTML='';for(const sg of lib)ul.append(row(sg,'+',null));$('#pickLibH').hidden=!lib.length;
  $('#pick').hidden=false;const c=ol.querySelector('[aria-current]');if(c)c.focus()}
-$('#stCount').onclick=openPick;$('#pickX').onclick=()=>$('#pick').hidden=true;
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pick').hidden){$('#pick').hidden=true;e.stopImmediatePropagation()}},true);
+/* the keyboard goes back to the button that opened the list, not to nowhere */
+function shutPick(){const p=$('#pick'),in_=p.contains(document.activeElement);p.hidden=true;if(in_)$('#stCount').focus({preventScroll:true})}
+$('#stCount').onclick=openPick;$('#pickX').onclick=shutPick;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pick').hidden){shutPick();e.stopImmediatePropagation()}},true);
 /* the progress bar: tap to move only while stopped (no accidents mid-song) */
 $('#stProg').addEventListener('pointerdown',e=>{const sg=curSong();if(!sg)return;if(at.play)return toast('stop the song to move around in it.');const r=e.currentTarget.getBoundingClientRect();jumpTo(clamp((e.clientX-r.left)/r.width,0,.999)*sg.dur)});
 /* the parts to jump to, then the song's layers to switch on and off */
