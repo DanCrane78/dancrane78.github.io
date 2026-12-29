@@ -501,7 +501,7 @@ html body #ez .ez-tempo button{min-width:44px}
     <div class="ez-chips" id="ezKit"></div>
     <div class="ez-bars" id="ezGrid"></div>
     <div class="ez-key"><span><i></i>on</span><span><i class="acc"></i>loud (from the groove)</span><span>tap a square to turn it on or off</span></div>
-    <div class="ez-row"><button id="ezNew">surprise me</button><button id="ezLen">2 bars</button><button id="ezUndo">undo</button><button id="ezClear">clear drums</button></div>
+    <div class="ez-row"><button id="ezNew">surprise me</button><button id="ezLen">2 bars</button><button id="ezUndo">undo</button><button id="ezClear">clear drums</button><button id="ezNoBass" title="stop the bass line that plays with these drums" hidden>take the bass out</button></div>
     <div class="ez-row ez-out"><button id="ezBass">→ bass maker</button><button id="ezSong">→ tiny song.</button><button id="ezWav">save wav</button><button id="ezShare">share as link</button><button id="ezVid">● video</button></div>
     <p class="ez-msg" id="ezMsg" role="status"></p>
     <div id="ezSingle"></div>
@@ -3255,12 +3255,16 @@ const ezMsg=t=>{const m=$('#ezMsg');if(m)m.textContent=t||''};
 const ezEsc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'})[c]);
 function ezPlayUI(){const b=$('#ezPlay');if(!b)return;b.textContent=playing?'■ stop':'▶ play';b.classList.toggle('on',!!playing)}
 function ezRows(){const n=S.steps,used=k=>S.pat[k].slice(0,n).some(Boolean);return KEYS.filter(k=>EZ_CORE.includes(k)||used(k))}
+const ezHasBass=()=>active('bs')&&S.bl.slice(0,S.steps).some(Boolean);
+/* a groove picked here is drums only. a bass line you sent from the bass maker stays */
+let ezBassAt=-1;                                  /* where in the undo list the bass went quiet, so undo brings it back */
+const ezBassOff=()=>{if(!S.vox.bs.mute){S.vox.bs.mute=true;ezBassAt=H.length}},ezDrumsOnly=()=>{if(S.bass.follow)ezBassOff()};
 function renderEz(){if(!$('#ez'))return;const n=S.steps;renderDan();
  $('#ezBpm').textContent=+S.bpm.toFixed(2);
  $$('#ezFeel button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(S.swing>=56?62:50)));
  $('#ezGroove').innerHTML=EZ_GROOVES.map(([id,nm])=>`<button data-g="${id}" class="${!S.dan&&S.genre===id?'on':''}" aria-pressed="${!S.dan&&S.genre===id}">${nm}</button>`).join('');
  const own=ezOwn(),allOwn=own.length&&EZ_CORE.every(k=>SAMPLES[k]);$('#ezKit').innerHTML=(own.length?`<button class="on" aria-pressed="true" disabled title="loaded in everything → sample packs">${allOwn?'sample pack':'sample pack + '+ezEsc(((EZ_KITS.find(k=>k[0]===S.kit)||[0,(KITS[S.kit]||{n:'kit'}).n.toLowerCase()])[1]))}</button>`:'')+EZ_KITS.map(([id,nm])=>`<button data-k="${id}" class="${S.kit===id&&!allOwn?'on':''}" aria-pressed="${S.kit===id&&!allOwn}">${nm}</button>`).join('')+(own.length||EZ_KITS.some(k=>k[0]===S.kit)?'':`<button class="on" aria-pressed="true" disabled>${ezEsc((KITS[S.kit]||{n:'custom'}).n.toLowerCase())}</button>`);
- const rows=ezRows(),bass=active('bs')&&S.bl.slice(0,n).some(Boolean);let h='';
+ const rows=ezRows(),bass=ezHasBass();$('#ezNoBass').hidden=!bass;let h='';
  for(let b=0;b<n/16;b++){h+=`<div class="ez-bar">${n>16?`<div class="ez-n">bar ${b+1}</div>`:''}`;
   for(const k of rows){h+=`<div class="ez-l">${ezEsc(EZ_NAME[k]||NAME[k].toLowerCase())}</div>`;
    for(let j=0;j<16;j++){const i=b*16+j,v=S.pat[k][i];h+=`<button class="ez-c${j%4==0&&j?' q':''}${j==8?' h2':''}${v?' on':''}${v==2?' acc':''}" data-k="${k}" data-i="${i}" aria-pressed="${!!v}" aria-label="${ezEsc(EZ_NAME[k]||NAME[k])} step ${j+1}${n>16?' of bar '+(b+1):''}"></button>`}}
@@ -3271,7 +3275,7 @@ function renderEz(){if(!$('#ez'))return;const n=S.steps;renderDan();
 function setEasy(on){document.documentElement.classList.toggle('easy',on);try{localStorage.setItem('dm-view',on?'easy':'all')}catch(e){}
  if(on)renderEz();else{renderAll();try{layout()}catch(e){}}scrollTo(0,0)}
 function ezGroove(g){const G=GENRES[g];if(!G)return;push();S.genre=g;S.dan=null;S.bpm=G.bpm;S.swing=G.sw;S.swingRes=16;if(KITS[G.kit])S.kit=G.kit;S.bars=S.steps>16?2:1;
- const sd=Date.now()%2147483000;generate(sd,true);if(S.bass.follow){genBass(sd+1,true);genMel(sd+2,true)}save();trkRebase&&trkRebase();
+ const sd=Date.now()%2147483000;generate(sd,true);if(S.bass.follow){genBass(sd+1,true);genMel(sd+2,true)}ezDrumsOnly();save();trkRebase&&trkRebase();
  ezMsg(`${(EZ_GROOVES.find(x=>x[0]===g)||[0,G.n])[1]} at ${S.bpm} bpm. press it again for another one, or undo to go back.`);if(!playing)start()}
 $('#ezPlay').onclick=()=>playing?stop():start();
 $('#ezDn').onclick=()=>setBpm(S.bpm-1);$('#ezUp').onclick=()=>setBpm(S.bpm+1);
@@ -3286,9 +3290,11 @@ $('#ezGrid').onclick=e=>{const a=e.target.closest('button[data-a="bass"]');if(a)
  if(k==='oh'&&S.pat.oh[i])S.pat.ch[i]=0;save()};
 $('#ezNew').onclick=()=>ezGroove(EZ_GROOVES.some(g=>g[0]===S.genre)?S.genre:'house');
 $('#ezLen').onclick=()=>{const b=$('#len')&&$('#len').querySelector(`[data-v="${S.steps>16?16:32}"]`);if(b){b.click();ezMsg(S.steps>16?'2 bars: the second bar starts as a copy of the first.':'1 bar.')}};
-$('#ezUndo').onclick=async()=>{const back=ezStash&&H.length===ezStash.h?ezStash.rows:null;undo();if(back){S.rows=back;ezStash=null;save()}const miss=KEYS.filter(k=>S.rows&&S.rows[k]&&!SAMPLES[k]);if(miss.length){for(const k of miss)await useRowSrc(k,S.rows[k]);queuePrep();renderGrid();renderVoice();renderEz()}};
+$('#ezUndo').onclick=async()=>{const back=ezStash&&H.length===ezStash.h?ezStash.rows:null,bs=H.length>0&&H.length===ezBassAt;undo();if(bs){ezBassAt=-1;S.vox.bs.mute=false;save();renderEz()}if(back){S.rows=back;ezStash=null;save()}const miss=KEYS.filter(k=>S.rows&&S.rows[k]&&!SAMPLES[k]);if(miss.length){for(const k of miss)await useRowSrc(k,S.rows[k]);queuePrep();renderGrid();renderVoice();renderEz()}};
 $('#ezClear').onclick=()=>{push();for(const k of KEYS){S.pat[k]=Array(32).fill(0);S.rat[k]=Array(32).fill(1);S.flam[k]=Array(32).fill(0)}save();ezMsg('drums cleared. undo brings them back.')};
-$('#ezBass').onclick=()=>$('#bOpen').click();
+/* drums only means drums only: with no bass playing here, the bass maker opens on its own line */
+$('#ezBass').onclick=()=>{if(ezHasBass())return $('#bOpen').click();if(playing)stop();save();location.href='../bass/'};
+$('#ezNoBass').onclick=()=>{push();ezBassOff();S.vox.bs.solo=false;save();renderEz();ezMsg('just the drums now. undo brings the bass back.')};
 $('#ezSong').onclick=()=>$('#tbSong').click();
 $('#ezShare').onclick=()=>$('#pShare').click();
 $('#ezWav').onclick=async()=>{const E=S.exp,keep=Object.assign({},E),btn=$('#ezWav');Object.assign(E,{mix:true,stems:false,midi:false,one:true});btn.disabled=true;ezMsg('making the wav…');
@@ -3303,7 +3309,7 @@ const danKit=()=>['lofi','brush','jazz','808'].find(k=>KITS[k]);
 function applyDan(id,quiet){const D=DAN[id];if(!D)return;if(!quiet)push();
  for(const k of KEYS){const row=S.pat[k];if(!row)continue;const src=D.rows[k];for(let i=0;i<row.length;i++){const c=src?src[i%16]:'.';if(c==='.'){row[i]=0;continue}row[i]=c==='X'?2:1;S.rat[k][i]=1;S.flam[k][i]=0;lyReset(k,i)}}
  S.swing=D.sw;S.swingRes=16;const kit=danKit();if(kit)S.kit=kit;S.dan=id;
- if(quiet){S.bpm=D.bpm;return}setBpm(D.bpm);renderVoice();save();trkRebase&&trkRebase();
+ ezDrumsOnly();if(quiet){S.bpm=D.bpm;return}setBpm(D.bpm);renderVoice();save();trkRebase&&trkRebase();
  ezMsg(`${id}. ${D.bpm} bpm, swung. tap any square to make it yours.`);if(!playing)start()}
 /* a first visit: the demo beat's drums become front room, at its tempo, on its own */
 /* from facekit: the loop you played with your face, folded onto this grid (a hard hit is a loud square) */
@@ -3334,7 +3340,7 @@ crumbs.keep('.ez-out',{link:'#ezShare',wav:'#ezWav',video:'#ezVid',midi:ezMidi,h
 $('#ezAll').onclick=()=>setEasy(false);$('#pEasy').onclick=()=>setEasy(true);
 /* ---------- boot ---------- */
 function boot(d){buildRack();buildTabs();load(d||{});fix();restoreAudio();loadUPK();
- if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,vel:a.vel,prob:a.prob,nud:a.nud,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync();S.vox.bs.mute=false}
+ if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,vel:a.vel,prob:a.prob,nud:a.nud,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync()}
  if(firstRun)danFirst();
  {const all=projAll();if(!CUR||!all[CUR]){if(!S.name||S.name==='Untitled beat')S.name=uniqName(firstRun?'Demo beat':'My beat');const id=newId();setCur(id);all[id]={name:S.name,updated:Date.now(),state:projSnap()};projPut(all)}}
  layout();renderAll();save();renderProj();

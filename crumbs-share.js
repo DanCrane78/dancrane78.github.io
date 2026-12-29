@@ -264,7 +264,17 @@ let release=()=>{};
 (function(){const N=window.AudioContext||window.webkitAudioContext;if(!N)return;
  try{class A extends N{constructor(...a){super(...a);ACS.add(this)}}
   if(window.AudioContext)window.AudioContext=A;if(window.webkitAudioContext)window.webkitAudioContext=A}catch(e){}
- const md=navigator.mediaDevices;if(md&&md.getUserMedia){const g=md.getUserMedia.bind(md);md.getUserMedia=c=>g(c).then(s=>{STREAMS.add(s);return s})}
+ /* an iphone won't give a page the microphone while the page says it only plays sound ('playback', which beats the ring switch).
+    so while the microphone is being asked for, or is on, that goes back to 'auto', and returns when it's off */
+ const AS=navigator.audioSession;let td=null,mics=0,type='';
+ for(let o=AS;o&&!td;o=Object.getPrototypeOf(o))td=Object.getOwnPropertyDescriptor(o,'type');
+ if(td&&td.set)try{Object.defineProperty(AS,'type',{configurable:true,get:()=>td.get.call(AS),set:v=>{type=v;td.set.call(AS,mics?'auto':v)}})}catch(e){td=null}else td=null;
+ const micOn=()=>{mics++;if(td)try{td.set.call(AS,'auto')}catch(e){}},micOff=()=>{mics=Math.max(0,mics-1);if(td&&!mics&&type)try{td.set.call(AS,type)}catch(e){}};
+ const md=navigator.mediaDevices;if(md&&md.getUserMedia){const g=md.getUserMedia.bind(md);md.getUserMedia=async c=>{const a=!!(c&&c.audio);if(a)micOn();
+  let s;try{s=await g(c)}catch(e){if(a)micOff();throw e}
+  STREAMS.add(s);if(a){let n=s.getAudioTracks().length;if(!n)micOff();
+   for(const t of s.getAudioTracks()){let off=false;const gone=()=>{if(off)return;off=true;if(!--n)micOff()},st=t.stop;t.stop=()=>{st.call(t);gone()};t.addEventListener('ended',gone)}}
+  return s}}
  const wake=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   for(const c of ACS)if(c.state==='suspended')c.resume().catch(()=>{})};
  for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,wake,{once:true,capture:true,passive:true});
