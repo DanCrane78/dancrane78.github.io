@@ -714,7 +714,7 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
       <div className="flex items-center gap-3">
         <p aria-live="polite" className="min-w-0 flex-1 text-base">{v.now.t < zero ? "one bar to count you in." : <>recording {part ? (p.marked ? part.name : "a voice note") : "the whole song"}. <span className="tabular-nums text-[var(--dim)]">{mmss(v.now.t - zero)}</span></>}</p>
         <Level v={v} />
-        <button type="button" className={`${brick} shrink-0`} onClick={v.stop}>stop.</button>
+        <button type="button" data-live className={`${brick} shrink-0`} onClick={v.stop}>stop.</button>
       </div>,
       "recording",
     );
@@ -726,7 +726,7 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
         <p aria-live="polite" className="text-base text-[var(--dim)]">{v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "one moment." : count ? "counting you in. " : v.voiceOnly ? "recording a voice note. " : "listening. "}{on && <span className={`app-clock tabular-nums text-[var(--text)] ${count ? "app-count" : ""}`}>{count ? `${Math.ceil(-v.now.t / v.plan().barSec)}.` : mmss(v.now.t)}</span>}</p>
         {v.deaf && <p className="text-sm text-[var(--brick-text)]">{v.deaf} no words this time, just your voice.</p>}
         {on && <Level v={v} />}
-        <button type="button" disabled={busy} className={`${brick} min-h-14 w-full text-xl`} onClick={v.stop}>stop.</button>
+        <button type="button" data-live disabled={busy} className={`${brick} min-h-14 w-full text-xl`} onClick={v.stop}>stop.</button>
       </>,
       "freestyle",
     );
@@ -847,7 +847,7 @@ export function VoiceSheet({ v, env, go, finish, blank, addBeat, write }: { v: V
           </div>
         )}
         <div className="flex items-center gap-3">
-          <button type="button" disabled={busy} className={`${bare ? small : brick} min-w-0 flex-1 ${bare ? "" : "text-xl"}`} onClick={(e) => (recOn ? e.detail < 2 && v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
+          <button type="button" data-live={recOn || undefined} disabled={busy} className={`${bare ? small : brick} min-w-0 flex-1 ${bare ? "" : "text-xl"}`} onClick={(e) => (recOn ? e.detail < 2 && v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
           {recOn && <Level v={v} />}
         </div>
         <p aria-live="polite" className="text-sm text-[var(--dim)]">
@@ -956,7 +956,7 @@ export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo,
           <h2 className="text-lg">finish {title}.</h2>
           <p className="text-sm text-[var(--dim)]">{words} {words === 1 ? "line" : "lines"}. {p.marked ? `${p.parts.length} ${p.parts.length === 1 ? "part" : "parts"}, ${voiced} with a voice. ` : voiced ? "one voice. " : ""}{env.trackName ? env.trackName + "." : "no beat."} {voiced ? "" : "a voice is optional."}</p>
           {v.pend && <p className="text-sm text-[var(--brick-text)]">your freestyle is waiting on the pad. <button type="button" className="min-h-11 underline underline-offset-4" onClick={goPad}>keep or delete it.</button></p>}
-          {<button type="button" disabled={busy || !sound} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>}
+          {<button type="button" data-live={on || undefined} disabled={busy || !sound} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>}
           {some && !voiced && <button type="button" className={`${small} self-start`} onClick={goVoice}>add your voice.</button>}
         </div>
         {!some ? (
