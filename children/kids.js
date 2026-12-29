@@ -413,6 +413,10 @@ function fullScreen(){if(!FULLS[TOOL]&&!FACT)return;const q=s=>document.querySel
  new MutationObserver(()=>{if(on&&!up())small();else fit()}).observe(FACT?box:tl,{attributes:true,attributeFilter:['hidden']});
  if(under&&window.ResizeObserver)new ResizeObserver(fit).observe(under)}
 ready(fullScreen);
+/* a record button that only says so in words (a second of your sound, bars into a song, a postcard's sound as it plays) is marked too, so it is red while it records like all the others */
+ready(()=>{if(window.SMPL_ROOT)SMPL_ROOT.append(el('style',{text:'#rec.on,#vRec.on,#micBtn.on,[data-d=rec].on{background:#c8102e!important;border-color:#c8102e!important;color:#fff!important}'}));/* the drum machine's own sampler is sealed off from the page's styles */
+ const look=b=>{const t=b.textContent.trim(),on=/^(● ?)?recording\b/.test(t)||b.id==='pcWav'&&/finish/.test(t);if(b.classList.contains('k-recnow')!==on)b.classList.toggle('k-recnow',on)};
+ new MutationObserver(ms=>{for(const m of ms){const e=m.target.nodeType===1?m.target:m.target.parentElement,b=e&&e.closest('button');if(b)look(b)}}).observe(document.body,{childList:true,subtree:true,characterData:true})});
 
 /* dwell, contrast and less movement belong to crumbs-access.js: read and set where it keeps them */
 const AK='cr-access',acc=()=>{try{return JSON.parse(localStorage.getItem(AK)||'{}')||{}}catch(e){return{}}};

@@ -27,7 +27,7 @@ html.kids:not(#_){color-scheme:light;--bg:var(--k-a3);--ground:var(--k-a3);--pan
  --acc:var(--k-a);--brick:var(--k-a);--brick-text:var(--k-a);--rec:var(--k-a);--soft:var(--k-a);--onb:var(--k-onink);--on-brick:var(--k-onink);--c0:var(--k-a);--c1:var(--k-ink);--c2:var(--k-a);--c3:var(--k-ink);--cr-salmon:var(--k-a)}
 html.kids[data-look=night]:not(#_),html.kids[data-theme=dark]:not(#_){color-scheme:dark}
 html.kids.cr-contrast:not(#_){--k-dim:var(--k-ink);--k-soft:var(--k-ink);--k-edge:var(--k-ink)}
-html.kids:not(#_) .rec[class="rec"]{--ink:#fff3e2;--dim:#e6d3c2;--bg:#241820;--face:#33232e;--face2:#4c3644;--edge:#a08594;--acc:#ff9d7d;--onb:#241820;color:#fff3e2}
+html.kids:not(#_) div.rec[class="rec"]{--ink:#fff3e2;--dim:#e6d3c2;--bg:#241820;--face:#33232e;--face2:#4c3644;--edge:#a08594;--acc:#ff9d7d;--onb:#241820;color:#fff3e2}
 /* the players: the same paper, edge and buttons as everything else */
 html.kids .stage:not(.deck .stage){background:var(--k-a2);border-radius:var(--k-r);border:3px solid var(--k-edge);scroll-margin-top:calc(env(safe-area-inset-top,0px) + 124px)}
 html.kids .stage .start{background:var(--k-a2)}
@@ -265,3 +265,7 @@ html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_)
 html.kids[data-tool=fx] #pad{border:3px solid var(--k-edge);border-radius:22px;overflow:hidden}
 html.kids[data-tool=jam]:not(#_) #p_drums{--c:var(--n1)}html.kids[data-tool=jam]:not(#_) #p_bass{--c:var(--n2)}html.kids[data-tool=jam]:not(#_) #p_chords{--c:var(--n3)}html.kids[data-tool=jam]:not(#_) #p_melody{--c:var(--n4)}
 html.kids[data-tool=jam]:not(#_) .part{border:3px solid var(--k-edge);box-shadow:inset 0 10px 0 var(--c);padding-top:24px}
+
+/* recording now: whatever button is doing it is red, in every tool, activity and look, and only while it records */
+html.kids:not(#_) :is(#rec.on,#rec[aria-pressed=true],#recBtn[aria-pressed=true],[data-d=rec][aria-pressed=true],[data-d=rec].on,#vRec.on,#micBtn.on,#mic[aria-pressed=true],#bbLoop[aria-pressed=true],#fkLoop[aria-pressed=true],button.rec[aria-pressed=true],button[data-cr-vid][aria-pressed=true],button.k-recnow,.cr-keeprow button[aria-pressed=true]:is([data-k=wav],[data-k=video])),html.kids:not(#_) .rec[data-now] #rx{background:#c8102e!important;border-color:#c8102e!important;color:#fff!important;opacity:1!important}
+html.kids:not(#_) :is(#rec,button.rec):is(.on,[aria-pressed=true]) :is(i,small,span:not(.fill)){color:#fff}html.kids:not(#_) button.rec:is(.on,[aria-pressed=true]) i{background:#fff}
