@@ -358,3 +358,13 @@ html.onstage[data-a=dep] .tierask{border-top:var(--a-heavy) solid var(--ink)}
 [data-a=take] .take-rec-dot{width:28px;height:28px}
 /* the words you read off the camera sit on a flat band, not a fade */
 [data-a=take] [class*="bg-gradient-to-t"]{background:color-mix(in srgb,#231a15 82%,transparent)!important}
+
+/* ---------- sleeve. the cover is a wall you hang things on, drawn with its size marks */
+[data-a=sleeve] nav{border-top:var(--a-heavy) solid var(--text)}
+[data-a=sleeve] nav button>span:first-child{letter-spacing:-.03em}
+/* the size marks: across the top when there's room above, down the side when there's room beside. 3000 is what it saves at */
+[data-a=sleeve] .flex-1:has(>div>canvas[aria-label^="cover preview"]){container-type:size}
+[data-a=sleeve] div:has(>canvas[aria-label^="cover preview"])::before{content:"3000" / "";position:absolute;pointer-events:none;display:none;align-items:center;justify-content:center;gap:10px;font-size:14px;line-height:20px;color:var(--text);border:solid var(--text)}
+[data-a=sleeve] div:has(>canvas[aria-label^="cover preview"])>canvas{border:var(--a-heavy) solid var(--text)}
+@container (max-aspect-ratio:84/100){[data-a=sleeve] div:has(>canvas[aria-label^="cover preview"])::before{display:flex;left:0;right:0;top:-27px;height:20px;border-width:0 1px}}
+@container (min-aspect-ratio:116/100){[data-a=sleeve] div:has(>canvas[aria-label^="cover preview"])::before{display:flex;top:0;bottom:0;left:-44px;width:36px;border-width:1px 0}}
