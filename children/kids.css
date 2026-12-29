@@ -184,3 +184,19 @@ html.kids .k-control .k-ticks{max-height:none}html.kids .k-control .k-ticks .k-b
 /* the drum machine's rhymes, on a phone: under play, above the squares */
 html.kids:not(#_) #ez>.k-rhymes{order:1}
 html.kids:not(#_) #ez .k-rhymes .k-b[aria-pressed=true]{background:var(--k-on);color:var(--k-onink);border-color:var(--k-on)}
+/* full screen, for everything with a camera picture (kids.js, fullScreen) */
+.k-fs svg{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}html.kids .stage .chip.k-fs{padding:8px 11px;display:grid;place-items:center}
+.k-fbar{position:absolute;top:10px;right:10px;left:10px;display:flex;justify-content:flex-end;gap:8px;z-index:2;pointer-events:none}.k-fbar>*{pointer-events:auto}.k-fbar .k-fs{padding:8px 14px}html:not(.k-full) .k-fbar .k-fstop{display:none}
+html.k-full,html.k-full body{overflow:hidden!important}
+html.k-full .k-fup{z-index:400!important;transform:none!important;filter:none!important;contain:none!important;backdrop-filter:none!important;animation:none!important;will-change:auto!important;container-type:normal!important}
+html.k-full:not(#_) .k-fbox{position:fixed;inset:0 0 var(--k-fu,0px) 0;z-index:400;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;border:0;border-radius:0;background:#16100c}
+html.k-full:not(#_) .k-fbox :is(.tl,.k-fbar){top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px))}
+html.k-full:not(#_) #cam.k-fbox video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+html.k-full:not(#_) .k-fund:not([hidden]){position:fixed;left:0;right:0;bottom:0;z-index:401;width:auto!important;max-width:none!important;max-height:50vh;overflow:auto;margin:0!important;background:var(--k-card);border-top:3px solid var(--k-edge);padding:10px calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px))}
+html.k-full:not(#_):is([data-tool=facekit],[data-tool=beatbox]) .stage.live{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:var(--k-card)}
+html.k-full:not(#_):is([data-tool=facekit],[data-tool=beatbox]) .stage.live video:not([hidden]){height:100%;min-height:0}
+html.k-full:not(#_):is([data-tool=facekit],[data-tool=beatbox]) .stage.live .ov{max-height:62vh;overflow:auto;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+html.k-full .toast{z-index:500!important}
+@media (orientation:landscape) and (max-height:600px){html.k-full:not(#_):is([data-tool=facekit],[data-tool=beatbox]) .stage.live{grid-template-columns:minmax(0,1fr) minmax(320px,50%);grid-template-rows:minmax(0,1fr)}
+ html.k-full:not(#_):is([data-tool=facekit],[data-tool=beatbox]) .stage.live :is(.ov,.namebox){grid-area:1/2;max-height:none;overflow:auto;border-top:0;border-left:3px solid var(--k-edge)}html.k-full:not(#_):is([data-tool=facekit],[data-tool=beatbox]) .stage.live .tl{right:calc(50% + 10px)}
+ html.k-full.k-side:not(#_) .k-fbox{inset:0 min(320px,48vw) 0 0}html.k-full.k-side:not(#_) .k-fund:not([hidden]){left:auto;top:0;width:min(320px,48vw)!important;max-height:none;border-top:0;border-left:3px solid var(--k-edge)}}
