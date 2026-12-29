@@ -58,7 +58,7 @@ if(C.calm){window.schoolTempoMax=110;window.crCalm=true;const TOP=110;      /* r
    files: everything a tool can save. link: only keep my song, as a link and a code to scan. nothing: nothing.
    the share code is patched before any tool has used it, and a file is refused whichever button asked for it */
 const NOFILE=['#bbVid','#coVid','#fkVid','#thVid','#wbVid','#pcVid','#prVid','#cpVid','#ddVid','#ezVid','#fxVid','#gsVid','#tpVid','#vcVid','#pcStory','#tpCard','.cr-keeprow [data-k=video]','.cr-keeprow [data-k=wav]','.cr-keeprow [data-k=midi]','#vlen','#vlen+.note',
- 'button#rec.rec:not(.sd-big)','#recBtn.rec','#midiTop','#shareTop','#saveWav','#pcWav','.seg#len','#xShare','#xMaster','#xTape','#xTracks','#xStems','#xSlices','#xLenRow','#xMsg','#xRange','#kExp','button#stems','.card[aria-label=export]:has(#credDet[hidden])','.row:has(> #xShare)','.cr-songbar button','.cr-songin'].concat(LINK?[]:['.cr-keeprow [data-k=link]']);
+ 'button#rec.rec:not(.sd-big)','#recBtn.rec','#midiTop','#shareTop','#saveWav','#pcWav','.seg#len','#xShare','#xMaster','#xTape','#xTracks','#xStems','#xSlices','#xLenRow','#xMsg','#xRange','#kExp','button#stems','.card[aria-label=export]:has(#credDet[hidden])','.row:has(> #xShare)'].concat(LINK?[]:['.cr-keeprow [data-k=link]']);
 const DEAD=(FILES?[]:NOFILE).concat('.k-off').join(','),dead=n=>{try{return !!(n&&n.closest&&n.closest(DEAD))}catch(e){return !!(n&&n.closest&&n.closest('.k-off'))}};
 const live=n=>[...n.querySelectorAll('button,a[href],input,select,textarea')].some(x=>!x.hidden&&!dead(x));
 const style=t=>{const s=document.createElement('style');s.textContent=t;(document.head||document.documentElement).append(s)};style(DEAD+'{display:none!important}');
@@ -122,6 +122,7 @@ function open(){const K=window.kids,el=K.el,was=JSON.stringify([C,mark]);let cha
   h('piano and strings in the activities'),opts('piano and strings',[[true,'real'],[false,'made in the browser']],'real'),
   h('which tools show'),tick([['song','make a song']].concat(Object.entries(K.T).filter(([k])=>k!=='song').map(([k,t])=>[k,t.n])),'which tools show'),
   h('which activities show'),tick(ACTS.map(([k,n])=>['a-'+k,n]),'which activities show'),
+  h('for teachers'),el('div',{class:'k-row'},...[['/school/teacher/','notes for the teacher'],['/school/certificates/','certificates'],['/school/pilot/','the pilot form']].map(([u,n])=>el('a',{class:'k-b',href:u,text:n}))),
   h('what this is'),el('p',{text:'every crumbs. tool, in a skin for children. no account, no adverts, no visit counting. the camera and microphone are read on this device and nothing is sent. in ensemble and one note in a band, a room sends the notes you tap to the other devices, and nothing else. a share link holds the music only. a video shows what the camera saw.'}),
   el('p',{text:'what a child makes is saved in this browser, in the same place as the grown-up tools, so either can carry on with it. the sum is a pause, not a check of age.'}),
   el('div',{class:'k-row k-end'},K.btn('done','k-go',()=>d.kClose()),K.btn('put it back to the start','',()=>{try{localStorage.removeItem(KEY);wr(KEY,{vol:DEF.vol,share:DEF.share,save:DEF.save,camera:true,mic:true,calm:DEF.calm,gentle:false,still:DEF.still,real:true})}catch(e){}changed=true;d.kClose()}),K.btn('leave for the original crumbs.','',()=>K.leave('/crumbs/')))],

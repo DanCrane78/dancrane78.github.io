@@ -14,7 +14,7 @@
 <meta name="twitter:image" content="https://dancrane78.github.io/img/make/grey-sunday.jpg">
 <meta name="theme-color" content="#231a15" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="grey sunday.">
 <link rel="manifest" href="/crumbs/crumbs.webmanifest">
-<link rel="stylesheet" href="/crumbs.css"><link rel="preload" href="/fonts/dan-crane-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/display.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/crumbs-share.js"></script><script src="/sounds/grey/kits.js"></script><script src="/greysunday/kit.js"></script>
+<link rel="stylesheet" href="/crumbs.css"><link rel="preload" href="/fonts/dan-crane-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/display.css"><script src="/stats.js" defer></script><script src="/studio-midi.js"></script><script src="/crumbs-share.js"></script><script src="/sounds/grey/kits.js"></script><script src="/greysunday/kit.js"></script><script>if(window.kidsControl)document.write('<script src="/school/school-kit.js"><\/script>')</script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('/studio-sw.js',{scope:'/'}).catch(()=>{})})}</script>
 <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/crumbs/icon-32.png" sizes="32x32" type="image/png">
@@ -128,7 +128,7 @@ kbd{font:inherit;border:1px solid var(--edge);padding:0 5px}
 
 <section class="step" aria-labelledby="h3">
  <h2 id="h3">the kit</h2>
- <div class="presets" id="kits" role="group" aria-label="which kit"><button data-kit="sunday">grey sunday</button><button data-kit="xmas">christmas</button><span class="lbl real">or real recordings</span><button data-kit="kitchen">the kitchen</button><button data-kit="street">the street</button><button data-kit="office">the office</button></div>
+ <div class="presets" id="kits" role="group" aria-label="which kit"><button data-kit="sunday">grey sunday</button><button data-kit="xmas">christmas</button><script>if(window.kidsControl)document.write('<button data-kit="school">the classroom</button>')</script><span class="lbl real">or real recordings</span><button data-kit="kitchen">the kitchen</button><button data-kit="street">the street</button><button data-kit="office">the office</button></div>
  <div class="pads" id="pads" role="group" aria-label="tap a sound to hear it"></div>
  <p class="note">tap a sound to hear it, or press <kbd>1</kbd> to <kbd>8</kbd>. <kbd>space</kbd> plays and stops, <kbd>r</kbd> rummages. grey sunday and christmas are made in your browser as they play. the kitchen, the street and the office are real recordings, a few takes of each played in turn.</p>
 </section>
@@ -208,7 +208,7 @@ function loadPreset(n){const pr=P[n];S.pat=fromRows(pr.rows);S.bpm=pr.bpm;S.swin
 /* ---------- record: what plays, saved as a file. where a browser can't record, four times round is made as a wav instead ---------- */
 let rec=null,recOn=false,recT0=0,recDest=null,chunks=[];
 function mime(){if(!window.MediaRecorder)return null;for(const m of ['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'])if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return ''}
-const KITF={xmas:'grey sunday christmas - ',kitchen:'grey sunday kitchen - ',street:'grey sunday street - ',office:'grey sunday office - '};
+const KITF={school:'grey sunday classroom - ',xmas:'grey sunday christmas - ',kitchen:'grey sunday kitchen - ',street:'grey sunday street - ',office:'grey sunday office - '};
 function fname(ext){return (KITF[S.kit]||'grey sunday - ')+(S.name||'rummaged')+' '+S.bpm+'bpm.'+ext}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=window.crumbs?crumbs.plainName(name):name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 function recStart(){audio();const m=mime();if(m===null)return renderWav();
@@ -249,7 +249,7 @@ function setKit(k,quiet){if(!KITS[k])return;S.kit=k;const moved=!quiet&&kitGroov
  /* a recorded kit: fetch its files (once: they stay on the phone). until they're in, the grey sunday sounds stand in */
  if(dcGrey.recorded&&dcGrey.recorded(k)&&!dcGrey.ready(k)){if(!quiet)setTimeout(()=>{if(!dcGrey.ready(k)&&S.kit===k)toast('getting '+dcGrey.kitName(k)+' ready. it stays on this phone after.')},1400);
   dcGrey.load(k).catch(()=>{if(S.kit===k)toast("couldn't load "+dcGrey.kitName(k)+". the grey sunday sounds play till you're back online.")})}}
-const KITT={xmas:'the christmas kit. a knock at the door, a cracker, sellotape and the oven timer.',kitchen:'the kitchen. a pan, a drawer, popcorn, the toaster, and a spoon and a glass for the tune.',
+const KITT={school:'the classroom. a hall door, a desk lid, a book, a ball, a pencil, a pencil case, and a glockenspiel and the bell for the tune.',xmas:'the christmas kit. a knock at the door, a cracker, sellotape and the oven timer.',kitchen:'the kitchen. a pan, a drawer, popcorn, the toaster, and a spoon and a glass for the tune.',
  street:'the street. a bin, a door slam, a postbox, a tin can, steps, the bottle bank, a bike bell and a car horn.',office:'the office. a filing cabinet, a book, the stapler, a pen, typing, paper, a coin in a mug and the desk bell.'};
 
 /* ---------- wiring ---------- */
@@ -285,7 +285,7 @@ function drawGrid(x,W,H){const F=crumbs.FONT,C=crumbs.col,top=360,rowH=140,cw=(W
  x.fillStyle=C.DIM;x.font='400 32px '+F;x.fillText((S.name||'rummaged')+'. '+S.bpm+' bpm.',72,top+8*rowH+30)}
 const hot=Array(8).fill(0);
 $('#gsVid').onclick=()=>{if(vid){vid.stop();return}audio();if(!playing)play();
- vid=crumbs.video({ctx,from:R.comp,tool:{xmas:'grey sunday. christmas.',kitchen:'grey sunday. the kitchen.',street:'grey sunday. the street.',office:'grey sunday. the office.'}[S.kit]||'grey sunday.',base:'greysunday',sec:20,draw:drawGrid,toast,
+ vid=crumbs.video({ctx,from:R.comp,tool:{school:'grey sunday. the classroom.',xmas:'grey sunday. christmas.',kitchen:'grey sunday. the kitchen.',street:'grey sunday. the street.',office:'grey sunday. the office.'}[S.kit]||'grey sunday.',base:'greysunday',sec:20,draw:drawGrid,toast,
   onTick:(s,sec)=>{$('#gsVid').textContent='■ '+s+' / '+sec+' s'},onDone:()=>{vid=null;$('#gsVid').textContent='● video'}});
  if(vid)toast('filming twenty seconds. press it again to stop sooner.',2200)};
 /* the band plays this beat with this kit: it reads it from here */

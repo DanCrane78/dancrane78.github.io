@@ -1,5 +1,5 @@
 // crumbs. for children: is it still every bit of the real thing, and does it ask when it should?
-// node children/tests/kids.e2e.js [parity|files|video|sends|gate|saved|camera|access|look|play|stop|extra|carry|cards|rhymes|phonefix|front|control|acts|offline] [first|second], or rhymes [notes|tools|saved]     (needs playwright; no internet)
+// node children/tests/kids.e2e.js [parity|files|video|sends|gate|saved|camera|access|look|play|stop|extra|carry|cards|rhymes|phonefix|front|control|acts|pages|offline] [first|second], or rhymes [notes|tools|saved]     (needs playwright; no internet)
 const {run,sleep,until,wide}=require('../../stitch/tests/lib.js');
 const ALL='greysunday,ensemble,facekit,voice,doodle,postcard,tape,theremin,colours,wobble,beatbox,drums,bass,pads,sampler,songmaker,jam,chop,fx,hues,song'.split(',');
 const PART=process.argv[2]||'parity',HALF=process.argv[3],LIST=process.env.ONLY?process.env.ONLY.split(','):HALF?ALL.filter((x,i)=>i%2===(HALF==='first'?0:1)):ALL;
@@ -34,7 +34,8 @@ const PARTS={
 /* every control the original has is in the child skin, in all three sizes, once its layers are open. and nothing wider than the phone */
 parity:async({t,base,phone})=>{await each(LIST,4,async n=>{const o=await phone(),c0=o.context(),p0=await tab(c0,base,'/'+n+'/',false),A=await p0.evaluate(CONTROLS);await c0.close();
   for(const size of ['little','middle','big']){const cx=(await phone()).context();/* a first visit each time: some tools say hello once */const p=await tab(cx,base,'/'+n+'/',true,{size,look:'bright'});const shut=await p.evaluate(()=>document.documentElement.scrollWidth);await p.evaluate(()=>kids.layers(true,true));await sleep(250);const B=await p.evaluate(CONTROLS);
-   const left=A.map(tune),extra=[];for(const b of B.map(tune)){const i=left.indexOf(b);if(i<0)extra.push(b);else left.splice(i,1)}
+   const left=A.map(tune),extra=[];for(const b of B.map(tune)){if(/^button "(the classroom|soft|gentle real|tiny)"$/.test(b)&&/^(greysunday|song)$/.test(n))continue;      /* the four choices this look adds on purpose */
+    const i=left.indexOf(b);if(i<0)extra.push(b);else left.splice(i,1)}
    t(n+' '+size+': all '+A.length+' controls',!left.length&&!extra.length&&A.length>5,{missing:left.slice(0,6),extra:extra.slice(0,6)});const w=await p.evaluate(()=>document.documentElement.scrollWidth);t(n+' '+size+': fits the phone',w<=375&&shut<=375,[shut,w]);t(n+' '+size+': no errors',!p.errs.length,p.errs);await cx.close()}})},
 /* link, wav and midi: the same out of both skins, from the same saved work. the child skin asks first, and a wrong sum gives nothing */
 files:async({t,base,phone})=>{await each(LIST.filter(n=>!/ensemble|song$/.test(n)),4,async n=>{const o=await phone(),cx=o.context();const got={};
