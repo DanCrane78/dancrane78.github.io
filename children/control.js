@@ -17,6 +17,7 @@ function old(){const o={};if(SCHOOL){const s=rd('school-settings');if(s){if(s.vo
  else{const s=rd('cr-kids');if(s){if(s.vol)o.vol=s.vol;if(s.share)o.share=s.share}}return o}
 let mine=rd(KEY);const C=Object.assign({},DEF,old(),mine);C.vol=Math.min(100,Math.max(10,+C.vol||DEF.vol));if(!Array.isArray(C.hide))C.hide=[];
 const set=(k,v)=>{C[k]=v;mine=Object.assign({},mine,{[k]:v});wr(KEY,mine)};
+if(SCHOOL&&C.save==='files')C.save='link';      /* at school nothing is ever a file or a video, whatever was chosen: there's no switch for it */
 const hidden=n=>C.hide.includes(n),FILES=C.save==='files',LINK=C.save!=='none';
 const PLAYQ=/[?&]play\b/.test(location.search),keepOn=()=>LINK&&!PLAYQ;
 
@@ -113,7 +114,7 @@ function open(){const K=window.kids,el=K.el,was=JSON.stringify([C,mark]);let cha
  const d=K.dialog('the control section.',[p('for parents and teachers. it all stays in this browser, on this device.'),
   h('where is this?'),K.opts('where is this?',[['1','at home'],['school','at school']],mark==='school'?'school':'1',v=>{if(v!==(SCHOOL?'school':'1'))go(v)}),p(SCHOOL?'school starts quieter and calmer, with a shorter list of tools and only keep my song leaving the device. change anything below.':'home starts with every tool on, and asks a grown-up before anything is saved or shared. school starts quieter, calmer and shorter.'),
   h('how loud it can get'),opts('how loud it can get',[20,40,50,60,80,100].map(v=>[v,v+'%']),'vol',()=>K.apply()),p('on this device\'s speaker. saved files keep their full sound.'),
-  h('what can leave this device'),opts('what can leave this device',[['files','links, sounds and videos'],['link','keep my song only'],['none','nothing']],'save'),p('keep my song is a link and a code to scan. it holds the music only.'),
+  h('what can leave this device'),opts('what can leave this device',(SCHOOL?[]:[['files','links, sounds and videos']]).concat([['link','keep my song only'],['none','nothing']]),'save'),p((SCHOOL?'at school there are no videos, sound files or downloads. ':'')+'keep my song is a link and a code to scan. it holds the music only.'),
   h('ask a grown-up first'),opts('ask a grown-up first',[['ask','ask every time'],['open','always allow']],'share'),p('before saving, sharing or opening a file. rooms, deleting and links to other places always ask.'),
   h('the camera'),opts('the camera',onoff,'camera'),p('off, every tool still plays by tapping, or with a photo or a picture.'),
   h('the microphone'),opts('the microphone',onoff,'mic'),p('off, the ready-made sounds and the pads play instead.'),
@@ -125,7 +126,7 @@ function open(){const K=window.kids,el=K.el,was=JSON.stringify([C,mark]);let cha
   h('for teachers'),el('div',{class:'k-row'},...[['/school/teacher/','notes for the teacher'],['/school/certificates/','certificates'],['/school/pilot/','the pilot form']].map(([u,n])=>el('a',{class:'k-b',href:u,text:n}))),
   h('what this is'),el('p',{text:'every crumbs. tool, in a skin for children. no account, no adverts, no visit counting. the camera and microphone are read on this device and nothing is sent. in ensemble and one note in a band, a room sends the notes you tap to the other devices, and nothing else. a share link holds the music only. a video shows what the camera saw.'}),
   el('p',{text:'what a child makes is saved in this browser, in the same place as the grown-up tools, so either can carry on with it. the sum is a pause, not a check of age.'}),
-  el('div',{class:'k-row k-end'},K.btn('done','k-go',()=>d.kClose()),K.btn('put it back to the start','',()=>{try{localStorage.removeItem(KEY);wr(KEY,{vol:DEF.vol,share:DEF.share,save:DEF.save,camera:true,mic:true,calm:DEF.calm,gentle:false,still:DEF.still,real:true})}catch(e){}changed=true;d.kClose()}),K.btn('leave for the original crumbs.','',()=>K.leave('/crumbs/')))],
+  el('div',{class:'k-row k-end'},K.btn('done','k-go',()=>d.kClose()),K.btn('put it back to the start','',()=>{try{localStorage.removeItem(KEY);wr(KEY,{vol:DEF.vol,share:DEF.share,save:DEF.save,camera:true,mic:true,calm:DEF.calm,gentle:false,still:DEF.still,real:true})}catch(e){}changed=true;d.kClose()}),...(SCHOOL?[]:[K.btn('leave for the original crumbs.','',()=>K.leave('/crumbs/'))]))],
   {cls:'k-set k-control',end:()=>{if(changed)location.reload()}})}      /* the sound and the saving are set up as a page opens, so it opens again */
 const ACTS=[['cause','make a sound happen'],['choose','build a song by choosing'],['calm','listen to a calm loop'],['mysounds','the sounds of your classroom'],['band','one note in a band'],['faces','a face orchestra'],['story','a story in sounds'],['move','conduct the music'],['feel','feel the beat'],['copy','copy me']];
 window.kidsControl={C,SCHOOL,set,hidden,chain,dead,live,open,ACTS,ACT,still:()=>C.still};
