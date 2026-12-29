@@ -258,7 +258,9 @@ const SC7=()=>S.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
 const deg=d=>S.root+SC7()[((d%7)+7)%7]+12*Math.floor(d/7);
 const PROGS={major:[['pop',[0,4,5,3],'I V vi IV'],['sunny',[0,3,0,4],'I IV I V'],['dreamy',[0,5,3,4],'I vi IV V'],['soul',[5,3,0,4],'vi IV I V']],
  minor:[['epic',[0,5,2,6],'i VI III VII'],['moody',[0,3,4,0],'i iv v i'],['drive',[0,6,5,6],'i VII VI VII'],['film',[0,3,6,2],'i iv VII III']]};
-const prog=()=>PROGS[S.minor?'minor':'major'][S.prog%4];
+/* crumbs. for schools: the chords that go with three nursery rhymes. never in the original */
+if(window.kidsControl&&kidsControl.PILOT)PROGS.major.push(['little lamb',[0,0,4,0],'I I V I'],['old macdonald',[0,3,4,0],'I IV V I'],['hot cross buns',[0,0,0,0],'I']);
+const prog=()=>{const L=PROGS[S.minor?'minor':'major'];return L[S.prog%L.length]};
 /* a chord on a scale step, its notes kept between g3 and f#4 so the changes move smoothly */
 function chordNotes(d){return [d,d+2,d+4].map(x=>55+(((deg(x)-55)%12)+12)%12).sort((a,b)=>a-b)}
 function chordName(d){const r=deg(d),t=deg(d+2)-r,f=deg(d+4)-r;return nn(r)+(t===3&&f===6?'°':t===3?'m':'')}

@@ -599,8 +599,8 @@ $('#bsLink').onclick=async()=>{const o={v:1,bl:S.bl.map(x=>x?[x.d,x.len,x.sl?1:0
  crumbs.shareLink(await crumbs.link(o),{title:'bass maker.',text:'a bass line i made in the bass maker',toast})};
 crumbs.onLink(o=>{if(!o||!Array.isArray(o.bl)||o.bl.length!==32){toast("that link didn't open. it may have been cut short.");return}if(playing)stop();
  for(const k of LINKK)if(o[k]!=null&&typeof o[k]===typeof DEFAULT[k])S[k]=o[k];if(!SCALES[S.scale])S.scale='minor';
- S.bl=o.bl.map(x=>Array.isArray(x)&&isFinite(x[0])?{d:Math.round(x[0]),len:Math.max(1,x[1]|0),sl:x[2]?1:0,ac:x[3]?1:0}:null);S.follow=false;
- applyFx();paintGrid();paintAll();save();const t=$('#drumTg');if(t)t.setAttribute('aria-pressed',String(!!S.drums));smpReady();toast('someone sent you this bass line. press play.',4200)});
+ S.bl=o.bl.map(x=>Array.isArray(x)&&isFinite(x[0])?{d:Math.round(x[0]),len:Math.max(1,x[1]|0),sl:x[2]?1:0,ac:x[3]?1:0}:null);S.follow=false;S.groove='';
+ applyFx();buildGrid();paintAll();save();const t=$('#drumTg');if(t)t.setAttribute('aria-pressed',String(!!S.drums));smpReady();toast('someone sent you this bass line. press play.',4200)});
 takeFromDrums();
 {const v=window.dcKey&&dcKey.get();if(S.follow&&v&&v.from!=='bass maker'&&!studioMatches(v))matchStudio(v,true)}
 smpReady(); /* a recorded bass chosen last time: fetch it now, so the first note is the real one */

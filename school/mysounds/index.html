@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en-GB" class="kids" data-cat="play" data-size="middle" data-look="bright">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>play the sounds of your classroom · crumbs. for children</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fff6e9">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/crumbs.css"><link rel="stylesheet" href="/children/kids.css">
+  <script>try{if(!sessionStorage.getItem('cr-kids'))sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
+  <script src="/children/pics.js"></script><script src="/children/control.js"></script><script src="/children/kids.js"></script>
+  <script src="/sounds/lib.js"></script>
+  <script src="/crumbs-samples.js"></script>
+  <script src="/studio-sounds.js"></script>
+  <style>
+    .top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+    .rec { min-height: 150px; background: var(--berry); position: relative; overflow: hidden; }
+    .rec .fill { position: absolute; left: 0; bottom: 0; height: 10px; width: 0; background: var(--ink); }
+    .rec.on { background: var(--k-a); color: var(--k-onink); }
+    .ready { min-height: 150px; background: var(--paper); font-size: 20px; }
+    .list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .snd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
+    .snd .sd-big { min-height: 96px; }
+    .snd .del { min-width: 96px; font-size: 18px; }
+    .keys { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .keys button { min-height: 72px; font-size: 18px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font-family: inherit; cursor: pointer; touch-action: manipulation; }
+    .keys button:active, .keys button.hit, .steps button.now { background: var(--ink); color: var(--paper); }
+    .steps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+    .steps button { min-height: 56px; border: 2px solid var(--ink); background: var(--paper); cursor: pointer; touch-action: manipulation; }
+    .steps button[aria-pressed=true] { background: var(--tint); box-shadow: inset 0 0 0 6px var(--ink); }
+    .steps button.now { outline: 3px solid var(--brick); outline-offset: -3px; }
+    .note { font-size: 15px; color: var(--muted); margin: 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 520px) { .top { grid-template-columns: 1fr; } .ready { min-height: 64px; } .snd .del { min-width: 72px; } }
+  </style>
+</head>
+<body data-send="mysounds">
+  <main>
+    <div class="top">
+      <button type="button" class="sd-big rec" id="rec"><span id="recT">record.</span><small id="recS">make a sound for two seconds.</small><span class="fill" id="fill" aria-hidden="true"></span></button>
+      <button type="button" class="sd-big ready" id="ready">or use ready sounds.<small>a clap, a block and a bell.</small></button>
+    </div>
+    <p class="note" id="micNote">the microphone is used only while you record, on this device. the sounds stay in this page and go when you close it.</p>
+    <ul class="list" id="list" aria-label="your sounds"></ul>
+    <div class="sd-row" id="loopRow" hidden><button type="button" class="sd-btn go" id="loop">play the pattern.</button><button type="button" class="sd-btn" id="delAll">delete every sound.</button></div>
+    <div class="sd-row" id="delRow" hidden><button type="button" class="sd-btn" id="delAll2">delete every sound.</button></div>
+  </main>
+  <script src="/school/send.js"></script>
+  <script>
+  (function(){
+    const S=window.SEND,SND=window.dcSounds,$=S.$,$$=S.$$;
+    const MAX=4,SC=[0,2,4,7,9],NAMES=['do','re','mi','so','la'];
+    let sounds=[],lvl=0,busy=false,n=0,loopOn=false,loopT=0,step=0,next=0;
+    const TINT=['var(--peach)','var(--leaf)','var(--grape)','var(--sky)'];
+    /* how high a sound is: autocorrelation on a slice after its start. null if it has no clear pitch (a clap, a tap) */
+    function pitch(d,sr){const n=Math.min(2048,d.length-1);if(n<512)return null;let best=0,bl=0;let e=0;for(let i=0;i<n;i++)e+=d[i]*d[i];if(e<1e-4)return null;
+      for(let lag=Math.floor(sr/1000);lag<Math.floor(sr/80);lag++){let s=0;for(let i=0;i+lag<n;i++)s+=d[i]*d[i+lag];if(s>best){best=s;bl=lag}}return best/e>.55?sr/bl:null}
+    /* cut the silence before, keep 1.5 s at most, even out the loudness, fade the end */
+    function tidy(d,sr){const th=[.02,.04,.08][S.sens()];let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));if(pk<th)return null;
+      let a=0;while(a<d.length&&Math.abs(d[a])<pk*.2)a++;a=Math.max(0,a-Math.floor(sr*.01));const len=Math.min(d.length-a,Math.floor(sr*1.5)),o=new Float32Array(len);
+      for(let i=0;i<len;i++)o[i]=d[a+i]*(.85/pk);const f=Math.min(len,Math.floor(sr*.25));for(let i=0;i<f;i++)o[len-1-i]*=i/f;return o}
+    function add(d,sr,name){const {c}=S.audio(),b=c.createBuffer(1,d.length,sr);b.copyToChannel?b.copyToChannel(d,0):b.getChannelData(0).set(d);
+      const hz=pitch(d.subarray(Math.floor(sr*.03)),sr);let rate=1;if(hz){const m=12*Math.log2(hz/261.63),oct=Math.floor(m/12)*12,pc=m-oct,near=oct+[...SC,12].reduce((a,s)=>Math.abs(pc-s)<Math.abs(pc-a)?s:a,0);rate=Math.pow(2,(near-m)/12)}
+      if(sounds.length>=MAX)sounds.shift();sounds.push({id:++n,b,rate,name:name||'sound '+n,steps:[1,0,0,0,1,0,0,0].map((x,i)=>sounds.length===0?x:i===sounds.length*2?1:0)});paint();play(sounds[sounds.length-1],0);S.win(1)}
+    function play(s,deg,t){const {c,out}=S.audio(),src=c.createBufferSource(),g=c.createGain();src.buffer=s.b;src.playbackRate.value=s.rate*Math.pow(2,(SC[deg]||0)/12);g.gain.value=.9;src.connect(g);g.connect(out);src.start(t||c.currentTime+.005)}
+    /* the microphone is asked for only when record is pressed. if it can't be used, say why in plain words and point at the ready sounds */
+    function micWords(e){const n=e&&e.name;
+      if(n==='NotAllowedError'||n==='SecurityError')return 'the microphone is turned off for this page, so nothing was recorded. press use ready sounds to play with a clap, a block and a bell.';
+      if(n==='NotFoundError'||n==='OverconstrainedError'||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return 'there\'s no microphone on this device. press use ready sounds to play with a clap, a block and a bell.';
+      if(n==='NotSupportedError'||n==='TypeError')return 'this browser can\'t use the microphone here. press use ready sounds to play with a clap, a block and a bell.';
+      if(n==='NotReadableError'||n==='AbortError')return 'the microphone is busy in another app. close it and press record again, or press use ready sounds.';
+      return 'the microphone didn\'t start. press record to try again, or press use ready sounds.'}
+    async function record(){if(busy)return;busy=true;const {c}=S.audio();let stream=null,tp=null;const chunks=[];
+      try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
+      catch(e){busy=false;S.say(micWords(e));$('#ready').focus();return}
+      const src=c.createMediaStreamSource(stream);tp=await SND.tap(c,src,(L)=>chunks.push(L));tp.on(true);
+      $('#rec').classList.add('on');$('#recT').textContent='listening…';$('#recS').textContent='make your sound now.';S.say('listening. make your sound now.',false);
+      const fill=$('#fill'),t0=performance.now();const anim=()=>{const f=Math.min(1,(performance.now()-t0)/2000);fill.style.width=(f*100)+'%';if(f<1&&busy)requestAnimationFrame(anim)};anim();
+      await new Promise(r=>setTimeout(r,2000));tp.on(false);tp.off();stream.getTracks().forEach(t=>t.stop());
+      $('#rec').classList.remove('on');fill.style.width='0';$('#recT').textContent='record.';$('#recS').textContent='make a sound for two seconds.';busy=false;
+      const len=chunks.reduce((a,x)=>a+x.length,0),d=new Float32Array(len);let o=0;for(const x of chunks){d.set(x,o);o+=x.length}
+      const t=tidy(d,c.sampleRate);if(!t){S.say('that was very quiet. try again a bit closer, or louder.');return}add(t,c.sampleRate)}
+    /* ready sounds: made by the same engine as the tools, so the activity works with no microphone at all */
+    async function ready(){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,sr=44100;
+      for(const [k,name] of [['cp','clap'],['rs','block'],['bell','bell']]){const oc=new O(1,sr,sr);if(k==='bell')SND.lead(oc,oc.destination,'musicbox',0,.8,72,.9);else SND.drum(oc,oc.destination,k,0,.9);
+        const b=await oc.startRendering();const t=tidy(b.getChannelData(0).slice(),sr);if(t)add(t,sr,name)}}
+    function paint(){const L=$('#list');L.innerHTML='';
+      sounds.forEach((s,i)=>{const li=document.createElement('li');li.className='snd';li.style.setProperty('--tint',TINT[i%4]);
+        li.innerHTML='<button type="button" class="sd-big" style="background:'+TINT[i%4]+'">play '+S.esc(s.name)+'.</button><button type="button" class="sd-btn del">delete.</button>'+
+          (lvl>=1?'<div class="keys" role="group" aria-label="'+S.esc(s.name)+' as a tune">'+NAMES.map((x,d)=>'<button type="button" data-d="'+d+'">'+x+'</button>').join('')+'</div>':'')+
+          (lvl>=2?'<div class="steps" role="group" aria-label="'+S.esc(s.name)+' in the pattern">'+s.steps.map((on,j)=>'<button type="button" data-j="'+j+'" aria-pressed="'+!!on+'" aria-label="beat '+(j+1)+'"></button>').join('')+'</div>':'');
+        S.press(li.firstChild,()=>{play(s,0);S.win(1)});
+        li.querySelector('.del').onclick=()=>{sounds=sounds.filter(x=>x!==s);paint();S.say(s.name+' is deleted.')};
+        $$('[data-d]',li).forEach(b=>S.press(b,()=>{play(s,+b.dataset.d);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);S.win(1)},{guard:false}));
+        $$('[data-j]',li).forEach(b=>b.onclick=()=>{const j=+b.dataset.j;s.steps[j]=s.steps[j]?0:1;b.setAttribute('aria-pressed',String(!!s.steps[j]));if(s.steps[j])play(s,0)});
+        L.append(li)});
+      $('#loopRow').hidden=!(lvl>=2&&sounds.length);$('#delRow').hidden=!(lvl<2&&sounds.length);if(!sounds.length&&loopOn)loop()}
+    function tick(){const {c}=S.audio(),sp=60/96/2;while(next<c.currentTime+.1){const j=step%8;sounds.forEach(s=>{if(s.steps[j])play(s,0,next)});const jj=j;setTimeout(()=>$$('.steps').forEach(r=>[...r.children].forEach((b,x)=>b.classList.toggle('now',x===jj))),Math.max(0,(next-c.currentTime)*1000));next+=sp;step++}}
+    function loop(){loopOn=!loopOn;clearInterval(loopT);$('#loop').textContent=loopOn?'stop the pattern.':'play the pattern.';if(loopOn){const {c}=S.audio();step=0;next=c.currentTime+.05;tick();loopT=setInterval(tick,25);S.win(2)}else $$('.steps button').forEach(b=>b.classList.remove('now'))}
+    const delAll=()=>{sounds=[];paint();S.say('every sound is deleted.')};
+    S.press($('#rec'),record);S.press($('#ready'),ready);$('#loop').onclick=loop;$('#delAll').onclick=delAll;$('#delAll2').onclick=delAll;
+    /* record always shows. with no microphone at all it says so, and so does pressing it */
+    if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('#micNote').textContent='this device doesn\'t seem to have a microphone. record will say so; the ready sounds always work.'}
+    S.onLevel(i=>{lvl=i;if(loopOn)loop();paint();S.instruct(i===2?'tap the beats.':i===1?'play it as a tune.':(window.schoolMicOn&&!window.schoolMicOn()?'press ready sounds, then play.':'record, then play.'))});
+    /* keep my song: the pattern only. the recordings never leave this device, so at home it plays on the ready sounds */
+    S.keepable(()=>sounds.length?{v:1,p:sounds.map(s=>s.steps.join(''))}:null);
+    const k=S.kept();if(k&&Array.isArray(k.p)){ready().then(()=>{k.p.slice(0,3).forEach((r,i)=>{if(sounds[i]&&/^[01]{8}$/.test(r))sounds[i].steps=r.split('').map(Number)});if(S.unlocked()>=2)S.setLevel(2),lvl=2;paint();S.say('your pattern is back, on the ready sounds. your own recordings stayed at school.')})}
+  })();
+  </script>
+  <script src="/crumbs-access.js" defer></script>
+</body>
+</html>

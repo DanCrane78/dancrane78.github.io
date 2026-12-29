@@ -23,7 +23,7 @@
 /* crumbs. for children (/children/): a tab that came in that way gets the children's skin on the same tool. any other tab never loads it.
    opening the original crumbs. page puts the tab back to normal. see children/kids.js */
 try{if(/\/crumbs\/(\?.*)?$/.test(document.referrer))sessionStorage.removeItem('cr-kids');
- if(sessionStorage.getItem('cr-kids')==='1'&&document.readyState==='loading'&&!window.kids)document.write('<link rel="stylesheet" href="/children/kids.css"><script src="/children/pics.js"><\/script><script src="/children/kids.js"><\/script>')}catch(e){}
+ if(sessionStorage.getItem('cr-kids')&&document.readyState==='loading'&&!window.kids)document.write('<link rel="stylesheet" href="/children/kids.css"><script src="/children/pics.js"><\/script><script src="/children/control.js"><\/script><script src="/children/kids.js"><\/script>')}catch(e){}
 (function(){
 'use strict';
 if(window.crumbs)return;

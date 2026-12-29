@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en-GB" class="kids" data-cat="play" data-size="middle" data-look="bright">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>play in a face orchestra · crumbs. for children</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fff6e9">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/crumbs.css"><link rel="stylesheet" href="/children/kids.css">
+  <script>try{if(!sessionStorage.getItem('cr-kids'))sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
+  <script src="/children/pics.js"></script><script src="/children/control.js"></script><script src="/children/kids.js"></script>
+  <script src="/sounds/lib.js"></script>
+  <script src="/crumbs-samples.js"></script>
+  <script src="/studio-sounds.js"></script>
+  <style>
+    .parts .sd-big { flex: 1 1 120px; min-height: 80px; font-size: 22px; }
+    .parts .sd-big[aria-pressed=true] { box-shadow: inset 0 0 0 6px var(--ink); }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; flex: 1; }
+    .play { min-height: 180px; transition: background-color .2s; }
+    .play.hit { background: var(--ink) !important; color: var(--paper); }
+    .side { display: grid; gap: 12px; align-content: start; }
+    .higher { min-height: 100px; background: var(--sun); }
+    .cam { position: relative; border: 3px solid var(--ink); }
+    .cam video { display: block; width: 100%; transform: scaleX(-1); }
+    .bars { display: grid; gap: 6px; }
+    .bar { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); align-items: center; gap: 8px; font-size: 16px; }
+    .bar i { display: block; height: 18px; border: 2px solid var(--ink); position: relative; }
+    .bar i b { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--tint); }
+    .bar i s { position: absolute; top: -4px; bottom: -4px; width: 3px; background: var(--brick); }
+    .pulse { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--ink); display: inline-block; vertical-align: middle; }
+    .pulse.on { background: var(--ink); }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) { .stage { grid-template-columns: 1fr; } .play { min-height: 150px; } }
+  </style>
+</head>
+<body data-send="faces">
+  <main>
+    <div class="sd-row parts" role="group" aria-label="your part">
+      <button type="button" class="sd-big" data-part="choir" style="background:var(--grape)" aria-pressed="true">choir.</button>
+      <button type="button" class="sd-big" data-part="bells" style="background:var(--sun)" aria-pressed="false">bells.</button>
+      <button type="button" class="sd-big" data-part="bass" style="background:var(--leaf)" aria-pressed="false">bass.</button>
+      <button type="button" class="sd-big" data-part="drum" style="background:var(--peach)" aria-pressed="false">drum.</button>
+    </div>
+    <div class="stage">
+      <button type="button" class="sd-big play" id="play"><span id="playT">play.</span><small id="playS">or open your mouth, with the camera on.</small></button>
+      <div class="side">
+        <button type="button" class="sd-big higher" id="higher" hidden>higher.<small>or raise your eyebrows.</small></button>
+        <p id="beat" hidden><span class="pulse sd-anim" id="pulse"></span> notes land on the beat.</p>
+        <div class="sd-row"><button type="button" class="sd-btn" id="camBtn">play with my face (camera).</button></div>
+        <p class="sd-cam" id="camNote">optional. the camera reads your mouth and eyebrows on this device only. nothing is recorded, saved or sent, and it never follows your eyes.</p>
+        <div class="cam" id="cam" hidden><video id="vid" playsinline muted></video></div>
+        <div class="bars" id="bars" hidden aria-hidden="true">
+          <div class="bar">mouth <i><b id="bm"></b><s id="tm"></s></i></div>
+          <div class="bar" id="browBar">eyebrows <i><b id="bb"></b><s id="tb"></s></i></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="/school/send.js"></script>
+  <script>
+  (function(){
+    const S=window.SEND,SND=window.dcSounds,$=S.$,$$=S.$$;
+    /* every device is in c major pentatonic, so a whole room of faces always sounds together */
+    const SC=[0,2,4,7,9],BASE={choir:60,bells:72,bass:36,drum:0};
+    let part='choir',lvl=0,deg=0,high=false,stopCam=null,mouthOn=false,browOn=false,played=[],lastT=0,ti=0;
+    const JAW=[.22,.35,.5],BROW=[.3,.45,.6];
+    function sound(t){const {c,out}=S.audio(),m=BASE[part]+SC[deg%5]+(high?12:0);
+      if(part==='choir')SND.lead(c,out,'ooh',t,t+1.1,m,.7);
+      else if(part==='bells')SND.lead(c,out,'musicbox',t,t+.8,m,.75);
+      else if(part==='bass'){SND.lead(c,out,'marimba',t,t+.6,m+12,.7);SND.pad(c,out,t,t+.9,[m],.6,.2)}
+      else SND.drum(c,out,high?'sd':['bd','lt','mt','ht','bd'][deg%5],t,.85)}
+    /* in time: the next eighth note at 90 beats a minute */
+    let grid0=0;function when(){const {c}=S.audio();if(lvl<2)return c.currentTime+.005;const e=60/90/2;if(!grid0)grid0=c.currentTime;const n=Math.ceil((c.currentTime-grid0+.02)/e);return grid0+n*e}
+    function play(){const {c}=S.audio(),t=when();sound(t);const el=$('#play');ti=(ti+1)%S.TINTS.length;el.style.backgroundColor=S.TINTS[ti];el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),140);
+      const now=performance.now();played.push([deg,high?1:0,lastT?Math.min(4000,Math.round(now-lastT)):0]);lastT=now;
+      if(lvl===0)deg=(deg+2)%5;else if(!high)deg=(deg+1)%5;if(played.length>48)played.shift();S.win(1)}
+    function higher(on){high=on==null?!high:on;$('#higher').setAttribute('aria-pressed',String(high));$('#higher').firstChild.textContent=high?'lower.':'higher.'}
+    S.press($('#play'),play);S.press($('#higher'),()=>{higher();S.say(high?'higher.':'lower.',false)});
+    S.keys({any:play,ArrowUp:()=>lvl>=1&&higher(true),ArrowDown:()=>lvl>=1&&higher(false),claim:true});
+    $$('[data-part]').forEach(b=>S.press(b,()=>{part=b.dataset.part;$$('[data-part]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.documentElement.style.setProperty('--tint',b.style.background);$('#play').style.backgroundColor=b.style.background;const {c}=S.audio();sound(c.currentTime+.01);S.say('you play the '+part+'.')}));
+    /* the metronome dot for in time */
+    setInterval(()=>{if(lvl<2||!grid0)return;const {c}=S.audio(),b=60/90,ph=((c.currentTime-grid0)%b)/b;$('#pulse').classList.toggle('on',ph<.15)},40);
+    $('#camBtn').onclick=async()=>{if(stopCam){stopCam();stopCam=null;$('#cam').hidden=true;$('#bars').hidden=true;$('#camBtn').textContent='play with my face (camera).';return}
+      $('#camBtn').textContent='starting the camera…';$('#cam').hidden=false;$('#bars').hidden=false;S.audio();
+      try{stopCam=await S.camera('face',$('#vid'),res=>{const bs=res&&res.faceBlendshapes&&res.faceBlendshapes[0];if(!bs)return;const v={};for(const x of bs.categories)v[x.categoryName]=x.score;
+          const jaw=v.jawOpen||0,brow=Math.max(v.browInnerUp||0,((v.browOuterUpLeft||0)+(v.browOuterUpRight||0))/2),j=JAW[S.sens()],bt=BROW[S.sens()];
+          $('#bm').style.width=Math.min(100,jaw*100)+'%';$('#tm').style.left=(j*100)+'%';$('#bb').style.width=Math.min(100,brow*100)+'%';$('#tb').style.left=(bt*100)+'%';
+          if(!mouthOn&&jaw>j){mouthOn=true;play()}else if(mouthOn&&jaw<j*.6)mouthOn=false;
+          if(lvl>=1){if(!browOn&&brow>bt){browOn=true;higher(true)}else if(browOn&&brow<bt*.7){browOn=false;higher(false)}}});
+        $('#camBtn').textContent='stop the camera.';S.say('the camera is on. open your mouth to play.')}
+      catch(e){$('#cam').hidden=true;$('#bars').hidden=true;$('#camBtn').textContent='play with my face (camera).';S.say('the camera didn\'t start. the big button plays just the same.')}};
+    const camOff=!!(window.schoolSettings&&window.schoolSettings.get().camera===false);
+    /* the teacher hid the camera: no camera words at all. a device with no camera says so */
+    if(camOff){$('#camBtn').hidden=true;$('#camNote').textContent='the big button plays every part.';$('#playS').textContent='';$('#higher small').textContent=''}
+    else if(!S.camOK()){$('#camBtn').hidden=true;$('#camNote').textContent='no camera here. the big button plays every part.'}
+    S.onLevel(i=>{lvl=i;$('#higher').hidden=i<1;$('#browBar').hidden=i<1;$('#beat').hidden=i<2;grid0=0;if(i<1)higher(false);S.instruct(i===0?(camOff?'press to sing.':'move your face.'):i===1?(camOff?'play, then higher.':'mouth, then eyebrows.'):'play on the beat.')});
+    S.keepable(()=>played.length?{v:1,p:part,n:played}:null);
+    const k=S.kept();if(k&&Array.isArray(k.n)){if(BASE[k.p]!=null){part=k.p;const b=$('[data-part="'+part+'"]');$$('[data-part]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
+      const sd=$('.sd-row.parts');const r=document.createElement('button');r.type='button';r.className='sd-btn go';r.textContent='play what was kept.';sd.after(r);
+      r.onclick=()=>{let t=0;for(const [d,h,dt] of k.n.slice(0,48)){t+=Math.min(4000,dt|0);setTimeout(()=>{deg=d%5;high=!!h;const {c}=S.audio();sound(c.currentTime+.01)},t+80)}}}
+  })();
+  </script>
+  <script src="/crumbs-access.js" defer></script>
+</body>
+</html>

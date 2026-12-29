@@ -2154,6 +2154,17 @@ function demoSong(){S.name='demo song';S.key=21;const D=S.layers[0],a=D.pats[0],
  S.song={clips:[{l:3,p:0,bar:0,len:12},{l:2,p:0,bar:0,len:12},{l:0,p:0,bar:2,len:3},{l:0,p:1,bar:5,len:1},{l:1,p:0,bar:4,len:8},{l:0,p:0,bar:6,len:5},{l:0,p:1,bar:11,len:1},{l:4,p:0,bar:8,len:4}],bars:32,loop:{a:4,b:8,on:false},start:0};S.mode='song'}
 
 
+/* crumbs. for schools: a whole nursery rhyme as the song that opens: the tune, its chords, a low bass and the demo's drums. never in the original */
+if(window.kidsControl&&kidsControl.PILOT&&window.rhymes)window.dmRhyme=async(k,quiet)=>{if(!rhymes.has(k))return;if(playing)stop();
+ if(!quiet){try{const id='k'+Date.now().toString(36);await IDB.put('kits',id,{id,name:((S.name||'untitled')+' (before the rhyme)').toLowerCase(),date:Date.now(),state:snap()});renderKits()}catch(e){}push()}
+ await demo();S.name=rhymes.name(k);S.key=0;S.bpm=rhymes.bpm;S.swing=50;const C=rhymes.chords(k),N=C.length,CH={c:[60,64,67],f:[60,65,69],g:[59,62,67]},LO={c:36,f:41,g:43},clips=[];
+ const part=(l,syn,title,bar)=>{const L=S.layers[l],seen=[];L.syn=syn;L.pats=[];for(let b=0;b<N;b++){const notes=bar(b),key=JSON.stringify(notes);let i=seen.indexOf(key);if(i<0){i=seen.length;seen.push(key);const p=newPat(PNAMES[i]);p.notes=notes;p.t=title;L.pats.push(p)}const c=clips[clips.length-1];if(c&&c.l===l&&c.p===i&&c.bar+c.len===b)c.len++;else clips.push({l,p:i,bar:b,len:1})}L.pi=0};
+ part(4,{pre:'lead',oct:60,vol:.6,rs:.25},'tune',b=>rhymes.notes(k).filter(x=>x.m!=null&&x.b>=b*4&&x.b<b*4+4).map(x=>({s:Math.round((x.b-b*4)*4),n:x.m+12,l:Math.max(1,Math.round(x.len*4)-(x.len>=1?1:0)),v:100})));
+ part(3,{pre:'pad',oct:48,vol:.45,rs:.45},'chords',b=>C[b].flatMap((r,h)=>CH[r].map(n=>({s:h*8,n:n-12,l:16/C[b].length,v:76}))));
+ part(1,{pre:'sub',oct:36,vol:.8,rs:0},'bass',b=>C[b].flatMap((r,h)=>(C[b].length>1?[h*8]:[0,8]).map(s=>({s,n:LO[r],l:6,v:100}))));
+ S.layers[0].pats[0].t='beat';clips.push({l:0,p:0,bar:0,len:N});S.song={clips,bars:32,loop:{a:0,b:N,on:true},start:0};S.mode='song';
+ if(!quiet){await afterLoad(true);toast(rhymes.name(k)+'. press play. what you had is saved in your kits.',4000)}};
+
 /* ---------- writing patterns into the song (used when a beat or kit arrives from the drum machine or sampler) ---------- */
 function aiWrite(l,bars,at,keep,label,title){const L=S.layers[l],uniq=[],map=[];
  for(const bp of bars){const k=JSON.stringify(bp);let i=uniq.findIndex(u=>u.k===k);if(i<0){uniq.push({k,bp});i=uniq.length-1}map.push(i)}
@@ -2225,7 +2236,7 @@ async function takeBeat(){if(HOST)return;const from=new URLSearchParams(location
 async function boot(){foldInit();try{if(matchMedia('(max-width:600px)').matches)$('#gridDet').open=false}catch(e){}if(HOST){HOSTEL.classList.add('hosted');await HOST.ready;S=newState();S.bpm=HOST.bpm();const st=HOST.state();if(st&&st.layers){S=JSON.parse(JSON.stringify(st));S.bpm=HOST.bpm();await afterLoad(true)}}
  renderAll();renderFsKey();renderFind();seg('fsKind','all');{let t='pk',pk='';try{t=localStorage.getItem('dc-s-tab')||'pk';pk=localStorage.getItem('dc-s-pk')||''}catch(e){}renderPk();if(pk&&BPK.some(P=>P.id===pk)){$('#pkSel').value=pk;renderPk()}setTab(t)}let k=null;try{k=await IDB.get('kits','_current')}catch(e){}
  if(HOST){}else if(k&&k.state){try{S=JSON.parse(k.state);await afterLoad(true)}catch(e){S=newState()}}
- else{try{await demo();demoSong()}catch(e){console.error(e);S=newState()}renderAll();autosave();hello()}
+ else{try{await demo();demoSong();if(window.dmRhyme)await dmRhyme(rhymes.pick(),true)}catch(e){console.error(e);S=newState()}renderAll();autosave();hello()}
  renderKits();renderCredits();prewarm();smpLoad();takeBeat()}
 boot().finally(function(){window.dcReady&&dcReady();window.crumbs&&crumbs.release()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()});window.addEventListener('pagehide',()=>autosave());
