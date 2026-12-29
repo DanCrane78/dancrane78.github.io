@@ -1,0 +1,250 @@
+/* crumbs. for children: the same tools in a friendlier skin. nothing here changes how a tool works, what it saves or what a link holds.
+   how it gets in: /children/ sets sessionStorage cr-kids=1 for this tab, and crumbs-share.js (on every tool page) then loads this file.
+   without that mark this file is never fetched and the originals are exactly as they were.
+   what it adds on a tool page: the colours and sizes (kids.css), a how-to card, three layers (play / more choices / keep it),
+   a grown-up gate on anything that leaves the tool, a plain question before the camera or microphone, and switch scanning.
+   settings: localStorage cr-kids. dwell, contrast and less movement stay in crumbs-access.js, shared with every tool. */
+(function(){'use strict';
+if(window.kids)return;
+const H=document.documentElement,ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
+const path=location.pathname,TOOL=(path.match(/^\/([a-z]+)\//)||[])[1]||'';
+
+/* ---------- every tool: category, name, one line, how to start, and which parts wait under "more choices" ----------
+   more: selectors. anything a tool shows that isn't named here is on the play layer, so a new control can never go missing.
+   gate: extra button ids that make a file or open a room. the usual ones are found by their words. */
+const SECT='#crmain .right>section.step';
+const T={
+ greysunday:{t:'peach',c:'fun',n:'grey sunday',s:'a drum machine made of kettles and bins',h:['press play.','tap squares to add sounds.','try another beat.'],more:['#crmain .wrap>section:nth-of-type(2)'],gate:['rec']},
+ ensemble:{t:'sky',u:'needs the internet',c:'fun',n:'ensemble',s:'lots of phones, one band',h:['type the room code, or play on your own.','pick a part.','tap to play. it all fits.'],gate:['goCond','cNew']},
+ facekit:{t:'sun',u:'camera, or tap',c:'fun',n:'facekit',s:'play the drums with your face',h:['open the camera.','wink, open your mouth, lift your eyebrows.','or tap the pads.'],more:[SECT]},
+ voice:{t:'berry',u:'microphone, if you want',c:'fun',n:'ooh',s:'turn any sound into notes',h:['pick a sound, or record one.','tap the keys to play it.','try chipmunk or giant.'],more:['#crmain .grid>.card','#crmain .wrap>section:nth-of-type(3)'],gate:['rec']},
+ doodle:{t:'leaf',c:'fun',n:'melody doodle',s:'draw a line, hear a tune',h:['draw a line with your finger.','press play.','high up is a high note.'],more:['#crmain .grid>.card'],gate:['rec']},
+ postcard:{t:'sky',u:'camera, if you want',c:'fun',n:'postcard',s:'hear what a place sounds like',h:['pick a picture, or point the camera.','listen.','pick another place.'],more:[SECT]},
+ tape:{t:'peach',c:'fun',n:'1925',s:'make music sound very, very old',h:['press play.','pick an old machine.','hear it change.'],more:['#crmain .wrap>section:nth-of-type(3)','#crmain .help']},
+ theremin:{t:'grape',u:'camera, or a finger',c:'fun',n:'hand theremin',s:'play music in thin air',h:['open the camera and wave, or use a finger.','up is a higher note.','pinch to hold a note.'],more:[SECT]},
+ colours:{t:'berry',u:'camera, or a photo',c:'fun',n:'colours',s:'every colour is an instrument',h:['point the camera at something bright.','or pick a photo.','listen to the colours.'],more:[SECT]},
+ wobble:{t:'leaf',u:'tips with the phone',c:'fun',n:'wobble',s:'tip the phone, wobble the bass',h:['press start.','hold your thumb on the pad.','tip the phone slowly.'],more:[SECT]},
+ beatbox:{t:'sun',u:'microphone, or tap',c:'fun',n:'beatbox',s:'say boots and cats, hear drums',h:['turn the microphone on.','say boots, cats, boots, cats.','or tap the pads.'],more:[SECT]},
+ drums:{t:'leaf',c:'music',n:'drum machine',s:'tap squares, make a beat',h:['press play.','tap a square to add a drum.','tap it again to take it away.'],more:['.top #dcTheme','#ez .ez-tempo','#ez .ez-feel','#ezGroove','#ez .ez-more'],head:[['#ezGroove']]},
+ bass:{t:'sky',c:'music',n:'bass maker',s:'low, round, rumbly notes',h:['pick a sound.','press play.','tap the grid to add notes.'],more:['#crmain .grid>.card','#daw'],gate:['rec']},
+ pads:{t:'peach',c:'music',n:'soft chords',s:'big, soft sounds under your fingers',h:['hold a key down.','slide to another one.','pick a new sound.'],more:['#crmain .grid>.card','#daw'],gate:['rec']},
+ sampler:{t:'sun',u:'microphone, if you want',c:'music',n:'sampler',s:'any sound, on sixteen pads',h:['tap the pads.','press play to hear the demo.','record your own sound.'],more:['#crmain .find','#crmain .cols','#crmain .wrap>.card','#crmain .two']},
+ songmaker:{t:'berry',c:'music',n:'tiny song',s:'put a whole song together',h:['press play to hear the song.','tap a space to add a part.','change the pads.'],more:['#crmain .wave','#crmain .find','#crmain .cols','#crmain .wrap>.card:not(.song)','#crmain .two']},
+ jam:{t:'grape',c:'music',n:'the band',s:'four players, and you\'re in charge',h:['press play.','switch players on and off.','try fill and breakdown.'],more:['#crmain .grid>.card'],gate:['rec']},
+ chop:{t:'grape',c:'mangle',n:'flip',s:'cut a song up and play the bits',h:['tap the pads.','press flip it.','press it again.'],gate:['saveWav']},
+ fx:{t:'berry',c:'mangle',n:'next door\'s party',s:'bend a song with your finger',h:['press play.','slide around the square.','try scratched cd.'],more:['#crmain .help'],gate:['recBtn']},
+ hues:{t:'sky',c:'mangle',n:'hues',s:'see a song as colours',h:['try girl and clown.','watch the colours.','put your finger on them.'],more:[SECT]},
+ song:{t:'sun',c:'song',n:'make a song',s:'six steps to a whole song',h:['listen to the bit you\'ve got.','keep it, change it or press surprise me.','press that\'ll do for the next step.']}
+};
+const CATS=[['fun','just for fun'],['music','make music'],['mangle','mangle a song']];
+const WORDS=[['beat','the pattern the drums play, again and again.'],['bpm or tempo','how fast the music goes.'],['bar','one count of four: 1, 2, 3, 4.'],['key','the family of notes that sound right together.'],['swing','makes the beat bouncy instead of straight.'],['kick','the deep boom drum.'],['snare','the sharp crack drum.'],['hats','the tiny cymbals that go tss.'],['bass','the low notes you can feel.'],['chord','a few notes played at the same time.'],['pad','a long, soft sound. or a square you tap.'],['loop','music that goes round and round.'],['sample','a little recording of a sound.'],['filter','makes a sound darker or brighter.'],['echo','the sound comes back, quieter.'],['mix','how loud each part is.'],['midi','notes for another music app or keyboard.'],['wav','a sound file you can keep.']];
+/* a few headings say what they mean, next to the real word */
+const GLOSS={tempo:'how fast it goes',key:'notes that fit together','key and mood':'notes that fit, happy or sad',space:'how big the room sounds',colour:'dark or bright',length:'long or short notes',wobble:'wub wub wub','the shape: drag the dots':'how the sound starts and ends','sound one':'the first sound','sound two':'mix in another',extras:'little added sounds','the room':'echo and rain','how high':'up high or down low','how low':'deep or deeper','wear it in':'make it older','mix.':'how loud each part is','master.':'the whole song at once','notes.':'draw the notes','keep time.':'a click to help you','your hum.':'hum a tune, get a bass','nudge it.':'change how it feels','the chords.':'the notes it plays','2. play it':'tap the keys','3. chop it':'cut it into bits'};
+
+/* ---------- settings ---------- */
+const KEY='cr-kids',DEF={size:'middle',look:'',big:false,scan:0,scanMs:1600,speak:false,vol:100,share:'ask'};
+let S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* nothing chosen yet: dark if the device is, as the tools themselves do */
+const look=()=>S.look||(matchMedia('(prefers-color-scheme: dark)').matches?'night':'bright');
+function apply(){H.classList.add('kids');H.dataset.size=S.size;H.dataset.look=look();H.toggleAttribute('data-bigb',!!S.big);H.dataset.cat=T[TOOL]?T[TOOL].c:/^\/children\/play\//.test(path)?'play':'song';if(T[TOOL])H.dataset.tool=TOOL;for(const g of CAPS.values())g.gain.value=S.vol/100;scanSet()}
+const el=(t,a,...k)=>{const e=document.createElement(t);for(const i in a||{}){if(i==='text')e.textContent=a[i];else if(i==='html')e.innerHTML=a[i];else if(i.startsWith('on'))e[i]=a[i];else if(a[i]!==false&&a[i]!=null)e.setAttribute(i,a[i])}e.append(...k);return e};
+const pic=(k,cls)=>'<svg class="k-pic '+(cls||'')+'" viewBox="0 40 400 420" aria-hidden="true" focusable="false">'+((window.kidsPics||{})[k]||'')+'</svg>';
+const go=(url)=>{location.href=url};
+
+/* ---------- volume: a ceiling a grown-up can set. it sits after the tool, so files, videos and links are never quieter ---------- */
+const CAPS=new Map();
+if(window.AudioNode&&window.AudioDestinationNode){const oc=AudioNode.prototype.connect,od=AudioNode.prototype.disconnect;
+ const live=d=>d instanceof AudioDestinationNode&&!(window.OfflineAudioContext&&d.context instanceof OfflineAudioContext);
+ const cap=d=>{let g=CAPS.get(d.context);if(!g){g=d.context.createGain();g.gain.value=S.vol/100;oc.call(g,d);CAPS.set(d.context,g)}return g};
+ AudioNode.prototype.connect=function(d,...r){if(d&&live(d)&&S.vol<100||d&&live(d)&&CAPS.has(d.context)){oc.call(this,cap(d),r[0]||0);return d}return oc.call(this,d,...r)};
+ AudioNode.prototype.disconnect=function(...a){if(a[0]&&live(a[0])&&CAPS.has(a[0].context)){try{return od.call(this,CAPS.get(a[0].context))}catch(e){}}return od.apply(this,a)}}
+
+/* ---------- reading aloud: only voices that live on the device, so no words are sent anywhere ---------- */
+const canSay=()=>'speechSynthesis' in window;
+function say(t){if(!canSay())return false;const V=speechSynthesis.getVoices().filter(v=>v.localService&&/^en/i.test(v.lang));if(!V.length)return false;
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=V.find(v=>/GB/i.test(v.lang))||V[0];u.lang=u.voice.lang;u.rate=.9;u.volume=S.vol/100;speechSynthesis.speak(u);return true}
+if(canSay())speechSynthesis.getVoices();
+
+/* ---------- dialogs ---------- */
+function dialog(title,body,o){o=o||{};const d=el('dialog',{class:'k-dlg '+(o.cls||''),'aria-labelledby':'k-dh'},el('h2',{id:'k-dh',text:title}),...body);document.body.append(d);let done=false;
+ const close=v=>{if(done)return;done=true;try{d.close()}catch(e){}d.remove();if(back&&back.isConnected)back.focus({preventScroll:true});o.end&&o.end(v)};const back=document.activeElement;
+ d.addEventListener('cancel',e=>{e.preventDefault();close(null)});d.addEventListener('click',e=>{if(e.target===d&&!o.hold)close(null)});d.kClose=close;try{d.showModal()}catch(e){d.setAttribute('open','')}return d}
+const btn=(text,cls,fn)=>el('button',{type:'button',class:'k-b '+(cls||''),text,onclick:fn});
+
+/* ---------- the grown-up gate: a sum, on big keys, asked every time. it's not a proof of age, only a pause for a grown-up ---------- */
+const N=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+function gate(why,then,o){o=o||{};const a=13+Math.floor(Math.random()*7),b=3+Math.floor(Math.random()*6),ans=String(a*b);let got='';
+ const out=el('output',{class:'k-ans','aria-live':'polite',text:'_ _'}),msg=el('p',{class:'k-msg','aria-live':'polite',text:''});
+ const show=()=>{out.textContent=got||'_ _'};
+ const key=n=>{if(got.length<3)got+=n;show();msg.textContent=''};
+ const ok=()=>{if(got===ans){d.kClose('ok');then()}else{got='';show();msg.textContent='not that one. try again, or go back to playing.'}};
+ const pad=el('div',{class:'k-keys'},...'123456789'.split('').map(n=>btn(n,'',()=>key(n))),btn('rub out','k-sm',()=>{got='';show()}),btn('0','',()=>key('0')),btn('ok','k-go',ok));
+ const d=dialog('ask a grown-up.',[el('p',{text:why}),el('p',{class:'k-sum',text:'grown-ups: what is '+N[a]+' times '+N[b]+'?'}),out,pad,msg,btn('back to playing','k-wide',()=>d.kClose(null))],{cls:'k-gate',end:v=>{if(v!=='ok'&&o.no)o.no()}});
+ d.addEventListener('keydown',e=>{if(/^\d$/.test(e.key)){key(e.key);e.preventDefault()}else if(e.key==='Backspace'){got=got.slice(0,-1);show()}else if(e.key==='Enter'&&got){ok();e.preventDefault()}e.stopPropagation()})}
+
+/* what needs a grown-up: links and files out, files in, videos, rooms, deleting. playing, saving on the device and sending from tool to tool never do */
+const OUT=/\b(share|export|delete|9:16)\b|\bwavs?\b|^save midi$|^midi$|save key|story card|as a (link|file)|^save the (flip|sound)$|remove yours|^stems/i;
+const NOTOUT=/^[▾▸]|^(hide|move|show) |into your song|^send |^→|in the video|on the video/i;
+/* a right answer is for the one button it was asked about, once. a file box that button opens gets a moment longer */
+let pass=false,file=0;const passing=()=>pass;
+function reason(b){if(b.closest('.k-dlg,.k-ui,.cr-acc'))return'';
+ if(b.getAttribute('aria-disabled')==='true'||b.getAttribute('aria-pressed')==='true')return'';                       /* pressed = recording now: a child can always stop it */
+ const t=T[TOOL]||{};if(b.id&&(t.gate||[]).includes(b.id))return b.id==='goCond'||b.id==='cNew'?'a grown-up opens the room. then everyone can join.':'this makes a file on this device.';
+ if(b.closest('.cr-keeprow')&&!NOTOUT.test(b.textContent.trim())&&b.matches('button'))return'this takes your music out of crumbs.';
+ if(b.id==='midiBtn'||b.id==='dcTheme')return'';
+ const w=(b.textContent.trim()||b.getAttribute('aria-label')||'').replace(/^●\s*/,'');if(OUT.test(w)&&!NOTOUT.test(w)&&!/\d+\s*(s|bars?)$/.test(w))return/delete|remove/i.test(w)?'this can\'t be undone.':'this takes your music out of crumbs.';return''}
+const allow=()=>S.share==='open';
+function again(b){pass=true;file=b.matches('input')?0:Date.now()+1500;try{if(b.isConnected)b.click()}finally{pass=false}}
+function outside(a){let u;try{u=new URL(a.href,location.href)}catch(e){return''}if(!/^https?:$/.test(u.protocol)||a.hasAttribute('download'))return'';
+ if(u.origin!==location.origin)return'this goes to another website.';const m=u.pathname.match(/^\/([a-z]*)\/?$/),w=m?m[1]:null;
+ if(w==='crumbs')return'kids';if(w==='children'||u.pathname.startsWith('/children/')||T[w])return'';if(u.pathname===location.pathname&&u.hash)return'';return'this leaves crumbs for children.'}
+function leave(url){try{sessionStorage.removeItem('cr-kids')}catch(e){}go(url)}
+addEventListener('click',e=>{const n=e.target;if(!n||!n.closest)return;
+ const f=n.closest('input[type=file]');if(f){if(passing()||allow())return;if(Date.now()<file){file=0;return}e.preventDefault();e.stopImmediatePropagation();gate('this opens a file from this device.',()=>again(f));return}
+ const a=n.closest('a[href]');if(a){const w=outside(a);if(!w)return;e.preventDefault();e.stopImmediatePropagation();if(w==='kids')go('/children/#tools');else gate(w,()=>leave(a.href));return}
+ const b=n.closest('button,[role=button]');if(!b||passing())return;
+ const w=reason(b);if(w&&!(allow()&&!/room|undone/.test(w))){e.preventDefault();e.stopImmediatePropagation();gate(w+(/camera|facekit|beatbox/.test(TOOL+w)&&/9:16/.test(b.textContent)?' a video can show who is in the room.':''),()=>again(b));return}
+ if(/^(clear|empty)\b/i.test(b.textContent.trim())&&!b.closest('.k-ui,.k-dlg')&&![...document.querySelectorAll('#undo')].some(x=>x.offsetParent)){e.preventDefault();e.stopImmediatePropagation();
+  const d=dialog('clear it all?',[el('div',{class:'k-row'},btn('no, keep it','k-go',()=>d.kClose()),btn('yes, clear it','',()=>{d.kClose();again(b)}))])}
+},true);
+/* a file dropped on the page is a file opened */
+addEventListener('drop',e=>{if(e.kDone||allow()||!e.dataTransfer||!e.dataTransfer.files.length)return;const F=[...e.dataTransfer.files],to=e.target;e.preventDefault();e.stopImmediatePropagation();
+ gate('this opens a file from this device.',()=>{const dt=new DataTransfer();F.forEach(f=>dt.items.add(f));const x=new DragEvent('drop',{bubbles:true,cancelable:true,composed:true,dataTransfer:dt});x.kDone=true;to.dispatchEvent(x)})},true);
+
+/* ---------- the camera and the microphone: said in plain words first, a light while they're on, one tap to stop ---------- */
+const WHYCAM={facekit:'it watches your face so you can play the drums.',theremin:'it watches your hands so you can play notes.',colours:'it looks for colours and plays them.',postcard:'it looks at a place and plays how it feels.'};
+const NOCAM={facekit:'you can tap the pads instead.',beatbox:'you can tap the pads instead.',theremin:'you can play with a finger instead.',colours:'you can pick a photo instead.',postcard:'you can pick one of the pictures instead.',voice:'you can pick a sound instead.'};
+const LIVE=new Set();let camOk='';
+const md=navigator.mediaDevices;
+if(md&&md.getUserMedia){const g=md.getUserMedia.bind(md);
+ md.getUserMedia=c=>new Promise((ok,no)=>{const v=!!(c&&c.video),k=v?(c.audio?'both':'cam'):'mic';const run=()=>g(c).then(s=>{LIVE.add(s);light();ok(s)},no);
+  if(camOk==='both'||camOk===k){run();return}      /* already said yes on this page: flipping the camera doesn't ask again */
+  const what=k==='cam'?'camera':k==='mic'?'microphone':'microphone and camera';
+  const d=dialog('turn the '+what+' on?',[el('div',{class:'k-dpic',html:eye(k)}),
+   el('p',{class:'k-big',text:v&&WHYCAM[TOOL]||(k==='cam'?'it looks, so you can play.':'it listens, so your sounds make music.')}),
+   el('p',{text:'it all stays on this device. nobody else can see or hear it.'+(NOCAM[TOOL]?' '+NOCAM[TOOL]:'')}),
+   el('div',{class:'k-row'},btn('yes, turn it on','k-go',()=>{camOk=k;d.kClose('ok');run()}),btn('not now','',()=>d.kClose(null)))],
+   {hold:true,end:v2=>{if(v2!=='ok')no(new DOMException('not now','NotAllowedError'))}})})}
+const eye=k=>k==='mic'?'<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="36" y="10" width="28" height="50" rx="14"/><path d="M22 46q0 28 28 28t28-28M50 74v16M34 90h32" fill="none"/></svg>':'<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="28" width="80" height="54" rx="10"/><path d="M36 28l6-12h16l6 12"/><circle cx="50" cy="55" r="16"/></svg>';
+/* tilt: ios shows its own question, so say why first. it has to be asked straight from the tap */
+for(const E of ['DeviceOrientationEvent','DeviceMotionEvent']){const X=window[E];if(X&&typeof X.requestPermission==='function'){const r=X.requestPermission.bind(X);let said=E==='DeviceMotionEvent';
+ X.requestPermission=()=>said?r():new Promise((ok,no)=>{const d=dialog('can it feel you tip the phone?',[el('p',{class:'k-big',text:'tip the phone and the sound wobbles. sitting down is fine, and so is moving slowly.'}),el('div',{class:'k-row'},btn('yes','k-go',()=>{said=true;d.kClose('ok');r().then(ok,no)}),btn('not now','',()=>d.kClose(null)))],{hold:true,end:v=>{if(v!=='ok')ok('denied')}})})}}
+const tracks=()=>[...LIVE].flatMap(s=>s.getTracks()).filter(t=>t.readyState==='live');
+let lit=0;
+function light(){const box=document.querySelector('.k-on');if(!box)return;const t=tracks(),v=t.some(x=>x.kind==='video'),a=t.some(x=>x.kind==='audio');box.hidden=!t.length;
+ const w=(v&&a?'camera and microphone':v?'camera':'microphone')+' on';const s=box.querySelector('span');if(s.textContent!==w)s.textContent=w;
+ clearTimeout(lit);if(t.length)lit=setTimeout(light,500);else LIVE.clear()}
+function allOff(){const c=['close','bbClose'].map(i=>document.getElementById(i)).find(x=>x&&x.offsetParent);if(c){pass=true;try{c.click()}finally{pass=false}}
+ for(const t of tracks()){t.stop();try{t.dispatchEvent(new Event('ended'))}catch(e){}}light()}
+
+/* ---------- scanning, for one or two switches. a switch is a key press to the device: space, enter, or a tap on the screen ----------
+   one switch: the light moves on by itself, any switch presses. two: space moves the light, enter presses.
+   rows first, then the things in the row, so a grid of 128 squares is never 128 waits. */
+let sc={on:0,at:-1,row:null,t:0,ring:null,last:0,idle:0};
+const seen=e=>{if(e.disabled||e.getAttribute('aria-disabled')==='true'||e.closest('[inert],[aria-hidden=true]'))return false;const r=e.getBoundingClientRect();return r.width>3&&r.height>3&&getComputedStyle(e).visibility!=='hidden'};
+const ACT='button,a[href],summary,select,input:not([type=hidden]):not([type=file]),[role=button],[role=slider][tabindex]';
+function items(){const D=[...document.querySelectorAll('dialog[open]')].pop();return[...(D||document.body).querySelectorAll(ACT)].filter(seen)}
+function groups(){const G=new Map();for(const e of items()){const p=e.closest('.cells,.ez-bar,.pads,.keys,.k-keys,.k-tabs,.k-top,.k-how,.presets,.seg,.ez-chips,.shelf,.starters,.cr-keeprow,.row,.bar,.knobs,.sends,.lay,.part,.wrap,section,ul,dialog,header,footer,nav')||document.body;
+  /* a grid row that wraps is scanned line by line */const k=/cells|ez-bar|pads|keys/.test(p.className)?p:p;if(!G.has(k))G.set(k,[]);G.get(k).push(e)}
+ const out=[];for(const L of G.values()){if(L.length<=8){out.push(L);continue}for(let i=0;i<L.length;i+=8)out.push(L.slice(i,i+8))}return out}
+function box(L){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const e of L){const r=e.getBoundingClientRect();a=Math.min(a,r.left);b=Math.min(b,r.top);c=Math.max(c,r.right);d=Math.max(d,r.bottom)}return[a,b,c-a,d-b]}
+function ringTo(L){if(!sc.ring){sc.ring=el('div',{class:'k-scan','aria-hidden':'true'})}const D=[...document.querySelectorAll('dialog[open]')].pop()||document.body;if(sc.ring.parentNode!==D)D.append(sc.ring);
+ const f=L[0].getBoundingClientRect(),g=L[L.length-1].getBoundingClientRect();if(f.top<140||g.bottom>innerHeight-90)L[0].scrollIntoView({block:'center',behavior:'instant'});const[x,y,w,h]=box(L);Object.assign(sc.ring.style,{left:x-6+'px',top:y-6+'px',width:w+12+'px',height:h+12+'px',display:'block'})}
+const label=e=>(e.getAttribute('aria-label')||e.textContent||(e.labels&&e.labels[0]&&e.labels[0].textContent)||e.title||'').trim().slice(0,60);
+function next(){if(!sc.on)return;let L=sc.row?sc.row.filter(e=>e.isConnected&&seen(e)):groups();if(!L.length){sc.row=null;sc.at=-1;return}
+ sc.at++;if(sc.at>=L.length){sc.at=0;if(sc.row&&++sc.idle>=2){sc.row=null;sc.idle=0;sc.at=-1;return next()}}       /* twice round a row with no press: back out to the rows */
+ const x=L[sc.at];sc.cur=x;ringTo(sc.row?[x]:x);if(S.speak){if(sc.row)say(label(x));else say(x.length===1?label(x[0]):label(x[0])+', and '+(x.length-1)+' more')}}
+function press(){if(performance.now()-sc.last<350)return;sc.last=performance.now();const x=sc.cur;if(!x)return next();sc.idle=0;
+ if(Array.isArray(x)){if(x.length===1)hit(x[0]);else{sc.row=x;sc.at=-1;next()}}else{hit(x)}tickOn()}
+function hit(e){if(e.matches('input[type=range],[role=slider]')||e.matches('select')||e.matches('input[type=number]')){turner(e);return}
+ e.focus({preventScroll:true});const r=e.getBoundingClientRect(),o={bubbles:true,cancelable:true,composed:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0,buttons:1,pointerId:1,pointerType:'mouse',isPrimary:true,detail:1,view:window};
+ e.dispatchEvent(new PointerEvent('pointerdown',o));setTimeout(()=>{e.dispatchEvent(new PointerEvent('pointerup',Object.assign({},o,{buttons:0})));e.dispatchEvent(new MouseEvent('click',Object.assign({},o,{buttons:0})))},e.matches('.pad,.key')?320:40)}
+/* a slider or a list, as two big buttons */
+function turner(e){const val=el('p',{class:'k-big','aria-live':'polite'}),sel=e.tagName==='SELECT';const show=()=>{val.textContent=sel?e.options[e.selectedIndex].textContent:(e.value!==undefined?e.value:e.getAttribute('aria-valuenow'))};
+ const step=d=>{if(sel){let i=e.selectedIndex;do{i=(i+d+e.options.length)%e.options.length}while(e.options[i].disabled&&i!==e.selectedIndex);e.selectedIndex=i}
+  else if(e.value===undefined)e.dispatchEvent(new KeyboardEvent('keydown',{key:d>0?'ArrowUp':'ArrowDown',bubbles:true}));
+  else{const a=+(e.min||0),b=+(e.max||100),st=(b-a)/10,s=+e.step||0;let v=Math.min(b,Math.max(a,+e.value+d*st));if(s)v=a+Math.round((v-a)/s)*s;e.value=v}
+  e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));show()};show();
+ const d=dialog(label(e)||'change it',[val,el('div',{class:'k-row'},btn('− less','',()=>step(-1)),btn('+ more','',()=>step(1))),btn('done','k-go k-wide',()=>d.kClose())],{cls:'k-turn'})}
+function tickOn(){clearInterval(sc.t);if(sc.on===1)sc.t=setInterval(next,S.scanMs)}
+function scanSet(){sc.on=+S.scan||0;sc.row=null;sc.at=-1;sc.cur=null;clearInterval(sc.t);if(sc.ring&&!sc.on)sc.ring.style.display='none';if(sc.on)ready(()=>{tickOn();next()})}
+addEventListener('keydown',e=>{if(!sc.on||(e.key!==' '&&e.key!=='Enter')||e.target.matches&&e.target.matches('input[type=text],input[type=search],textarea'))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(sc.on===2&&e.key===' '){sc.row&&(sc.idle=sc.idle);next()}else press()},true);
+addEventListener('keyup',e=>{if(sc.on&&(e.key===' '||e.key==='Enter')){e.preventDefault();e.stopImmediatePropagation()}},true);
+addEventListener('scroll',()=>{if(sc.on&&sc.cur&&sc.ring){const L=Array.isArray(sc.cur)?sc.cur:[sc.cur],[x,y]=box(L);sc.ring.style.left=x-6+'px';sc.ring.style.top=y-6+'px'}},{passive:true});
+
+/* ---------- my settings (a child can change these) and grown-ups (behind the gate) ---------- */
+const opts=(name,list,cur,fn)=>el('div',{class:'k-opts',role:'group','aria-label':name},...list.map(([v,t])=>{const b=btn(t,'',()=>{for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b);fn(v)});b.setAttribute('aria-pressed',v===cur);return b}));
+const set=k=>v=>{S[k]=v;save();apply()};
+function settings(){const d=dialog('my settings.',[
+ el('h3',{text:'how old?'}),opts('how old',[['little','3 to 5'],['middle','6 to 8'],['big','9 to 12']],S.size,v=>{set('size')(v);if(T[TOOL])layers(v==='big')}),
+ el('p',{class:'k-note',text:'nothing is ever taken away. it changes how big things are and how much shows first. it stays on this device.'}),
+ el('h3',{text:'big buttons'}),opts('big buttons',[[true,'on'],[false,'off']],!!S.big,set('big')),
+ el('h3',{text:'which colours?'}),opts('which colours',[['bright','bright'],['calm','calm'],['night','dark']],look(),set('look')),
+ el('h3',{text:'switches'}),opts('switches',[[0,'off'],[1,'one switch'],[2,'two switches']],S.scan,set('scan')),
+ el('p',{class:'k-note',text:'one switch: the light moves, you press. two: space moves the light, enter presses.'}),
+ opts('how fast the light moves',[[2800,'slow'],[1600,'middle'],[900,'quick']],S.scanMs,set('scanMs')),
+ el('h3',{text:'say the button names'}),opts('say the button names',[[true,'on'],[false,'off']],S.speak,set('speak')),
+ el('h3',{text:'eye gaze, contrast and movement'}),btn('open access','k-wide',()=>{d.kClose();if(window.crAccess)crAccess.open()}),
+ el('div',{class:'k-row k-end'},btn('done','k-go',()=>d.kClose()),btn('grown-ups','',()=>{d.kClose();gate('these settings are for grown-ups.',grown)}))],{cls:'k-set'})}
+function grown(){const d=dialog('grown-ups.',[
+ el('h3',{text:'how loud it can get'}),opts('how loud it can get',[[40,'40%'],[60,'60%'],[80,'80%'],[100,'100%']],S.vol,set('vol')),el('p',{class:'k-note',text:'on this device\'s speaker. saved files keep their full sound. it takes hold in full when a tool is next opened.'}),
+ el('h3',{text:'saving, sharing and opening files'}),opts('saving and sharing',[['ask','ask me every time'],['open','always allow']],S.share,set('share')),el('p',{class:'k-note',text:'rooms, deleting and links to other places always ask.'}),
+ el('h3',{text:'what this is'}),el('p',{text:'every crumbs. tool, all of it, in a skin for children. no account, no adverts, no visit counting. the camera and microphone are read on this device and nothing is sent. in ensemble, a room sends the notes you tap to the other phones, and nothing else. a share link holds the music only. a video shows what the camera saw.'}),
+ el('p',{text:'what a child makes is saved in this browser, in the same place as the grown-up tools, so either can carry on with it. the sum is a pause, not a check of age.'}),
+ el('div',{class:'k-row k-end'},btn('done','k-go',()=>d.kClose()),btn('leave for the original crumbs.','',()=>leave('/crumbs/')))],{cls:'k-set'})}
+function words(){const d=dialog('music words.',[el('dl',{class:'k-words'},...WORDS.map(([w,m])=>el('div',{},el('dt',{},btn(w,'',()=>say(w+'. '+m))),el('dd',{text:m})))),btn('done','k-go k-wide',()=>d.kClose())],{cls:'k-set'})}
+
+/* ---------- a tool page ---------- */
+let openMore=false,openKeep=false;
+function mark(t){const m=(n,l)=>{if(n&&!n.dataset.kl&&!n.closest('[data-kl]'))n.dataset.kl=l};
+ if(TOOL==='song')return;
+ for(const r of document.querySelectorAll('.cr-keeprow')){const s=r.closest('section.step,section.card,#sendSec');m(s||r,'keep');if(!s){const x=r.nextElementSibling;if(x&&x.matches('.sends'))m(x,'keep')}}
+ m(document.querySelector('#h-keep')&&document.querySelector('#h-keep').closest('section'),'keep');
+ /* files out wait under keep it, files in and other gear under more: the first screen has the play button and the instrument */
+ for(const q of ['.top #saveBtn','.top #saveWav','.top #shareTop'].concat((t.gate||[]).filter(i=>/^rec/.test(i)).map(i=>'.top #'+i)))m(document.querySelector(q),'keep');
+ for(const q of ['.top #openBtn','.top #midiBtn'].concat(/sampler|songmaker/.test(TOOL)?['.top .wrap>:not(.dock):not(#undo)']:[]))for(const n of document.querySelectorAll(q))if(!n.querySelector||!n.querySelector('#undo'))m(n,'more');
+ for(const q of t.more||[])for(const n of document.querySelectorAll(q))if(!n.querySelector('.cr-keeprow'))m(n,'more');
+ /* the long introduction is reading for later: the card above says how to start. it's kept when it holds links to other tools */
+ for(const n of document.querySelectorAll('#crmain .lede,#crmain .wrap>p.lbl'))if(n.querySelector('a,button'))m(n,'more');
+ /* a heading goes with the thing under it */
+ for(const [q] of t.head||[]){const n=document.querySelector(q),p=n&&n.previousElementSibling;if(p&&/^H\d$/.test(p.tagName))m(p,'more')}
+ const has=l=>[...document.querySelectorAll('[data-kl='+l+']')].some(n=>!n.hidden);
+ for(const l of ['more','keep']){const b=document.querySelector('.k-tabs [data-l='+l+']');if(b)b.hidden=!has(l)}}
+function layers(more,keep,to){if(more!=null)openMore=more;if(keep!=null)openKeep=keep;H.classList.toggle('k-more',openMore);H.classList.toggle('k-keep',openKeep);
+ for(const [l,o] of [['more',openMore],['keep',openKeep]]){const b=document.querySelector('.k-tabs [data-l='+l+']');if(b)b.setAttribute('aria-expanded',o)}
+ dispatchEvent(new Event('resize'));       /* pictures drawn while hidden get their size now */
+ if(to)requestAnimationFrame(()=>{const n=to==='play'?document.querySelector('.crh'):[...document.querySelectorAll('[data-kl='+to+']')].find(x=>x.offsetParent);if(n)scrollTo({top:Math.max(0,n.getBoundingClientRect().top+scrollY-84),behavior:H.classList.contains('cr-still')?'auto':'smooth'})})}
+/* a tool that jumps to a part of itself opens the layer it's in */
+const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(o){const k=this.closest&&this.closest('[data-kl]');if(k&&!this.offsetParent)k.dataset.kl==='more'?layers(true):layers(null,true);return siv.call(this,o)};
+function chrome(t){const h=document.querySelector('.crh');if(!h)return;h.classList.add('k-top');
+ const home=h.querySelector('.crh-home');home.href='/children/';home.setAttribute('aria-label','home');home.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 50L50 16l38 34M24 44v40h52V44" /><path d="M42 84V60h16v24"/></svg><span>home</span>';
+ const all=h.querySelector('.crh-all');if(all)all.remove();h.append(el('button',{type:'button',class:'k-b k-ui',text:'my settings',onclick:settings}));
+ const list=el('ol',{},...t.h.map(x=>el('li',{text:x})));
+ const read=btn('read it to me','k-ui',()=>{if(!say(t.n+'. '+t.s+'. '+t.h.join(' ')))read.replaceWith(el('span',{class:'k-note',text:'this device has no voice to read with.'}))});
+ /* the steps show in full the first time; after that the card is one line, and opens again when it's pressed */
+ let met=false;try{met=(localStorage.getItem('cr-kids-met')||'').split(',').includes(TOOL);if(!met)localStorage.setItem('cr-kids-met',((localStorage.getItem('cr-kids-met')||'')+','+TOOL).replace(/^,/,''))}catch(e){}
+ const more=btn('show me how','k-ui',()=>{how.classList.remove('k-slim');more.remove()});
+ const how=el('section',{class:'k-how k-ui'+(met?' k-slim':''),'aria-label':'how to start'},el('div',{class:'k-howp',html:pic(TOOL)}),el('div',{},el('p',{class:'k-sub',text:t.s+'.'}),list,met?more:''),el('div',{class:'k-row'},canSay()?read:'',btn('music words','k-ui',words)));
+ h.after(how);
+ const tab=(l,txt,fn)=>{const b=btn(txt,'k-ui',fn);b.dataset.l=l;if(l!=='play')b.setAttribute('aria-expanded','false');return b};
+ const nav=el('nav',{class:'k-tabs k-ui','aria-label':'parts of this tool'},el('div',{class:'k-tabr'},tab('play','♪ play',()=>layers(S.size==='big'?null:false,false,'play')),tab('more','+ more choices',()=>layers(!openMore,null,openMore?'':'more')),tab('keep','★ keep it',()=>layers(null,!openKeep,openKeep?'':'keep'))),
+  el('p',{class:'k-on',hidden:''},el('i',{'aria-hidden':'true'}),el('span',{role:'status'}),btn('stop it','k-ui',allOff)));
+ if(TOOL==='song'||TOOL==='ensemble')nav.querySelector('.k-tabr').hidden=true;how.after(nav);
+ for(const x of document.querySelectorAll('.crf a[href="/crumbs/"],.crf a[href="/crumbs/#tools"]')){x.href='/children/';x.textContent='all the tools'}
+ for(const x of document.querySelectorAll('.crf a[href="/crumbs/about/"]'))x.textContent='about, for grown-ups'}
+function gloss(){for(const h of document.querySelectorAll('#crmain h2')){if(h.dataset.kg||h.closest('.k-dlg'))continue;const g=GLOSS[h.textContent.trim().toLowerCase()];if(g){h.dataset.kg=g}}}
+function tool(t){chrome(t);mark(t);gloss();layers(S.size==='big',false);document.title=t.n+' · crumbs. for children';
+ let q=0;new MutationObserver(ms=>{if(q||!ms.some(m=>m.addedNodes.length))return;q=setTimeout(()=>{q=0;mark(t);gloss()},150)}).observe(document.getElementById('crmain')||document.body,{childList:true,subtree:true});
+ document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('.dock select'))layers(true,true)},true)}
+
+/* dwell, contrast and less movement belong to crumbs-access.js: read and set where it keeps them */
+const AK='cr-access',acc=()=>{try{return JSON.parse(localStorage.getItem(AK)||'{}')||{}}catch(e){return{}}};
+function access(k,v){const o=acc();o[k]=v;try{localStorage.setItem(AK,JSON.stringify(o))}catch(e){}location.reload()}
+window.kids={acc,access,look,layers,S,T,CATS,pic,say,gate,dialog,btn,el,settings,grown,words,apply,save,leave};
+apply();
+if(T[TOOL]){
+ /* no visit counting on a child's page: only this site's own scripts may run. (the parser is still in <head>, so this lands in time) */
+ if(document.readyState==='loading')document.write('<meta http-equiv="Content-Security-Policy" content="script-src \'self\' \'unsafe-inline\' \'unsafe-eval\' blob: data:; worker-src \'self\' blob: data:">');
+ ready(()=>tool(T[TOOL]))}
+})();

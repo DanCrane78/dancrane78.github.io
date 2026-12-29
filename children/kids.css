@@ -1,0 +1,136 @@
+/* crumbs. for children: colours, sizes and shapes. only the look: layout and behaviour stay each tool's own.
+   cream paper, dark brown ink, thick edges and a hard sticker shadow. one colour per category: peach (just for fun), leaf (make music),
+   grape (mangle a song), sun (make a song), berry (just play). each has three strengths: --k-f1 the bright fill (always with dark ink on it),
+   --k-a a deep one for words and thin things (4.5:1 on paper), --k-a2 a pale one. a thing that's on is filled dark, never only a different hue. */
+@font-face{font-family:"Fredoka";font-weight:300 700;font-display:swap;src:url("/children/fonts/fredoka.woff2") format("woff2")}
+@font-face{font-family:"Nunito";font-weight:200 1000;font-display:swap;src:url("/children/fonts/nunito.woff2") format("woff2")}
+html.kids{--k-ink:#201713;--k-dim:#6b584c;--k-card:#fffcf4;--k-paper:#fff6e9;--k-edge:#201713;--k-soft:#a08c7e;--k-on:#201713;--k-onink:#fffcf4;--k-dk:#201713;
+ --peach:#ffc9a3;--sun:#ffd526;--leaf:#3dbe7a;--sky:#4aa8e0;--berry:#ec7490;--grape:#a294e6;
+ --k-fun:#a8430f;--k-fun2:#ffe3cd;--k-music:#17713f;--k-music2:#d3f3e0;--k-mangle:#5845ad;--k-mangle2:#e4deff;--k-song:#7d5700;--k-song2:#fff0a8;--k-play:#a82a4c;--k-play2:#ffdce4;
+ --k-r:18px;--k-t:56px;--k-f:18px;--k-sh:3px 3px 0 var(--k-edge);--k-disp:"Fredoka","Nunito",system-ui,sans-serif;--k-body:"Nunito",system-ui,sans-serif}
+html.kids[data-look=calm]{--k-ink:#3a332e;--k-dim:#63584f;--k-card:#fbf8f1;--k-paper:#f3eee4;--k-edge:#6d6259;--k-soft:#a79c90;--k-on:#4a423b;--k-sh:none;
+ --peach:#e8d3c2;--sun:#e8dba6;--leaf:#b2cfbd;--sky:#b7cfdd;--berry:#e0c0c8;--grape:#cdc6de;--k-fun2:#efe2d7;--k-music2:#dfe9e1;--k-mangle2:#e5e1ec;--k-song2:#efe8cc;--k-play2:#eedfe2}
+html.kids[data-look=night],html.kids[data-theme=dark]{--k-ink:#fff3e2;--k-dim:#d8bfa9;--k-card:#33232e;--k-paper:#241820;--k-edge:#fff3e2;--k-soft:#a08594;--k-on:#fff3e2;--k-onink:#241820;--k-sh:none;
+ --k-fun:#ffc9a3;--k-fun2:#54392f;--k-music:#6fdca0;--k-music2:#26493a;--k-mangle:#c4baff;--k-mangle2:#41366a;--k-song:#ffd526;--k-song2:#54471a;--k-play:#ff9fb5;--k-play2:#5a2a3a;color-scheme:dark}
+html.kids[data-size=little]{--k-t:76px;--k-f:22px;--k-r:22px}
+html.kids[data-size=big]{--k-t:48px;--k-f:17px;--k-r:12px}
+html.kids,html.kids [data-cat=fun]{--k-a:var(--k-fun);--k-a2:var(--k-fun2);--k-f1:var(--peach);--k-a3:var(--k-paper)}
+html.kids[data-cat=music],html.kids [data-cat=music]{--k-a:var(--k-music);--k-a2:var(--k-music2);--k-f1:var(--leaf)}
+html.kids[data-cat=mangle],html.kids [data-cat=mangle]{--k-a:var(--k-mangle);--k-a2:var(--k-mangle2);--k-f1:var(--grape)}
+html.kids[data-cat=song],html.kids [data-cat=song]{--k-a:var(--k-song);--k-a2:var(--k-song2);--k-f1:var(--sun)}
+html.kids[data-cat=play],html.kids [data-cat=play]{--k-a:var(--k-play);--k-a2:var(--k-play2);--k-f1:var(--berry)}
+html.kids[data-bigb]{--k-t:76px;--k-f:21px}
+
+/* the tools' own colour names, pointed at these. :not(#_) so it wins over each page's own light and dark */
+html.kids:not(#_){color-scheme:light;--bg:var(--k-a3);--ground:var(--k-a3);--panel:var(--k-a3);--case:var(--k-a3);--well:var(--k-card);--face:var(--k-card);--face2:var(--k-a2);--off:var(--k-a2);--hov:var(--k-a2);
+ --ink:var(--k-ink);--title:var(--k-ink);--dim:var(--k-dim);--sub:var(--k-dim);--mute:var(--k-dim);--edge:var(--k-soft);--hairline:var(--k-soft);--pline:var(--k-soft);
+ --acc:var(--k-a);--brick:var(--k-a);--brick-text:var(--k-a);--rec:var(--k-a);--soft:var(--k-a);--onb:var(--k-onink);--on-brick:var(--k-onink);--c0:var(--k-a);--c1:var(--k-ink);--c2:var(--k-a);--c3:var(--k-ink);--cr-salmon:var(--k-a)}
+html.kids[data-look=night]:not(#_),html.kids[data-theme=dark]:not(#_){color-scheme:dark}
+html.kids.cr-contrast:not(#_){--k-dim:var(--k-ink);--k-soft:var(--k-ink);--k-edge:var(--k-ink)}
+/* the camera and picture stages stay dark, so what's on them glows */
+html.kids:not(#_) .stage:not(.deck .stage),html.kids:not(#_) .rec[class="rec"]{--ink:#fff3e2;--dim:#e6d3c2;--bg:#241820;--face:#33232e;--face2:#4c3644;--edge:#a08594;--acc:#ff9d7d;--onb:#241820;color:#fff3e2}
+html.kids .stage:not(.deck .stage){background:#241820;border-radius:var(--k-r);border:3px solid var(--k-edge)}
+html.kids .stage .start{background:#241820}
+html.kids .cells button{border-color:var(--k-soft)}
+
+html.kids:not(#_){--cr-font:var(--k-body)}
+html.kids body,html.kids body :is(button,input,select,textarea,summary,label,p){font-family:var(--k-body)}
+html.kids body{font-size:var(--k-f);line-height:1.45}html.kids #crmain{font-weight:500}
+html.kids body :is(button,select){font-weight:700}html.kids body :is(h1,h2,h3,h1.crh-tool){font-family:var(--k-disp);font-weight:600}
+html.kids body .lede:not(:has(a,button,input,select)),html.kids .cr-single,html.kids #single,html.kids .fkSingle,html.kids .pcSingle,html.kids #ezSingle{display:none!important}   /* the how-to card says it; no adverts here */
+html.kids[data-size=little] #crmain :is(.note,.hint,.help,.cr-keepwhy,.soft):not(:has(a,button,input,select,summary)){display:none}
+html.kids #crmain :is(.note,.hint,p){font-size:max(16px,calc(var(--k-f) - 2px))}
+
+/* buttons: thick edge, round corners, a press you can see */
+html.kids body :is(button,select,input[type=text],input[type=number],input[type=search]):not(.c,.ez-c,.cell,.st,.gc,.stp,.pad,.key,.k,.clip,.aname,.ms,.cells *,[role=gridcell]){border-radius:var(--k-r)!important;border-width:2px;border-color:var(--k-edge);font-size:var(--k-f);font-weight:500}
+html.kids #crmain :is(.presets,.seg,.ez-chips,.starters,.cr-keeprow,.bar,.fx,.routes,.sends,.moods) :is(button,select){min-height:var(--k-t)!important;padding-left:16px;padding-right:16px}
+html.kids #crmain :is(.presets,.ez-chips,.starters){gap:10px}
+html.kids #crmain .seg{gap:8px;border:0;flex-wrap:wrap}html.kids #crmain .seg button{border:2px solid var(--k-edge)}
+html.kids .top button,html.kids .cr-dock button{min-height:var(--k-t)!important}
+html.kids button{transition:transform .12s ease-out,background-color .15s}
+html.kids button:active:not(:disabled){transform:translate(2px,2px)}
+html.kids :is(.presets,.ez-chips,.starters,.cr-keeprow,.sends,.routes) button:not([aria-pressed=true]):not([aria-disabled=true]):not(.on){box-shadow:var(--k-sh)}
+html.kids button[aria-pressed=true]:not(.st,.cell,.ez-c,.c,.cells *,.pads.k-ui *),html.kids :is(.seg,.ez-chips,.ez-feel) button.on{background:var(--k-on);color:var(--k-onink);border-color:var(--k-on)}
+html.kids:not(#_) :is(h1,h2,h3,.crh-tool,.k-dlg h2,.crh-tool *){font-family:var(--k-disp)!important}
+html.kids:not(#_) :is(#play,#go,#ezPlay,.cr-primary){background:var(--k-f1);border:3px solid var(--k-edge);color:var(--k-dk);box-shadow:var(--k-sh);font-family:var(--k-disp);font-size:calc(var(--k-f) + 3px);min-height:max(60px,var(--k-t))!important}
+html.kids:not(#_) :is(#play,#go,#ezPlay,.cr-primary)[aria-pressed=true]{background:var(--k-on);border-color:var(--k-on);color:var(--k-onink)}
+html.kids:not(#_) .stage .cr-primary{border-color:#fff3e2!important;box-shadow:none}
+html.kids :is(.pad,.key){border-radius:calc(var(--k-r) - 2px);border:2px solid var(--k-edge)}
+html.kids :is(.pad,.key):active{background:var(--k-a);color:var(--k-onink)}
+html.kids :is(.cell,.ez-c,.st,.cells button){border-radius:8px!important}
+html.kids :is(section.card,.card,section.catch,section.play,section.board,section.roll,.way,.part,.deck){border-radius:var(--k-r);border:2px solid var(--k-soft);background:var(--k-card)}
+html.kids #crmain h2{font-size:calc(var(--k-f) + 2px);letter-spacing:0;font-weight:600;color:var(--k-ink)}
+html.kids h2[data-kg]::after{content:" " attr(data-kg);font:400 var(--k-f)/1.3 var(--k-body);color:var(--k-dim);letter-spacing:0}
+html.kids input[type=range]{min-height:48px;accent-color:var(--k-a)}
+html.kids .toast{border-radius:var(--k-r);font-size:var(--k-f)}
+html.kids :is(a,button,input,select,summary,[tabindex],[role=slider]):focus-visible{outline:4px solid var(--k-a)!important;outline-offset:3px!important}
+
+/* step grids: biggest size puts four across, so each square is a whole thumb */
+@media (max-width:700px){
+ html.kids[data-size=little] :is(.cells,.head16 .cells){grid-template-columns:repeat(4,minmax(0,1fr))}
+ html.kids[data-size=little] :is(.cell,.cells button){min-height:64px!important}
+ html.kids[data-size=little] .head16{display:none}
+ html.kids #ez .ez-bar{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}html.kids #ez .ez-bar .ez-l{grid-column:1/-1;grid-row:auto;padding-top:8px;font-size:var(--k-f)}html.kids #ez .ez-c.h2{grid-column-start:auto}html.kids #ez .ez-c.q{margin-left:0}
+ html.kids[data-size=little] #ez .ez-bar{grid-template-columns:repeat(4,minmax(0,1fr))}html.kids[data-size=little] #ez .ez-c{min-height:64px}
+ html.kids[data-tool=song] .row{grid-template-columns:1fr}
+}
+
+/* one tool, one slip at a time */
+html.kids[data-tool=bass] .cells button{border-radius:0!important}
+html.kids[data-tool=song] body .dots{gap:3px}html.kids[data-tool=song] body .dots button[data-go]{font-size:14px;padding:2px 0;min-width:0;border-color:transparent;border-radius:12px!important}html.kids[data-tool=song] body .dots button[aria-current=step]{border-color:var(--k-edge)}
+html.kids .stage button{border-color:#d8bfa9!important}
+html.kids .k-b,html.kids .k-top .crh-home,html.kids .k-howp{border-radius:var(--k-r)!important}html.kids .k-dlg{border-radius:24px!important}
+html.kids .k-top button{margin:0}
+
+/* layers */
+html.kids:not(.k-more):not(#_) [data-kl=more],html.kids:not(.k-keep):not(#_) [data-kl=keep]{display:none!important}
+
+/* the top, the how-to card, the three tabs */
+html.kids .k-top{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px;border-bottom:0;background:var(--k-f1);flex-wrap:nowrap}
+html.kids .k-top .crh-home{min-height:52px;padding:0 16px 0 12px;background:var(--k-card);box-shadow:var(--k-sh);border:2px solid var(--k-edge);border-radius:var(--k-r);font-size:18px;color:var(--k-ink)!important}
+html.kids .k-top .crh-home svg{width:28px;height:28px;fill:none;stroke:var(--k-ink);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+html.kids .k-top h1.crh-tool{font:600 22px/1.1 var(--k-disp);white-space:normal;flex:1;order:0;padding:0;flex-basis:0;color:var(--k-dk)}
+html.kids .k-top .crh-sl,html.kids .k-top .cr-accbtn{display:none}
+.k-b{min-height:56px;min-width:56px;padding:8px 18px;border:2px solid var(--k-edge);border-radius:var(--k-r);background:var(--k-card);color:var(--k-ink);font:500 18px/1.15 var(--k-body);text-transform:lowercase;cursor:pointer;touch-action:manipulation}
+.k-b[aria-pressed=true]{background:var(--k-on);color:var(--k-onink)}.k-b[aria-pressed=true]::before{content:"✓ "}
+html.kids:not(#_) .k-b.k-go{background:var(--k-f1);color:var(--k-dk)}
+html.kids .k-b{box-shadow:var(--k-sh)}html.kids .k-b:active{box-shadow:none}
+html.kids .k-b.k-wide{width:100%;margin-top:10px}
+html.kids .k-top .k-b{min-height:52px;font-size:16px;padding:6px 12px}
+.k-row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}.k-end{justify-content:space-between}
+.k-how{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr);gap:10px 16px;align-items:center;padding:12px var(--cr-gut,16px) 16px;background:var(--k-a2);border-top:3px solid var(--k-edge);color:var(--k-ink);font:400 var(--k-f)/1.35 var(--k-body);text-transform:lowercase}
+.k-howp{background:var(--k-card);border:2px solid var(--k-edge);border-radius:var(--k-r);padding:6px}
+.k-pic{display:block;width:100%;height:auto;--pl:var(--k-ink);--pa:var(--k-a);--pp:var(--k-f1);--pb:var(--k-card);font-family:var(--k-body)}
+.k-sub{margin:0 0 4px;font-weight:500;font-size:calc(var(--k-f) + 1px)}
+.k-how ol{margin:0;padding-left:1.3em}.k-how li::marker{font-weight:500;color:var(--k-a)}
+html.kids .k-how>.k-row{grid-column:1/-1;margin:0;gap:8px}html.kids .k-slim :is(ol,.k-row){display:none}html.kids .k-slim{padding-bottom:10px}html.kids .k-slim .k-howp{max-width:72px}html.kids .k-how>.k-row .k-b{flex:1 1 auto}html.kids .k-how .k-b{min-height:48px;font-size:16px;padding:4px 14px}
+.k-tabs{position:sticky;top:0;z-index:25;background:var(--k-a3);border-bottom:2px solid var(--k-soft);padding:8px var(--cr-gut,16px)}
+.k-tabr{display:flex;gap:8px;max-width:1180px;margin:0 auto}
+html.kids .k-tabr .k-b{flex:1 1 0;padding:6px;font-size:17px;min-height:max(52px,calc(var(--k-t) - 4px))}
+html.kids .k-tabr .k-b[data-l=play]{background:var(--k-f1);color:var(--k-dk)}
+html.kids .k-tabr .k-b[aria-expanded=true]{background:var(--k-on);color:var(--k-onink)}
+.k-tabr[hidden],.k-tabr .k-b[hidden],.k-on[hidden]{display:none!important}
+.k-on{display:flex;align-items:center;gap:10px;margin:0 auto;max-width:1180px;padding:8px 0 0;font:500 17px var(--k-body);color:var(--k-ink);text-transform:lowercase}.k-on i{width:16px;height:16px;border-radius:50%;background:#d3261f;border:2px solid var(--k-ink)}.k-on .k-b{margin-left:auto;min-height:48px;padding:4px 18px}
+html.kids .top{position:static;background:var(--k-a3);border:0;padding-top:14px}
+@media (min-width:980px){html.kids .left{top:88px}}
+@media (max-width:440px){html.kids .k-top h1.crh-tool{font-size:19px}html.kids .k-top .crh-home span{display:none}html.kids .k-top .crh-home{padding:0 12px}.k-how{grid-template-columns:92px minmax(0,1fr)}html.kids .k-tabr .k-b{font-size:16px}}
+@media (max-height:480px){.k-tabs{position:static}}
+
+/* dialogs */
+.k-dlg{border:3px solid var(--k-edge);border-radius:24px;background:var(--k-card);color:var(--k-ink);padding:20px;width:min(480px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;font:400 18px/1.4 var(--k-body);text-transform:lowercase}
+.k-dlg::backdrop{background:rgba(32,23,19,.6)}
+.k-dlg h2{margin:0 0 8px;font:600 28px/1.15 var(--k-disp);color:var(--k-ink);letter-spacing:0;text-transform:none}
+.k-dlg h3{margin:16px 0 8px;font:500 18px/1.2 var(--k-body)}.k-dlg p{margin:0 0 8px}
+.k-dlg .k-big{font-size:22px;font-weight:500;line-height:1.25}.k-note{font-size:16px;color:var(--k-dim)}
+.k-opts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.k-dpic svg{width:110px;height:110px;fill:var(--k-a2);stroke:var(--k-ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;display:block}
+.k-sum{font-size:20px;font-weight:500}.k-ans{display:block;text-align:center;font:500 32px/1.3 var(--k-body);letter-spacing:.1em}
+.k-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.k-keys .k-sm{font-size:16px;padding:4px}.k-msg{min-height:1.4em;margin:8px 0 0!important}
+.k-words{margin:0 0 8px}.k-words>div{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--k-soft)}.k-words dd{margin:0}.k-words .k-b{width:100%;font-size:16px;padding:4px;min-height:48px}
+.k-scan{position:fixed;z-index:2147483000;pointer-events:none;border:6px solid var(--k-a);border-radius:16px;box-shadow:0 0 0 3px #fff,inset 0 0 0 3px #fff;display:none}
+html.cr-still .k-b,html.cr-still button{transition:none!important}
+@media (prefers-reduced-motion:reduce){html.kids button:active{transform:none!important}}
+html.cr-still button:active{transform:none!important}
+html.kids[data-tool=songmaker] .ms{min-width:30px!important}
+html.kids:not(#_) .stage button[aria-pressed=true]{background:#fff3e2!important;color:#201713!important}
+html.kids .cr-sheet button{border:2px solid var(--k-soft)}

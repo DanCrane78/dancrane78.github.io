@@ -20,6 +20,10 @@
      songFit()                           on a tool opened from make a song. (?song=beat|bass|chords|pads|tune): {bpm, root, minor} to play in; else null
      songTake(layer)                     record a few bars of whatever this tool is playing and take it back into make a song.
    } */
+/* crumbs. for children (/children/): a tab that came in that way gets the children's skin on the same tool. any other tab never loads it.
+   opening the original crumbs. page puts the tab back to normal. see children/kids.js */
+try{if(/\/crumbs\/(\?.*)?$/.test(document.referrer))sessionStorage.removeItem('cr-kids');
+ if(sessionStorage.getItem('cr-kids')==='1'&&document.readyState==='loading'&&!window.kids)document.write('<link rel="stylesheet" href="/children/kids.css"><script src="/children/pics.js"><\/script><script src="/children/kids.js"><\/script>')}catch(e){}
 (function(){
 'use strict';
 if(window.crumbs)return;
