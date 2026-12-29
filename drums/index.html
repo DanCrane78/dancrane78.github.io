@@ -1663,7 +1663,7 @@ function fix(){const D=defaults();if(!S.flam)S.flam=blank(0);for(const k of KEYS
  S.bass=Object.assign(D.bass,S.bass||{});S.vox.bs=Object.assign(voxDef(),S.vox.bs||{});if(!Array.isArray(S.bl))S.bl=Array(32).fill(null);if(!S.bmode)S.bmode='note';
  if(!SLOTS.includes(S.slot))S.slot='A';S.chain=(Array.isArray(S.chain)?S.chain:[]).filter(x=>SLOTS.includes(x)).slice(0,32);if(!S.chain.length)S.chain=['A'];S.flamMs=S.flamMs||25;sync()}
 function selSlot(id){if(id===S.slot)return;sync();S.slot=id;const P=S.slots[id];S.pat=P.pat;S.rat=P.rat;S.flam=P.flam;S.vel=P.vel;S.prob=P.prob;S.nud=P.nud;S.bl=P.bl;S.ml=P.ml;S.sn=P.sn;S.sp=P.sp;S.steps=P.steps;renderAll();save()}
-function save(){if(window.SMPL)window.SMPL.tempo(S.bpm);sync();queuePrep();applyFX();if(LM)LM.set();projAuto();tbar();try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}if(ezOn())renderEz()}
+function save(){if(window.SMPL)window.SMPL.tempo(S.bpm);sync();if(window.dmRhymeDrums)dmRhymeDrums();queuePrep();applyFX();if(LM)LM.set();projAuto();tbar();try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}if(ezOn())renderEz()}
 function load(d){
  let o=d&&d.S;
  if(!o){try{o=JSON.parse(localStorage.getItem('dm-v1')||'null')}catch(e){}}
@@ -2410,7 +2410,7 @@ const msg=t=>{$('#msg').textContent=t};
 
 /* ---------- undo ---------- */
 const H=[];
-const RD=[],UF=['sp','swMod','smp','sn','cprog','bass','slot','pat','rat','flam','vel','prob','nud','bl','ml','steps','bpm','swing','swingRes','kit','slots','chain','song','syn','players','pad','mel','genre'];
+const RD=[],UF=['sp','swMod','smp','sn','cprog','bass','slot','pat','rat','flam','vel','prob','nud','bl','ml','steps','bpm','swing','swingRes','kit','slots','chain','song','syn','players','pad','mel','genre','rhyme'];
 const snapU=()=>{sync();const o={};for(const k of UF)o[k]=S[k];return JSON.stringify(o)};
 function push(){H.push(snapU());if(H.length>80)H.shift();RD.length=0}
 function restoreU(x){Object.assign(S,JSON.parse(x));for(let j=0;j<16;j++)padLoad(j).then(renderSmp);if(typeof LLM!=='undefined')LLM.clear();renderAll();save()}
@@ -3114,7 +3114,8 @@ function shMerge(d,p){if(p===undefined)return d;if(isObj(p)&&Array.isArray(d)){c
  if(isObj(p)&&isObj(d)){const r=Object.assign({},d);for(const k of Object.keys(p))r[k]=shMerge(d[k],p[k]);return r}return p}
 function shPack(st){st=JSON.parse(JSON.stringify(st));for(const k of SLOTF)delete st[k];const D=defaults();delete D.layout;for(const k of SLOTF)delete D[k];return shDiff(st,D)||{}}
 function shUnpack(p){const D=defaults();delete D.layout;const st=shMerge(D,p);const P=st.slots[st.slot]||st.slots.A;for(const k of SLOTF)if(P[k]!==undefined)st[k]=JSON.parse(JSON.stringify(P[k]));return st}
-$('#pShare').onclick=async()=>{try{projWrite();const {st,own}=shareSnap(),url=location.origin+location.pathname+'#b='+await squeeze(JSON.stringify({v:2,n:S.name,s:shPack(st)}));
+$('#pShare').onclick=async()=>{try{projWrite();const {st,own}=shareSnap(),sch=window.kidsControl&&kidsControl.PILOT;if(sch)st.name='';      /* a school's link holds the music and no words anyone typed */
+ const url=location.origin+location.pathname+'#b='+await squeeze(JSON.stringify({v:2,n:sch?'':S.name,s:shPack(st)}));if(sch){await crumbs.shareLink(url);return}
  const note=own?' Your own samples stay on this device, so they are left out.':'';
  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:S.name,text:'A beat I made on the dan crane. drum machine',url});toast('Shared.'+note);return}catch(e){if(e&&e.name==='AbortError')return}}
  await navigator.clipboard.writeText(url);toast('Link copied. Anyone who opens it gets this beat as a new project.'+note)}
@@ -3333,6 +3334,24 @@ $('#ezVid').onclick=()=>{if(ezV){ezV.stop();return}ensureCtx();if(!playing)start
   onTick:(s,sec)=>{$('#ezVid').textContent='■ '+s+' / '+sec+' s'},onDone:()=>{ezV=null;$('#ezVid').textContent='● video'}});
  if(ezV)ezMsg('filming twenty seconds of the squares lighting up. press it again to stop sooner.')};
 
+/* crumbs. for schools: a whole nursery rhyme as a beat you can change. the tune is on the melody, its low notes on the bass, two bars to a pattern,
+   and the patterns play in order. in the simple view the drums you tap are under every part of the tune. never in the original */
+if(window.kidsControl&&kidsControl.PILOT&&window.rhymes){
+ window.dmRhyme=(k,quiet)=>{if(!rhymes.has(k))return;if(S.rhyme===undefined)S.rhyme=null;if(!quiet)push();const N=rhymes.notes(k),C=rhymes.chords(k),DEG={c:0,f:3,g:4},SC={0:0,2:1,4:2,5:3,7:4,9:5,11:6},deg=m=>SC[((m%12)+12)%12]+7*Math.floor((m-60)/12);
+  const parts=[],chain=[];for(let b=0;b<C.length;b+=2){const ml=Array(32).fill(null),bl=Array(32).fill(null);
+   for(const x of N)if(x.m!=null&&x.b>=b*4&&x.b<b*4+8){const i=Math.round((x.b-b*4)*4);ml[i]={d:deg(x.m),len:Math.min(32-i,Math.round(x.len*4))}}
+   C.slice(b,b+2).forEach((c,j)=>c.forEach((r,h)=>{const n=16/c.length;bl[j*16+h*n]={d:DEG[r],len:n-1,sl:0,ac:0}}));
+   /* the same two bars again is the same pattern. old macdonald's last two only lose their run-in, so they share as well */
+   const J=JSON.stringify,key=J([ml,bl]),run=J([ml.slice(0,24).map(x=>x&&x.d),bl]);let p=parts.findIndex(q=>q.key===key);if(p<0&&parts.length<SLOTS.length){p=parts.length;parts.push({key,run,ml,bl})}if(p<0)p=parts.findIndex(q=>q.run===run);chain.push(SLOTS[Math.max(0,p)])}
+  S.bpm=rhymes.bpm;S.swing=50;S.swingRes=16;S.kit='cr78';S.dan='rhyme';if(quiet||S.rhyme&&S.name===rhymes.name(S.rhyme))S.name=rhymes.name(k);S.rhyme=k;
+  Object.assign(S.bass,{key:0,scale:'major',model:'sub',oct:1,follow:false});S.cprog=[0];Object.assign(S.mel,{model:'kalimba',oct:1});
+  for(const v of ['ml','bs'])Object.assign(S.vox[v],{mute:false,solo:false,lvl:v==='ml'?80:70});for(const v of ['pd','tx','sy'])S.vox[v].mute=true;
+  const D={pat:blank(0),rat:blank(1),flam:blank(0),vel:blank(0),prob:blank(100),nud:blank(0)};for(let i=0;i<32;i++){if(i%8===0)D.pat.bd[i]=1;if(i%8===4)D.pat.sd[i]=1;if(i%4===2)D.pat.ch[i]=1}
+  SLOTS.forEach((id,j)=>{const q=parts[j]||{ml:Array(32).fill(null),bl:Array(32).fill(null)};S.slots[id]=Object.assign(JSON.parse(JSON.stringify(D)),{bl:q.bl,ml:q.ml,sn:[],sp:spBlank(),steps:32})});
+  S.slot='A';for(const f of ['pat','rat','flam','vel','prob','nud','bl','ml','sn','sp','steps'])S[f]=S.slots.A[f];S.chain=chain;S.song=true;S.steps=32;
+  if(quiet)return;const wp=playing;if(wp)stop();renderAll();save();ezMsg(rhymes.name(k)+'. tap any square to change the drums.');start()};
+ window.dmRhymeDrums=()=>{if(!S.rhyme||!S.song||!ezOn())return;for(const id of new Set(S.chain))if(id!==S.slot)for(const f of ['pat','rat','flam','vel','prob','nud'])S.slots[id][f]=JSON.parse(JSON.stringify(S[f]))}}
+
 /* keep it: the same four ways out on every crumbs tool. midi is the groove as gm drum notes, one file */
 async function ezMidi(){const E=S.exp,keep=Object.assign({},E);Object.assign(E,{mix:false,stems:false,midi:true,one:true});ezMsg('making the midi…');
  try{await $('#eGo').onclick()}finally{delete E.one;Object.assign(E,keep);try{localStorage.setItem('dm-v1',JSON.stringify(S))}catch(e){}}ezMsg($('#eStat').textContent.toLowerCase())}
@@ -3341,7 +3360,7 @@ $('#ezAll').onclick=()=>setEasy(false);$('#pEasy').onclick=()=>setEasy(true);
 /* ---------- boot ---------- */
 function boot(d){buildRack();buildTabs();load(d||{});fix();restoreAudio();loadUPK();
  if(firstRun){generate(7,true);genBass(3,true);genMel(4,true);sync();const a=JSON.parse(JSON.stringify(S.slots.A));S.slot='B';Object.assign(S,{pat:a.pat,rat:a.rat,flam:a.flam,vel:a.vel,prob:a.prob,nud:a.nud,steps:a.steps});const v=S.variation,g=JSON.stringify(S.gen);S.variation=85;KEYS.forEach(k=>S.gen[k]=['sd','cp','ch','oh','lt','mt','ht'].includes(k));generate(11,true);genBass(5,true);genMel(6,true);S.variation=v;S.gen=JSON.parse(g);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,steps:S.slots.A.steps});S.chain=['A','A','A','B'];sync();S.slot='B';Object.assign(S,{pat:S.slots.B.pat,rat:S.slots.B.rat,flam:S.slots.B.flam,bl:S.slots.B.bl,steps:S.slots.B.steps});genBass(5,true);genMel(6,true);sync();S.slot='A';Object.assign(S,{pat:S.slots.A.pat,rat:S.slots.A.rat,flam:S.slots.A.flam,bl:S.slots.A.bl,steps:S.slots.A.steps});genBass(3,true);genMel(4,true);sync()}
- if(firstRun)danFirst();
+ if(firstRun)danFirst();if(firstRun&&window.dmRhyme)dmRhyme(rhymes.pick(),true);
  {const all=projAll();if(!CUR||!all[CUR]){if(!S.name||S.name==='Untitled beat')S.name=uniqName(firstRun?'Demo beat':'My beat');const id=newId();setCur(id);all[id]={name:S.name,updated:Date.now(),state:projSnap()};projPut(all)}}
  layout();renderAll();save();renderProj();
  let w=null;try{w=localStorage.getItem('dm-welcomed')}catch(e){}if(!w){try{localStorage.setItem('dm-welcomed','1')}catch(e){}const h=$('#dmHello');if(h)h.hidden=false}}
