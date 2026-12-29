@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en-GB" class="kids" data-cat="play" data-size="middle" data-look="bright">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>just play · crumbs. for children</title>
+<meta name="description" content="press anything and it makes music. one thing at a time, for touch, switches, eye gaze and keyboards.">
+<link rel="canonical" href="https://dancrane78.github.io/children/play/">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ec7490">
+<link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/crumbs.css"><link rel="stylesheet" href="/children/kids.css">
+<style>
+/* just play: one thing at a time, nothing to finish, nothing kept, no score. home and stop never move.
+   shapes and words with every colour. brightness changes are slow or small: nothing flashes. */
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html.kids body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--k-paper);color:var(--k-ink);font-family:var(--k-body);text-transform:lowercase;-webkit-text-size-adjust:100%}
+.hd{border-bottom:3px solid var(--k-edge);display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:var(--k-f1)}
+.hd h1{flex:1;color:var(--k-dk);margin:0;font:600 26px/1.1 var(--k-disp)}
+.hd .k-b{min-height:60px}#stop{font-weight:500}
+a.k-b{display:inline-flex;align-items:center;text-decoration:none}
+main{flex:1;display:flex;flex-direction:column;padding:14px;max-width:1180px;width:100%;margin:0 auto}
+#menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:14px;align-content:start}
+#menu>*{box-shadow:var(--k-sh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:168px;padding:14px;border:3px solid var(--k-edge);border-radius:28px;background:var(--k-card);color:var(--k-ink);font:600 21px/1.15 var(--k-disp);text-align:center;text-decoration:none;text-transform:lowercase;cursor:pointer}
+#menu svg{width:84px;height:84px;fill:var(--tint,var(--k-a2));stroke:var(--k-ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+#menu small{font-size:16px;font-weight:400;color:var(--k-dim)}
+.act{flex:1;display:flex;flex-direction:column;gap:12px}
+.say{margin:0;font:600 clamp(24px,6vw,34px)/1.15 var(--k-disp);text-align:center;min-height:1.2em}
+.big{box-shadow:var(--k-sh);flex:1;min-height:300px;border:4px solid var(--k-edge);border-radius:36px;background:var(--k-card);color:var(--k-ink);display:flex;align-items:center;justify-content:center;font:600 34px var(--k-disp);text-transform:lowercase;position:relative;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.pads.mini{flex:none;min-height:0}.pads svg{width:72px;height:72px;fill:none;stroke:#201713;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.big i{position:absolute;left:50%;top:50%;width:46vmin;height:46vmin;margin:-23vmin;border-radius:50%;background:var(--k-f1);opacity:.75;transform:scale(var(--z,.5));transition:transform .5s ease-out;pointer-events:none}
+.big span{position:relative;pointer-events:none}
+.pads{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-height:300px}@media (min-width:760px){.pads{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pads button{border:4px solid var(--k-edge);border-radius:28px;color:#201713;font:600 22px/1.1 var(--k-disp);text-transform:lowercase;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer;min-height:130px;box-shadow:var(--k-sh);user-select:none;-webkit-user-select:none}
+.pads b{font-size:56px;line-height:1;font-weight:400}.pads button[aria-pressed=true]{outline:6px solid var(--k-ink);outline-offset:3px}.pads button[hidden]{display:none}.pads button.lit{box-shadow:inset 0 0 0 12px var(--k-ink)}
+@media (orientation:landscape) and (max-height:520px){.pads{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none!important;grid-template-rows:auto}.pads{min-height:0!important}.pads button{min-height:120px}}
+@media (max-width:560px){.hd{flex-wrap:wrap}.hd h1{order:3;flex-basis:100%;text-align:center}.hd #stop{margin-left:auto}}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row .k-b{flex:1 1 140px;min-height:68px;font-size:20px}
+</style>
+<script>try{sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
+<script src="/children/pics.js"></script><script src="/children/kids.js"></script><script src="/crumbs-access.js" defer></script>
+</head>
+<body>
+<header class="hd"><a class="k-b k-ui" id="home" href="/children/">home</a><h1 id="t">just play</h1><button type="button" class="k-b k-ui" id="stop">■ stop</button><button type="button" class="k-b k-ui" id="set" aria-label="my settings">settings</button></header>
+<main>
+<div id="menu">
+ <a href="/facekit/" style="--tint:var(--sun)"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38"/><path d="M30 42h12M64 38v8M36 62q14 14 28 0" fill="none"/></svg><span>face drums</span><small>camera, or tap</small></a>
+ <button type="button" data-a="colours" style="--tint:var(--sky)"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="38" cy="38" r="22"/><circle cx="64" cy="42" r="22"/><circle cx="50" cy="66" r="22"/></svg><span>sound colours</span></button>
+ <button type="button" data-a="big" style="--tint:var(--berry)"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="14"/></svg><span>cause and effect</span><small>one big button</small></button>
+ <button type="button" data-a="choose" style="--tint:var(--leaf)"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="28" cy="50" r="18"/><rect x="54" y="32" width="36" height="36"/></svg><span>choose two</span></button>
+ <button type="button" data-a="calm" style="--tint:var(--grape)"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="20"/><circle cx="50" cy="50" r="36" fill="none"/></svg><span>calm loop</span></button>
+ <button type="button" data-a="one" style="--tint:var(--peach)"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M42 72V20l34-8v52" fill="none"/><circle cx="32" cy="72" r="11"/><circle cx="66" cy="64" r="11"/></svg><span>one-note band</span><small>it always fits</small></button>
+ <button type="button" data-a="story" style="--tint:var(--sky)"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M26 52a16 16 0 0 1 6-31 20 20 0 0 1 37 6 13 13 0 0 1 5 25z"/><path d="M32 66l-6 14M52 66l-6 14M72 66l-6 14" fill="none"/></svg><span>story sounds</span></button>
+ <button type="button" data-a="feel" style="--tint:var(--sun)"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="20" r="10"/><path d="M50 32v28M50 42L28 32M50 42l22-10M50 60L34 86M50 60l18 24" fill="none"/></svg><span>move to music</span><small>feel the beat</small></button>
+ <button type="button" data-a="tap" style="--tint:var(--leaf)"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="34" rx="36" ry="14"/><path d="M14 34v32c0 8 16 14 36 14s36-6 36-14V34"/></svg><span>tap the drums</span></button>
+ <button type="button" data-a="copy" style="--tint:var(--berry)"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="30" cy="30" r="16"/><rect x="54" y="14" width="32" height="32"/><path d="M30 56l18 30H12z"/><path d="M70 54l18 18-18 18-18-18z"/></svg><span>copy me</span></button>
+</div>
+<section class="act" id="act" hidden aria-labelledby="t"><p class="say" id="say" aria-live="polite"></p><div id="body" class="act"></div></section>
+</main>
+<script>
+(function(){'use strict';const K=window.kids,el=K.el,$=i=>document.getElementById(i),still=()=>document.documentElement.classList.contains('cr-still');
+/* ---------- the sounds: soft starts, no harsh highs, a ceiling on the way out ---------- */
+let C=null,out=null,live=new Set(),timers=new Set();
+function au(){if(!C){const A=window.AudioContext||window.webkitAudioContext;C=new A();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
+ if(C.state==='suspended')C.resume();
+ if(!out){out=C.createGain();out.gain.value=.7;const lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6000;const cp=C.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=12;out.connect(lp);lp.connect(cp);cp.connect(C.destination)}return C}
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function tone(m,t,len,v,type,att){const o=C.createOscillator(),g=C.createGain();o.type=type||'triangle';o.frequency.value=hz(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(att||.012));g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g);g.connect(out);o.start(t);o.stop(t+len+.05);live.add(o);o.onended=()=>live.delete(o)}
+const pluck=(m,t)=>{tone(m,t,1.3,.42);tone(m+12,t,.6,.12,'sine')};
+function noise(t,len,f,v){const n=C.createBufferSource(),b=C.createBuffer(1,C.sampleRate*len,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;const q=C.createBiquadFilter();q.type='bandpass';q.frequency.value=f;q.Q.value=.7;const g=C.createGain();g.gain.value=v;n.connect(q);q.connect(g);g.connect(out);n.start(t)}
+function kick(t,v){const o=C.createOscillator(),g=C.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(46,t+.12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.95,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(out);o.start(t);o.stop(t+.5)}
+const DR=[['kick','●','boom','#ffb199',t=>kick(t)],['snare','■','crack','#a9c8ff',t=>{noise(t,.2,1800,.9);tone(55,t,.14,.3)}],['hat','▲','tss','#ffe08a',t=>noise(t,.08,5200,.6)],['tom','◆','dum','#a8e6c6',t=>tone(48,t,.5,.7,'sine',.004)]];
+const later=(f,ms)=>{const i=setTimeout(()=>{timers.delete(i);f()},ms);timers.add(i)};
+/* stop always works: button, escape, leaving, or hiding the page */
+function hush(){for(const i of timers)clearTimeout(i);timers.clear();if(out){const g=out;g.gain.setTargetAtTime(0,C.currentTime,.06);setTimeout(()=>g.disconnect(),500);out=null}for(const o of live)try{o.stop(C.currentTime+.4)}catch(e){}live.clear()}
+/* touch, mouse, switch, dwell and keyboard all end up here: on the way down, and never twice. a shaky double press counts once */
+function onPress(b,f){let last=0;const go=()=>{const n=performance.now();if(n-last<140)return;last=n;au();f()};b.addEventListener('pointerdown',go);b.addEventListener('click',e=>{if(e.detail===0||performance.now()-last>600)go()})}
+const say=t=>{$('say').textContent=t};const body=$('body');
+const pads=(L,f)=>{const box=el('div',{class:'pads'},...L.map((p,i)=>{const b=el('button',{type:'button','aria-label':p[0],style:'background:'+p[3]},el('b',{'aria-hidden':'true',text:p[1]}),el('span',{text:p[2]}));onPress(b,()=>f(i));return b}));body.append(box);return box};
+const lit=(b,ms)=>{b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),ms||220)};
+const circle=(txt)=>{const i=el('i',{}),b=el('button',{type:'button',class:'big'},i,el('span',{text:txt}));body.append(b);return[b,z=>i.style.setProperty('--z',still()?1:z)]};
+/* story sounds: made here, all soft-edged. thunder rolls in rather than bangs */
+function hiss(t,len,f0,f1,v,type,att){const n=C.createBufferSource(),b=C.createBuffer(1,C.sampleRate*len,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const q=C.createBiquadFilter();q.type=type||'bandpass';q.frequency.setValueAtTime(f0,t);q.frequency.exponentialRampToValueAtTime(f1,t+len*.6);const g=C.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(att||.05));g.gain.exponentialRampToValueAtTime(.001,t+len);n.connect(q);q.connect(g);g.connect(out);n.start(t);live.add(n);n.onended=()=>live.delete(n)}
+const chirp=(t,m)=>{const o=C.createOscillator(),g=C.createGain();o.frequency.setValueAtTime(hz(m),t);o.frequency.exponentialRampToValueAtTime(hz(m+6),t+.09);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(out);o.start(t);o.stop(t+.25)};
+const I=x=>'<svg viewBox="0 0 100 100" aria-hidden="true">'+x+'</svg>',CL='<path d="M26 52a16 16 0 0 1 6-31 20 20 0 0 1 37 6 13 13 0 0 1 5 25z" fill="#fffcf4"/>';
+const ST=[['rain',I(CL+'<path d="M32 66l-6 14M52 66l-6 14M72 66l-6 14"/>'),'rain','#8ccbee',t=>hiss(t,2.6,1400,1100,.5,'lowpass',.5)],
+ ['splash',I('<path d="M50 14q24 32 24 46a24 24 0 0 1-48 0q0-14 24-46z" fill="#fffcf4"/>'),'splash','#8fdcb2',t=>{hiss(t,.8,500,2000,.6);hiss(t+.25,.8,1600,500,.35)}],
+ ['bird',I('<path d="M20 56q4-28 32-28 22 0 24 20l12 6-12 6q-6 22-30 22-24 0-26-26z" fill="#fffcf4"/><circle cx="60" cy="44" r="2"/>'),'bird','#ffe06a',t=>{chirp(t,90);chirp(t+.3,93);chirp(t+.6,96)}],
+ ['wind',I('<path d="M12 38h50a12 12 0 1 0-12-12M12 54h66a12 12 0 1 1-12 12M12 70h34"/>'),'wind','#c3b9f2',t=>hiss(t,3,380,950,.7,'bandpass',1)],
+ ['thunder',I(CL+'<path d="M52 56L40 76h14l-8 18"/>'),'thunder','#ffd3b4',t=>{hiss(t,2.8,190,70,1,'lowpass',.3);tone(33,t,2.2,.3,'sine',.3)}],
+ ['footsteps',I('<ellipse cx="34" cy="36" rx="12" ry="20" fill="#fffcf4"/><ellipse cx="66" cy="60" rx="12" ry="20" fill="#fffcf4"/>'),'steps','#f5a9ba',t=>{for(let i=0;i<4;i++){kick(t+i*.45,.45);hiss(t+i*.45,.12,500,300,.25,'lowpass',.01)}}]];
+const NOTES=[['c, circle','●','c','#f79ab0',60],['d, square','■','d','#ffc9a3',62],['e, triangle','▲','e','#ffe06a',64],['g, diamond','◆','g','#8fdcb2',67],['a, star','★','a','#8ccbee',69]];
+/* choose two: each pick stays playing, so three picks make a little band */
+const run=(arr,d,f)=>arr.forEach((x,i)=>x!=null&&f(x,C.currentTime+.03+i*d));
+const PICK=[['which beat?',['bouncy','●','bouncy','#ffe06a',()=>run([0,1,0,1,0,1,0,1],.25,(x,t)=>x?noise(t,.16,1800,.5):kick(t))],['slow','■','slow','#8fdcb2',()=>run([0,null,1,null,0,null,1,null],.25,(x,t)=>x?noise(t,.2,900,.5):kick(t))]],
+ ['which low notes?',['round','●','round','#ffc9a3',()=>run([36,null,36,null,43,null,41,null],.25,(m,t)=>tone(m,t,.45,.6,'triangle'))],['long','▬','long','#c3b9f2',()=>run([36,null,null,null,41,null,null,null],.25,(m,t)=>tone(m,t,1,.6,'sine',.05))]],
+ ['which tune?',['bells','★','bells','#8ccbee',()=>run([72,76,79,76,81,79,76,72],.25,(m,t)=>tone(m,t,.8,.22,'sine'))],['hum','◆','hum','#f79ab0',()=>run([64,null,67,null,69,null,67,null],.25,(m,t)=>tone(m,t,.7,.3,'triangle',.08))]]];
+const A={
+ colours:['sound colours','tap a colour.',()=>{const box=pads(NOTES,i=>{pluck(NOTES[i][4],C.currentTime+.005);lit(box.children[i]);say(NOTES[i][0]+'.')});
+  body.append(el('div',{class:'row'},K.btn('play them all','k-go',()=>{au();NOTES.forEach((p,i)=>later(()=>{pluck(p[4],C.currentTime+.005);lit(box.children[i],350)},i*420))}),K.btn('use the camera','',()=>{location.href='/colours/'})))}],
+ story:['story sounds','tap a sound. what happens next?',()=>{const box=pads(ST.map(p=>[p[0],p[1],p[2],p[3]]),i=>{ST[i][4](C.currentTime+.01);lit(box.children[i],400);say(ST[i][0]+'. what happens next?')});[...box.children].forEach((b,i)=>b.firstChild.innerHTML=ST[i][1]);box.style.gridTemplateColumns='repeat(auto-fit,minmax(140px,1fr))'}],
+ one:['one-note band','press start. then tap your note whenever you like.',()=>{let on=false,n=0;const CH=[[48,64,67],[45,60,64],[41,60,65],[43,59,62]],FIT=[72,72,72,74];const[b,z]=circle('my note');
+  const bar=()=>{if(!on)return;const t=C.currentTime+.03,c=CH[n%4];kick(t,.6);kick(t+1.2,.5);noise(t+.6,.12,1800,.25);noise(t+1.8,.12,1800,.25);tone(c[0]-12,t,2.1,.4,'triangle',.02);tone(c[1],t,2.3,.13,'sine',.1);tone(c[2],t,2.3,.13,'sine',.1);n++;later(bar,2400)};
+  onPress(b,()=>{pluck(FIT[Math.max(0,n-1)%4],C.currentTime+.005);z(1);later(()=>z(.5),350)});
+  const g=K.btn('start the band','k-go',()=>{au();on=!on;g.textContent=on?'stop the band':'start the band';if(on)bar();else{for(const i of timers)clearTimeout(i);timers.clear()}});body.append(el('div',{class:'row'},g))}],
+ choose:['choose two','',()=>{let at=0;const kept=[];const loop=()=>{for(const f of kept)f();later(loop,2000)};
+  const show=()=>{body.replaceChildren();if(at>=PICK.length){say('that\'s your band. lovely.');for(const i of timers)clearTimeout(i);timers.clear();loop();body.append(el('div',{class:'row'},K.btn('choose again','k-go',()=>open('choose'))));return}
+   const [q,a,b]=PICK[at];let sel=-1;say(q+' tap to hear it.');const L=[a,b],keep=K.btn('this one','k-go',()=>{if(sel<0)return;kept.push(L[sel][4]);at++;show()});keep.hidden=true;
+   const box=pads(L,i=>{for(const x of [...live])try{x.stop()}catch(e){}L[i][4]();lit(box.children[i],700);sel=i;[...box.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));keep.hidden=false;say('keep '+L[i][0]+', or try the other one.')});body.append(el('div',{class:'row'},keep))};show()}],
+ big:['cause and effect','press anywhere.',()=>{const N=[60,64,67,72,69,67,64,62,67,64,60,55];let n=0;const[b,z]=circle('press me');onPress(b,()=>{const m=N[n++%N.length];pluck(m,C.currentTime+.005);if(n%4===1)tone(m-24,C.currentTime,1.6,.4,'sine',.03);z(.6+(m-55)/22);later(()=>z(.5),500)});b.focus()}],
+ tap:['tap the drums','tap. it plays.',()=>{const box=pads(DR,i=>{DR[i][4](C.currentTime+.003);lit(box.children[i])})}],
+ copy:['copy me','press listen.',()=>{const P=[['circle','●','1','#ffb199',60],['triangle','▲','2','#ffe08a',64],['square','■','3','#a8e6c6',67],['diamond','◆','4','#a9c8ff',72]];let n=2,len=2,call=[],got=0,mine=false,busy=false;
+  const play=i=>{pluck(P[i][4],C.currentTime+.005);lit(box.children[i],420)};
+  const turn=()=>{busy=true;mine=false;got=0;say('listen.');call.forEach((i,j)=>later(()=>play(i),400+j*800));later(()=>{busy=false;mine=true;say('your turn.')},400+call.length*800)};
+  const fresh=()=>{au();if(busy)return;call=Array.from({length:len},()=>Math.floor(Math.random()*n));turn()};
+  const box=pads(P,i=>{if(busy)return;play(i);if(mine&&++got>=call.length){mine=false;later(()=>say('lovely. listen again?'),600)}});
+  const show=()=>[...box.children].forEach((b,i)=>b.hidden=i>=n);show();
+  const seg=el('button',{type:'button',class:'k-b',text:'4 shapes'});seg.onclick=()=>{n=n===2?4:2;seg.textContent=n===2?'4 shapes':'2 shapes';show()};
+  const L=el('button',{type:'button',class:'k-b',text:'longer tune'});L.onclick=()=>{len=len>=4?2:len+1;L.textContent=len>=4?'short tune':'longer tune'};
+  body.append(el('div',{class:'row'},K.btn('listen','k-go',fresh),K.btn('again','',()=>{au();if(!busy&&call.length)turn();else fresh()}),seg,L))}],
+ feel:['move to music','press start. bounce, clap, or feel the speaker.',()=>{let on=false,at=0;const[b,z]=circle('start');let ms=1000;const beat=()=>{if(!on)return;const t=C.currentTime+.01;kick(t,1);tone(31,t,.6,.5,'sine',.01);if(at++%4===0)tone(43,t,1.8,.18);z(1.15);later(()=>z(.6),ms*.45);try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}later(beat,ms)};
+  onPress(b,()=>{on=!on;b.lastChild.textContent=on?'stop':'start';if(on){at=0;beat()}else{for(const i of timers)clearTimeout(i);timers.clear();z(.5)}});
+  const sp=(t,v)=>K.btn(t,'',()=>{ms=v});body.append(el('div',{class:'row'},sp('slow',1200),sp('middle',900),sp('quicker',650)))}],
+ calm:['calm loop','press to start. press to stop.',()=>{let on=false,n=0;const[b,z]=circle('start');const CH=[[48,55,64,71],[45,52,60,67],[41,53,60,69],[43,50,59,62]];const go=()=>{if(!on)return;const t=C.currentTime+.05;for(const m of CH[n%4])tone(m,t,8.5,.13,'sine',2.6);tone(CH[n%4][3]+12,t+3,4,.05,'sine',.8);z(n%2?1.1:.7);n++;later(go,6000)};
+  onPress(b,()=>{on=!on;b.lastChild.textContent=on?'stop':'start';if(on)go();else{hush();z(.5)}})}]
+};
+let cur='';
+function open(k){hush();cur=A[k]?k:'';body.replaceChildren();$('menu').hidden=!!cur;$('act').hidden=!cur;$('t').textContent=cur?A[cur][0]:'just play';$('home').textContent=cur?'back':'home';
+ if(cur){say(A[cur][1]);A[cur][2]();if(K.S.speak)K.say(A[cur][1])}scrollTo(0,0)}
+for(const b of document.querySelectorAll('[data-a]'))b.onclick=()=>{location.hash=b.dataset.a};
+$('home').onclick=e=>{if(cur){e.preventDefault();location.hash=''}};
+$('stop').onclick=()=>{const k=cur;open(k)};$('set').onclick=K.settings;
+addEventListener('hashchange',()=>open(location.hash.slice(1)));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))open(cur)});
+addEventListener('pagehide',hush);document.addEventListener('visibilitychange',()=>{if(document.hidden)open(cur)});
+open(location.hash.slice(1));
+})();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/studio-sw.js').catch(()=>{});
+</script>
+</body>
+</html>

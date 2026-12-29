@@ -1,0 +1,52 @@
+// crumbs. for children: is it still every bit of the real thing, and does it ask when it should?
+// node children/tests/kids.e2e.js [parity|files|video|sends|gate|saved|camera|access|look|play|offline] [first|second]     (needs playwright; no internet)
+const {run,sleep,until,wide}=require('../../stitch/tests/lib.js');
+const ALL='greysunday,ensemble,facekit,voice,doodle,postcard,tape,theremin,colours,wobble,beatbox,drums,bass,pads,sampler,songmaker,jam,chop,fx,hues,song'.split(',');
+const PART=process.argv[2]||'parity',HALF=process.argv[3],LIST=process.env.ONLY?process.env.ONLY.split(','):HALF?ALL.filter((x,i)=>i%2===(HALF==='first'?0:1)):ALL;
+const each=async(L,n,f)=>{const q=L.slice();await Promise.all(Array.from({length:n},async()=>{while(q.length)await f(q.shift())}))};
+const N=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+/* a tab in the child skin, or in the original */
+async function tab(cx,base,url,skin,set){const p=await cx.newPage();p.errs=[];p.on('pageerror',e=>{if(!/ResizeObserver loop/.test(e))p.errs.push(String(e))});
+ await p.addInitScript(([skin,set])=>{window.__copied=[];try{Object.defineProperty(navigator,'share',{value:undefined,configurable:true});Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true});Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.__copied.push(t)}},configurable:true})}catch(e){}
+  if(skin&&!window.name){window.name='k';sessionStorage.setItem('cr-kids','1');if(set)localStorage.setItem('cr-kids',JSON.stringify(set))}},[skin,set]);
+ await p.goto(base+url,{waitUntil:'load'});await sleep(1500);return p}
+const sum=async(p,right=true)=>{const w=(await p.locator('.k-sum').textContent()).match(/is (\w+) times (\w+)/),a=String(N.indexOf(w[1])*N.indexOf(w[2])+(right?0:1));for(const d of a)await p.locator('.k-gate .k-keys button',{hasText:new RegExp('^'+d+'$')}).click();await p.locator('.k-gate .k-go').click()};
+const CONTROLS=()=>[...document.querySelectorAll('button,a[href],input,select,textarea,summary,[role=slider],[role=button],canvas,video,[contenteditable]')].filter(e=>!e.closest('.k-ui,.k-dlg,.crh,.crf,.k-how,.cr-acc,.cr-single')).map(e=>{let v=1;for(let n=e;n;n=n.parentElement)if(n.hidden||getComputedStyle(n).display==='none'){v=0;break}const w=(e.getAttribute('aria-label')||e.textContent||'').trim().replace(/\s+/g,' ').slice(0,60);return e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+' "'+w.replace(/^(step \d+): .*/i,'$1')+'"'+(v?'':' (put away)')}).sort();
+/* something to keep, made the same way in both skins */
+const tapAll=async(p,sel,times)=>{for(let i=0;i<times;i++){const b=p.locator(sel).nth(i%2);await b.dispatchEvent('pointerdown',{pointerId:1,isPrimary:true,button:0,bubbles:true});await sleep(120);await b.dispatchEvent('pointerup',{pointerId:1,isPrimary:true,button:0,bubbles:true});await sleep(180)}};
+const yes=async(p,skin)=>{if(skin){const b=p.locator('.k-dlg button',{hasText:'yes, turn it on'});await b.waitFor({timeout:5000});await b.click()}};
+async function PREP(p,n,skin){const c=q=>p.locator(q).first().evaluate(e=>e.click());
+ if(n==='voice')await p.locator('button',{hasText:/^ooh$/}).first().evaluate(e=>e.click());
+ if(n==='postcard')await p.locator('button',{hasText:/^snow at dusk/}).first().evaluate(e=>e.click());
+ if(n==='pads'){const k=p.locator('.keys button,.key,.pad').first();await k.dispatchEvent('pointerdown',{pointerId:1,isPrimary:true,button:0,bubbles:true});await sleep(1500);await k.dispatchEvent('pointerup',{pointerId:1,isPrimary:true,button:0,bubbles:true})}
+ if(n==='hues')await c('#prDemo');if(n==='fx')await sleep(5000);
+ if(n==='theremin'||n==='wobble'){await c(n==='wobble'?'#wbStart':'#thTouch');await sleep(700);const b=await p.locator('#paint').boundingBox();if(b){await p.mouse.move(b.x+b.width/2,Math.max(200,b.y+b.height/3));await p.mouse.down();for(let i=0;i<14;i++){await p.mouse.move(b.x+b.width*(.3+i*.03),Math.max(200,b.y+b.height/3)+i*6);await sleep(130)}await p.mouse.up()}}
+ if(n==='colours'){await c('#coCam');await yes(p,skin)}
+ if(n==='facekit'){await c('#fkCam');await yes(p,skin);await sleep(1500);await p.evaluate(()=>{const b=document.getElementById('calNo');if(b&&b.offsetParent)b.click()})}
+ if(n==='facekit'||n==='beatbox'){const id=n==='facekit'?'#fkLoop':'#bbLoop';if(n==='beatbox'){await c('#bbMic');await yes(p,skin);await sleep(1500);await p.evaluate(()=>{const b=document.getElementById('calNo');if(b&&b.offsetParent)b.click()})}await c(id);await tapAll(p,n==='facekit'?'#crmain button:has-text("kick"),#crmain button:has-text("snare")':'#crmain button:has-text("boots"),#crmain button:has-text("tss")',22)}
+ await sleep(1200)}
+/* names carry the time of day, and what a camera or a finger recorded is never the same twice */
+const LIVEONES=/facekit|beatbox|theremin|wobble|colours|hues|postcard|pads|voice/;
+const same=(x,n)=>{x=String(x).replace(/"exp":\{[^}]*\},?/,'')/* which boxes were ticked at the last export: the second skin comes after one */.replace(/ ?\b\d{6}\b/,'').replace(/no (link|file): .*/,'no $1');return LIVEONES.test(n)?(x.match(/^\/\w+\//)||[x.replace(/\d+/g,'#').replace(/ - .*?(\.\w+)/,'$1')])[0]:x};
+const PARTS={
+/* every control the original has is in the child skin, in all three sizes, once its layers are open. and nothing wider than the phone */
+parity:async({t,base,phone})=>{await each(LIST,4,async n=>{const o=await phone(),c0=o.context(),p0=await tab(c0,base,'/'+n+'/',false),A=await p0.evaluate(CONTROLS);await c0.close();
+  for(const size of ['little','middle','big']){const cx=(await phone()).context();/* a first visit each time: some tools say hello once */const p=await tab(cx,base,'/'+n+'/',true,{size,look:'bright'});const shut=await p.evaluate(()=>document.documentElement.scrollWidth);await p.evaluate(()=>kids.layers(true,true));await sleep(250);const B=await p.evaluate(CONTROLS);
+   const left=A.slice(),extra=[];for(const b of B){const i=left.indexOf(b);if(i<0)extra.push(b);else left.splice(i,1)}
+   t(n+' '+size+': all '+A.length+' controls',!left.length&&!extra.length&&A.length>5,{missing:left.slice(0,6),extra:extra.slice(0,6)});const w=await p.evaluate(()=>document.documentElement.scrollWidth);t(n+' '+size+': fits the phone',w<=375&&shut<=375,[shut,w]);t(n+' '+size+': no errors',!p.errs.length,p.errs);await cx.close()}})},
+/* link, wav and midi: the same out of both skins, from the same saved work. the child skin asks first, and a wrong sum gives nothing */
+files:async({t,base,phone})=>{await each(LIST.filter(n=>!/ensemble|song$/.test(n)),4,async n=>{const o=await phone(),cx=o.context();const got={};
+  for(const skin of [false,true]){const p=await tab(cx,base,'/'+n+'/',skin,{size:'middle',look:'bright'}),r=got[skin]={};await PREP(p,n,skin);if(skin)await p.evaluate(()=>kids.layers(true,true));await sleep(200);
+   for(const w of ['link','midi','wav']){const b=p.locator('.cr-keeprow button',{hasText:new RegExp('^'+w+'$')}).first();const dis=await b.getAttribute('aria-disabled')==='true';const before=await p.evaluate(()=>window.__copied.length);
+    const dl=p.waitForEvent('download',{timeout:w==='link'||dis?1:n==='pads'?4000:60000/* soft chords has nothing to save until it's recorded */}).catch(()=>null);await b.evaluate(e=>e.click());
+    if(skin&&!dis){const g=await p.locator('.k-gate').count();t(n+' '+w+': asks a grown-up',g===1);if(!g)continue;if(w==='link'){await sum(p,false);await sleep(100);t(n+': a wrong sum gives nothing',await p.locator('.k-gate').count()===1&&await p.evaluate(()=>window.__copied.length)===before)}await sum(p)}
+    if(dis){r[w]='needs something first';continue}
+    if(w==='link'){await until(p,b=>window.__copied.length>b||/#b=/.test([...document.querySelectorAll('input,textarea')].map(x=>x.value).join()),8000,before).catch(()=>{});r[w]=await p.evaluate(async()=>{const m=(window.__copied.pop()||'').match(/^https?:\/\/[^/]+(\/\w+\/).*?#b=(.+)$/);if(!m)return'no link: '+[...document.querySelectorAll('[role=status]')].map(x=>x.textContent).join('/').slice(0,120);const o=await crumbs.unpack(m[2]);return m[1]+JSON.stringify(o)})}
+    else{const d=await dl;r[w]=d?d.suggestedFilename()+' '+(await require('fs').promises.stat(await d.path())).size:'no file: '+await p.evaluate(()=>[...document.querySelectorAll('[role=status]')].map(x=>x.textContent.trim()).filter(Boolean).join(' / ').slice(0,200))}}
+   t(n+(skin?' child':' original')+': no errors',!p.errs.length,p.errs);await p.close()}
+  for(const w of ['link','midi','wav'])t(n+' '+w+': the same as the original',same(got[true][w],n)===same(got[false][w],n),[got[false][w],got[true][w]].map(x=>x&&x.slice(0,200)));console.log('     '+n+': '+['link','midi','wav'].map(w=>w+' = '+String(got[true][w]).slice(0,60)).join(' · '));await cx.close()})}
+};
+PARTS.video=async({t,base,phone})=>{/* the camera tools keep what they make as a video. fifteen to twenty seconds each, in real time */const V=['greysunday','facekit','theremin','colours','beatbox','wobble','hues','postcard'];await each(HALF?V.filter((x,i)=>i%2===(HALF==='first'?0:1)):V,4,async n=>{const cx=(await phone()).context(),p=await tab(cx,base,'/'+n+'/',true,{size:'middle',look:'bright'});await PREP(p,n,true);await p.evaluate(()=>{kids.layers(true,true);const s=[...document.querySelectorAll('#crmain button')].find(b=>/^15 s$/.test(b.textContent.trim()));if(s)s.click()});const dl=p.waitForEvent('download',{timeout:55000}).catch(()=>null);await p.locator('.cr-keeprow button',{hasText:/^9:16 video/}).first().evaluate(e=>e.click());await sum(p);await sleep(15500);let done=false;dl.then(d=>done=!!d);for(let i=0;i<26&&!done;i++){await p.evaluate(()=>{const v=[...document.querySelectorAll('.cr-sheet .cr-keep,#vidSave')].find(v=>v.getClientRects().length);if(v)v.click()});await sleep(500);if(await p.locator('.k-gate').count()){t(n+': saving the video asks',true);await sum(p)}}const d=await dl;t(n+': a 9:16 video comes out',d&&/\.(mp4|webm)$/.test(d.suggestedFilename()),d&&d.suggestedFilename());if(d)console.log('     '+d.suggestedFilename()+' '+(await require('fs').promises.stat(await d.path())).size);await cx.close()})};
+module.exports={PARTS,tab,sum,each,ALL,LIST};
+for(const x of ['more'])try{Object.assign(PARTS,require('./'+x+'.js')({PREP,yes,tab,sum,each,LIST,sleep,until,wide}))}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}
+if(require.main===module)run('children '+PART+(HALF?' '+HALF:''),PARTS[PART],{offsite:true});
