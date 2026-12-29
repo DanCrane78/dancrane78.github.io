@@ -1,5 +1,5 @@
 // crumbs. for children: is it still every bit of the real thing, and does it ask when it should?
-// node children/tests/kids.e2e.js [parity|files|video|sends|gate|saved|camera|access|look|play|stop|extra|carry|cards|offline] [first|second]     (needs playwright; no internet)
+// node children/tests/kids.e2e.js [parity|files|video|sends|gate|saved|camera|access|look|play|stop|extra|carry|cards|rhymes|offline] [first|second], or rhymes [notes|tools|saved]     (needs playwright; no internet)
 const {run,sleep,until,wide}=require('../../stitch/tests/lib.js');
 const ALL='greysunday,ensemble,facekit,voice,doodle,postcard,tape,theremin,colours,wobble,beatbox,drums,bass,pads,sampler,songmaker,jam,chop,fx,hues,song'.split(',');
 const PART=process.argv[2]||'parity',HALF=process.argv[3],LIST=process.env.ONLY?process.env.ONLY.split(','):HALF?ALL.filter((x,i)=>i%2===(HALF==='first'?0:1)):ALL;
@@ -27,12 +27,14 @@ async function PREP(p,n,skin){const c=q=>p.locator(q).first().evaluate(e=>e.clic
  await sleep(1200)}
 /* names carry the time of day, and what a camera or a finger recorded is never the same twice */
 const LIVEONES=/fx|facekit|beatbox|theremin|wobble|colours|hues|postcard|pads|voice/;
-const same=(x,n)=>{x=String(x).replace(/"exp":\{[^}]*\},?/,'')/* which boxes were ticked at the last export: the second skin comes after one */.replace(/ ?\b\d{6}\b/,'').replace(/no (link|file): .*/,'no $1');return LIVEONES.test(n)?(x.match(/^\/\w+\//)||[x.replace(/\d+/g,'#').replace(/ - .*?(\.\w+)/,'$1')])[0]:x};
+/* the one meant difference: where the original has girl and clown, the children's version has a rhyme */
+const tune=x=>String(x).replace(/(massive cranes (·|-) )?girl and clown|a massive cranes song|twinkle twinkle|twinkle|the rhyme/gi,'♪').replace(/massive cranes( - )?|traditional tune/gi,'').replace(/"d":"(gc|♪)"/,'"d":"♪"').replace(/(one bar \(\), 16) .*/,'$1').replace(/(no clear key|[a-g][♯♭#b]? (major|minor) · project key set to [a-g][♯♭#b]? (major|minor))$/,'its key').replace(/(cassette\.wav \d{5})\d\d$/,'$1##')/* a few samples either way */;
+const same=(x,n)=>{x=tune(x).replace(/"exp":\{[^}]*\},?/,'')/* which boxes were ticked at the last export: the second skin comes after one */.replace(/ ?\b\d{6}\b/,'').replace(/no (link|file): .*/,'no $1');return LIVEONES.test(n)?(x.match(/^\/\w+\//)||[x.replace(/\d+/g,'#').replace(/ - .*?(\.\w+)/,'$1')])[0]:x};
 const PARTS={
 /* every control the original has is in the child skin, in all three sizes, once its layers are open. and nothing wider than the phone */
 parity:async({t,base,phone})=>{await each(LIST,4,async n=>{const o=await phone(),c0=o.context(),p0=await tab(c0,base,'/'+n+'/',false),A=await p0.evaluate(CONTROLS);await c0.close();
   for(const size of ['little','middle','big']){const cx=(await phone()).context();/* a first visit each time: some tools say hello once */const p=await tab(cx,base,'/'+n+'/',true,{size,look:'bright'});const shut=await p.evaluate(()=>document.documentElement.scrollWidth);await p.evaluate(()=>kids.layers(true,true));await sleep(250);const B=await p.evaluate(CONTROLS);
-   const left=A.slice(),extra=[];for(const b of B){const i=left.indexOf(b);if(i<0)extra.push(b);else left.splice(i,1)}
+   const left=A.map(tune),extra=[];for(const b of B.map(tune)){const i=left.indexOf(b);if(i<0)extra.push(b);else left.splice(i,1)}
    t(n+' '+size+': all '+A.length+' controls',!left.length&&!extra.length&&A.length>5,{missing:left.slice(0,6),extra:extra.slice(0,6)});const w=await p.evaluate(()=>document.documentElement.scrollWidth);t(n+' '+size+': fits the phone',w<=375&&shut<=375,[shut,w]);t(n+' '+size+': no errors',!p.errs.length,p.errs);await cx.close()}})},
 /* link, wav and midi: the same out of both skins, from the same saved work. the child skin asks first, and a wrong sum gives nothing */
 files:async({t,base,phone})=>{await each(LIST.filter(n=>!/ensemble|song$/.test(n)),4,async n=>{const o=await phone(),cx=o.context();const got={};
@@ -49,5 +51,5 @@ files:async({t,base,phone})=>{await each(LIST.filter(n=>!/ensemble|song$/.test(n
 };
 PARTS.video=async({t,base,phone})=>{/* the camera tools keep what they make as a video. fifteen to twenty seconds each, in real time */const V=['greysunday','facekit','theremin','colours','beatbox','wobble','hues','postcard'];await each(HALF?V.filter((x,i)=>i%2===(HALF==='first'?0:1)):V,4,async n=>{const cx=(await phone()).context(),p=await tab(cx,base,'/'+n+'/',true,{size:'middle',look:'bright'});await PREP(p,n,true);await p.evaluate(()=>{kids.layers(true,true);const s=[...document.querySelectorAll('#crmain button')].find(b=>/^15 s$/.test(b.textContent.trim()));if(s)s.click()});const dl=p.waitForEvent('download',{timeout:55000}).catch(()=>null);await p.locator('.cr-keeprow button',{hasText:/^9:16 video/}).first().evaluate(e=>e.click());await sum(p);await sleep(15500);let done=false;dl.then(d=>done=!!d);for(let i=0;i<26&&!done;i++){await p.evaluate(()=>{const v=[...document.querySelectorAll('.cr-sheet .cr-keep,#vidSave')].find(v=>v.getClientRects().length);if(v)v.click()});await sleep(500);if(await p.locator('.k-gate').count()){t(n+': saving the video asks',true);await sum(p)}}const d=await dl;t(n+': a 9:16 video comes out',d&&/\.(mp4|webm)$/.test(d.suggestedFilename()),d&&d.suggestedFilename());if(d)console.log('     '+d.suggestedFilename()+' '+(await require('fs').promises.stat(await d.path())).size);await cx.close()})};
 module.exports={PARTS,tab,sum,each,ALL,LIST};
-for(const x of ['more'])try{Object.assign(PARTS,require('./'+x+'.js')({PREP,yes,tab,sum,each,LIST,sleep,until,wide}))}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}
+for(const x of ['more'])try{Object.assign(PARTS,require('./'+x+'.js')({PREP,yes,tab,sum,each,LIST,sleep,until,wide,tune}))}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}
 if(require.main===module)run('children '+PART+(HALF?' '+HALF:''),PARTS[PART],{offsite:true});
