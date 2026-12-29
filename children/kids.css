@@ -134,3 +134,21 @@ html.cr-still button:active{transform:none!important}
 html.kids[data-tool=songmaker] .ms{min-width:30px!important}
 html.kids:not(#_) .stage button[aria-pressed=true]{background:#fff3e2!important;color:#201713!important}
 html.kids .cr-sheet button{border:2px solid var(--k-soft)}
+/* pictures beside the words (icons.js). decoration to a screen reader: the word is already there */
+html.kids [data-ki]::before{content:"";display:inline-block;flex:none;width:1.45em;height:1.45em;margin:-.2em .4em -.2em 0;vertical-align:middle;background:currentColor;-webkit-mask:var(--ki) center/contain no-repeat;mask:var(--ki) center/contain no-repeat}
+html.kids :is(.pads,.pad,.keys,.fx,.kit,.lanes) button[data-ki]::before,html.kids .stage button.pad[data-ki]::before,html.kids button[data-ki]:has(>small,>span+span)::before{display:block;margin:0 auto 4px;width:1.9em;height:1.9em}
+html.kids .ez-l[data-ki]{justify-content:flex-start}
+@media (forced-colors:active){html.kids [data-ki]::before{background:ButtonText}}
+.k-stop{white-space:nowrap}html.kids .k-tabr .k-stop{flex:0 0 auto;padding:6px 12px;background:var(--k-on);color:var(--k-onink);border-color:var(--k-on)}
+html.kids .crf .k-orig{margin-top:14px;min-height:48px;font-size:16px}
+html.kids[data-tool=fx] button[data-ki]::before{margin:0 0 4px!important}
+html.kids:not(#_) #play.ink[aria-pressed]:not([aria-pressed=true]),html.kids:not(#_) #play.ink:not([aria-pressed]){background:var(--k-f1);color:var(--k-dk);border-color:var(--k-edge)}
+html.kids:not(#_) #crmain button :is(b,strong,span,small){font-family:inherit}
+html.kids .stage .row .loop{flex:1.3 0 auto}
+@media (max-width:440px){html.kids:not(#_) .k-tabr{gap:6px}html.kids:not(#_) .k-tabr .k-b{font-size:15.5px;padding:4px 6px}html.kids:not(#_) .k-tabr .k-stop{padding:4px 10px}}
+html.kids .stage .cr-why{color:#fff3e2;opacity:1}
+html.kids:not(#_) .k-b{transition:transform .12s ease-out}
+/* pick a rhyme */
+html.kids .k-rhymes{margin:14px 0 18px}html.kids .k-rhymes h2{margin:0 0 10px}html.kids .k-rhymes .k-opts{margin:0 0 6px}html.kids .k-rhymes .k-note{margin:0}
+@media (max-width:440px){html.kids .k-rhymes .k-opts{display:grid;grid-template-columns:1fr 1fr}html.kids:not(#_) .k-rhymes .k-b{justify-content:flex-start;text-align:left;padding:6px 10px;font-size:16px}}
+html.kids:not(#_) .k-rhymes .k-b{display:flex;align-items:center}html.kids:not(#_)[data-tool] .k-rhymes .k-b[data-ki]::before{margin:0 8px 0 0!important}

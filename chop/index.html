@@ -217,12 +217,12 @@ async function makeDemo(){const sr=44100,bpm=90,beat=60/bpm,len=8*beat,c=new Off
  const r=await c.startRendering();return{buf:r,bars:2,name:'two bars we made (90 bpm)'}}
 
 /* ---------- the loop to flip: two bars of massive cranes, girl and clown (90 bpm), cut from the song 1925 uses ---------- */
-async function loadGC(){const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw new Error('no song');const ab=await r.arrayBuffer();
+async function loadGC(kind){const D=await crumbs.demoSong(kind),ab=D.ab;
  const b=await (new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100,44100)).decodeAudioData(ab);
  const n=Math.min(b.length,Math.round(8*60/90*b.sampleRate)),c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,n,b.sampleRate).createBuffer(2,n,b.sampleRate);
  for(let k=0;k<2;k++){const d=c.getChannelData(k);d.set(b.getChannelData(Math.min(k,b.numberOfChannels-1)).subarray(0,n));const f=Math.round(.004*b.sampleRate);for(let i=0;i<f;i++){d[n-1-i]*=i/f}}
- return{buf:c,bars:2,name:'massive cranes · girl and clown (2 bars, 90 bpm)'}}
-async function seed(){try{return {d:await loadGC(),kind:'gc'}}catch(e){return {d:await makeDemo(),kind:true}}}
+ return{buf:c,bars:2,kind:D.kind,name:D.full+' (2 bars, 90 bpm)'}}
+async function seed(){try{const d=await loadGC();return {d,kind:d.kind}}catch(e){return {d:await makeDemo(),kind:true}}}
 
 /* ---------- loading ---------- */
 async function decode(bytes){audio();return await ctx.decodeAudioData(bytes.slice(0))}
@@ -231,8 +231,9 @@ function loaded(){const d=$('#drop');d.classList.remove('loading');d.removeAttri
 async function useBuffer(b,name,keep){loaded();buf=b;S.name=name;if(!keep){S.bars=guessBars(b.duration);S.bpm=null;S.pattern=Array(16).fill(-1)}save();
  $('#drop').hidden=true;$('#deck').hidden=false;$('#playSec').hidden=false;$('#sendSec').hidden=false;$('#name').textContent=name;$('#saveWav').disabled=false;rechop();if(!keep||S.pattern.every(v=>v<0))flip(true);paintAll()}
 async function openFile(f){if(!f)return;try{const bytes=await f.arrayBuffer();const b=await decode(bytes);if(b.duration<.2)return toast('that sample is too short to chop.');if(b.duration>60)toast('that\'s long for a sample. a loop of a few bars chops best.',3500);
-  S.demo=false;await putFile({name:f.name,bytes});await useBuffer(b,f.name.replace(/\.[^.]+$/,''),false)}catch(e){toast("couldn't open that one. try an mp3, wav or m4a.")}}
-async function openDemo(quiet){if(quiet!==true)toast('one moment…');const {d,kind}=await seed();S.demo=kind;await putFile(null);await useBuffer(d.buf,d.name,false);S.bars=2;S.n=8;S.hits=false;rechop();flip(true);save();paintAll();if(quiet!==true)toast(kind==='gc'?'two bars of girl and clown. press play, then flip it.':'two bars of keys and drums. press play, then flip it.')}
+  S.demo=false;S.was=null;await putFile({name:f.name,bytes});await useBuffer(b,f.name.replace(/\.[^.]+$/,''),false)}catch(e){toast("couldn't open that one. try an mp3, wav or m4a.")}}
+let demoN=0;async function openDemo(quiet){const my=++demoN;if(quiet!==true)toast('one moment…');const {d,kind}=await seed();if(my!==demoN)return;      /* asked again meanwhile: the last one wins */
+ S.demo=kind;S.was=null;await putFile(null);await useBuffer(d.buf,d.name,false);S.bars=2;S.n=8;S.hits=false;rechop();flip(true);save();paintAll();if(quiet!==true)toast(kind!==true?'two bars of '+demoName()+'. press play, then flip it.':'two bars of keys and drums. press play, then flip it.')}
 
 /* ---------- chopping ---------- */
 const srcBpm=()=>buf?S.bars*4*60/buf.duration:90;
@@ -381,21 +382,23 @@ let curStep=-1;
 (async()=>{paintSteps();const f=await getFile();if(f&&f.bytes)$('#loadMsg').textContent='loading your sample…';
  if(f&&f.bytes){try{const b=await (new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100,44100)).decodeAudioData(f.bytes.slice(0));await useBuffer(b,S.name||f.name,true);return}catch(e){}}
  if(linked)return;
- if(S.demo==='gc'){try{const d=await loadGC();await useBuffer(d.buf,d.name,true);return}catch(e){}}
+ /* a flip of girl and clown opens as a rhyme in the children's version, and as itself again here */
+ if(S.was&&!crumbs.rhyme()){S.demo=S.was;S.was=null}
+ if(typeof S.demo==='string'){try{const d=await loadGC(S.demo);if(d.kind!==S.demo){S.was=S.demo;S.demo=d.kind}await useBuffer(d.buf,d.name,true);return}catch(e){}}
  if(S.demo){const d=await makeDemo();await useBuffer(d.buf,d.name,true);return}
  if(!f||!f.bytes)openDemo(true)})();
 /* ---------- send the flip: a link (girl and clown only) and a 9:16 video ---------- */
 let linked=/[#&]b=/.test(location.hash);
-const HEX='0123456789abcdef';
-function snap(){return{v:1,d:'gc',b:S.bars,n:S.n,h:S.hits?1:0,p:S.pattern.map(v=>v<0?'.':HEX[v]).join(''),t:S.bpm||0,m:S.mono?1:0,q:S.pitch?1:0}}
-$('#cpLink').onclick=async()=>{if(S.demo!=='gc'){toast("a link can only carry a flip of girl and clown. your own sample stays on your phone, so send a video.",4200);return}
- const u=await crumbs.link(snap(),'/chop/');crumbs.shareLink(u,{title:'my flip, by dan crane',text:'i flipped a massive cranes loop. press play.',toast})};
+const HEX='0123456789abcdef',demoName=()=>typeof S.demo==='string'&&S.demo!=='gc'&&window.rhymes&&rhymes.has(S.demo)?rhymes.name(S.demo):'girl and clown';
+function snap(){return{v:1,d:S.demo,b:S.bars,n:S.n,h:S.hits?1:0,p:S.pattern.map(v=>v<0?'.':HEX[v]).join(''),t:S.bpm||0,m:S.mono?1:0,q:S.pitch?1:0}}
+$('#cpLink').onclick=async()=>{if(typeof S.demo!=='string'){toast("a link can only carry a flip of "+(crumbs.rhyme()?'a rhyme':'girl and clown')+". your own sample stays on your phone, so send a video.",4200);return}
+ const u=await crumbs.link(snap(),'/chop/');crumbs.shareLink(u,{title:'my flip, by dan crane',text:'i flipped '+(S.demo==='gc'?'a massive cranes loop':demoName())+'. press play.',toast})};
 crumbs.onLink(async o=>{if(o===false){toast("that link didn't open. it may have been cut short.",4000);return}
- if(!o||o.d!=='gc'||!/^[0-9a-f.]{16}$/.test(o.p||''))return;linked=true;stop();
- try{const d=await loadGC();S.demo='gc';await putFile(null);await useBuffer(d.buf,d.name,true)}catch(e){loaded();toast("couldn't load girl and clown. try again when you're online.");return}
+ if(!o||typeof o.d!=='string'||!/^[a-z]{2,12}$/.test(o.d)||!/^[0-9a-f.]{16}$/.test(o.p||''))return;linked=true;stop();
+ try{const d=await loadGC(o.d);S.demo=d.kind;S.was=null;await putFile(null);await useBuffer(d.buf,d.name,true)}catch(e){loaded();toast("couldn't load "+(o.d==='gc'&&!crumbs.rhyme()?'girl and clown':'the rhyme')+". try again when you're online.");return}
  S.bars=[1,2,4,8].includes(o.b)?o.b:2;S.n=[4,8,16].includes(o.n)?o.n:8;S.hits=!!o.h;S.bpm=o.t>=40&&o.t<=240?o.t:null;S.mono=o.m!==0;S.pitch=!!o.q;
  rechop();S.pattern=[...o.p].map(c=>c==='.'?-1:Math.min(HEX.indexOf(c),slices.length-1));save();paintAll();
- toast('someone sent you a flip of girl and clown. press play.',4200)});
+ toast('someone sent you a flip of '+demoName()+'. press play.',4200)});
 let vid=null;
 $('#cpVid').onclick=()=>{if(vid){vid.stop();return}if(!buf)return;audio();if(!playing)play();
  const bg=getComputedStyle(document.body).backgroundColor,C=crumbs.col;
@@ -408,7 +411,7 @@ $('#cpVid').onclick=()=>{if(vid){vid.stop();return}if(!buf)return;audio();if(!pl
    const sw=(w-15*8)/16,sy=1310;for(let i=0;i<16;i++){const sx=L+i*(sw+8),v=S.pattern[i];
     x.fillStyle=playing&&i===curStep?C.SALMON:v>=0?C.CREAM:C.FACE2;x.fillRect(sx,sy,sw,70);
     if(v>=0){x.fillStyle=playing&&i===curStep?C.INK:C.INK;x.font='500 28px '+crumbs.FONT;x.textAlign='center';x.fillText(String(v+1),sx+sw/2,sy+46)}}
-   x.textAlign='left';x.fillStyle=C.CREAM;x.font='500 56px '+crumbs.FONT;x.fillText(S.demo==='gc'?'girl and clown, flipped.':'flipped.',L,1480)},
+   x.textAlign='left';x.fillStyle=C.CREAM;x.font='500 56px '+crumbs.FONT;x.fillText(typeof S.demo==='string'?demoName()+', flipped.':'flipped.',L,1480)},
   onTick:(s2,sec)=>{$('#cpVid').textContent='■ '+s2+' / '+sec+' s'},onDone:()=>{vid=null;$('#cpVid').textContent='● video'}});
  if(vid)toast('filming fifteen seconds. play the pads, or flip it.')};
 

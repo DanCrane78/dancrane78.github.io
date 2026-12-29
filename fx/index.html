@@ -280,7 +280,7 @@ async function loadBuf(ab,nm,known){const quiet=known&&known.quiet;await audio()
  if(innerWidth<=820){const r=$('#pad').getBoundingClientRect();if(r.bottom>innerHeight)$('#h2').scrollIntoView({behavior:'smooth',block:'start'})}
  if(!known)toast('about '+Math.round(bpm)+' bpm. if the lights are off the beat, tap along.')}
 function openFile(f){if(!f)return;const nm=f.name.replace(/\.[a-z0-9]+$/i,'');f.arrayBuffer().then(ab=>loadBuf(ab,nm))}
-async function demo(quiet){$('#demo').disabled=true;try{const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw 0;await loadBuf(await r.arrayBuffer(),'massive cranes · girl and clown',{bpm:90,off:0,len:32,quiet:quiet===true})}catch(e){if(quiet!==true)toast('could not load the song. try opening one of yours.')}$('#demo').disabled=false;loaded()}
+async function demo(quiet){$('#demo').disabled=true;try{const d=await crumbs.demoSong();await loadBuf(d.ab,d.full,{bpm:90,off:0,len:32,quiet:quiet===true})}catch(e){if(quiet!==true)toast('could not load the song. try opening one of yours.')}$('#demo').disabled=false;loaded()}
 function loaded(){const d=$('#drop');d.classList.remove('loading');d.removeAttribute('aria-busy')}
 const isLoading=()=>$('#drop').classList.contains('loading');
 
@@ -329,7 +329,7 @@ function padDraw(){const g=pcv.getContext('2d'),W=pcv.width,H=pcv.height,d=devic
  if(P.freeze){g.fillStyle=acc;g.globalAlpha=.25;g.fillRect(W*.92,0,W*.08,H);g.globalAlpha=1}
  g.fillStyle=dim;g.font=(13*d)+'px Jost,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillText('↑ '+P.y,8*d,12*d);
  g.textAlign='right';g.textBaseline='bottom';g.fillText(P.x+(P.xs?' →':''),W-8*d,H-(P.xs?22:6)*d);
- if(!touched){g.fillStyle=dim;g.textAlign='center';g.textBaseline='middle';g.font=(18*d)+'px Jost,sans-serif';g.fillText(song?'touch and slide':isLoading()?'loading girl and clown…':'open a song first',W/2,H/2)}
+ if(!touched){g.fillStyle=dim;g.textAlign='center';g.textBaseline='middle';g.font=(18*d)+'px Jost,sans-serif';g.fillText(song?'touch and slide':isLoading()?'loading '+(crumbs.rhyme()?'the rhyme':'girl and clown')+'…':'open a song first',W/2,H/2)}
  // the finger and its trail
  const now=performance.now();trail=trail.filter(t=>now-t.t<500);
  for(const t of trail){const a=1-(now-t.t)/500;g.globalAlpha=a*.5;g.fillStyle=acc;g.beginPath();g.arc(t.x*W,(1-t.y)*H,(6+10*a)*d,0,7);g.fill()}g.globalAlpha=1;

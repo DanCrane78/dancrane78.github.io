@@ -1121,7 +1121,7 @@ $('#kList').onclick=async e=>{const o=e.target.closest('[data-open]'),d=e.target
 $('#kSave').onclick=saveKit;
 $('#kNew').onclick=()=>{if(playing)stop();push();S=newState();afterLoad(true);toast('new kit. undo brings the last one back.')};
 $('#kName').onchange=e=>{S.name=e.target.value.trim().toLowerCase()||'untitled kit';dirty(true)};
-async function afterLoad(loadAudio){if(!(S.key>=-1))S.key=-1;if(loadAudio){for(const id of usedFiles(S))try{await getBuf(id)}catch(e){}}S.layers.forEach(L=>{if(L.src&&!BUFS.has(L.src.id))getBuf(L.src.id).then(()=>{renderAll()}).catch(()=>{})});if(FX)FX.update();renderAll();dirty(true)}
+async function afterLoad(loadAudio){if(!(S.key>=-1))S.key=-1;if(loadAudio)await swapSong();if(loadAudio){for(const id of usedFiles(S))try{await getBuf(id)}catch(e){}}S.layers.forEach(L=>{if(L.src&&!BUFS.has(L.src.id))getBuf(L.src.id).then(()=>{renderAll()}).catch(()=>{})});if(FX)FX.update();renderAll();dirty(true)}
 
 /* ---------- loading audio ---------- */
 async function fileToLayer(name,data,l=S.cur,credit=''){toast('loading…');let id;try{id=await addFile(name,data);await getBuf(id)}catch(e){return toast("couldn't read that audio file")}
@@ -1729,14 +1729,24 @@ $('#fsList').addEventListener('keydown',e=>{const r=e.target.closest&&e.target.c
 /* ---------- demo kit (made here, so the sampler opens working) ---------- */
 /* ---------- dan's sounds for a first visit: one bar of massive cranes, girl and clown, cut into 16, and dan's kitchen (from grey sunday) on the third layer ---------- */
 async function demo(){try{await danDemo()}catch(e){await madeDemo()}}
-async function danDemo(){const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw new Error('no song');const ab=await r.arrayBuffer();
- const src=await new OfflineAudioContext(2,SR,SR).decodeAudioData(ab),bar=4*60/90,c=new OfflineAudioContext(2,Math.round(bar*SR),SR),b=c.createBufferSource(),g=c.createGain();
+const enc=x=>wav([x.getChannelData(0),x.getChannelData(1)],SR).buffer;
+async function oneBar(kind){const d=await crumbs.demoSong(kind);
+ const src=await new OfflineAudioContext(2,SR,SR).decodeAudioData(d.ab),bar=4*60/90,c=new OfflineAudioContext(2,Math.round(bar*SR),SR),b=c.createBufferSource(),g=c.createGain();
  b.buffer=src;b.connect(g);g.connect(c.destination);g.gain.setValueAtTime(1,0);g.gain.setValueAtTime(1,bar-.006);g.gain.linearRampToValueAtTime(0,bar);b.start(0,0,bar+.01);const loop=await c.startRendering();
- const enc=x=>wav([x.getChannelData(0),x.getChannelData(1)],SR).buffer;let kit=null;
+ const name=d.name+', one bar ('+(d.kind==='gc'?'massive cranes':'traditional tune')+')',id=await addFile(name+'.wav',enc(loop));await getBuf(id);return{id,name,short:d.short}}
+const barPat=L=>{for(let i=0;i<16;i++)L.pat[i][i]=i%4===0?112:96};
+/* crumbs. for children: a bar of girl and clown in saved work opens as a rhyme there, and as itself again here. children/kids.js calls smpRhyme when a rhyme is picked */
+const isRhyme=L=>!!L.src&&/, one bar \(traditional tune\)$/.test(L.src.name);
+async function swapSong(){if(HOST||!window.crumbs)return;for(const L of S.layers){if(!L.src)continue;
+  if(!crumbs.rhyme()){if(L.src.was){L.name=L.src.was.name;L.src=L.src.was.src}}
+  else if(/^girl and clown, one bar/.test(L.src.name)){try{const o=await oneBar();L.src={...L.src,id:o.id,name:o.name,was:{name:L.name,src:L.src}};L.name=o.short}catch(e){}}}}
+window.smpRhyme=async kind=>{if(playing)stop();let l=S.layers.findIndex(isRhyme),fresh=l<0;if(fresh)l=S.layers.findIndex(L=>!L.src);if(l<0)return toast('all four layers are full. clear one, then pick a rhyme.');
+ const o=await oneBar(kind);push();const L=S.layers[l];S.cur=l;if(fresh){L.src={id:o.id,name:o.name,bpm:90,stretch:true};chopDiv(l,16,true);barPat(L)}else L.src={...L.src,id:o.id,name:o.name};L.name=o.short;renderAll();dirty();toast(o.short+' is on the pads. press play.')};
+async function danDemo(){const one=await oneBar();let kit=null;
  if(window.dcGrey){const gap=.6,k=new OfflineAudioContext(2,Math.round(gap*8*SR),SR),o=k.createGain();o.gain.value=.8;o.connect(k.destination);dcGrey.kits.sunday.forEach((f,i)=>{try{f(k,i*gap+.002,o,dcGrey.pitchAt(i,0))}catch(e){}});kit=await k.startRendering()}
- const id1=await addFile('girl and clown, one bar (massive cranes).wav',enc(loop));await getBuf(id1);let id2=null;if(kit){id2=await addFile("dan's kitchen (made here).wav",enc(kit));await getBuf(id2)}
- S=newState();S.name="dan's sounds";S.bpm=90;const D=S.layers[0];D.src={id:id1,name:'girl and clown, one bar (massive cranes)',bpm:90,stretch:true};chopDiv(0,16,true);
- for(let i=0;i<16;i++)D.pat[i][i]=i%4===0?112:96;D.name='girl and clown';
+ let id2=null;if(kit){id2=await addFile("dan's kitchen (made here).wav",enc(kit));await getBuf(id2)}
+ S=newState();S.name="dan's sounds";S.bpm=90;const D=S.layers[0];D.src={id:one.id,name:one.name,bpm:90,stretch:true};chopDiv(0,16,true);
+ barPat(D);D.name=one.short;
  if(id2){const M=S.layers[2];M.src={id:id2,name:"dan's kitchen (made here)",bpm:90,stretch:false};chopDiv(2,8,true);M.vol=.6;M.name='kitchen';
   [2,6,10,14].forEach(i=>M.pat[4][i]=64);[7,15].forEach(i=>M.pat[6][i]=56);M.pat[7][11]=50}
  S.layers[1].name='bass';S.master.warm=.25}

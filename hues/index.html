@@ -433,7 +433,7 @@ async function openSong(buf,name,o){o=o||{};if(opening)return;opening=true;toast
 const cleanName=n=>String(n||'a song').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[_]+/g,' ').trim().slice(0,60)||'a song';
 $('#songFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const b=await decode(await f.arrayBuffer());await openSong(b,cleanName(f.name))}catch(err){toast('that file wouldn\'t open. an mp3, m4a or wav works.')}};
 const pickSong=()=>{audio();$('#songFile').value='';$('#songFile').click()};
-async function demoSong(){toast('loading girl and clown…',4000);try{const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw 0;await openSong(await decode(await r.arrayBuffer()),'massive cranes · girl and clown')}catch(e){toast('couldn\'t load girl and clown. try again when you\'re online.')}}
+let demoN=0;async function demoSong(){const my=++demoN;toast('loading girl and clown…',4000);try{const d=await crumbs.demoSong(),b=await decode(d.ab);while(opening&&my===demoN)await new Promise(r=>setTimeout(r,80));if(my!==demoN)return;await openSong(b,d.full,d.kind==='gc'?null:{bpm:90,off:0})}catch(e){toast('couldn\'t load girl and clown. try again when you\'re online.')}}
 
 /* dep's songs on this device, read only. if dep has never been opened here, its stores are made the way dep makes them */
 let DEP=null;

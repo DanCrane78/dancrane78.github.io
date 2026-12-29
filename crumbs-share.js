@@ -295,5 +295,11 @@ function dock(){const src=document.querySelector('[data-cr-dock]');if(!src||!win
 if(!document.querySelector('script[src^="/crumbs-access.js"]')){const sc=document.createElement('script');sc.src='/crumbs-access.js';document.head.append(sc)}
 ready(()=>{stampFooter();try{footNav()}catch(e){}try{dock()}catch(e){}watchVideos();deviceWords();try{songBar()}catch(e){}if(/^\/(greysunday|facekit|voice|doodle|postcard|tape|drums|bass|pads|sampler|songmaker|jam|chop|fx|theremin|colours|hues|wobble|beatbox|song)\//.test(location.pathname))needAudio()});
 
-window.crumbs={version:VERSION,pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,songFit,songTake,songState,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
+/* the song some tools open with: girl and clown. crumbs. for children plays a nursery rhyme there instead (children/rhymes.js), and a flip of one can be sent to either */
+const rhyme=()=>window.rhymes&&rhymes.on?rhymes.pick():null;
+const getRhymes=()=>window.rhymes?Promise.resolve(window.rhymes):new Promise((ok,no)=>{const s=document.createElement('script');s.src='/children/rhymes.js';s.onload=()=>ok(window.rhymes);s.onerror=()=>{s.remove();no(new Error('no rhymes'))};document.head.append(s)});
+async function demoSong(kind){const k=kind&&kind!=='gc'?kind:rhyme()||'gc';
+ if(k==='gc'){const r=await fetch('/tape/girl-and-clown.mp3');if(!r.ok)throw new Error('no song');return{kind:'gc',ab:await r.arrayBuffer(),name:'girl and clown',short:'girl and clown',full:'massive cranes · girl and clown'}}
+ const R=await getRhymes(),ab=await R.wav(k);return{kind:k,ab,name:R.name(k),short:R.short(k),full:R.name(k)}}
+window.crumbs={version:VERSION,rhyme,demoSong,pack,unpack,link,readLink,onLink,shareLink,video,canVideo,card,sheet,single,handoff,download,stamp,wrapText,keep,vidLabel,vidFormat,wav,toSampler,notice,problem,failed,release:()=>release(),plainName,songFit,songTake,songState,FONT,col:{INK,CREAM,SALMON,DIM,FACE2},loadFont};
 })();
