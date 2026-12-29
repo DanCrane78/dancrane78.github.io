@@ -1,4 +1,4 @@
-<!doctype html><html lang="en" data-cr-nowhy data-cr-name="dep."><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en" data-a="dep" data-cr-nowhy data-cr-name="dep."><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e8e2d8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#231a15" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="dep."><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/stage/dep.webmanifest">
 <script src="/stats.js" defer></script>
@@ -30,12 +30,12 @@
    COLOUR paper #e8e2d8, ink #231a15, brick #8a5240 for anything sounding. the stage itself is always the ink (night) theme
    TYPE Jost, lowercase throughout. square corners, hairline rules, no shadows or gradients */
 :root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#4a413a;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#3c5d76;--vab:#6b5c16}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#94b6cf;--vab:#d8c36a}}
 .top.night{color:var(--ink)}
 /* on stage a message is a strip along the top: it covers the row of buttons whole, and never half of the song's name */
 html.onstage .toast{top:0;bottom:auto;left:0;right:0;transform:none;max-width:none;padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 14px) 7px calc(env(safe-area-inset-left,0px) + 14px);line-height:1.3;min-height:calc(env(safe-area-inset-top,0px) + 57px);display:flex;align-items:center;border-bottom:1px solid currentColor}
 @media (max-height:640px) and (orientation:landscape){html.onstage .toast{min-height:calc(env(safe-area-inset-top,0px) + 51px)}}
-.night{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}
+.night{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#94b6cf;--vab:#d8c36a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -588,8 +588,8 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
  .brand a#home{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 }
 </style>
-<link rel="preload" href="/fonts/dan-crane-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/display.css">
-</head>
+
+<link rel="stylesheet" href="/stitch/arch.css"></head>
 <body>
 
 <header class="top g"><div class="wrap">
@@ -658,7 +658,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
    </div>
    <p class="syncnow" id="syncNow"></p>
    <div class="taps"><button class="tapbtn va" id="tapBtn" data-w="a" disabled>tap · 1</button><button class="tapbtn vb" id="tapB" data-w="b" disabled>2</button><button class="tapbtn vab" id="tapAB" data-w="ab" disabled>1 + 2</button></div>
-   <p class="note" style="margin-bottom:0">tap on the first word of each line as you hear it, on the button for who says it: vocalist <b>1</b>, <b>2</b> or <b>1 + 2</b> together. each gets its own colour on stage. space, a pedal or a midi pad tap too, and keep who's on as it is. tap where a gap starts as well. slow it to ¾ or ½ speed just below if it's quick. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
+   <p class="note" style="margin-bottom:0">tap on the first word of each line as you hear it, on the button for who says it: vocalist <b>1</b>, <b>2</b> or <b>1 + 2</b> together. each looks different on stage. space, a pedal or a midi pad tap too, and keep who's on as it is. tap where a gap starts as well. slow it to ¾ or ½ speed just below if it's quick. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
   </div>
    <div class="ctl">
     <button class="play" id="sPlay" aria-pressed="false">▶ play</button>
@@ -1058,7 +1058,7 @@ if(!Array.isArray(S.pads)||S.pads.length!==8)S.pads=PAD_DEF.map(k=>({src:k,name:
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 /* ---------- look: the stage is dark unless you say so. whatever you pick, every word on it can be read ---------- */
-const LK={paper:{bg:'#e8e2d8',tx:'#231a15',mk:'#8a5240'},dark:{bg:'#231a15',tx:'#e8e2d8',mk:'#d39a83'},plain:{bg:'#000000',tx:'#ffffff',mk:'#ffd34d'}};
+const LK={paper:{bg:'#e8e2d8',tx:'#231a15',mk:'#8a5240'},dark:{bg:'#231a15',tx:'#e8e2d8',mk:'#8a5240'},plain:{bg:'#000000',tx:'#ffffff',mk:'#ffd34d'}};
 if(!S.look||typeof S.look!=='object')S.look={};
 const lkOwn=()=>{const o=S.look.own||{},ok=x=>/^#[0-9a-f]{6}$/i.test(x);return{bg:ok(o.bg)?o.bg:LK.paper.bg,tx:ok(o.tx)?o.tx:LK.paper.tx,mk:ok(o.mk)?o.mk:LK.paper.mk}};
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHx=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),blend=(a,b,k)=>{const x=hx(a),y=hx(b);return toHx(x.map((v,i)=>v*k+y[i]*(1-k)))};
@@ -1071,7 +1071,7 @@ function lookBar(stage,dark){const o=stage?lookOf(S.look.stage||'dark',true):loo
 function lookPaint(){const L=S.look,css=o=>Object.entries(lookVars(o)).map(([k,v])=>k+':'+v).join(';'),pg=lookOf(L.page||'auto'),st=(L.stage||'dark')!=='dark'?lookOf(L.stage,true):null;let el=document.getElementById('lookCss');if(!el){el=document.createElement('style');el.id='lookCss';document.head.append(el)}
  /* the plain ones stay exactly as drawn: nothing is written over them */
  let x='';if(pg)x+=':root{'+(L.page==='own'?css(pg)+';--own-mk:'+pg.mk+';--own-on:'+legible(pg.bg,[pg.mk],4.6):'')+'}';if(L.page==='paper')x+=':root{color-scheme:light;--bg:#e8e2d8;--face:#e8e2d8;--face2:#ded6ca;--edge:#231a152e;--ink:#231a15;--dim:#4a413a;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#3c5d76;--vab:#6b5c16}';
- if(L.page==='dark')x+=':root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#d39a83;--onb:#231a15;--va:#d39a83;--vb:#94b6cf;--vab:#d8c36a}';
+ if(L.page==='dark')x+=':root{color-scheme:dark;--bg:#231a15;--face:#231a15;--face2:#332a25;--edge:#e8e2d833;--ink:#e8e2d8;--dim:#d3cabe;--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--vb:#94b6cf;--vab:#d8c36a}';
  if(st)x+='.night{'+css(st)+'}:root{--stage-bg:'+st.bg+'}';x+=':root{--big:'+([1.2,1.4].includes(+L.big)?+L.big:1)+'}';
  el.textContent=x;document.documentElement.classList.toggle('bigtext',+L.big>1)}
 lookPaint();
@@ -1330,7 +1330,7 @@ function addToSet(id){if(!set)newSet('my set');set.items.push({id,go:'wait'});sa
    a short boom bap beat at 90 bpm (intro, verse, chorus, outro), words for two voices timed to the word, and a guide vocal layer
    that hums the rhythm of the words. nothing is downloaded: it's synthesised in this browser, then kept like any other song */
 const DEMO_BPM=90,DEMO_BAR=4*60/DEMO_BPM,DEMO_SR=32000;
-const DEMO_LINES=[[2,'a','lights down low and the room goes quiet'],[3,'b','one, two, this is the demo, try it'],[4,'a','the words come up when it\'s time to say them'],[5,'b','my lines in blue, so i know when to play them'],
+const DEMO_LINES=[[2,'a','lights down low and the room goes quiet'],[3,'b','one, two, this is the demo, try it'],[4,'a','the words come up when it\'s time to say them'],[5,'b','my lines set in, so i know when to play them'],
  [6,'a','tap a part and it lands on the bar'],[7,'b','cut the beat, let them hear who we are'],[8,'a','loop it round while the crowd gets loud'],[9,'b','then echo out and take a bow'],
  [10,'ab','[hands up] press play, we\'re on'],[11,'ab','the words come up in time'],[12,'ab','press play, we\'re on'],[13,'ab','and every word in line'],[14,null,'']];
 const DEMO_PA={pkey:'Am',ts:'4/4',chords:'Am7 Fmaj7 Cmaj7 G6 | Am7 Fmaj7 Cmaj7 G6 | Am7 Fmaj7 Cmaj7 G6 | Am7 Fmaj7 Cmaj7 G6'};
@@ -3325,7 +3325,7 @@ function fitWords(){const its=items();if(!its.length)return'no songs playing in 
 
 /* the try-it tips, one at a time, on the stage. each moves on when you do it */
 const TIPS=[[()=>demoSong()&&demoSong().countin?'press play. it counts you in.':'press play.','play'],
- [()=>'the words come up as they\'re said. blue lines are the second voice.','wait'],
+ [()=>'the words come up as they\'re said. lines set in are the second voice.','wait'],
  [()=>'tap a part to jump to it. it lands on the next bar.','#stParts button'],
  [()=>'tap cut. tap it again to bring the beat back.','#mvCut'],
  [()=>'tap loop. it goes round until you tap it again.','#mvLoop'],

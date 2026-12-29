@@ -205,6 +205,34 @@ var CSS = `
   footer{margin-top:64px;border-top:2px solid var(--line);padding-top:20px;color:var(--muted)}
   footer b{color:var(--fg)}
 
+  /* the architectural skin: brick only for what is live, everything else ink on paper. looks only, nothing moves */
+  .gb{--live:#8a5240;--brick:var(--fg);--card:var(--bg);--muted:color-mix(in srgb,var(--fg) 74%,var(--bg));--soft:color-mix(in srgb,var(--fg) 30%,var(--bg))}
+  button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+  nav.tabs a{font-weight:500}
+  h2{font-weight:500;font-size:clamp(34px,9.6vw,60px);letter-spacing:-.045em;line-height:.96;margin-bottom:14px}
+  section{border-top:2px solid var(--line);margin-top:56px;padding-top:14px}
+  nav.tabs+section{border-top:0;margin-top:0;padding-top:28px}
+  h3{font-weight:500;font-size:20px;letter-spacing:-.015em}
+  .btn,.quick a{font-weight:500}.btn:hover,.chip:hover,.quick a:hover,.panic-btn:hover{background:var(--fg);color:var(--bg)}
+  .btn[disabled]:hover{background:transparent;color:inherit}.panic-btn:hover small{color:inherit}
+  .btn.solid,.loud-card .btn.solid,.btn.solid:hover,.btn.solid[disabled]:hover{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+  .loud-card .btn.solid{background:var(--bg);border-color:var(--bg);color:var(--fg)}
+  .chip.brick[aria-pressed="true"],.panic-btn[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+  .panic-btn[aria-pressed="true"] small{color:inherit}
+  .chips,.panic-grid,.stat-row{gap:0;padding:0 2px 2px 0}.chip,.panic-btn,.stat{margin:0 -2px -2px 0}
+  .actions,.quick{gap:8px 0;padding-left:2px}.actions .btn,.quick a{margin-left:-2px}.chip[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--bg)}
+  .item[aria-pressed="true"] .box::after{border-color:var(--bg)}
+  .paste-box,.dep-drop{border-style:solid}
+  .leave,.warn,.conflicts{border:0;border-left:6px solid var(--fg);padding:4px 0 4px 18px}
+  .leave-card .when{font-size:clamp(72px,24vw,132px);font-weight:500;letter-spacing:-.06em;line-height:.8}
+  .leave-card .when .b,.loud-card .cue .b{color:inherit}
+  .bag-head .count{font-size:44px;font-weight:500;letter-spacing:-.04em}
+  .steps li.on{background:none;box-shadow:inset 8px 0 0 var(--live);padding-left:20px}
+  .timer .clock{font-size:clamp(84px,26vw,150px);font-weight:500;letter-spacing:-.06em;line-height:.82}
+  .panic-btn{font-weight:500;font-size:20px;letter-spacing:-.015em;min-height:120px;display:flex;flex-direction:column;justify-content:space-between}
+  .panic-btn small{letter-spacing:0}
+  .arc .col:not(.loudest) .fill{background:var(--soft)}
+  .loud-card .song{font-weight:500;letter-spacing:-.035em}
   [hidden]{display:none!important}
   .conflicts{border:2px solid var(--brick);padding:14px 16px;margin-top:14px}
   .conflicts h3{color:var(--brick)}

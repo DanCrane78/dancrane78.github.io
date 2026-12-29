@@ -1,0 +1,466 @@
+/* stitch song. the architectural skin. loaded last on every page in the family, and it only changes how things look.
+   THE RULES
+   1. three colours. paper #e8e2d8, ink #231a15, brick #8a5240. a colour someone picks for their own page or stage still wins.
+   2. brick is only for what is live: sounding, recording, being sung, or chosen as the next thing. never a heading, never decoration.
+   3. what is chosen is turned inside out, ink for paper. going on stage turns the whole room inside out.
+   4. walls are shared. two buttons side by side have one line between them, not two and a gap.
+   5. a section opens with a heavy rule and a number. then the structure stops.
+   6. jost, lowercase, square, no gradients, no shadows.
+   each page says who it is with data-a on <html>. */
+
+:root{--a-paper:#e8e2d8;--a-ink:#231a15;--a-brick:#8a5240;--a-heavy:2px;--a-num:clamp(15px,1.2vw,17px)}
+
+/* where the keyboard is: a line in the page's own ink, so it shows on paper and on ink alike */
+html[data-a] :is(button,a,input,select,textarea,summary,[role=button],[role=slider],[tabindex]):focus-visible{outline:3px solid currentColor;outline-offset:3px}
+
+/* ---------- the bar at the top of every tool ---------- */
+html[data-a] header.ss-bar{--ss-line:var(--ss-ink,#231a15);border-bottom:var(--a-heavy) solid var(--ss-ink,#231a15);--h:52px}
+html[data-a] header.ss-bar>b{font-size:24px;font-weight:500;letter-spacing:-.02em}
+html[data-a] .ss-bar nav{border:var(--a-heavy) solid var(--ss-ink,#231a15);box-shadow:none}
+html[data-a] .ss-bar nav a{font-size:20px;font-weight:500;min-height:54px}
+html[data-a] .ss-bar nav a span{font-weight:400}
+html[data-a] .ss-bar nav a:first-child{font-size:40px;letter-spacing:-.03em;min-height:84px}
+
+/* ==================================================================== dep. */
+html[data-a=dep]{--live:var(--acc);--onlive:var(--onb)}
+html[data-a=dep] .night{--live:var(--acc);--onlive:var(--onb)}
+html[data-a=dep].nightstage .night{--live:var(--n-ink);--onlive:#000}
+[data-a=dep] :is(h1,h2,h3,.wl-b){font-family:Jost,Futura,"Century Gothic",system-ui,sans-serif!important}
+
+/* the front door: the name of the thing, and six rooms off it */
+[data-a=dep] .top{border-bottom:var(--a-heavy) solid var(--ink);padding-bottom:0;padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
+[data-a=dep] .top .wrap{gap:4px 10px;align-items:stretch}
+[data-a=dep] .top .wrap>*{align-self:center}
+[data-a=dep] .brand{font-size:34px;letter-spacing:-.045em;line-height:1.2}
+[data-a=dep] .brand a:hover{color:inherit}
+[data-a=dep] .tabs button{border:0;border-left:1px solid var(--edge);padding:8px 14px;min-height:48px}
+[data-a=dep] .tabs button:first-child{border-left:0}
+[data-a=dep] .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+@media (max-width:640px){[data-a=dep] .tabs{margin:0 calc(-1*max(6vw,16px));flex:0 0 calc(100% + 2*max(6vw,16px) - .5px);border-top:1px solid var(--edge)}[data-a=dep] .tabs button{padding:8px 2px}}
+
+/* numbered, ruled sections */
+[data-a=dep] main.tabpane{counter-reset:room}
+[data-a=dep] main.tabpane h2:not(.pg h2){counter-increment:room;display:flex;align-items:baseline;gap:.5em;font-size:clamp(28px,7.4vw,40px);font-weight:500;letter-spacing:-.03em;line-height:1.05;color:var(--ink);border-top:var(--a-heavy) solid var(--ink);margin:56px 0 14px;padding-top:12px}
+[data-a=dep] main.tabpane h2:not(.pg h2)::before{content:counter(room) / "";font-size:var(--a-num);font-weight:400;letter-spacing:0;min-width:1.4em;align-self:flex-start;padding-top:.25em}
+[data-a=dep] main.tabpane h2:first-child:not(.pg h2){margin-top:0;border-top:0;padding-top:0}
+[data-a=dep] h2.sh small{font-size:.5em;letter-spacing:0}
+[data-a=dep] .lede{font-size:clamp(20px,5.4vw,28px);line-height:1.22;letter-spacing:-.015em;color:var(--ink);max-width:26ch;margin-bottom:26px}
+[data-a=dep] h3.sh{font-size:22px;letter-spacing:-.015em;border-top:1px solid var(--ink);padding-top:12px;margin-top:28px}
+
+/* buttons share walls */
+[data-a=dep] body{--edge:color-mix(in srgb,var(--ink) 34%,var(--bg))}
+[data-a=dep] .night{--edge:color-mix(in srgb,var(--ink) 34%,var(--bg))}
+html[data-a=dep].nightstage .night{--edge:var(--n-edge)}
+[data-a=dep] button:active{transform:none}
+[data-a=dep] .tabpane:not(#tStage) :is(.bar,.row,.chips)>button,[data-a=dep] .tabpane:not(#tStage) :is(.seg>*,.ctl>button,.opt>button,.opt>select){border-color:var(--ink)}
+[data-a=dep] .tabpane:not(#tStage) .bar{gap:8px 0}
+[data-a=dep] .tabpane:not(#tStage) .bar>button+button{margin-left:-1px}
+[data-a=dep] .tabpane:not(#tStage) .bar:has(>.seg,>label,>span,>p){gap:8px 12px}
+[data-a=dep] .tabpane:not(#tStage) .bar:has(>.seg,>label,>span,>p)>button+button{margin-left:0}
+[data-a=dep] .chips{gap:0;padding:0 1px 1px 0}[data-a=dep] .chips>button{margin:0 -1px -1px 0}
+
+/* the set list: a directory in the hall. the number is the address */
+[data-a=dep] .drop{border:1px solid var(--ink);align-items:flex-start;text-align:left;padding:20px 18px}
+[data-a=dep] .drop.over{background:var(--ink);color:var(--bg)}[data-a=dep] .drop.over p{color:inherit}
+[data-a=dep] .drop>p:first-child{font-size:22px;color:var(--ink);letter-spacing:-.01em}
+[data-a=dep] .drop .row{justify-content:flex-start;align-self:stretch}
+[data-a=dep] #addBtn{background:var(--own-mk,var(--ink));border-color:var(--own-mk,var(--ink));color:var(--own-on,var(--bg));flex:1;min-height:72px;font-size:26px;font-weight:500;letter-spacing:-.02em;text-align:left;padding:10px 18px}
+[data-a=dep] .setlist{border-top:var(--a-heavy) solid var(--ink)}
+[data-a=dep] .setlist li{grid-template-columns:84px minmax(0,1fr) auto;border-bottom:1px solid var(--ink);padding:16px 0;gap:6px 0}
+[data-a=dep] .setlist .n{color:var(--ink);font-size:76px;font-weight:400;letter-spacing:-.06em;line-height:.8;align-items:flex-start;align-self:start}
+[data-a=dep] .setlist .n::after{font-size:15px;margin-top:12px}
+[data-a=dep] .setlist .info b{font-size:26px;letter-spacing:-.02em;line-height:1.15}
+[data-a=dep] .setlist .info small{line-height:1.35;display:inline-block;margin-top:4px}
+[data-a=dep] .setlist .acts button{border-color:var(--ink)}
+@media (max-width:560px){[data-a=dep] .setlist li{grid-template-columns:78px minmax(0,1fr)}}
+[data-a=dep] #setList li.med{box-shadow:inset 6px 0 0 var(--ink);padding-left:16px}
+@media (max-width:360px){[data-a=dep] .setlist li{grid-template-columns:50px minmax(0,1fr)}[data-a=dep] .setlist .n{font-size:46px}[data-a=dep] #setList li.med{padding-left:12px}}
+[data-a=dep] .setlist .ghost{background:var(--ink);color:var(--bg);border:0;font-size:22px}
+[data-a=dep] .setlist li.mark-up{box-shadow:inset 0 6px 0 var(--live)}[data-a=dep] .setlist li.mark-dn{box-shadow:inset 0 -6px 0 var(--live)}
+[data-a=dep] .sets{gap:0;padding:0 1px 10px 0}
+[data-a=dep] .sets button{border-color:var(--ink);margin-right:-1px;padding:14px;min-height:104px}
+[data-a=dep] .sets button b{font-size:20px;letter-spacing:-.01em}
+[data-a=dep] .sets button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:none}
+[data-a=dep] .sets button[aria-pressed=true] small{color:inherit}
+[data-a=dep] .sets button.add{border-style:solid;font-size:18px}
+[data-a=dep] .setbar .setname{font-size:26px;letter-spacing:-.02em}
+[data-a=dep] .lib{border-top:1px solid var(--ink)}[data-a=dep] .lib li{border-color:var(--ink)}
+[data-a=dep] .lib li>span:first-child{font-size:19px;white-space:normal;overflow-wrap:anywhere}
+[data-a=dep] .lib li button{border-color:var(--ink)}
+[data-a=dep] .lib li button.on{border-color:var(--ink);color:var(--ink)}[data-a=dep] .lib li button.on[aria-pressed=true]{color:var(--bg)}
+[data-a=dep] .lib .tag{border-color:var(--ink);color:var(--ink)}
+/* the door to the stage: already the colour of the room behind it */
+[data-a=dep] #tSet .bar:has(>#goStage){display:grid;gap:0;margin:34px 0 0}
+[data-a=dep] #goStage{min-height:clamp(132px,36vw,200px);font-size:clamp(44px,13vw,88px);letter-spacing:-.05em;line-height:.95;text-align:left;padding:18px;display:flex;align-items:flex-end}
+[data-a=dep] #tSet .bar>#toCheck{min-height:60px;margin:0;text-align:left;font-size:19px;padding:8px 18px}
+
+/* song */
+[data-a=dep] .deck{border:0;border-top:var(--a-heavy) solid var(--ink)}
+[data-a=dep] .deck .head{padding:14px 0;border-color:var(--ink)}
+[data-a=dep] .deck .head input{border:0;padding:0;font-size:clamp(28px,8vw,44px)!important;letter-spacing:-.03em;background:none;line-height:1.1}
+[data-a=dep] .deck .time{font-size:18px;color:var(--ink)}
+[data-a=dep] .wave{height:128px}
+[data-a=dep] .syncbox{border:0;border-top:1px solid var(--ink);border-bottom:var(--a-heavy) solid var(--ink);margin:0;padding:16px 0}
+[data-a=dep] .syncbox.on{background:none;border-color:var(--ink);box-shadow:inset 6px 0 0 var(--live);padding-left:18px}
+[data-a=dep] .ctl{padding:14px 0;border-top:1px solid var(--edge)}
+[data-a=dep] .syncbox+.ctl{border-top:0}
+[data-a=dep] .ctl .play{border-color:var(--ink);font-size:20px;min-width:128px;min-height:56px;text-align:left}
+[data-a=dep] .ctl .play[aria-pressed=true]{background:var(--live);border-color:var(--live);color:var(--onlive)}
+[data-a=dep] .aibox,[data-a=dep] .cal{border:0;border-left:6px solid var(--ink);padding:4px 0 4px 18px}
+[data-a=dep] .secs li,[data-a=dep] .weak li,[data-a=dep] .lines li,[data-a=dep] .midimap li,[data-a=dep] .padset li,[data-a=dep] .takes li{border-color:var(--edge)}
+[data-a=dep] .secs li .nm{font-size:19px}
+[data-a=dep] .secs li button,[data-a=dep] .lines li button{border-color:var(--ink)}
+[data-a=dep] .opts{gap:0 32px}
+[data-a=dep] .opt{padding:16px 0}[data-a=dep] .opt>span:first-child{font-size:19px;letter-spacing:-.005em}
+[data-a=dep] .opt .need{color:var(--ink);border-bottom:2px solid}
+[data-a=dep] textarea,[data-a=dep] .tabpane input:is([type=text],[type=number],[type=search]):not(.deck input),[data-a=dep] .tabpane select{border-color:var(--ink)}
+[data-a=dep] input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--ink)}
+[data-a=dep] input[type=range]::-webkit-slider-thumb{width:14px;height:32px;margin-top:-15px;background:var(--ink);border:0}
+[data-a=dep] input[type=range]::-moz-range-track{height:2px;background:var(--ink)}[data-a=dep] input[type=range]::-moz-range-progress{height:2px;background:var(--ink)}
+[data-a=dep] input[type=range]::-moz-range-thumb{width:14px;height:32px;background:var(--ink);border:0}
+
+/* who sings what. voice one is solid, voice two is set in from the wall, both together stand between two lines.
+   shape, not colour, so it holds in any light and for anyone who doesn't see the colours */
+[data-a=dep] .who.a{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+[data-a=dep] .who.b{background:none;border-color:currentColor;color:inherit;box-shadow:none}
+[data-a=dep] .who.ab{background:none;border-color:currentColor;border-width:3px;color:inherit}
+[data-a=dep] :is(.lines li.wa .x,.lines li.wb .x,.lines li.wab .x,.syncnow .wa,.syncnow .wb,.syncnow .wab,.lrn .wa,.lrn .wb,.lrn .wab){color:var(--ink)}
+[data-a=dep] :is(.lines li.wb .x){padding-left:1.4em}
+[data-a=dep] .lrn .cur:has(.wb),[data-a=dep] .lrn .cur.wb{padding-left:1em}
+[data-a=dep] .taps{gap:0}
+[data-a=dep] .tapbtn{border:1px solid var(--ink);font-size:34px;letter-spacing:-.03em}[data-a=dep] .tapbtn+.tapbtn{border-left:0}
+[data-a=dep] .tapbtn.va{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+[data-a=dep] .tapbtn.vb{background:var(--bg);border-color:var(--ink);color:var(--ink)}
+[data-a=dep] .tapbtn.vab{background:var(--bg);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 5px var(--bg),inset 0 0 0 6px var(--ink)}
+[data-a=dep] .taps .tapbtn{font-size:26px}[data-a=dep] .taps .tapbtn.va{font-size:34px}
+[data-a=dep] .tapbtn:not(:disabled):active{background:var(--live);color:var(--onlive)}
+[data-a=dep] .syncnow b[style]{background:var(--live);color:var(--onlive)!important;padding:0 .2em}
+[data-a=dep] .lines li.now{background:var(--ink);color:var(--bg)}[data-a=dep] .lines li.now :is(.x,.t){color:var(--bg)}[data-a=dep] .lines li.now button{color:var(--bg);background:none;border-color:currentColor}
+[data-a=dep] .lines li.next .t{color:var(--ink);font-weight:500;box-shadow:inset 6px 0 0 var(--live);padding-left:12px}
+
+/* learn: the words get the whole wall */
+[data-a=dep] .lrnpick label,[data-a=dep] .lrnpick select{color:var(--ink)}
+[data-a=dep] .lrn{border:0;border-top:var(--a-heavy) solid var(--ink);border-bottom:var(--a-heavy) solid var(--ink);padding:22px 0;margin:18px 0;min-height:320px}
+[data-a=dep] .lrn .cur{font-size:clamp(36px,10.4vw,76px);letter-spacing:-.035em;line-height:1.04}
+[data-a=dep] .lrn .cur .who{font-size:.36em;vertical-align:.8em}
+[data-a=dep] .lrn .pv,[data-a=dep] .lrn .nx{font-size:20px}
+[data-a=dep] .lrn.on{box-shadow:inset 6px 0 0 var(--live);padding-left:20px}
+[data-a=dep] .lrnlv .seg{flex:1}[data-a=dep] .lrnlv .seg button{flex:1}
+[data-a=dep] #lSlip{min-height:128px;font-size:34px;letter-spacing:-.03em}
+[data-a=dep] #lRec.rec{background:var(--live);color:var(--onlive);border-color:var(--live)}
+[data-a=dep] .takes,[data-a=dep] .dkloud,[data-a=dep] .padset{border-top:1px solid var(--ink)}
+
+/* check: a thing that's done goes quiet, a thing that isn't is solid */
+[data-a=dep] :is(.ready,.tonight){border:0;border-top:var(--a-heavy) solid var(--ink)}
+[data-a=dep] .ready{font-size:clamp(28px,7.6vw,48px);line-height:1.05;letter-spacing:-.03em;padding:14px 0 22px;margin:0}
+[data-a=dep] .ready.go{padding:18px;border:0}
+[data-a=dep] #readyH{border:0}
+[data-a=dep] .checks{border-top:1px solid var(--ink)}
+[data-a=dep] .checks li{padding:14px 0;border-color:var(--edge)}
+[data-a=dep] .checks .ok .mk{background:none;color:var(--ink);border-color:var(--edge)}
+[data-a=dep] .checks .bad .mk{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+[data-a=dep] .checks .bad b,[data-a=dep] .checks .bad>span{font-weight:500}[data-a=dep] .checks .bad small{font-weight:400}
+[data-a=dep] .tonight .now{border-color:var(--ink);padding:16px 0;font-size:26px;letter-spacing:-.02em}
+[data-a=dep] .tonight .now.go{padding:16px}[data-a=dep] .tonight .now.no{background:none;color:var(--ink)}
+[data-a=dep] .tonight button{padding:12px 0}[data-a=dep] .tonight button:hover{background:none;text-decoration:underline;text-underline-offset:4px}
+[data-a=dep] .tonight .bad :is(.mk,b){color:var(--ink)}[data-a=dep] .tonight .bad b{border-bottom:2px solid}
+[data-a=dep] .dkloud li{border-color:var(--edge)}[data-a=dep] .dkloud li .lurch{border-left:6px solid var(--ink)}
+[data-a=dep] .meter i.hot{background:var(--live)}
+[data-a=dep] .more{border:0;border-top:var(--a-heavy) solid var(--ink);border-bottom:var(--a-heavy) solid var(--ink);padding:18px 0;margin-top:56px;font-size:clamp(28px,7.4vw,40px);letter-spacing:-.03em;background:none}
+[data-a=dep] .instbar{border:0;border-left:6px solid var(--ink);padding:2px 0 2px 16px}
+[data-a=dep] #slotFit.over{color:var(--ink);font-weight:500;border-left:6px solid var(--ink);padding-left:12px}
+[data-a=dep] #paChk.bad,[data-a=dep] .vsteps .ok{color:var(--ink);font-weight:500}
+[data-a=dep] .midimap li button.learn{background:var(--live);border-color:var(--live);color:var(--onlive)}
+[data-a=dep] .st-stall{border-radius:0;color:var(--ink);border:2px solid var(--ink)}
+
+/* the guide */
+[data-a=dep] .pg{border:0;padding:18px;color:var(--ink)}
+[data-a=dep] .pg h2{font-size:34px;letter-spacing:-.03em;line-height:1.05}
+[data-a=dep] .pg :is(.k,.err,.fitline.over){color:var(--ink)}[data-a=dep] .pg .k{letter-spacing:0;font-weight:400}
+[data-a=dep] .pg .load,[data-a=dep] .pb-go,[data-a=dep] :is(.pb-go:hover,.pb-go:active,.pb-go:focus){background:var(--ink);border-color:var(--ink);color:var(--bg)}
+[data-a=dep] .pg .load{min-height:88px;font-size:30px;letter-spacing:-.03em;text-align:left}
+[data-a=dep] .pg .keep{border-left:6px solid var(--ink)}
+[data-a=dep] .pb{border-top:var(--a-heavy) solid var(--ink)}
+[data-a=dep] .pb-ready,[data-a=dep] .pb-list button::before{color:var(--ink)}
+[data-a=dep] .pb-steps{gap:0}[data-a=dep] .pb-steps li+li button{border-left:0}
+[data-a=dep] .pb-steps .dot{border-radius:0}
+html[data-a=dep].onstage .pb-list:not([hidden]){box-shadow:none;border:2px solid var(--ink)}
+
+/* the welcome: outside at night, one door lit */
+[data-a=dep] .welcome{align-items:stretch}
+[data-a=dep] .welcome .wrap{display:flex;flex-direction:column;justify-content:flex-end;max-width:760px}
+[data-a=dep] .welcome .wl-b{color:var(--ink);font-size:clamp(132px,min(46vw,32vh),300px);letter-spacing:-.075em;line-height:.72;margin:auto 0 clamp(24px,5vh,56px) -.05em;padding-bottom:.08em}
+[data-a=dep] .welcome h1{font-size:clamp(28px,7.4vw,44px);letter-spacing:-.03em;line-height:1.02;max-width:12em}
+[data-a=dep] .welcome .huge{margin:0;font-size:28px;letter-spacing:-.025em;min-height:92px;border-color:var(--ink)}[data-a=dep] .welcome .huge+.huge{border-top:0}
+[data-a=dep] .welcome .huge small{letter-spacing:0;margin-top:4px}
+@media (max-height:760px){[data-a=dep] .welcome .wl-b{font-size:clamp(84px,30vw,150px);margin-bottom:22px}[data-a=dep] .welcome .huge{min-height:72px;font-size:24px}}
+@media (max-height:620px){[data-a=dep] .welcome .wl-b{font-size:72px;margin-bottom:14px}[data-a=dep] .welcome h1{font-size:24px}[data-a=dep] .welcome .huge{min-height:60px;font-size:21px}}
+
+/* ---------- on stage: the pilot dan saw first ---------- */
+/* no heavier than the page's own .night, so a picked stage look, written after this, wins */
+:where(html.onstage[data-a=dep]) .night{--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--edge:color-mix(in srgb,var(--ink) 34%,var(--bg))}
+/* nothing playing, so nothing is live: the part you're on and the playhead wait in paper */
+:where(html.onstage[data-a=dep]:not(.onair)) .night:where(#tStage){--acc:var(--ink);--onb:var(--bg)}
+html.onstage[data-a=dep]{--live:var(--acc);--onlive:var(--onb)}html.onstage[data-a=dep] .night{--live:var(--acc);--onlive:var(--onb)}
+html.onstage.nightstage[data-a=dep] .night{--live:var(--n-ink);--onlive:#000;--edge:var(--n-edge)}
+/* where the keyboard is, on a laptop */
+html.onstage[data-a=dep] :is(button,a,input,select,[role=slider],[tabindex]):focus-visible{outline:3px solid currentColor;outline-offset:3px}
+html.onstage[data-a=dep] .night button:active{transform:none}
+
+html.onstage[data-a=dep] .who.a{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+html.onstage[data-a=dep] .who.b{background:none;border-color:currentColor;color:inherit;box-shadow:none}
+html.onstage[data-a=dep] .who.ab{background:none;border-color:currentColor;border-width:3px;color:inherit}
+/* ---------- on stage. the room is turned inside out, and one brick wall moves down the words ---------- */
+@keyframes a-stage{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+@media (prefers-reduced-motion:no-preference){html.onstage[data-a=dep]:not(.onair):not(.locked) #tStage:not([hidden])>.stage{animation:a-stage .42s cubic-bezier(.7,0,.1,1)}}
+html.onstage[data-a=dep] .st-top button{border-color:var(--edge)}
+html.onstage[data-a=dep] .st-song b{letter-spacing:-.025em}
+html.onstage[data-a=dep] .st-prog{border-left:0;border-right:0}
+html.onstage[data-a=dep] .st-top :is(#stMidi,#stRemote).on{color:var(--ink);border-color:var(--live);border-width:2px}
+html.onstage[data-a=dep] #stClock.over{color:var(--onlive);background:var(--live);padding:0 6px}
+html.onstage[data-a=dep] .st-state .tag{border-color:var(--ink);color:var(--ink)}
+/* the count and the beat are lit in paper: they have to carry across a dark room */
+html.onstage[data-a=dep] :is(.cnt){color:var(--ink)}
+html.onstage[data-a=dep] .night :is(.cnt,.beats) i.on{background:var(--ink);opacity:1}
+html.onstage[data-a=dep] .beats i.on{background:var(--live)}
+html.onstage[data-a=dep] .lyr{border:0;-webkit-mask-image:none;mask-image:none;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+html.onstage[data-a=dep] .lyr .ln{padding-left:22px;position:relative;letter-spacing:-.012em}
+html.onstage[data-a=dep] .lyr .ln:is(.wa,.wb,.wab){color:var(--dim)}html.onstage[data-a=dep] .lyr .ln:is(.cur,.soon){color:var(--ink);letter-spacing:-.03em}
+html.onstage[data-a=dep] .lyr .ln.wb{padding-left:calc(22px + .55em)}
+html.onstage[data-a=dep] .lyr .ln.cur::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:10px;background:var(--live)}
+html.onstage.nightstage[data-a=dep] .lyr .ln.cur::before{background:var(--n-brick)}
+html.onstage[data-a=dep] .lyr .empty{justify-content:flex-start;text-align:left;font-size:24px;letter-spacing:-.02em;padding-left:22px}
+html.onstage[data-a=dep] .parts button.here{border-color:var(--ink);color:var(--ink);box-shadow:inset 0 -5px 0 var(--live)}
+html.onstage[data-a=dep] .parts button.going{background:var(--live);border-color:var(--live);color:var(--onlive)}
+html.onstage[data-a=dep] .parts button.layer[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink)}
+html.onstage[data-a=dep] .parts button.ver.going{box-shadow:inset 0 0 0 3px var(--live)}
+html.onstage[data-a=dep] :is(.moves,.padgrid) button.on{background:var(--live);border-color:var(--live);color:var(--onlive);box-shadow:inset 0 0 0 3px var(--onlive)}
+html.onstage[data-a=dep] .moves button.wait{border-color:var(--ink);border-style:dashed}
+html.onstage[data-a=dep] .moves,html.onstage[data-a=dep] .trans,html.onstage[data-a=dep] .padgrid{gap:0}
+html.onstage[data-a=dep] .moves button,html.onstage[data-a=dep] .trans button,html.onstage[data-a=dep] .padgrid button{margin:0 -1px -1px 0}
+html.onstage[data-a=dep] .trans #stPlay{letter-spacing:-.03em}
+html.onstage[data-a=dep] .trans #stStop{background:var(--live);border-color:var(--live);color:var(--onlive)}
+html.onstage[data-a=dep] .trans #stStop:disabled{background:none;border-color:var(--edge);color:var(--dim)}
+html.onstage[data-a=dep] .hold::after{background:var(--live);height:6px}
+html.onstage.nightstage[data-a=dep] .trans #stStop{background:var(--n-stop);border-color:var(--n-stop);color:#000}
+html.onstage.nightstage[data-a=dep] .trans #stStop:disabled{background:#000;border-color:var(--n-edge);color:var(--n-dim)}
+html.onstage.nightstage[data-a=dep] :is(.moves,.padgrid) button.on,html.onstage.nightstage[data-a=dep] .parts button.going{background:#000;color:var(--n-ink);border-color:var(--n-ink);box-shadow:inset 0 0 0 3px var(--n-ink)}
+html.onstage.nightstage[data-a=dep] .trans button:not(#stStop){border-color:var(--n-ctl);color:var(--n-ctl)}
+html.onstage.nightstage[data-a=dep] .lyr .ln.cur{color:var(--n-brick)}
+html.onstage[data-a=dep] .st-next .wait{color:var(--ink)}
+html.onstage[data-a=dep] .st-night button{border-color:var(--edge)}
+
+/* pick a song, the countdown, the words window */
+html.onstage[data-a=dep] .pick li button .n{color:var(--ink);font-size:40px;font-weight:400;letter-spacing:-.05em;line-height:1;min-width:1.3em}
+html.onstage[data-a=dep] .pick li button:not(.rq){font-size:24px;letter-spacing:-.02em;min-height:72px}
+html.onstage[data-a=dep] .pick ol{border-top:var(--a-heavy) solid var(--ink)}
+html.onstage[data-a=dep] .pick li button[aria-current=true]{background:var(--ink);color:var(--bg)}html.onstage[data-a=dep] .pick li button[aria-current=true] :is(.n,.d){color:inherit}
+html.onstage[data-a=dep] .cd-left{letter-spacing:-.06em}
+html.onstage[data-a=dep] .cd.soon .cd-left,html.onstage[data-a=dep] .cd-part.soon b{color:var(--ink);box-shadow:inset 0 -10px 0 var(--live)}
+html.onstage[data-a=dep] .cd-next b{color:var(--ink);letter-spacing:-.03em}
+html.onstage[data-a=dep] .cd-foot{gap:0}html.onstage[data-a=dep] .cd-foot span{margin-bottom:8px}html.onstage[data-a=dep] .cd-foot button{margin-right:-1px}
+html.onstage[data-a=dep] .tierask{border-top:var(--a-heavy) solid var(--ink)}
+
+/* a laptop: the number and the name stand in the margin, the work in the room beside it */
+@media (min-width:1000px){
+ [data-a=dep] .top .wrap{align-items:center;gap:0 18px}[data-a=dep] .brand{font-size:44px;line-height:1.35}
+ [data-a=dep] .tabs button{min-height:72px;min-width:104px;font-size:18px}[data-a=dep] .top{padding-top:env(safe-area-inset-top,0px)}
+ [data-a=dep] .tabpane:not(#tStage):not(#tGig)>.wrap{padding-left:300px}
+ [data-a=dep] main.tabpane{padding-top:36px}
+ [data-a=dep] main.tabpane h2:not(.pg h2){margin:64px 0 -78px -300px;height:92px;padding-top:14px;padding-right:calc(100% - 270px);font-size:32px;flex-wrap:nowrap}
+ [data-a=dep] main.tabpane h2:not(.pg h2)+*{padding-top:14px;margin-top:0}
+ [data-a=dep] main.tabpane h2:first-child:not(.pg h2){margin-top:0;border-top:0;padding-top:14px}
+ [data-a=dep] .lede{font-size:34px;max-width:28ch}
+ [data-a=dep] .setlist .n{font-size:104px}[data-a=dep] .setlist li{grid-template-columns:140px minmax(0,1fr) auto;padding:22px 0}
+ [data-a=dep] .setlist .info b{font-size:34px}
+ [data-a=dep] #tSet .bar:has(>#goStage){grid-template-columns:2fr 1fr}
+ [data-a=dep] #goStage{min-height:220px}[data-a=dep] #tSet .bar>#toCheck{min-height:220px;display:flex;align-items:flex-end;font-size:24px;letter-spacing:-.02em;padding:18px;margin-left:-1px}
+ [data-a=dep] .wave{height:180px}
+ [data-a=dep] .lrn{min-height:420px}
+}
+
+/* ==================================================================== rider and passport. paperwork, ruled and numbered */
+:is([data-a=rider],[data-a=passport]){--acc:var(--ink);--ok:var(--ink);--edge:color-mix(in srgb,var(--ink) 34%,var(--bg))}
+:is([data-a=rider],[data-a=passport]) .top{border-bottom:var(--a-heavy) solid var(--ink)}
+:is([data-a=rider],[data-a=passport]) .brand{font-size:34px;letter-spacing:-.045em;line-height:1.2}
+:is([data-a=rider],[data-a=passport]) .brand span{font-size:.5em;letter-spacing:0}
+:is([data-a=rider],[data-a=passport]) :is(button,select,input,textarea){border-color:var(--ink)}
+:is([data-a=rider],[data-a=passport]) .row .x,:is([data-a=rider],[data-a=passport]) .cat li button{border-color:var(--edge)}
+:is([data-a=rider],[data-a=passport]) button:active{transform:none}
+:is([data-a=rider],[data-a=passport]) main{counter-reset:room}
+:is([data-a=rider],[data-a=passport]) main h2{color:var(--ink);font-size:clamp(28px,7.4vw,40px);line-height:1.05;letter-spacing:-.03em;margin:48px 0 14px;border-top:var(--a-heavy) solid var(--ink);padding-top:12px;display:flex;gap:.5em;counter-increment:room}
+:is([data-a=rider],[data-a=passport]) main h2::before{content:counter(room) / "";font-size:var(--a-num);letter-spacing:0;font-weight:400;min-width:1.4em;padding-top:.25em}
+:is([data-a=rider],[data-a=passport]) dialog h2{color:var(--ink);font-size:28px;letter-spacing:-.025em;line-height:1.1}
+:is([data-a=rider],[data-a=passport]) .sticky{border-top:var(--a-heavy) solid var(--ink)}
+:is([data-a=rider],[data-a=passport]) :is(.bar,.sticky .wrap){gap:8px 0}:is([data-a=rider],[data-a=passport]) .bar>button+button,:is([data-a=rider],[data-a=passport]) .sticky .wrap>button+button{margin-left:-1px}
+:is([data-a=rider],[data-a=passport]) .bar>:is(.seg,label,span)+*{margin-left:12px}
+:is([data-a=rider],[data-a=passport]) .row{border:0;border-top:1px solid var(--ink);padding-left:0}
+:is([data-a=rider],[data-a=passport]) .pal{gap:0;padding:0 1px 1px 0}:is([data-a=rider],[data-a=passport]) .pal button{margin:0 -1px -1px 0}
+[data-a=passport] .cat li button[aria-current=true]{background:var(--ink);color:var(--bg);box-shadow:none}[data-a=passport] .cat li button[aria-current=true] small{color:inherit}
+[data-a=passport] .cat ul{border-top:var(--a-heavy) solid var(--ink)}[data-a=passport] .cat .empty,[data-a=passport] .cat ul .dim{border:0}[data-a=passport] .cat li b{font-size:20px;letter-spacing:-.015em}
+[data-a=passport] .fix{border:0;border-left:6px solid var(--ink);padding:4px 0 4px 16px}[data-a=passport] .fix.all{border-color:var(--edge)}
+[data-a=passport] input.bad{box-shadow:none;border-width:3px}
+[data-a=passport] :is(.sum.off,small.err,small.st-fix){font-weight:500;text-decoration:underline;text-underline-offset:4px}
+
+/* ==================================================================== the remote: the stage's wall switch */
+[data-a=remote]{--acc:#8a5240;--va:var(--ink);--vb:var(--ink);--vab:var(--ink);--dim:#d3cabe;--edge:color-mix(in srgb,var(--ink) 34%,var(--bg))}
+[data-a=remote] h2{color:var(--ink);font-size:20px;letter-spacing:-.015em;border-top:var(--a-heavy) solid var(--ink);padding-top:10px;margin-top:22px}
+[data-a=remote] .top #clock.over{color:var(--ink);background:var(--acc);padding:0 6px}
+[data-a=remote] .warn{color:var(--ink);border:0;border-left:6px solid var(--ink)}
+[data-a=remote] .song b{font-size:30px;letter-spacing:-.03em}
+[data-a=remote] .words .now{font-size:32px;letter-spacing:-.03em;line-height:1.08}
+[data-a=remote] .words .now:not(:empty){box-shadow:inset 8px 0 0 var(--acc);padding-left:18px}
+[data-a=remote] .wb{padding-left:.5em}
+[data-a=remote] .who.b,[data-a=remote] .who.ab{background:none;color:var(--ink);border:1px solid}[data-a=remote] .who.ab{border-width:3px}
+[data-a=remote] .grid,[data-a=remote] .chips{gap:0;padding:0 1px 1px 0}[data-a=remote] :is(.grid,.chips)>button{margin:0 -1px -1px 0}
+[data-a=remote] #go{min-height:120px;font-size:44px;letter-spacing:-.045em}
+[data-a=remote] #go.stop{background:var(--acc);border-color:var(--acc)}
+
+/* ==================================================================== about dep. this page had another face: it needs jost brought in */
+@font-face{font-family:"Jost A";font-weight:300 500;font-display:swap;src:url("/stitch/fonts/jost-latin.woff2") format("woff2")}
+[data-a=about] body,[data-a=about] :is(h1,h2,h3,p,a,button){font-family:"Jost A",Futura,"Century Gothic",system-ui,sans-serif}
+[data-a=about] .dbar__mark img{filter:grayscale(1)}
+[data-a=about]{--brick:var(--ink)}
+[data-a=about] .dbar{border-bottom:var(--a-heavy) solid var(--ink)}
+[data-a=about] .dep{counter-reset:room}
+[data-a=about] .dep h1{font-size:clamp(52px,14vw,132px);letter-spacing:-.06em;line-height:.88}
+[data-a=about] .dep h2{counter-increment:room;border-top:var(--a-heavy) solid var(--ink);padding-top:12px;display:flex;gap:.5em;font-size:clamp(28px,7.4vw,40px);letter-spacing:-.03em;font-weight:500;line-height:1.05}
+[data-a=about] .dep h2::before{content:counter(room) / "";font-size:var(--a-num);letter-spacing:0;font-weight:400;min-width:1.4em;padding-top:.25em}
+[data-a=about] .go{gap:0}[data-a=about] .go a+a{margin-left:-1px}[data-a=about] .go .main{min-height:72px;font-size:24px;letter-spacing:-.02em}
+
+/* ==================================================================== the tools built in stitch-src: take, sleeve, press, next thing, draft.
+   their own classes sit in css layers, so anything here wins without shouting */
+[data-a]:is([data-a=take],[data-a=sleeve],[data-a=press],[data-a=next],[data-a=draft]) :is(h1,h2,h3){letter-spacing:-.025em}
+/* a button that does the main thing is ink. brick is kept for what is live */
+[data-a]:is([data-a=sleeve],[data-a=press],[data-a=next]) :is(button,a,label):is([class^="bg-[var(--accent)]"],[class*=" bg-[var(--accent)]"]){background:var(--text);color:var(--bg)}
+[data-a=take] :is(button,a,label)[class*=" bg-[var(--brick)]"]:not([data-live]){background:var(--strong);border-color:var(--strong);color:var(--on-strong)}
+[data-a]:is([data-a=sleeve],[data-a=press],[data-a=next]){--surface:var(--bg);--border:color-mix(in srgb,var(--text) 34%,var(--bg));--dim:color-mix(in srgb,var(--text) 74%,var(--bg));--on-accent:var(--bg)}
+[data-a]:is([data-a=sleeve],[data-a=press],[data-a=next],[data-a=take]) :is(p,span,label,h2,h3,legend,div,a):is([class^="text-[var(--accent)]"],[class*=" text-[var(--accent)]"]){color:var(--text)}
+[data-a]:is([data-a=sleeve],[data-a=press],[data-a=next]) :is(div,p,button):is([class^="border-[var(--accent)]"],[class*=" border-[var(--accent)]"]){border-color:var(--text)}
+[data-a] input[type=range]{accent-color:var(--text,var(--ink))}[data-a] input[type=checkbox]{accent-color:var(--text,var(--ink))}
+
+/* ---------- draft. a blank pad and one wall down its left side. nothing else is built until you ask for it */
+/* only on the two looks it comes with. a colour you picked stays the colour you picked */
+[data-a=draft] .app-root[style*="--brick: #8a5240"]:is([style*="--bg: #231a15"],[style*="--bg: #e8e2d8"]){--brick-text:var(--text)!important;--accent:var(--text)!important}
+[data-a=draft] .app-root[style*="--brick: #8a5240"]:is([style*="--bg: #231a15"],[style*="--bg: #e8e2d8"]) button[class*="bg-[var(--brick)]"]:not([data-live]){background:var(--text);color:var(--bg)}
+[data-a=draft] .app-play[aria-pressed=true]{box-shadow:inset 0 -6px 0 var(--brick)}
+[data-a=draft] .app-header{border-bottom:var(--a-heavy) solid var(--text)}
+
+/* ---------- take. a dark room with the camera in it. the steps are its walls */
+[data-a=take]{--border:color-mix(in srgb,var(--text) 34%,var(--bg))}
+[data-a=take] main>div:first-child>div:first-child>p:first-child{font-size:clamp(56px,17vw,96px);line-height:.86;letter-spacing:-.065em;font-weight:500}
+[data-a=take] [role=navigation]{gap:0}[data-a=take] [role=navigation]>button{margin-left:-1px;border-color:var(--strong)}[data-a=take] [role=navigation]>button:first-child{margin-left:0}
+[data-a=take] main section>h2,[data-a=take] main h3[id^=take-]{border-top:var(--a-heavy) solid var(--strong);padding-top:14px;font-size:clamp(34px,9.6vw,56px);line-height:1;letter-spacing:-.04em;font-weight:500}
+[data-a=take] main h3[id^=take-]{margin-top:40px}
+[data-a=take] main section div[class*="border-[var(--strong)]"]{border-width:1px 0 1px;padding-inline:0}
+[data-a=take] [aria-label="Word size"]{gap:0}[data-a=take] [aria-label="Word size"]>span{margin-right:10px}[data-a=take] [aria-label="Word size"]>button{margin-left:-1px}
+[data-a=take] button,[data-a=take] label{letter-spacing:-.005em}
+[data-a=take] .take-rec-dot{width:28px;height:28px}
+/* the words you read off the camera sit on a flat band, not a fade */
+[data-a=take] [class*="bg-gradient-to-t"]{background:color-mix(in srgb,#231a15 82%,transparent)!important}
+
+/* ---------- sleeve. the cover is a wall you hang things on, drawn with its size marks */
+[data-a=sleeve] nav{border-top:var(--a-heavy) solid var(--text)}
+[data-a=sleeve] nav button>span:first-child{letter-spacing:-.03em}
+/* the size marks: across the top when there's room above, down the side when there's room beside. 3000 is what it saves at */
+[data-a=sleeve] .flex-1:has(>div>canvas[aria-label^="cover preview"]){container-type:size}
+[data-a=sleeve] div:has(>canvas[aria-label^="cover preview"])::before{content:"3000" / "";position:absolute;pointer-events:none;display:none;align-items:center;justify-content:center;gap:10px;font-size:14px;line-height:20px;color:var(--text);border:solid var(--text)}
+[data-a=sleeve] div:has(>canvas[aria-label^="cover preview"])>canvas{border:var(--a-heavy) solid var(--text)}
+@container (max-aspect-ratio:84/100){[data-a=sleeve] div:has(>canvas[aria-label^="cover preview"])::before{display:flex;left:0;right:0;top:-27px;height:20px;border-width:0 1px}}
+@container (min-aspect-ratio:116/100){[data-a=sleeve] div:has(>canvas[aria-label^="cover preview"])::before{display:flex;top:0;bottom:0;left:-44px;width:36px;border-width:1px 0}}
+
+/* ==================================================================== ident. the frames are the elevation, the settings are rooms beside it */
+html[data-a=ident]:not(.plain){--acc:var(--ink);--ok:var(--ink)}
+html[data-a=ident]{--live:#8a5240;--edge:color-mix(in srgb,var(--ink) 34%,var(--bg))}
+[data-a=ident] #make,[data-a=ident] #ownBtn2{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+[data-a=ident] :is(button,select,input[type=text],textarea){border-color:var(--ink)}
+[data-a=ident] button:active{transform:none}[data-a=ident] input[type=number]{background:var(--bg);border:1px solid var(--ink);min-height:44px;padding:8px 10px}
+[data-a=ident] .top{border-bottom:var(--a-heavy) solid var(--ink)}
+html[data-a=ident]:not(.plain) .brand{font-family:Jost,Futura,"Century Gothic",system-ui,sans-serif;font-weight:500;font-size:34px;letter-spacing:-.045em;line-height:1.2}
+[data-a=ident] .brand>span{font-size:.5em;letter-spacing:0}
+[data-a=ident] #ctl{counter-reset:room}
+html[data-a=ident]:not(.plain) #ctl h2{font-family:Jost,Futura,"Century Gothic",system-ui,sans-serif;font-size:clamp(28px,7.4vw,40px);font-weight:500;letter-spacing:-.03em;line-height:1.05}
+[data-a=ident] #ctl h2{counter-increment:room;color:var(--ink);display:flex;gap:.5em;border-top:var(--a-heavy) solid var(--ink);padding-top:12px;margin:48px 0 12px}
+[data-a=ident] #ctl h2::before{content:counter(room) / "";font-size:var(--a-num);font-weight:400;letter-spacing:0;min-width:1.4em;padding-top:.25em}
+[data-a=ident] .quick{border:0;padding:0;margin:0}[data-a=ident] #ctl .quick h2{margin-top:0}
+[data-a=ident] .qstep{border-color:var(--ink);padding:14px 0}
+[data-a=ident] details.fold{border-top:var(--a-heavy) solid var(--ink)}[data-a=ident] #ctl details.fold h2{border:0;margin:0;padding:0}[data-a=ident] details.fold>summary{padding:12px 0 18px;align-items:flex-start}
+[data-a=ident] .screen{border:var(--a-heavy) solid var(--ink)}
+[data-a=ident] .chips{gap:0;padding:0 1px 1px 0}[data-a=ident] .chips>button{margin:0 -1px -1px 0}
+[data-a=ident] .bar{gap:8px 0}[data-a=ident] .bar>button+button{margin-left:-1px}[data-a=ident] .bar>:is(span,label,output){margin-left:12px}
+[data-a=ident] .looks{gap:0;padding:0 1px 1px 0}[data-a=ident] .looks>button{margin:0 -1px -1px 0}
+[data-a=ident] .looks button[aria-pressed=true]{outline:0;background:var(--ink);color:var(--bg)}
+[data-a=ident] .looks .rm{background:var(--bg);color:var(--ink)}
+[data-a=ident] .prog i{background:var(--live)}[data-a=ident] #play[aria-pressed=true]{background:var(--live);border-color:var(--live);color:#e8e2d8}
+[data-a=ident] .sticky{border-top:var(--a-heavy) solid var(--ink)}
+[data-a=ident] #make{font-size:22px;font-weight:500;letter-spacing:-.02em;min-height:56px;padding-inline:22px}
+[data-a=ident] .empty{border:0;border-top:var(--a-heavy) solid var(--ink);padding:18px 0;color:var(--ink);font-size:20px;line-height:1.3;letter-spacing:-.01em}
+
+/* ---------- press. a sheet on a desk. the days left are the biggest thing in the room */
+[data-a=press] main h2{letter-spacing:-.03em;font-weight:500}
+[data-a=press] p.text-4xl>span[class*="text-[var(--accent)]"]{display:block;font-size:clamp(48px,16.2vw,168px);line-height:.84;letter-spacing:-.065em;font-weight:500;margin:.18em 0 .12em -.04em}
+[data-a=press] [class*="border-b-4"]{border-bottom-color:var(--text)}
+
+/* ---------- next thing. the plan: one big room, five round it, every wall shared */
+[data-a=next] main{max-width:40rem}
+[data-a=next] main>h1{font-size:clamp(48px,14vw,104px);line-height:.92;letter-spacing:-.055em}
+[data-a=next] section[aria-label="your tools"]{border-top:var(--a-heavy) solid var(--text);padding-top:14px;margin-top:36px}
+[data-a=next] section[aria-label="your tools"] h2{font-size:clamp(28px,7.4vw,40px);line-height:1.05;letter-spacing:-.03em}
+[data-a=next] section[aria-label="your tools"]>a{border:var(--a-heavy) solid var(--text);background:var(--text);color:var(--bg);min-height:clamp(230px,62vw,360px);display:flex;flex-direction:column;padding:16px;margin-top:20px}
+[data-a=next] section[aria-label="your tools"]>a>span:first-child{flex:1;align-items:flex-start}
+[data-a=next] section[aria-label="your tools"]>a>span:first-child>span:first-child{font-size:clamp(120px,40vw,204px);letter-spacing:-.075em;line-height:.74;margin-left:-.05em}
+[data-a=next] section[aria-label="your tools"]>a>span:nth-child(2){font-size:26px;letter-spacing:-.02em}
+[data-a=next] section[aria-label="your tools"]>div:last-child:not(:first-child){gap:0;margin-top:0;border:solid var(--text);border-width:0 0 var(--a-heavy) var(--a-heavy)}
+[data-a=next] section[aria-label="your tools"]>div:last-child>*{border:solid var(--text);border-width:0 var(--a-heavy) 1px 0;min-height:136px;display:flex;flex-direction:column;padding:12px 14px}
+[data-a=next] section[aria-label="your tools"]>div:last-child>*:last-child{border-bottom:0}
+[data-a=next] section[aria-label="your tools"]>div:last-child>*>span:first-child{font-size:30px;letter-spacing:-.03em;line-height:1.05;flex:1}
+[data-a=next] section[aria-label="your tools"]>div:last-child>*>span:first-child>span{display:block;font-size:17px;letter-spacing:0}
+[data-a=next] section[aria-label="your tools"]>div:last-child>*:hover{background:var(--text);color:var(--bg)}
+[data-a=next] section[aria-label="your tools"]>div:last-child>*:hover *{color:inherit}
+
+/* ==================================================================== the front page. a plan of the building. dep. is the big room */
+[data-a=home] :is(h1,h2,h3){font-weight:500}
+[data-a=home] h1{font-size:clamp(60px,17.4vw,190px);letter-spacing:-.065em;line-height:.84}
+[data-a=home] h1 .brick{display:block;color:inherit;font-size:.4em;letter-spacing:-.045em;line-height:.98;margin-top:.35em}
+[data-a=home] :is(h2,.typed,.price-big) .brick{color:inherit}
+[data-a=home] h2{letter-spacing:-.045em;font-size:clamp(40px,10.4vw,84px);line-height:.94}
+[data-a=home] .top .test{color:inherit;font-weight:500}[data-a=home] .top .by{font-weight:500}
+[data-a=home] .cta,[data-a=home] .do{background:var(--ink);border-color:var(--ink);font-weight:500;letter-spacing:-.015em}
+[data-a=home] .cta:active,[data-a=home] .do:active{background:var(--paper);color:var(--ink)}
+[data-a=home] .hero .cta{min-height:88px;font-size:30px;letter-spacing:-.03em;padding-inline:22px 64px}
+[data-a=home] .phone{border-width:2px}[data-a=home] .phone-top .step,[data-a=home] .job-label{color:inherit}
+[data-a=home] .song-title,[data-a=home] .job{letter-spacing:-.025em}
+[data-a=home] .tools{border:2px solid var(--ink);border-right:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense}
+[data-a=home] .tool{border:0;margin:0;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:150px;box-shadow:none;outline-offset:-6px;border-right:2px solid var(--ink);border-top:2px solid var(--ink)}
+[data-a=home] .tool .name{font-weight:500;letter-spacing:-.04em;font-size:34px;color:inherit}
+[data-a=home] .tool .name .dot{color:inherit}[data-a=home] .tool .line{font-size:16px;line-height:1.3}
+[data-a=home] .tool .tag{color:inherit;font-weight:400;letter-spacing:0;line-height:1.3;margin:clamp(44px,13vw,100px) 0 0 .7em}
+[data-a=home] .tool:last-child{grid-column:1/-1}
+[data-a=home] .tool.first{grid-column:1/-1;border-right:2px solid var(--ink)!important;background:var(--ink);color:var(--paper);min-height:clamp(280px,72vw,520px);padding:16px;border:0}
+[data-a=home] .tool.first .name{font-size:clamp(150px,46vw,420px);letter-spacing:-.08em;line-height:.74;color:inherit;margin-left:-.05em}
+[data-a=home] .tool.first .line{font-size:22px;letter-spacing:-.015em;max-width:24ch}
+[data-a=home] .tool[aria-current=step]{border-top:2px solid var(--ink)}
+[data-a=home] .tool:hover:not(.first){background:var(--ink);color:var(--paper)}
+@media (min-width:820px){
+ [data-a=home] .tools{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(176px,auto))}
+ [data-a=home] .tool.first{grid-column:1;grid-row:1/4}[data-a=home] .tool:last-child{grid-column:2/-1}
+ [data-a=home] .tool.first .name{font-size:clamp(200px,22vw,330px)}[data-a=home] .tool .tag{margin-top:clamp(60px,7vw,104px)}
+}
+
+/* ==================================================================== whole library, the two week test */
+.ss-page:is([data-a=library] *,[data-a=evaluators] *) main{counter-reset:room;max-width:900px}
+:is([data-a=library],[data-a=evaluators]) .ss-page h1{font-weight:500;font-size:clamp(56px,16vw,132px);letter-spacing:-.06em;line-height:.86;margin:.5rem 0 1.6rem}
+:is([data-a=library],[data-a=evaluators]) .ss-page section{border-top:var(--a-heavy) solid #231a15;margin-top:3rem;padding-top:12px;counter-increment:room;position:relative}
+:is([data-a=library],[data-a=evaluators]) .ss-page section>h2{font-weight:500;font-size:clamp(30px,8.4vw,48px);line-height:1;letter-spacing:-.035em;margin:0 0 1rem;display:flex;gap:.5em}
+:is([data-a=library],[data-a=evaluators]) .ss-page section>h2::before{content:counter(room) / "";font-size:var(--a-num);letter-spacing:0;font-weight:400;min-width:1.4em;padding-top:.3em}
+:is([data-a=library],[data-a=evaluators]) .ss-page :is(ul,ol){border-color:#231a15}
+:is([data-a=library],[data-a=evaluators]) .ss-page .dim{color:#4a413a}
+:is([data-a=library],[data-a=evaluators]) .ss-page .go{background:#231a15;border-color:#231a15;color:#e8e2d8;min-height:72px;font-size:24px;letter-spacing:-.02em}
+:is([data-a=library],[data-a=evaluators]) .ss-page input[type=checkbox]{accent-color:#231a15}
+:is([data-a=library],[data-a=evaluators]) .ss-page .warn{border-left:6px solid #231a15}
+:is([data-a=library],[data-a=evaluators]) .ss-page :is(ol li,#ver)::before,:is([data-a=library],[data-a=evaluators]) .ss-page #ver{color:#231a15}
+:is([data-a=library],[data-a=evaluators]) .ss-page .row{gap:8px 0}:is([data-a=library],[data-a=evaluators]) .ss-page .row>button+button{margin-left:-1px}
+
+/* last touches. the row of marks on the front page isn't live, so it's ink. words stop at a rule, they don't fade */
+[data-a=home] .progress i.on{background:currentColor}
+[data-a=dep] .lyr,[data-a=draft] .app-pad{-webkit-mask-image:none;mask-image:none}

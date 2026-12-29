@@ -4059,7 +4059,7 @@ export function App() {
               <button type="button" className={`${bigButton} flex-1 text-2xl`} onClick={nextLine}>
                 next line.
               </button>
-              <button type="button" className={`${brickButton} text-2xl`} onClick={stopTake}>
+              <button type="button" data-live className={`${brickButton} text-2xl`} onClick={stopTake}>
                 stop.
               </button>
             </>
