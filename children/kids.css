@@ -89,7 +89,7 @@ html.kids :is(a,button,input,select,summary,[tabindex],[role=slider]):focus-visi
 }
 
 /* one tool, one slip at a time */
-html.kids[data-tool=bass] .cells button{border-radius:0!important}
+
 html.kids[data-tool=song] body .dots{gap:3px}html.kids[data-tool=song] body .dots button[data-go]{font-size:14px;padding:2px 0;min-width:0;border-color:transparent;border-radius:12px!important}html.kids[data-tool=song] body .dots button[aria-current=step]{border-color:var(--k-edge)}
 /* make a song: every part has its own colour, and a square that's on has a dark edge too */
 html.kids[data-tool=song] .cells button[aria-pressed=true]{background:var(--k-f1);border:3px solid var(--k-edge)}
@@ -200,3 +200,68 @@ html.k-full .toast{z-index:500!important}
 @media (orientation:landscape) and (max-height:600px){html.k-full:not(#_):is([data-tool=facekit],[data-tool=beatbox]) .stage.live{grid-template-columns:minmax(0,1fr) minmax(320px,50%);grid-template-rows:minmax(0,1fr)}
  html.k-full:not(#_):is([data-tool=facekit],[data-tool=beatbox]) .stage.live :is(.ov,.namebox){grid-area:1/2;max-height:none;overflow:auto;border-top:0;border-left:3px solid var(--k-edge)}html.k-full:not(#_):is([data-tool=facekit],[data-tool=beatbox]) .stage.live .tl{right:calc(50% + 10px)}
  html.k-full.k-side:not(#_) .k-fbox{inset:0 min(320px,48vw) 0 0}html.k-full.k-side:not(#_) .k-fund:not([hidden]){left:auto;top:0;width:min(320px,48vw)!important;max-height:none;border-top:0;border-left:3px solid var(--k-edge)}}
+/* melody doodle's drawing board (kids.js, kidsDoodle) */
+html.kids .k-dd{display:flex;gap:8px;padding:10px}.k-dd>div:last-child{flex:1;min-width:0}html.kids .k-dd #pad{height:max(260px,min(clamp(400px,56svh,560px),calc(100svh - 110px)));border-radius:14px;background:var(--k-paper)}
+.k-xy{flex:0 0 clamp(50px,9vw,120px);display:flex;flex-direction:column;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}.k-xy i{flex:1;margin:2px 0;border:2.5px solid var(--k-edge);border-radius:9px;display:grid;place-items:center;font:700 16px var(--k-body);color:#201713;min-height:0;box-sizing:border-box}.k-xy i.on{filter:brightness(1.12);transform:translateX(4px)}
+html.kids .board .bar2{border-bottom:0;border-top:2px solid var(--k-soft)}
+@media (max-width:600px){html.kids[data-tool=doodle] .board{margin-left:-14px;margin-right:-14px}}
+
+/* ---------- the parts you play and draw on: a colour for each step of the scale or each drum, fat and outlined, the same in every tool. sizes and what a tap does are the tools' own ---------- */
+html.kids{--n1:#f0708e;--n2:#ffd526;--n3:#45c184;--n4:#4fb0e8;--n5:#a78bea;--n6:#ffa45c;--n7:#7ed6cf;--n-ink:#201713}
+html.kids[data-look=calm]{--n1:#dba0ab;--n2:#e6d08a;--n3:#9cc5ab;--n4:#9dbfd6;--n5:#b9aed6;--n6:#e3bd98;--n7:#aad0cc}
+html.kids[data-tool=bass]:not(#_) .cells :is([data-d="7"],[data-d="0"]){--c:var(--n1)}
+html.kids[data-tool=bass]:not(#_) .cells :is([data-d="8"],[data-d="1"]){--c:var(--n2)}
+html.kids[data-tool=bass]:not(#_) .cells :is([data-d="2"]){--c:var(--n3)}
+html.kids[data-tool=bass]:not(#_) .cells :is([data-d="3"]){--c:var(--n4)}
+html.kids[data-tool=bass]:not(#_) .cells :is([data-d="4"],[data-d="-3"]){--c:var(--n5)}
+html.kids[data-tool=bass]:not(#_) .cells :is([data-d="5"],[data-d="-2"]){--c:var(--n6)}
+html.kids[data-tool=bass]:not(#_) .cells :is([data-d="6"],[data-d="-1"]){--c:var(--n7)}
+html.kids[data-tool=bass]:not(#_) .cells .c{border-color:transparent;background:radial-gradient(circle,var(--k-soft) 0 1.6px,transparent 2.2px) 50%/100% 100%}
+html.kids[data-tool=bass]:not(#_) .cells .c.beat{background:radial-gradient(circle,var(--k-edge) 0 2.6px,transparent 3.2px) 50%/100% 100%}
+html.kids[data-tool=bass]:not(#_) .cells .c.ph{background-color:color-mix(in srgb,var(--k-a) 24%,transparent)}
+html.kids[data-tool=bass]:not(#_) .cells .c:is(.on,.tie)::after{inset:3px -1px;background:var(--c);border:solid var(--k-edge);border-width:2.5px 0}
+html.kids[data-tool=bass]:not(#_) .cells .c.on::after{left:2px;border-left-width:2.5px;border-radius:11px 0 0 11px}
+html.kids[data-tool=bass]:not(#_) .cells .c:is(.on,.tie):not(:has(+.tie))::after{right:2px;border-right-width:2.5px;border-top-right-radius:11px;border-bottom-right-radius:11px}
+html.kids[data-tool=bass]:not(#_) .cells .c.on.ac::after{background:radial-gradient(circle,var(--n-ink) 0 5px,transparent 5.6px),var(--c)}
+html.kids[data-tool=bass]:not(#_) .cells .c.on.sl::before{left:-13px;width:20px;border-top:4px solid var(--k-edge)}
+html.kids[data-tool=bass]:not(#_) .cells .c.ph:is(.on,.tie)::after{filter:brightness(1.12);transform:translateY(-3px)}
+html.kids[data-tool=bass]:not(#_) .cells .nm{margin:2px 3px;padding:0 4px;background:var(--c);border:2.5px solid var(--k-edge);border-radius:9px;color:var(--n-ink);font-weight:700;justify-content:center}
+html.kids[data-tool=drums]:not(#_) :is([data-k=bd],[data-k=ht]){--c:var(--n1);--c0:var(--n1)}
+html.kids[data-tool=drums]:not(#_) :is([data-k=sd],[data-k=cy]){--c:var(--n2);--c0:var(--n2)}
+html.kids[data-tool=drums]:not(#_) :is([data-k=cp],[data-k=cb]){--c:var(--n3);--c0:var(--n3)}
+html.kids[data-tool=drums]:not(#_) :is([data-k=ch],[data-k=rd]){--c:var(--n4);--c0:var(--n4)}
+html.kids[data-tool=drums]:not(#_) :is([data-k=oh],[data-k=lt]){--c:var(--n5);--c0:var(--n5)}
+html.kids[data-tool=drums]:not(#_) :is([data-k=rs],[data-k=mt]){--c:var(--n6);--c0:var(--n6)}
+html.kids[data-tool=drums]:not(#_) .ez-c.bs{--c:var(--n7)}
+html.kids[data-tool=greysunday]:not(#_) #grid .row:nth-child(7n+2){--c:var(--n1)}html.kids[data-tool=song]:not(#_) .row:nth-child(7n+1){--c:var(--n1)}
+html.kids[data-tool=greysunday]:not(#_) #grid .row:nth-child(7n+3){--c:var(--n2)}html.kids[data-tool=song]:not(#_) .row:nth-child(7n+2){--c:var(--n2)}
+html.kids[data-tool=greysunday]:not(#_) #grid .row:nth-child(7n+4){--c:var(--n3)}html.kids[data-tool=song]:not(#_) .row:nth-child(7n+3){--c:var(--n3)}
+html.kids[data-tool=greysunday]:not(#_) #grid .row:nth-child(7n+5){--c:var(--n4)}html.kids[data-tool=song]:not(#_) .row:nth-child(7n+4){--c:var(--n4)}
+html.kids[data-tool=greysunday]:not(#_) #grid .row:nth-child(7n+6){--c:var(--n5)}html.kids[data-tool=song]:not(#_) .row:nth-child(7n+5){--c:var(--n5)}
+html.kids[data-tool=greysunday]:not(#_) #grid .row:nth-child(7n+0){--c:var(--n6)}html.kids[data-tool=song]:not(#_) .row:nth-child(7n+6){--c:var(--n6)}
+html.kids[data-tool=greysunday]:not(#_) #grid .row:nth-child(7n+1){--c:var(--n7)}html.kids[data-tool=song]:not(#_) .row:nth-child(7n+7){--c:var(--n7)}
+html.kids[data-tool=drums]:not(#_) #ez .ez-c,html.kids[data-tool=greysunday]:not(#_) #grid .cell,html.kids[data-tool=song]:not(#_) .cells button{border:2px solid var(--k-soft);border-radius:12px!important;background:radial-gradient(circle,var(--k-soft) 0 3px,transparent 3.6px),var(--k-card)}
+html.kids[data-tool=drums]:not(#_) #ez .ez-c.on,html.kids[data-tool=greysunday]:not(#_) #grid .cell[aria-pressed=true],html.kids[data-tool=song]:not(#_) .cells button[aria-pressed=true]{border:2.5px solid var(--k-edge);background:var(--c,var(--n1))}
+html.kids[data-tool=drums]:not(#_) #ez .ez-c.on.acc{background:radial-gradient(circle,var(--n-ink) 0 6px,transparent 6.6px),var(--c,var(--n1))}
+html.kids[data-tool=drums]:not(#_) #ez .ez-c.ph,html.kids[data-tool=greysunday]:not(#_) #grid .cell.now,html.kids[data-tool=song]:not(#_) .cells button.now{outline:3px solid var(--k-edge);outline-offset:-1px;box-shadow:none;filter:none}
+html.kids[data-tool=drums]:not(#_) #ez .ez-c.on.ph,html.kids[data-tool=greysunday]:not(#_) #grid .cell.now[aria-pressed=true],html.kids[data-tool=song]:not(#_) .cells button.now[aria-pressed=true]{transform:scale(1.08);filter:brightness(1.1)}
+html.kids[data-tool=drums]:not(#_) .ez-key i{width:18px;height:18px;border:2px solid var(--k-edge);border-radius:6px;background:var(--n3);vertical-align:-4px}html.kids[data-tool=drums]:not(#_) .ez-key i.acc{background:radial-gradient(circle,var(--n-ink) 0 4px,transparent 4.6px),var(--n3)}
+html.kids[data-tool=drums]:not(#_) .cell{--on-brick:var(--n-ink)}html.kids[data-tool=drums]:not(#_) .cell.on{border:2px solid var(--k-edge)}
+html.kids[data-tool=songmaker]:not(#_) .arow:nth-child(5n+2){--c:var(--n1)}html.kids[data-tool=songmaker]:not(#_) .arow:nth-child(5n+3){--c:var(--n2)}html.kids[data-tool=songmaker]:not(#_) .arow:nth-child(5n+4){--c:var(--n3)}html.kids[data-tool=songmaker]:not(#_) .arow:nth-child(5n+0){--c:var(--n4)}html.kids[data-tool=songmaker]:not(#_) .arow:nth-child(5n+1){--c:var(--n5)}
+html.kids[data-tool=songmaker]:not(#_) .clip{background:var(--c,var(--n1));color:var(--n-ink);border:2.5px solid var(--k-edge);border-radius:12px;font-weight:700}html.kids[data-tool=songmaker]:not(#_) .clip small{color:inherit}html.kids[data-tool=songmaker]:not(#_) .clip.sel{outline:3px solid var(--k-edge);outline-offset:1px}
+html.kids[data-tool=songmaker]:not(#_) .aname{border-left:10px solid var(--c)}
+html.kids[data-tool=songmaker]:not(#_) .st{border:2px solid var(--k-soft);border-radius:12px!important;background:radial-gradient(circle,var(--k-soft) 0 3px,transparent 3.6px),var(--k-card)}html.kids[data-tool=songmaker]:not(#_) .st[aria-pressed=true]{border-color:var(--k-edge)}html.kids[data-tool=songmaker]:not(#_) .st i{background:var(--n1)}html.kids[data-tool=songmaker]:not(#_) .st:nth-child(8n+5) i,html.kids[data-tool=songmaker]:not(#_) .st:nth-child(8n+6) i,html.kids[data-tool=songmaker]:not(#_) .st:nth-child(8n+7) i,html.kids[data-tool=songmaker]:not(#_) .st:nth-child(8n) i{background:var(--n4)}html.kids[data-tool=songmaker]:not(#_) .st.now{box-shadow:none;outline:3px solid var(--k-edge);outline-offset:-1px}
+html.kids[data-tool=songmaker]:not(#_) .gc{border-radius:7px}html.kids[data-tool=songmaker]:not(#_) .gc.on{background:var(--n3);border:2px solid var(--k-edge)}html.kids[data-tool=songmaker]:not(#_) .nt{background:var(--n4);border:2px solid var(--k-edge);border-radius:7px}
+html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key:nth-child(5n+1),html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled):nth-child(5n+1){--c:var(--n1)}
+html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key:nth-child(5n+2),html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled):nth-child(5n+2){--c:var(--n2)}
+html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key:nth-child(5n+3),html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled):nth-child(5n+3){--c:var(--n3)}
+html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key:nth-child(5n+4),html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled):nth-child(5n+4){--c:var(--n4)}
+html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key:nth-child(5n+0),html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled):nth-child(5n+0){--c:var(--n5)}
+html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key,html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled){background:var(--c);color:var(--n-ink);border:3px solid var(--k-edge);border-radius:18px}
+html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key{align-items:center;justify-content:space-between;background:radial-gradient(circle,var(--n-ink) 0 3.5px,transparent 4px) 50% 12px/100% 8px no-repeat,var(--c);padding-top:26px}html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key b{font-size:22px;font-weight:700}html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key kbd{border-color:var(--n-ink);border-radius:6px;opacity:.75}
+html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled) :is(b,span,small){color:inherit}
+html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key.lit,html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled).lit,html.kids:is([data-tool=pads],[data-tool=voice]):not(#_) .keys .key:active,html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled):active{background:#fffcf4;color:var(--n-ink);box-shadow:inset 0 0 0 5px var(--c)}
+html.kids:is([data-tool=sampler],[data-tool=songmaker],[data-tool=chop]):not(#_) .pads .pad:is(.has,[data-tool=chop] *):not(:disabled).sel{outline:3px solid var(--k-edge);outline-offset:2px}
+html.kids[data-tool=fx] #pad{border:3px solid var(--k-edge);border-radius:22px;overflow:hidden}
+html.kids[data-tool=jam]:not(#_) #p_drums{--c:var(--n1)}html.kids[data-tool=jam]:not(#_) #p_bass{--c:var(--n2)}html.kids[data-tool=jam]:not(#_) #p_chords{--c:var(--n3)}html.kids[data-tool=jam]:not(#_) #p_melody{--c:var(--n4)}
+html.kids[data-tool=jam]:not(#_) .part{border:3px solid var(--k-edge);box-shadow:inset 0 10px 0 var(--c);padding-top:24px}

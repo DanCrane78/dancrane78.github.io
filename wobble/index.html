@@ -272,7 +272,7 @@ paint.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* the picture: six lanes for the notes, a wave that opens and wobbles with the sound, and a bubble for the tilt */
 function lfoNow(){if(!B||!ctx)return 0;const t=ctx.currentTime-(ctx.outputLatency||ctx.baseLatency||0);if(t<B.lfoAt)return-1;return-Math.cos(2*Math.PI*(t-B.lfoAt)/B.cyc)}
-function draw(x,W,H){const u=W/360,now=performance.now();x.fillStyle='#231a15';x.fillRect(0,0,W,H);
+function draw(x,W,H){const u=W/360,now=performance.now();if(window.kidsWobble)return window.kidsWobble({x,W,H,u,P,PADS,speed:S.speed,speeds:SPEEDS.length,on:P.down?P.note:(riff&&P.riffNote!=null?P.riffNote:null),l:lfoNow(),tilt:sawTilt});x.fillStyle='#231a15';x.fillRect(0,0,W,H);
  const lw=W/PADS,on=P.down?P.note:(riff&&P.riffNote!=null?P.riffNote:null),sounding=on!=null;
  for(let i=0;i<PADS;i++){if(i===on){x.fillStyle='rgba(211,154,131,.16)';x.fillRect(i*lw,0,lw,H)}if(i){x.fillStyle='rgba(232,226,216,.1)';x.fillRect(i*lw,0,1*u,H)}}
  // the wave: wider and wilder the more open, its swing following the wobble

@@ -75,6 +75,74 @@ if(/^(hues|wobble|theremin|song)$/.test(TOOL)&&window.CanvasRenderingContext2D){
  for(const k of ['fillStyle','strokeStyle']){const d=Object.getOwnPropertyDescriptor(P,k);Object.defineProperty(P,k,{configurable:true,enumerable:true,get:d.get,set(v){
   if(typeof v==='string'&&!cam()){cols();if(key){let r=memo.get(v);if(r===undefined){r=to(v);if(memo.size>4000)memo.clear();memo.set(v,r)}v=r}}d.set.call(this,v)}})}}
 
+/* ---------- shared by the drawings: a colour for each step of the scale (the same ones the grids, keys and pads use in kids.css), dotted paper, and the cookie ---------- */
+const COL=n=>getComputedStyle(H).getPropertyValue(n).trim(),NOTES=()=>[1,2,3,4,5,6,7].map(i=>COL('--n'+i)),COOKIE=new Path2D('M58.0 21.2A12 12 0 0 0 74.3 31.1A11 11 0 0 0 78.7 48.1A33 33 0 1 1 58.0 21.2Z');
+function cookie(c,x,y,s,sing){c.save();c.translate(x,y);c.scale(s/70,s/70);c.translate(-46,-52);c.fillStyle='#fffcf4';c.strokeStyle='#201713';c.lineWidth=7;c.lineJoin=c.lineCap='round';c.fill(COOKIE);c.stroke(COOKIE);c.fillStyle='#201713';for(const e of [35,57]){c.beginPath();c.arc(e,46,5,0,7);c.fill()}
+  c.beginPath();if(sing){c.ellipse(46,63,7,8,0,0,7);c.fillStyle='#ec7490';c.fill()}else{c.moveTo(34,60);c.quadraticCurveTo(46,72,58,60)}c.lineWidth=5.5;c.stroke();c.restore()}
+const dots=(c,W,Hh,g,r)=>{c.fillStyle=COL('--k-soft');c.globalAlpha=.4;for(let y=g/2;y<Hh;y+=g)for(let x=g/2;x<W;x+=g){c.beginPath();c.arc(x,y,r,0,7);c.fill()}c.globalAlpha=1};
+/* next door's party: the finger is the cookie, with a trail of coloured blobs. the beat, the grid and the words on it are the tool's */
+if(TOOL==='fx')window.kidsPad=o=>{const{g:c,W,H:h,d,P}=o,N=NOTES(),edge=COL('--k-edge'),ink=COL('--k-ink'),n=P.xs?P.xs.length:4,F=(z,w)=>{c.font=(w||700)+' '+z*d+'px Nunito,sans-serif'};
+ for(let i=0;i<n;i++){c.fillStyle=N[i%7];c.globalAlpha=.3;c.fillRect(i*W/n,0,W/n+1,h)}c.globalAlpha=1;dots(c,W,h,h/12,1.8*d);
+ c.fillStyle=COL('--k-a');c.globalAlpha=.28;if(P.mid)c.fillRect(W*.46,0,W*.08,h);if(P.ymid)c.fillRect(0,h*.44,W,h*.12);if(P.freeze)c.fillRect(W*.92,0,W*.08,h);c.globalAlpha=1;
+ if(o.song)for(let i=0;i<16;i++){const on=i===o.step&&o.playing;c.beginPath();c.arc((i+.5)*W/16,11*d,(on?6.5:i%4?2.5:4)*d,0,7);c.fillStyle=on?N[(i>>2)%7]:edge;c.fill();if(on){c.lineWidth=2*d;c.strokeStyle=edge;c.stroke()}}
+ c.fillStyle=ink;F(14);c.textAlign='left';c.textBaseline='top';c.fillText('↑ '+P.y,10*d,24*d);c.textAlign='right';c.textBaseline='bottom';c.fillText(P.x+(P.xs?' →':''),W-10*d,h-(P.xs?28:8)*d);
+ if(P.xs){c.textAlign='center';for(let i=0;i<n;i++)c.fillText(P.xs[i],(i+.5)*W/n,h-7*d)}
+ const now=performance.now();o.trail.forEach((t,i)=>{const a=Math.max(0,1-(now-t.t)/500);c.globalAlpha=a;c.fillStyle=N[i%7];c.beginPath();c.arc(t.x*W,(1-t.y)*h,(5+13*a)*d,0,7);c.fill()});c.globalAlpha=1;
+ const x=o.on?o.fx*W:W/2,y=o.on?(1-o.fy)*h:h*.44;if(o.on){c.fillStyle=edge;c.globalAlpha=.3;c.fillRect(x-d,0,2*d,h);c.fillRect(0,y-d,W,2*d);c.globalAlpha=1}
+ if(o.on||!o.touched)cookie(c,x,y,(o.on?66:58)*d,o.on&&o.eng);
+ if(!o.touched){c.fillStyle=ink;F(19);c.textAlign='center';c.textBaseline='middle';c.fillText(o.song?'touch and slide':o.wait?'getting it ready…':'open a song first',W/2,h*.44+54*d)}};
+/* hand theremin: a coloured stripe for each note, and the cookie goes where the hand is. over the camera the stripes are thin, so the picture shows */
+if(TOOL==='theremin')window.kidsAir=o=>{const{x:c,W,H:h,u,P,notes:L}=o,N=NOTES(),edge=COL('--k-edge'),cam=[...LIVE].some(s=>s.getVideoTracks().some(t=>t.readyState==='live')),Y=L.map(n=>o.yOf(n[0])*h);let k=(7-Math.max(0,L.findIndex(n=>n[1])))%7;
+ L.forEach(([m,root],i)=>{k=root?0:k+(i?1:0);const y=Y[i],lo=i?(Y[i-1]+y)/2:h,hi=i<L.length-1?(Y[i+1]+y)/2:0,on=P.on&&P.m!=null&&P.m<=m+.5&&P.m>m-.5;c.fillStyle=N[k%7];c.globalAlpha=cam?(on?.5:.16):on?.95:.42;c.fillRect(0,hi,W,lo-hi+1);c.globalAlpha=1;
+  if(y>62*u||cam){c.beginPath();c.arc(20*u,y,Math.min(11*u,(lo-hi)*.46),0,7);c.fillStyle=N[k%7];c.fill();c.lineWidth=2*u;c.strokeStyle=edge;c.stroke();if(lo-hi>13*u){c.fillStyle='#201713';c.font='700 '+11*u+'px Nunito,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(o.name(m),20*u,y+.5*u)}}});
+ const now=performance.now();P.trail=P.trail.filter(p=>now-p.t<700);P.trail.forEach((p,i)=>{const a=1-(now-p.t)/700;c.fillStyle=N[i%7];c.globalAlpha=a*.9;c.beginPath();c.arc(p.x*W,p.y*h,(4+P.vol*10)*u*a,0,7);c.fill()});c.globalAlpha=1;
+ for(const H1 of P.hands)for(const p of H1.pts){c.fillStyle='#fffcf4';c.strokeStyle='#201713';c.lineWidth=1.5*u;c.beginPath();c.arc(p.x*W,p.y*h,3.4*u,0,7);c.fill();c.stroke()}
+ if(P.volHand){const q=P.volHand.palm;c.strokeStyle='#201713';c.lineWidth=6*u;c.beginPath();c.arc(q.x*W,q.y*h,(8+P.vol*22)*u,0,7);c.stroke();c.strokeStyle=N[1];c.lineWidth=3*u;c.stroke()}
+ if(P.on&&P.m!=null){const y=o.yOf(P.m)*h,X=P.x*W;c.strokeStyle=edge;c.lineCap='round';c.lineWidth=3*u;c.beginPath();const w=P.wobble>.05?P.wobble*8*u:0;for(let i=0;i<=60;i++){const a=i/60*W,b=y+Math.sin(i*.9+now/60)*w;i?c.lineTo(a,b):c.moveTo(a,b)}c.stroke();
+  if(P.hold){c.beginPath();c.arc(X,y,(30+P.vol*12)*u,0,7);c.lineWidth=4*u;c.stroke()}cookie(c,X,y,(34+P.vol*34)*u,true)}};
+/* wobble: six bright lanes, a fat worm that wriggles with the sound, and the cookie rolls with the tilt */
+if(TOOL==='wobble')window.kidsWobble=o=>{const{x:c,W,H:h,u,P,PADS,on,l}=o,N=NOTES(),edge=COL('--k-edge'),now=performance.now(),lw=W/PADS,open=P.open,go=on!=null,fl=Math.max(0,Math.min(1,1-(now-P.drop)/700));
+ c.fillStyle=COL('--k-card');c.fillRect(0,0,W,h);for(let i=0;i<PADS;i++){c.fillStyle=N[i%7];c.globalAlpha=i===on?.95:.42;c.fillRect(i*lw,0,lw+1,h)}c.globalAlpha=1;
+ const amp=go?(.25+.75*(l*.5+.5))*(.35+open*.65):.05,f=(2.5+open*6)*(1+((l+1)/2)*1.2),t=go?now/90:0;c.lineJoin=c.lineCap='round';c.beginPath();
+ for(let i=0;i<=160;i++){const s=Math.sin(i/160*f*Math.PI*2+t),q=Math.sign(s)*Math.pow(Math.abs(s),1-open*.7),y=h*.45+q*amp*h*.18*(1+fl*1.5);i?c.lineTo(i/160*W,y):c.moveTo(0,y)}
+ const w=(12+open*8+fl*10)*u;c.strokeStyle='#201713';c.lineWidth=w+6*u;c.stroke();c.strokeStyle=fl>0?N[1]:'#fffcf4';c.lineWidth=w;c.stroke();
+ for(let i=0;i<o.speeds;i++){c.beginPath();c.arc(W*(.1+.8*i/(o.speeds-1)),h*.95,(i===o.speed?8:4.5)*u,0,7);c.fillStyle=i===o.speed?N[1]:edge;c.fill();if(i===o.speed){c.lineWidth=2.5*u;c.strokeStyle=edge;c.stroke()}}
+ cookie(c,W*(.1+.8*(o.tilt?P.tiltX:o.speed/(o.speeds-1))),h*(.86-.12*open),52*u,go);
+ if(fl>0){c.globalAlpha=fl;c.strokeStyle=N[0];c.lineWidth=14*u;c.strokeRect(7*u,7*u,W-14*u,h-14*u);c.globalAlpha=1}};
+
+/* ---------- melody doodle: the same squares, drawn for a child. a xylophone down the side, a fat line of beads in the colours of its bars, and the cookie rides along as it plays.
+   which square is which note, what is kept and what a link holds are all the tool's own ---------- */
+if(TOOL==='doodle'){
+ let O=null,xy=null,last=-1,at=0,raf=0,hy=null,sig='';
+ const v=n=>getComputedStyle(H).getPropertyValue(n).trim(),still=()=>H.classList.contains('cr-still')||CT.still()||matchMedia('(prefers-reduced-motion:reduce)').matches,PAL=NOTES;
+ /* the bars: long is low. touch one, or slide along them, to hear it */
+ function bars(o){if(!xy){const box=o.cv.parentElement,sec=o.cv.closest('.board'),bar=sec.querySelector('.bar2'),row=el('div',{class:'k-dd'});xy=el('div',{class:'k-xy k-ui','aria-hidden':'true'});box.before(row);row.append(xy,box);row.after(bar);
+   const top=document.querySelector('#sounds').previousElementSibling;top.before(sec);let on=null;
+   const hit=e=>{const r=xy.getBoundingClientRect(),d=Math.max(0,Math.min(O.ROWS-1,O.ROWS-1-Math.floor((e.clientY-r.top)/r.height*O.ROWS)));if(d===on)return;on=d;O.hear(d);const b=xy.children[O.ROWS-1-d];b.classList.add('on');setTimeout(()=>b.classList.remove('on'),220)};
+   xy.addEventListener('pointerdown',e=>{e.preventDefault();xy.setPointerCapture(e.pointerId);on=null;hit(e)});xy.addEventListener('pointermove',e=>{if(xy.hasPointerCapture(e.pointerId))hit(e)});
+   new ResizeObserver(()=>O.draw()).observe(o.cv);new MutationObserver(()=>O.draw()).observe(H,{attributes:true,attributeFilter:['data-look','data-theme','class']})}
+  const P=PAL(),k=P[0]+Array.from({length:o.ROWS},(_,d)=>o.name(d)).join();if(k===sig)return;sig=k;xy.replaceChildren(...Array.from({length:o.ROWS},(_,i)=>{const d=o.ROWS-1-i;return el('i',{style:'background:'+P[d%5]+';width:'+(100-d*4.6)+'%',text:o.name(d)})}))}
+ /* drawing comes first, then the rhymes */
+ ready(()=>setTimeout(()=>{const r=document.querySelector('.k-rhymes'),b=document.querySelector('.board');if(r&&b&&r.compareDocumentPosition(b)&4)b.after(r)}));
+ window.kidsDoodle=o=>{O=o;bars(o);const{cx:c,W,H:h,S:s,ROWS,ns}=o,cw=W/s.len,rh=h/ROWS,P=PAL(),ink=v('--k-edge'),dim=v('--k-dim'),X=i=>i*cw,Y=d=>(ROWS-1-d+.5)*rh,calm=still();
+  /* the paper: every other bar tinted, and a dot where each note could go */
+  for(let b=0;b*8<s.len;b++)if(b%2){c.fillStyle=v('--k-a');c.globalAlpha=.09;c.fillRect(X(b*8),0,cw*8,h)}
+  c.fillStyle=v('--k-soft');c.globalAlpha=.45;for(let i=0;i<s.len;i++)for(let d=0;d<ROWS;d++){c.beginPath();c.arc(X(i+.5),Y(d),i%2?1.1:1.9,0,7);c.fill()}c.globalAlpha=1;
+  const now=o.playing&&o.ph>=0?ns.find(n=>o.ph>=n.i&&o.ph<n.i+n.len):null,R=Math.max(5,Math.min(cw*.46,rh*.4,17)),L=R*1.15;
+  if(o.playing&&o.ph>=0){c.fillStyle=v('--k-a');c.globalAlpha=.25;c.beginPath();c.roundRect(X(o.ph)+1,2,cw-2,h-4,Math.min(10,cw/2));c.fill();c.globalAlpha=1}
+  /* the line, twice: a dark one a little fatter, then the colours on top */
+  c.lineCap=c.lineJoin='round';const bead=n=>[X(n.i)+cw/2,Y(n.d)],end=n=>X(n.i+n.len)-cw/2;
+  for(const edge of [1,0]){for(let i=0;i<ns.length;i++){const a=ns[i],b=ns[i+1],[ax,ay]=bead(a),ex=end(a);c.lineWidth=L+(edge?5:0);c.strokeStyle=edge?ink:P[a.d%5];c.beginPath();c.moveTo(ax,ay);c.lineTo(ex+.01,ay);c.stroke();
+    if(b&&b.i===a.i+a.len){const[bx,by]=bead(b);if(!edge){const g=c.createLinearGradient(ex,0,Math.max(bx,ex+1),0);g.addColorStop(0,P[a.d%5]);g.addColorStop(1,P[b.d%5]);c.strokeStyle=g}c.beginPath();c.moveTo(ex,ay);c.bezierCurveTo((ex+bx)/2,ay,(ex+bx)/2,by,bx,by);c.stroke()}}}
+  for(const n of ns){const[x,y]=bead(n),big=n===now?1.35:1;c.beginPath();c.arc(x,y,R*big,0,7);c.fillStyle=P[n.d%5];c.fill();c.lineWidth=2.5;c.strokeStyle=ink;c.stroke()}
+  if(o.pen&&o.pen.last&&s.tool==='erase'){const[i,d]=o.pen.last;c.beginPath();c.arc(X(i+.5),Y(d),Math.max(16,R*1.6),0,7);c.fillStyle='#fffcf4';c.globalAlpha=.85;c.fill();c.globalAlpha=1;c.lineWidth=3;c.strokeStyle=ink;c.stroke()}
+  if(!ns.length){/* a clean page shows what to do */c.setLineDash([2,16]);c.lineWidth=8;c.strokeStyle=v('--k-soft');c.beginPath();for(let k=0;k<=40;k++){const x=W*(.12+.76*k/40),y=h*(.5-.2*Math.sin(k/40*Math.PI*2));k?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.setLineDash([]);cookie(c,W*.12,h*.5,Math.min(54,rh*1.7));
+   c.fillStyle=v('--k-ink');c.font='600 '+(W<420?20:26)+'px '+(v('--k-body')||'sans-serif');c.textAlign='center';c.fillText('draw a line here',W/2,h*.86);c.textAlign='left'}
+  /* the cookie sits on the note that's playing, and hops to the next one */
+  if(o.playing&&o.ph>=0){const t=performance.now(),step=30000/s.bpm;if(o.ph!==last){last=o.ph;at=t}const f=calm?0:Math.min(1,(t-at)/step),nx=ns.find(n=>o.ph+1>=n.i&&o.ph+1<n.i+n.len),y0=now?Y(now.d):hy??h/2,y1=nx?Y(nx.d):y0,size=Math.max(30,Math.min(54,rh*1.35)),lift=size*.62+R;hy=y0;
+   const hop=calm||now&&nx===now?0:Math.sin(f*Math.PI)*rh*.7,y=Math.max(size*.55,y0+(y1-y0)*f-lift-hop);cookie(c,Math.max(size*.55,Math.min(W-size*.55,X(o.ph+.5+(o.ph+1<s.len?f:0)))),y,size,!!now);
+   if(!calm&&!raf)raf=requestAnimationFrame(()=>{raf=0;if(O.playing)O.draw()})}else{last=-1;hy=null}}}
+
 /* ---------- stop: always in view, in every tool. it presses the tool's own stop, so its buttons stay right, then hushes what's still ringing ---------- */
 let hush=false,hushT=0;
 const level=()=>{for(const g of CAPS.values()){const t=g.context.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(hush||muted?0:C.vol/100,t,.03)}};

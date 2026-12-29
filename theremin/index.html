@@ -270,6 +270,7 @@ function sound(){if(!ctx)return;if(!P.on){setVol(0,.12);P.shown=null;return}
 /* the picture: the notes as lines, the hands as dots, and a line where the note is now */
 const paint=$('#paint'),pc=paint.getContext('2d');
 function draw(x,W,H){const u=W/360;
+ if(window.kidsAir)return window.kidsAir({x,W,H,u,P,notes:ladder(),yOf,name:m=>NOTE[((m%12)+12)%12]});
  for(const [m,root] of ladder()){const y=yOf(m)*H;x.fillStyle=root?'rgba(211,154,131,.55)':'rgba(232,226,216,.16)';x.fillRect(0,y-(root?1.5:.5)*u,W,(root?3:1)*u)}
  const now=performance.now();P.trail=P.trail.filter(p=>now-p.t<700);
  for(const p of P.trail){const a=1-(now-p.t)/700;x.fillStyle='rgba(211,154,131,'+(a*.35)+')';x.beginPath();x.arc(p.x*W,p.y*H,(4+P.vol*10)*u*a,0,7);x.fill()}

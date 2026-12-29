@@ -1,5 +1,5 @@
 // crumbs. for children: is it still every bit of the real thing, and does it ask when it should?
-// node children/tests/kids.e2e.js [parity|files|video|sends|gate|saved|camera|full|access|look|play|stop|extra|carry|cards|rhymes|phonefix|front|control|acts|pages|school|tools|offline] [first|second], or rhymes [notes|tools|saved]     (needs playwright; no internet)
+// node children/tests/kids.e2e.js [parity|files|video|sends|gate|saved|camera|full|doodle|surfaces|access|look|play|stop|extra|carry|cards|rhymes|phonefix|front|control|acts|pages|school|tools|offline] [first|second], or rhymes [notes|tools|saved]     (needs playwright; no internet)
 const {run,sleep,until,wide}=require('../../stitch/tests/lib.js');
 const ALL='greysunday,ensemble,facekit,voice,doodle,postcard,tape,theremin,colours,wobble,beatbox,drums,bass,pads,sampler,songmaker,jam,chop,fx,hues,song'.split(',');
 const PART=process.argv[2]||'parity',HALF=process.argv[3],LIST=process.env.ONLY?process.env.ONLY.split(','):HALF?ALL.filter((x,i)=>i%2===(HALF==='first'?0:1)):ALL;
