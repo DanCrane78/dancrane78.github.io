@@ -1,0 +1,72 @@
+/* dep. on stage: the architectural skin. a pilot, for the stage only. loaded last in stage/index.html, and it only changes how things look.
+   every rule is behind html.onstage, so the set list, song, learn, gig bag and check are exactly as they were.
+   take the one <link> out and the stage is as it was.
+   1. paper #e8e2d8, ink #231a15, brick #8a5240. a stage colour someone picked for themselves still wins
+   2. brick is only for what is live: the line being sung, the part you're in, what is about to happen, stop
+   3. going on stage turns the room inside out, and one brick wall moves down the words
+   4. walls are shared. jost, lowercase, square, no gradients, no shadows */
+html[data-a=dep]{--a-heavy:2px}
+/* no heavier than the page's own .night, so a picked stage look, written after this, wins */
+:where(html.onstage[data-a=dep]) .night{--acc:#8a5240;--onb:#e8e2d8;--va:#8a5240;--edge:color-mix(in srgb,var(--ink) 34%,var(--bg))}
+/* nothing playing, so nothing is live: the part you're on and the playhead wait in paper */
+:where(html.onstage[data-a=dep]:not(.onair)) .night:where(#tStage){--acc:var(--ink);--onb:var(--bg)}
+html.onstage[data-a=dep]{--live:var(--acc);--onlive:var(--onb)}html.onstage[data-a=dep] .night{--live:var(--acc);--onlive:var(--onb)}
+html.onstage.nightstage[data-a=dep] .night{--live:var(--n-ink);--onlive:#000;--edge:var(--n-edge)}
+/* where the keyboard is, on a laptop */
+html.onstage[data-a=dep] :is(button,a,input,select,[role=slider],[tabindex]):focus-visible{outline:3px solid currentColor;outline-offset:3px}
+html.onstage[data-a=dep] .night button:active{transform:none}
+
+/* who sings what: shape, not colour. voice one is solid, voice two is an outline set in from the wall, both together is a thick one */
+html.onstage[data-a=dep] .who.a{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+html.onstage[data-a=dep] .who.b{background:none;border-color:currentColor;color:inherit;box-shadow:none}
+html.onstage[data-a=dep] .who.ab{background:none;border-color:currentColor;border-width:3px;color:inherit}
+/* ---------- on stage. the room is turned inside out, and one brick wall moves down the words ---------- */
+@keyframes a-stage{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+@media (prefers-reduced-motion:no-preference){html.onstage[data-a=dep]:not(.onair):not(.locked) #tStage:not([hidden])>.stage{animation:a-stage .42s cubic-bezier(.7,0,.1,1)}}
+html.onstage[data-a=dep] .st-top button{border-color:var(--edge)}
+html.onstage[data-a=dep] .st-song b{letter-spacing:-.025em}
+html.onstage[data-a=dep] .st-prog{border-left:0;border-right:0}
+html.onstage[data-a=dep] .st-top :is(#stMidi,#stRemote).on{color:var(--ink);border-color:var(--live);border-width:2px}
+html.onstage[data-a=dep] #stClock.over{color:var(--onlive);background:var(--live);padding:0 6px}
+html.onstage[data-a=dep] .st-state .tag{border-color:var(--ink);color:var(--ink)}
+/* the count and the beat are lit in paper: they have to carry across a dark room */
+html.onstage[data-a=dep] :is(.cnt){color:var(--ink)}
+html.onstage[data-a=dep] .night :is(.cnt,.beats) i.on{background:var(--ink);opacity:1}
+html.onstage[data-a=dep] .beats i.on{background:var(--live)}
+html.onstage[data-a=dep] .lyr{border:0;-webkit-mask-image:none;mask-image:none;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+html.onstage[data-a=dep] .lyr .ln{padding-left:22px;position:relative;letter-spacing:-.012em}
+html.onstage[data-a=dep] .lyr .ln:is(.wa,.wb,.wab){color:var(--dim)}html.onstage[data-a=dep] .lyr .ln:is(.cur,.soon){color:var(--ink);letter-spacing:-.03em}
+html.onstage[data-a=dep] .lyr .ln.wb{padding-left:calc(22px + .55em)}
+html.onstage[data-a=dep] .lyr .ln.cur::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:10px;background:var(--live)}
+html.onstage.nightstage[data-a=dep] .lyr .ln.cur::before{background:var(--n-brick)}
+html.onstage[data-a=dep] .lyr .empty{justify-content:flex-start;text-align:left;font-size:24px;letter-spacing:-.02em;padding-left:22px}
+html.onstage[data-a=dep] .parts button.here{border-color:var(--ink);color:var(--ink);box-shadow:inset 0 -5px 0 var(--live)}
+html.onstage[data-a=dep] .parts button.going{background:var(--live);border-color:var(--live);color:var(--onlive)}
+html.onstage[data-a=dep] .parts button.layer[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink)}
+html.onstage[data-a=dep] .parts button.ver.going{box-shadow:inset 0 0 0 3px var(--live)}
+html.onstage[data-a=dep] :is(.moves,.padgrid) button.on{background:var(--live);border-color:var(--live);color:var(--onlive);box-shadow:inset 0 0 0 3px var(--onlive)}
+html.onstage[data-a=dep] .moves button.wait{border-color:var(--ink);border-style:dashed}
+html.onstage[data-a=dep] .moves,html.onstage[data-a=dep] .trans,html.onstage[data-a=dep] .padgrid{gap:0}
+html.onstage[data-a=dep] .moves button,html.onstage[data-a=dep] .trans button,html.onstage[data-a=dep] .padgrid button{margin:0 -1px -1px 0}
+html.onstage[data-a=dep] .trans #stPlay{letter-spacing:-.03em}
+html.onstage[data-a=dep] .trans #stStop{background:var(--live);border-color:var(--live);color:var(--onlive)}
+html.onstage[data-a=dep] .trans #stStop:disabled{background:none;border-color:var(--edge);color:var(--dim)}
+html.onstage[data-a=dep] .hold::after{background:var(--live);height:6px}
+html.onstage.nightstage[data-a=dep] .trans #stStop{background:var(--n-stop);border-color:var(--n-stop);color:#000}
+html.onstage.nightstage[data-a=dep] .trans #stStop:disabled{background:#000;border-color:var(--n-edge);color:var(--n-dim)}
+html.onstage.nightstage[data-a=dep] :is(.moves,.padgrid) button.on,html.onstage.nightstage[data-a=dep] .parts button.going{background:#000;color:var(--n-ink);border-color:var(--n-ink);box-shadow:inset 0 0 0 3px var(--n-ink)}
+html.onstage.nightstage[data-a=dep] .trans button:not(#stStop){border-color:var(--n-ctl);color:var(--n-ctl)}
+html.onstage.nightstage[data-a=dep] .lyr .ln.cur{color:var(--n-brick)}
+html.onstage[data-a=dep] .st-next .wait{color:var(--ink)}
+html.onstage[data-a=dep] .st-night button{border-color:var(--edge)}
+
+/* pick a song, the countdown, the words window */
+html.onstage[data-a=dep] .pick li button .n{color:var(--ink);font-size:40px;font-weight:400;letter-spacing:-.05em;line-height:1;min-width:1.3em}
+html.onstage[data-a=dep] .pick li button:not(.rq){font-size:24px;letter-spacing:-.02em;min-height:72px}
+html.onstage[data-a=dep] .pick ol{border-top:var(--a-heavy) solid var(--ink)}
+html.onstage[data-a=dep] .pick li button[aria-current=true]{background:var(--ink);color:var(--bg)}html.onstage[data-a=dep] .pick li button[aria-current=true] :is(.n,.d){color:inherit}
+html.onstage[data-a=dep] .cd-left{letter-spacing:-.06em}
+html.onstage[data-a=dep] .cd.soon .cd-left,html.onstage[data-a=dep] .cd-part.soon b{color:var(--ink);box-shadow:inset 0 -10px 0 var(--live)}
+html.onstage[data-a=dep] .cd-next b{color:var(--ink);letter-spacing:-.03em}
+html.onstage[data-a=dep] .cd-foot{gap:0}html.onstage[data-a=dep] .cd-foot span{margin-bottom:8px}html.onstage[data-a=dep] .cd-foot button{margin-right:-1px}
+html.onstage[data-a=dep] .tierask{border-top:var(--a-heavy) solid var(--ink)}
