@@ -23,7 +23,7 @@ const T={
  tape:{t:'peach',c:'fun',n:'1925',s:'make music sound very, very old',h:['press play.','pick an old machine.','hear it change.'],more:['#crmain .wrap>section:nth-of-type(3)','#crmain .help']},
  theremin:{t:'grape',u:'camera, or a finger',c:'fun',n:'hand theremin',s:'play music in thin air',h:['open the camera and wave, or use a finger.','up is a higher note.','pinch to hold a note.'],more:[SECT]},
  colours:{t:'berry',u:'camera, or a photo',c:'fun',n:'colours',s:'every colour is an instrument',h:['point the camera at something bright.','or pick a photo.','listen to the colours.'],more:[SECT]},
- wobble:{t:'leaf',u:'tips with the phone',c:'fun',n:'wobble',s:'tip the phone, wobble the bass',h:['press start.','hold your thumb on the pad.','tip the phone slowly.'],more:[SECT]},
+ wobble:{t:'leaf',u:'tips with the phone',c:'fun',n:'wobble',s:'tip the phone, wobble the bass',h:['press start and say yes.','tip the phone slowly.','hold your thumb on the pad to pick a note.'],more:[SECT]},
  beatbox:{t:'sun',u:'microphone, or tap',c:'fun',n:'beatbox',s:'say boots and cats, hear drums',h:['turn the microphone on.','say boots, cats, boots, cats.','or tap the pads.'],more:[SECT]},
  drums:{t:'leaf',c:'music',n:'drum machine',s:'tap squares, make a beat',h:['press play.','tap a square to add a drum.','tap it again to take it away.'],more:['.top #dcTheme','#ez .ez-tempo','#ez .ez-feel','#ezGroove','#ez .ez-more'],head:[['#ezGroove']]},
  bass:{t:'sky',c:'music',n:'bass maker',s:'low, round, rumbly notes',h:['pick a sound.','press play.','tap the grid to add notes.'],more:['#crmain .grid>.card','#daw'],gate:['rec']},
@@ -42,7 +42,7 @@ const WORDS=[['beat','the pattern the drums play, again and again.'],['bpm or te
 const GLOSS={tempo:'how fast it goes',key:'notes that fit together','key and mood':'notes that fit, happy or sad',space:'how big the room sounds',colour:'dark or bright',length:'long or short notes',wobble:'wub wub wub','the shape: drag the dots':'how the sound starts and ends','sound one':'the first sound','sound two':'mix in another',extras:'little added sounds','the room':'echo and rain','how high':'up high or down low','how low':'deep or deeper','wear it in':'make it older','mix.':'how loud each part is','master.':'the whole song at once','notes.':'draw the notes','keep time.':'a click to help you','your hum.':'hum a tune, get a bass','nudge it.':'change how it feels','the chords.':'the notes it plays','2. play it':'tap the keys','3. chop it':'cut it into bits'};
 
 /* ---------- settings ---------- */
-const KEY='cr-kids',DEF={size:'middle',look:'',big:false,scan:0,scanMs:1600,speak:false,wait:0,rhyme:'twinkle',vol:100,share:'ask'};
+const KEY='cr-kids',DEF={size:'middle',look:'',big:false,scan:0,scanMs:1600,speak:false,wait:0,rhyme:'twinkle',voice:'',pace:1,vol:100,share:'ask'};
 let S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* nothing chosen yet: dark if the device is, as the tools themselves do */
@@ -60,12 +60,26 @@ if(window.AudioNode&&window.AudioDestinationNode){const oc=AudioNode.prototype.c
  AudioNode.prototype.connect=function(d,...r){if(d&&live(d)){oc.call(this,cap(d),r[0]||0);return d}return oc.call(this,d,...r)};
  AudioNode.prototype.disconnect=function(...a){if(a[0]&&live(a[0])&&CAPS.has(a[0].context)){try{return od.call(this,CAPS.get(a[0].context))}catch(e){}}return od.apply(this,a)}}
 
+/* ---------- the players: hues, wobble, the finger theremin and make a song draw in the original's brown and salmon. here the same pictures come out in this
+   skin's colours. with the camera on, the drawing sits on the camera picture and stays as it is ---------- */
+if(/^(hues|wobble|theremin|song)$/.test(TOOL)&&window.CanvasRenderingContext2D){const P=CanvasRenderingContext2D.prototype,memo=new Map();let key='',C={};
+ const rgb=v=>{const m=/^#(..)(..)(..)$/.exec(v);return m?m.slice(1).map(x=>parseInt(x,16)).join(','):'32,23,19'},
+ cols=()=>{const k=H.dataset.look+'|'+(H.dataset.theme||'')+H.className.includes('cr-contrast');if(k===key)return;const g=getComputedStyle(H),v=n=>g.getPropertyValue(n).trim();if(!v('--k-ink'))return;key=k;memo.clear();
+  C={dark:v('--k-ink')==='#fff3e2',bg:v(v('--k-ink')==='#fff3e2'?'--k-paper':'--k-a2'),acc:v('--k-a'),ink:v('--k-ink'),dim:v('--k-dim'),card:v('--k-card')}},
+ to=s=>{const l=s.toLowerCase();let m;const base={'231a15':'bg','16100c':'bg','332a25':'card','d39a83':'acc','e8e2d8':'ink','b5aca0':'dim'};
+  if(m=/^#([0-9a-f]{6})([0-9a-f]{2})?$/.exec(l))return base[m[1]]?C[base[m[1]]]+(m[2]||''):s;
+  if(m=/^rgba\((232, ?226, ?216|211, ?154, ?131|35, ?26, ?21), ?([^)]+)\)$/.exec(l))return'rgba('+rgb(C[m[1][0]==='3'?'bg':m[1][0]==='2'&&m[1][1]==='3'?'ink':'acc'])+','+m[2]+')';
+  if(TOOL==='hues'&&!C.dark&&(m=/^hsl\(([^,]+),([\d.]+)%,([\d.]+)%\)$/.exec(l)))return'hsl('+m[1]+','+Math.min(95,+m[2]+25)+'%,'+Math.max(38,97-(+m[3]-5)*.95).toFixed(1)+'%)';return s},
+ cam=()=>TOOL==='theremin'&&[...LIVE].some(s=>s.getVideoTracks().some(t=>t.readyState==='live'));
+ for(const k of ['fillStyle','strokeStyle']){const d=Object.getOwnPropertyDescriptor(P,k);Object.defineProperty(P,k,{configurable:true,enumerable:true,get:d.get,set(v){
+  if(typeof v==='string'&&!cam()){cols();if(key){let r=memo.get(v);if(r===undefined){r=to(v);if(memo.size>4000)memo.clear();memo.set(v,r)}v=r}}d.set.call(this,v)}})}}
+
 /* ---------- stop: always in view, in every tool. it presses the tool's own stop, so its buttons stay right, then hushes what's still ringing ---------- */
 let hush=false,hushT=0;
 const level=()=>{for(const g of CAPS.values()){const t=g.context.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(hush?0:S.vol/100,t,.03)}};
 function unhush(){if(!hush)return;hush=false;clearTimeout(hushT);level()}
 const isOn=b=>{const w=b.textContent.trim();return/^(■ ?)?stop$/i.test(w)||w==='■'||/^(go|\w*play\w*)$/i.test(b.id)&&b.getAttribute('aria-pressed')==='true'};
-function stopAll(){hush=true;level();clearTimeout(hushT);if(canSay())speechSynthesis.cancel();
+function stopAll(){hush=true;level();clearTimeout(hushT);quiet();
  for(const m of document.querySelectorAll('audio,video'))if(!m.srcObject&&!m.paused&&!m.muted)m.pause();
  const all=TOOL==='pads'&&document.getElementById('stop');let own=!!all,n=0;if(all){pass=true;try{all.click()}finally{pass=false}}
  /* one at a time, with a breath between: some tools have a second play button along the bottom that follows the first, and pressing both would start it again */
@@ -83,8 +97,16 @@ for(const t of ['pointerdown','touchstart','mousedown','pointerup','touchend','m
 
 /* ---------- reading aloud: only voices that live on the device, so no words are sent anywhere ---------- */
 const canSay=()=>'speechSynthesis' in window;
-function say(t){if(!canSay())return false;const V=speechSynthesis.getVoices().filter(v=>v.localService&&/^en/i.test(v.lang));if(!V.length)return false;
- speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=V.find(v=>/GB/i.test(v.lang))||V[0];u.lang=u.voice.lang;u.rate=.9;u.volume=S.vol/100;speechSynthesis.speak(u);return true}
+/* only voices that live on this device (nothing is sent off to be read). a phone lists its joke and robot voices beside the good ones, so the best is picked, not the first */
+const ROBOT=/\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|eddy|flo|fred|good news|grandma|grandpa|hysterical|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b|espeak|eloquence/i;
+const vname=v=>v.name.replace(/^(microsoft|google|apple)\s+|\s+(-|desktop).*$|\s*\([^)]*\)/gi,'').trim().toLowerCase();
+const vscore=v=>{const a=v.name+' '+v.voiceURI;return(ROBOT.test(a)?-900:0)+(/premium/i.test(a)?90:/enhanced|natural|neural|siri/i.test(a)?70:/super-compact/i.test(a)?-15:0)+(/GB/i.test(v.lang)?40:/IE|AU|NZ/i.test(v.lang)?15:0)+(/serena|kate|stephanie|jamie|sonia|libby|hazel/i.test(a)?12:/martha|daniel|arthur|susan/i.test(a)?8:0)};
+const voices=()=>canSay()?speechSynthesis.getVoices().filter(v=>v.localService&&/^en/i.test(v.lang)).sort((a,b)=>vscore(b)-vscore(a)):[];
+/* one sentence, a breath, then the next, so there's time to do each thing */
+let sayN=0,sayT=0,sayU=null;
+function quiet(){sayN++;clearTimeout(sayT);if(canSay())speechSynthesis.cancel()}
+function say(t){const V=voices();if(!V.length)return false;quiet();const n=sayN,v=V.find(x=>x.voiceURI===S.voice)||V[0],L=[].concat(t).join(' ').match(/[^.!?]+[.!?]*/g)||[];let i=0;
+ const next=()=>{if(n!==sayN||i>=L.length)return;const u=sayU=new SpeechSynthesisUtterance(L[i++].trim());u.voice=v;u.lang=v.lang;u.rate=S.pace;u.volume=S.vol/100;u.onend=()=>{if(n===sayN)sayT=setTimeout(next,i===1?600:450/S.pace)};speechSynthesis.speak(u)};next();return true}
 if(canSay())speechSynthesis.getVoices();
 
 /* ---------- dialogs ---------- */
@@ -209,6 +231,8 @@ function settings(){const d=dialog('my settings.',[
  opts('how fast the light moves',[[2800,'slow'],[1600,'middle'],[900,'quick']],S.scanMs,set('scanMs')),
  el('h3',{text:'extra presses'}),el('p',{class:'k-note',text:'if a finger lands twice, only the first one counts.'}),opts('extra presses',[[0,'count them all'],[300,'skip quick ones'],[700,'skip slower ones too']],S.wait,set('wait')),
  el('h3',{text:'say the button names'}),opts('say the button names',[[true,'on'],[false,'off']],S.speak,set('speak')),
+ ...(voices().length?[el('h3',{text:'the reading voice'}),opts('the reading voice',voices().filter((v,i,A)=>vscore(v)>-500&&A.findIndex(x=>vname(x)===vname(v))===i).slice(0,5).map((v,i)=>[i?v.voiceURI:'',vname(v)]),S.voice,v=>{set('voice')(v);say('hello. this is how i sound.')}),
+  opts('how fast it reads',[[.8,'slow'],[1,'middle'],[1.15,'quick']],S.pace,v=>{set('pace')(v);say('press play. tap a square.')}),el('p',{class:'k-note',text:'the voices are your device\'s own. on an iphone you can add better ones in settings, accessibility, spoken content (or read and speak), voices.'})]:[]),
  el('h3',{text:'eye gaze, contrast and movement'}),btn('open access','k-wide',()=>{d.kClose();if(window.crAccess)crAccess.open()}),
  T[TOOL]?btn('the original '+T[TOOL].n+'.','k-wide',()=>{d.kClose();original()}):'',
  el('div',{class:'k-row k-end'},btn('done','k-go',()=>d.kClose()),btn('grown-ups','',()=>{d.kClose();gate('these settings are for grown-ups.',grown)}))],{cls:'k-set'})}
@@ -276,12 +300,19 @@ function rhymeCard(){if(!(TOOL in RHYMES)||!window.rhymes)return;const m=documen
  m.prepend(el('section',{class:'k-rhymes k-ui','aria-label':'nursery rhymes'},el('h2',{text:'pick a rhyme'}),g,el('p',{class:'k-note',text:'traditional tune, played by crumbs.'})))}
 /* the tools' own words name the song they open with in the original. here they say rhyme */
 const SWAP=[[/one bar of massive cranes, girl and clown,/gi,'one bar of the rhyme'],[/massive cranes, girl and clown,/gi,'the rhyme'],[/massive cranes · girl and clown/gi,'the rhyme'],[/girl and clown/gi,'the rhyme'],[/(try|flip) a massive cranes (song|loop)/gi,'$1 the rhyme'],[/\ba massive cranes (song|loop)/gi,'the rhyme'],[/the massive cranes one/gi,'the rhyme']];
-const OLD=/girl and clown|a massive cranes (song|loop)|the massive cranes one/i,reword=t=>SWAP.reduce((x,[a,b])=>x.replace(a,b),t);
+if(TOOL==='greysunday'||TOOL==='jam')SWAP.push([/\bthe office\b/gi,'the school'],[/\boffice\b/gi,'school']);
+const OLD=/girl and clown|a massive cranes (song|loop)|the massive cranes one|\boffice\b/i,reword=t=>SWAP.reduce((x,[a,b])=>x.replace(a,b),t);
 function rewords(n){if(n.nodeType===3){if(OLD.test(n.data)&&!/^(SCRIPT|STYLE)$/.test((n.parentNode||{}).nodeName))n.data=reword(n.data);return}
  if(n.nodeType!==1||/^(SCRIPT|STYLE)$/.test(n.nodeName))return;for(const e of [n,...n.querySelectorAll('[title],[aria-label]')])for(const a of ['title','aria-label']){const v=e.getAttribute(a);if(v&&OLD.test(v))e.setAttribute(a,reword(v))}
  const w=document.createTreeWalker(n,4);while(w.nextNode())rewords(w.currentNode)}
-function rhymeWords(){if(!(TOOL in RHYMES))return;rewords(document.body);new MutationObserver(ms=>{for(const m of ms)if(m.type==='characterData')rewords(m.target);else for(const n of m.addedNodes)rewords(n)}).observe(document.body,{childList:true,subtree:true,characterData:true})}
-function tool(t){rhymeWords();rhymeCard();chrome(t);mark(t);gloss();layers(S.size==='big',false);document.title=t.n+' · crumbs. for children';
+function rhymeWords(){if(!(TOOL in RHYMES)&&!/^(greysunday|jam)$/.test(TOOL))return;if(TOOL==='greysunday'&&window.crumbs){const v=crumbs.video;crumbs.video=o=>v(o&&o.tool?Object.assign({},o,{tool:reword(o.tool)}):o)}rewords(document.body);new MutationObserver(ms=>{for(const m of ms)if(m.type==='characterData')rewords(m.target);else for(const n of m.addedNodes)rewords(n)}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+/* flip: the picture of the song, the steps and the pads belong together, so here they're one block with nothing in between */
+function flipBlock(){const q=s=>document.querySelector(s),pads=q('#pads'),steps=q('#steps'),wave=q('#wave'),bar=q('#play')&&q('#play').closest('.bar'),area=q('.play-area');if(!pads||!steps||!wave||!bar||!area)return;
+ area.before(el('div',{class:'k-flip'},wave,steps,bar,pads))}
+/* wobble: with the phone allowed to feel the tip, the tool's own riff starts too, so tipping makes a sound straight away */
+function tipRiff(){const r=document.getElementById('riff'),tl=document.getElementById('tl'),st=document.getElementById('stage');if(!r||!tl)return;let was=false;
+ new MutationObserver(()=>{const on=!tl.hidden;if(on===was)return;was=on;if(!on)return;const go=()=>{if(tl.hidden)return;if(document.querySelector('.k-dlg'))return setTimeout(go,200);if(r.getAttribute('aria-pressed')!=='true')r.click()};setTimeout(go,150)}).observe(st,{subtree:true,attributes:true,attributeFilter:['hidden']})}
+function tool(t){rhymeWords();if(TOOL==='chop')flipBlock();if(TOOL==='wobble')tipRiff();rhymeCard();chrome(t);mark(t);gloss();layers(S.size==='big',false);document.title=t.n+' · crumbs. for children';
  let q=0;new MutationObserver(ms=>{if(q||!ms.some(m=>m.addedNodes.length))return;q=setTimeout(()=>{q=0;mark(t);gloss()},40)}).observe(document.getElementById('crmain')||document.body,{childList:true,subtree:true});
  document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('.dock select'))layers(true,true)},true)}
 
