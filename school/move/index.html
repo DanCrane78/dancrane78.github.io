@@ -33,6 +33,9 @@
     .cam { position: relative; border: 3px solid var(--ink); max-width: 360px; }
     .cam video { display: block; width: 100%; transform: scaleX(-1); }
     .cam .dot { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: var(--brick); border: 3px solid var(--paper); }
+    .cam .way { position: absolute; top: 50%; transform: translateY(-50%); padding: 2px 10px; border: 2.5px solid #201713; border-radius: 12px; background: #fffcf4; color: #201713; font-size: 16px; font-weight: 700; pointer-events: none; }
+    .cam .way.l { left: 8px; }
+    .cam .way.r { right: 8px; }
     [hidden] { display: none !important; }
     @media (max-width: 520px) { .stage { grid-template-columns: minmax(0, 1fr) 72px; } .ctl .sd-big { min-height: 96px; font-size: 22px; } .meter { min-height: 200px; } }
   </style>
@@ -50,8 +53,8 @@
       <div class="meter" aria-hidden="true"><span class="pulse sd-anim" id="pulse"></span><span class="lv" id="lv"></span><p id="bpmT">90</p></div>
     </div>
     <p class="read" id="read" aria-live="polite"></p>
-    <div class="sd-row"><button type="button" class="sd-btn" id="camBtn">conduct with my hand (camera).</button><p class="sd-cam" id="camNote">optional. the camera reads your hand on this device only. nothing is recorded or sent.</p></div>
-    <div class="cam" id="cam" hidden><video id="vid" playsinline muted></video><span class="dot" id="hand" hidden></span></div>
+    <div class="sd-row"><button type="button" class="sd-btn" id="camBtn">conduct with my hand (camera).</button><p class="sd-cam" id="camNote">up is louder, down is softer. left is slower, right is faster. optional. the camera reads your hand on this device only. nothing is recorded or sent.</p></div>
+    <div class="cam" id="cam" hidden><video id="vid" playsinline muted></video><span class="way l" aria-hidden="true">slower</span><span class="way r" aria-hidden="true">faster</span><span class="dot" id="hand" hidden></span></div>
   </main>
   <script src="/school/send.js"></script>
   <script>
@@ -84,7 +87,7 @@
     function tap(){if(!on)start();const n=performance.now();taps=taps.filter(x=>n-x<3000);taps.push(n);if(taps.length>=2){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/d)}else S.say('keep tapping.',false)}
     S.press($('#tap'),tap,{guard:false,hold:false});
     S.press($('#hold'),()=>{if(!on)return start();waiting=!waiting;$('#hold').firstChild.textContent=waiting?'go.':'stop.';paint();S.say(waiting?'the band is waiting.':'go.',false)},{guard:false});
-    S.keys({ArrowUp:()=>setVol(vol+.1),ArrowDown:()=>setVol(vol-.1),ArrowRight:()=>lvl>=1&&setBpm(bpm+5),ArrowLeft:()=>lvl>=1&&setBpm(bpm-5),' ':()=>lvl>=1?tap():start(),Enter:()=>lvl>=2?$('#hold').__sdPress():start(),claim:true});
+    S.keys({ArrowUp:()=>setVol(vol+.1),ArrowDown:()=>setVol(vol-.1),ArrowRight:()=>setBpm(bpm+5),ArrowLeft:()=>setBpm(bpm-5),' ':()=>lvl>=1?tap():start(),Enter:()=>lvl>=2?$('#hold').__sdPress():start(),claim:true});
     /* the hand: high is loud, low is soft; to the right is faster. out of sight for a moment, and the band waits (level 3) */
     let hx=.5,hy=.5;
     $('#camBtn').onclick=async()=>{if(stopCam){stopCam();stopCam=null;$('#cam').hidden=true;$('#camBtn').textContent='conduct with my hand (camera).';return}
@@ -93,7 +96,7 @@
           if(!h){if(lvl>=2&&on&&!waiting&&now-lastSeen>1500){waiting=true;paint();S.say('the band is waiting for your hand.',false)}$('#hand').hidden=true;return}
           lastSeen=now;if(waiting&&lvl>=2){waiting=false;paint()}const p=h[9],x=1-p.x,y=p.y,k=[.25,.15,.08][S.sens()];hx+=(x-hx)*k*2;hy+=(y-hy)*k*2;
           const d=$('#hand');d.hidden=false;const v=$('#vid'),W=v.clientWidth,H=v.clientHeight,s=Math.max(W/v.videoWidth,H/v.videoHeight),at=(a,n,z)=>Math.max(2,Math.min(98,((a*n*s+(z-n*s)/2)/z)*100))+'%';d.style.left=at(hx,v.videoWidth,W);d.style.top=at(hy,v.videoHeight,H);
-          if(!on)start();setVol(1.1-hy*1.1,true);if(lvl>=1)setBpm(60+Math.max(0,Math.min(1,(hx-.15)/.7))*80,true)});
+          if(!on)start();setVol(1.1-hy*1.1,true);setBpm(60+Math.max(0,Math.min(1,(hx-.15)/.7))*80,true)});
         $('#camBtn').textContent='stop the camera.'}
       catch(e){$('#cam').hidden=true;$('#camBtn').textContent='conduct with my hand (camera).';S.say('the camera didn\'t start. the big buttons work just the same.')}};
     if(!S.camOK()){$('#camBtn').hidden=true;$('#camNote').hidden=true}

@@ -270,6 +270,8 @@ const colW=()=>W/S.len,rowH=()=>H/ROWS;
 const cellAt=(x,y)=>[clamp(Math.floor(x/colW()),0,S.len-1),clamp(ROWS-1-Math.floor(y/rowH()),0,ROWS-1)];
 function draw(){const dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);const cw=colW(),rh=rowH(),edge=css('--edge'),ink=css('--ink'),acc=css('--acc'),dim=css('--dim'),face2=css('--face2'),soft=css('--soft');
+ /* the child skin draws its own picture of the same squares (children/kids.js) */
+ if(window.kidsDoodle)return window.kidsDoodle({cv,cx,W,H,S,ROWS,ns:notes(),playing,ph,pen,draw,hear:hearRow,name:d=>nn(rowMidi(d))});
  /* rows: home notes shaded, names on the left */
  for(let d=0;d<ROWS;d++){const y=(ROWS-1-d)*rh;if(d%5===0){cx.fillStyle=face2;cx.fillRect(0,y,W,rh)}cx.fillStyle=dim;cx.font='12px Jost, system-ui';cx.fillText(nn(rowMidi(d)),5,y+rh/2+4)}
  cx.lineWidth=1;for(let d=1;d<ROWS;d++){cx.strokeStyle=edge;cx.beginPath();cx.moveTo(0,Math.round(d*rh)+.5);cx.lineTo(W,Math.round(d*rh)+.5);cx.stroke()}

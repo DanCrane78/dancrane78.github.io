@@ -40,7 +40,7 @@
     .pulse.gentle { background: var(--paper); --ink2: var(--k-dim); }
     .pulse.gentle .ring { border-width: 5px; }
     .pulse .tip { font-size: 18px; pointer-events: none; }
-    .strip { display: flex; gap: 4px; align-items: flex-end; height: 34px; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+    .strip { display: flex; gap: 4px; align-items: flex-end; height: 34px; margin: 0; padding: 0; list-style: none; overflow: hidden; justify-content: flex-end; width: 100%; contain: inline-size; } /* its marks never make the page wider */
     .strip li { width: 10px; background: var(--rule); height: 12px; flex: none; }
     .strip li.b { background: var(--muted); height: 20px; }
     .strip li.t { background: var(--brick); height: 30px; }
@@ -110,7 +110,7 @@
       marks.forEach((m,j)=>m.classList.toggle('f',j<k));
       if(buzz&&canBuzz){try{navigator.vibrate(way>0&&strong?90:way>0?35:60)}catch(e){}}
       mark('b')}
-    function mark(k,near){const li=document.createElement('li');li.className=k+(near?' near':'');strip.append(li);while(strip.children.length>60)strip.firstChild.remove()}
+    function mark(k,near){const li=document.createElement('li');li.className=k+(near?' near':'');strip.append(li);const fit=Math.max(8,Math.min(60,Math.floor((strip.clientWidth+4)/14)));while(strip.children.length>fit)strip.firstChild.remove()} /* the newest stays put at the end, the oldest goes */
     function start(){const {c}=S.audio();on=true;beat=0;next=c.currentTime+.15;clearInterval(timer);timer=setInterval(tick,25);tick();tip.textContent='tap along, or just watch.';pulse.setAttribute('aria-label','tap along, or just watch.');S.say('the beat is on. '+bpm+' a minute.',false)}
     function stop(){on=false;clearInterval(timer);num.textContent='·';ring.classList.remove('go');marks.forEach(m=>m.classList.remove('f'));tip.textContent='press to start.';pulse.setAttribute('aria-label','press to start. start the beat, then tap along');if(canBuzz)try{navigator.vibrate(0)}catch(e){}}
     /* a tap: a mark on the strip, darker when it's close to a beat. no score, nothing wrong */
