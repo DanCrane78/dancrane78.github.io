@@ -1,5 +1,5 @@
 // crumbs. for children: is it still every bit of the real thing, and does it ask when it should?
-// node children/tests/kids.e2e.js [parity|files|video|sends|gate|saved|camera|access|look|play|offline] [first|second]     (needs playwright; no internet)
+// node children/tests/kids.e2e.js [parity|files|video|sends|gate|saved|camera|access|look|play|stop|extra|carry|cards|offline] [first|second]     (needs playwright; no internet)
 const {run,sleep,until,wide}=require('../../stitch/tests/lib.js');
 const ALL='greysunday,ensemble,facekit,voice,doodle,postcard,tape,theremin,colours,wobble,beatbox,drums,bass,pads,sampler,songmaker,jam,chop,fx,hues,song'.split(',');
 const PART=process.argv[2]||'parity',HALF=process.argv[3],LIST=process.env.ONLY?process.env.ONLY.split(','):HALF?ALL.filter((x,i)=>i%2===(HALF==='first'?0:1)):ALL;
@@ -26,7 +26,7 @@ async function PREP(p,n,skin){const c=q=>p.locator(q).first().evaluate(e=>e.clic
  if(n==='facekit'||n==='beatbox'){const id=n==='facekit'?'#fkLoop':'#bbLoop';if(n==='beatbox'){await c('#bbMic');await yes(p,skin);await sleep(1500);await p.evaluate(()=>{const b=document.getElementById('calNo');if(b&&b.offsetParent)b.click()})}await c(id);await tapAll(p,n==='facekit'?'#crmain button:has-text("kick"),#crmain button:has-text("snare")':'#crmain button:has-text("boots"),#crmain button:has-text("tss")',22)}
  await sleep(1200)}
 /* names carry the time of day, and what a camera or a finger recorded is never the same twice */
-const LIVEONES=/facekit|beatbox|theremin|wobble|colours|hues|postcard|pads|voice/;
+const LIVEONES=/fx|facekit|beatbox|theremin|wobble|colours|hues|postcard|pads|voice/;
 const same=(x,n)=>{x=String(x).replace(/"exp":\{[^}]*\},?/,'')/* which boxes were ticked at the last export: the second skin comes after one */.replace(/ ?\b\d{6}\b/,'').replace(/no (link|file): .*/,'no $1');return LIVEONES.test(n)?(x.match(/^\/\w+\//)||[x.replace(/\d+/g,'#').replace(/ - .*?(\.\w+)/,'$1')])[0]:x};
 const PARTS={
 /* every control the original has is in the child skin, in all three sizes, once its layers are open. and nothing wider than the phone */
@@ -38,8 +38,9 @@ parity:async({t,base,phone})=>{await each(LIST,4,async n=>{const o=await phone()
 files:async({t,base,phone})=>{await each(LIST.filter(n=>!/ensemble|song$/.test(n)),4,async n=>{const o=await phone(),cx=o.context();const got={};
   for(const skin of [false,true]){const p=await tab(cx,base,'/'+n+'/',skin,{size:'middle',look:'bright'}),r=got[skin]={};await PREP(p,n,skin);if(skin)await p.evaluate(()=>kids.layers(true,true));await sleep(200);
    for(const w of ['link','midi','wav']){const b=p.locator('.cr-keeprow button',{hasText:new RegExp('^'+w+'$')}).first();const dis=await b.getAttribute('aria-disabled')==='true';const before=await p.evaluate(()=>window.__copied.length);
-    const dl=p.waitForEvent('download',{timeout:w==='link'||dis?1:n==='pads'?4000:60000/* soft chords has nothing to save until it's recorded */}).catch(()=>null);await b.evaluate(e=>e.click());
+    const dl=p.waitForEvent('download',{timeout:w==='link'||dis?1:n==='pads'?4000:n==='fx'?20000:60000/* soft chords has nothing to save until it's recorded */}).catch(()=>null);await b.evaluate(e=>e.click());
     if(skin&&!dis){const g=await p.locator('.k-gate').count();t(n+' '+w+': asks a grown-up',g===1);if(!g)continue;if(w==='link'){await sum(p,false);await sleep(100);t(n+': a wrong sum gives nothing',await p.locator('.k-gate').count()===1&&await p.evaluate(()=>window.__copied.length)===before)}await sum(p)}
+    if(n==='fx'&&w==='wav'&&!dis){await sleep(3500);/* it records what you play: press again to finish. a child can always do that */await p.locator('#recBtn,.cr-keeprow button[aria-pressed=true]').first().evaluate(e=>e.click());if(skin)t('fx: finishing a recording never asks',!await p.locator('.k-gate').count())}
     if(dis){r[w]='needs something first';continue}
     if(w==='link'){await until(p,b=>window.__copied.length>b||/#b=/.test([...document.querySelectorAll('input,textarea')].map(x=>x.value).join()),8000,before).catch(()=>{});r[w]=await p.evaluate(async()=>{const m=(window.__copied.pop()||'').match(/^https?:\/\/[^/]+(\/\w+\/).*?#b=(.+)$/);if(!m)return'no link: '+[...document.querySelectorAll('[role=status]')].map(x=>x.textContent).join('/').slice(0,120);const o=await crumbs.unpack(m[2]);return m[1]+JSON.stringify(o)})}
     else{const d=await dl;r[w]=d?d.suggestedFilename()+' '+(await require('fs').promises.stat(await d.path())).size:'no file: '+await p.evaluate(()=>[...document.querySelectorAll('[role=status]')].map(x=>x.textContent.trim()).filter(Boolean).join(' / ').slice(0,200))}}
