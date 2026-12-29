@@ -39,4 +39,24 @@ const R={list:Object.keys(TUNES).map(k=>[k,TUNES[k].n]),has:k=>Object.prototype.
  now:null,heard:null,                                     /* the one that's in, and who to tell */
  pick:()=>{const k=window.kids&&kids.S.rhyme;return R.has(k)?k:'twinkle'},
  async wav(k){if(!R.has(k))throw new Error('no such rhyme');const u=await(DONE[k]=DONE[k]||make(k).catch(e=>{delete DONE[k];throw e}));R.now=k;if(R.heard)R.heard(k);return u.buffer.slice(0)}};
+/* the bass maker, melody doodle and the band open a rhyme the way they open a shared link, so nothing in them had to change.
+   the bass plays the first two bars of the tune, low. the doodle holds four bars of five notes, so it has the three rhymes that fit in that */
+R.fits={bass:Object.keys(TUNES),doodle:['mary','macdonald','buns'],jam:['mary','macdonald','buns']};
+const DEG={0:0,2:1,4:2,5:3,7:4,9:5,11:6},FIVE={0:0,2:1,4:2,7:3,9:4},row=(m,o,map,n)=>map[((m%12)+12)%12]+n*Math.floor((m-o)/12);
+function line(k){const bl=Array(32).fill(0),N=notes(k).filter(x=>x.m!=null&&x.b<8),o=Math.max(...N.map(x=>row(x.m,60,DEG,7)))>8?72:60;for(const x of N)bl[x.b*4]=[row(x.m,o,DEG,7),Math.max(1,Math.round(x.len*4)-(x.len>=1?1:0)),0,x.b%4?0:1];return bl}
+function drawn(k){const lo=Math.min(...notes(k).filter(x=>x.m!=null&&x.b<16).map(x=>x.m))<60?48:60,cols=Array(32).fill(0);for(const x of notes(k))if(x.m!=null&&x.b<16)for(let i=0;i<x.len*2&&x.b*2+i<32;i++)cols[x.b*2+i]=[row(x.m,lo,FIVE,5),i?1:0];return{cols,oct:lo===48?0:1}}
+const saved=t=>{try{return JSON.parse(localStorage.getItem('dc-'+t)||'null')}catch(e){return null}},mine=(t,s)=>s&&JSON.stringify(t==='bass'?s.bl:s.cols);
+R.into=(t,k,quiet)=>{const open=window.kidsTune;if(!open||!R.fits[t].includes(k))return;const s=saved(t);
+ const go=()=>{const j={mary:4,macdonald:5,buns:6}[k],d=t!=='bass'&&drawn(k);
+  open(t==='bass'?{v:1,bl:line(k),key:0,scale:'major',oct:2,model:'pluck',cut:55,res:20,rel:35,drive:5,glide:50,wob:0,bpm:BPM,swing:50,steps:32,sound:'',drums:true}
+   :t==='doodle'?{v:1,cols:d.cols,len:32,sound:'musicbox',mood:'happy',root:0,oct:d.oct,bpm:BPM,drums:'beat',bass:'off'}
+   :{v:1,s:{...(s||{}),bpm:BPM,root:0,minor:false,prog:j,melody:'yours',on:{...((s||{}).on||{}),melody:true,chords:true}},m:{cols:d.cols.map(x=>x?{d:x[0],t:x[1]}:null),len:32,mood:'happy',oct:d.oct+(d.oct?0:1),sound:'musicbox'}});
+  const m=document.getElementById('toast');if(m){if(quiet)m.classList.remove('on');else m.textContent=TUNES[k].n+'. press play.'}
+  if(t==='jam'){const b=document.querySelector('#prog [aria-pressed=true]');if(b)b.click()}      /* a jam from a link isn't kept until something is pressed */
+  if(R.heard)R.heard(k);setTimeout(()=>{try{localStorage.setItem('cr-rhyme-'+t,mine(t,saved(t))||'')}catch(e){}},500)};
+ /* a line or a tune somebody made isn't swapped without asking */
+ let was='';try{was=localStorage.getItem('cr-rhyme-'+t)||''}catch(e){}
+ if(!quiet&&t!=='jam'&&s&&was&&mine(t,s)!==was){const K=window.kids,x=K.dialog('swap what you made for this tune?',[K.el('div',{class:'k-row'},K.btn('no, keep mine','k-go',()=>x.kClose()),K.btn('yes, swap it','',()=>{x.kClose();go()}))]);return}go()};
+/* the first time a tool opens at school it has a rhyme in it. after that it has what you left there */
+R.first=t=>{if(/[#&]b=|[?&]from=/.test(location.href))return;const s=saved(t),k=R.fits[t].includes(R.pick())?R.pick():'mary';if(!s||t==='jam'&&s.prog>3){R.into(t,t==='jam'&&s?R.fits.jam[s.prog-4]||k:k,true)}};
 window.rhymes=R})();
