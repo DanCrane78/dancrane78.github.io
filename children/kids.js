@@ -33,7 +33,7 @@ const T={
  jam:{t:'grape',c:'music',n:'the band',s:'four players, and you\'re in charge',h:['press play.','switch players on and off.','try fill and breakdown.'],more:['#crmain .grid>.card'],gate:['rec']},
  chop:{t:'grape',c:'mangle',n:'flip',s:'cut a song up and play the bits',h:['tap the pads.','press flip it.','press it again.'],gate:['saveWav']},
  fx:{t:'berry',c:'mangle',n:'next door\'s party',s:'bend a song with your finger',h:['press play.','slide around the square.','try scratched cd.'],more:['#crmain .help'],gate:['recBtn']},
- hues:{t:'sky',c:'mangle',n:'hues',s:'see a song as colours',h:['try girl and clown.','watch the colours.','put your finger on them.'],more:[SECT]},
+ hues:{t:'sky',c:'mangle',n:'hues',s:'see a song as colours',h:['pick a rhyme.','watch the colours.','put your finger on them.'],more:[SECT]},
  song:{t:'sun',c:'song',n:'make a song',s:'six steps to a whole song',h:['listen to the bit you\'ve got.','keep it, change it or press surprise me.','press that\'ll do for the next step.']}
 };
 const CATS=[['fun','just for fun'],['music','make music'],['mangle','mangle a song']];
@@ -42,7 +42,7 @@ const WORDS=[['beat','the pattern the drums play, again and again.'],['bpm or te
 const GLOSS={tempo:'how fast it goes',key:'notes that fit together','key and mood':'notes that fit, happy or sad',space:'how big the room sounds',colour:'dark or bright',length:'long or short notes',wobble:'wub wub wub','the shape: drag the dots':'how the sound starts and ends','sound one':'the first sound','sound two':'mix in another',extras:'little added sounds','the room':'echo and rain','how high':'up high or down low','how low':'deep or deeper','wear it in':'make it older','mix.':'how loud each part is','master.':'the whole song at once','notes.':'draw the notes','keep time.':'a click to help you','your hum.':'hum a tune, get a bass','nudge it.':'change how it feels','the chords.':'the notes it plays','2. play it':'tap the keys','3. chop it':'cut it into bits'};
 
 /* ---------- settings ---------- */
-const KEY='cr-kids',DEF={size:'middle',look:'',big:false,scan:0,scanMs:1600,speak:false,wait:0,vol:100,share:'ask'};
+const KEY='cr-kids',DEF={size:'middle',look:'',big:false,scan:0,scanMs:1600,speak:false,wait:0,rhyme:'twinkle',vol:100,share:'ask'};
 let S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* nothing chosen yet: dark if the device is, as the tools themselves do */
@@ -264,7 +264,24 @@ function chrome(t){const h=document.querySelector('.crh');if(!h)return;h.classLi
  for(const x of document.querySelectorAll('.crf a[href="/crumbs/about/"]'))x.textContent='about, for grown-ups'
  const f=document.querySelector('.crf');if(f)f.append(btn('the original, for grown-ups','k-ui k-orig',original))}
 function gloss(){for(const h of document.querySelectorAll('#crmain h2')){if(h.dataset.kg||h.closest('.k-dlg'))continue;const g=GLOSS[h.textContent.trim().toLowerCase()];if(g){h.dataset.kg=g}}}
-function tool(t){chrome(t);mark(t);gloss();layers(S.size==='big',false);document.title=t.n+' · crumbs. for children';
+/* nursery rhymes: these five open with a song, and here it's a rhyme (children/rhymes.js). picking one presses the tool's own button for its song */
+const RHYMES={tape:'#demo',fx:'#demo',chop:'#demo',hues:'#prDemo',sampler:null},PIC={twinkle:'star',mary:'lamb',macdonald:'cow',london:'bridge',jacques:'bell',buns:'bun'};
+function rhymeCard(){if(!(TOOL in RHYMES)||!window.rhymes)return;const m=document.getElementById('crmain'),g=el('div',{class:'k-opts',role:'group','aria-label':'pick a rhyme'});let want=0;
+ const show=k=>{for(const b of g.children)b.setAttribute('aria-pressed',b.dataset.r===k)};
+ const pick=k=>{S.rhyme=k;save();show(k);const n=++want;
+  if(TOOL==='sampler'){Promise.resolve(window.smpRhyme&&smpRhyme(k)).catch(()=>{});return}
+  const b=document.querySelector(RHYMES[TOOL]);let i=0;const go=()=>{if(n!==want)return;if(b.disabled&&i++<80)setTimeout(go,150);else b.click()};go()};      /* still loading the last one: wait for it */
+ for(const [k,n] of rhymes.list){const b=btn(n,'k-ui',()=>pick(k));b.dataset.r=k;if(window.kidsIcons)kidsIcons.as(b,PIC[k]);g.append(b)}
+ show(rhymes.pick());rhymes.heard=show;
+ m.prepend(el('section',{class:'k-rhymes k-ui','aria-label':'nursery rhymes'},el('h2',{text:'pick a rhyme'}),g,el('p',{class:'k-note',text:'traditional tune, played by crumbs.'})))}
+/* the tools' own words name the song they open with in the original. here they say rhyme */
+const SWAP=[[/one bar of massive cranes, girl and clown,/gi,'one bar of the rhyme'],[/massive cranes, girl and clown,/gi,'the rhyme'],[/massive cranes · girl and clown/gi,'the rhyme'],[/girl and clown/gi,'the rhyme'],[/(try|flip) a massive cranes (song|loop)/gi,'$1 the rhyme'],[/\ba massive cranes (song|loop)/gi,'the rhyme'],[/the massive cranes one/gi,'the rhyme']];
+const OLD=/girl and clown|a massive cranes (song|loop)|the massive cranes one/i,reword=t=>SWAP.reduce((x,[a,b])=>x.replace(a,b),t);
+function rewords(n){if(n.nodeType===3){if(OLD.test(n.data)&&!/^(SCRIPT|STYLE)$/.test((n.parentNode||{}).nodeName))n.data=reword(n.data);return}
+ if(n.nodeType!==1||/^(SCRIPT|STYLE)$/.test(n.nodeName))return;for(const e of [n,...n.querySelectorAll('[title],[aria-label]')])for(const a of ['title','aria-label']){const v=e.getAttribute(a);if(v&&OLD.test(v))e.setAttribute(a,reword(v))}
+ const w=document.createTreeWalker(n,4);while(w.nextNode())rewords(w.currentNode)}
+function rhymeWords(){if(!(TOOL in RHYMES))return;rewords(document.body);new MutationObserver(ms=>{for(const m of ms)if(m.type==='characterData')rewords(m.target);else for(const n of m.addedNodes)rewords(n)}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+function tool(t){rhymeWords();rhymeCard();chrome(t);mark(t);gloss();layers(S.size==='big',false);document.title=t.n+' · crumbs. for children';
  let q=0;new MutationObserver(ms=>{if(q||!ms.some(m=>m.addedNodes.length))return;q=setTimeout(()=>{q=0;mark(t);gloss()},40)}).observe(document.getElementById('crmain')||document.body,{childList:true,subtree:true});
  document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('.dock select'))layers(true,true)},true)}
 
@@ -275,6 +292,6 @@ window.kids={stopAll,acc,access,look,layers,S,T,CATS,pic,say,gate,dialog,btn,el,
 apply();
 if(T[TOOL]){
  /* no visit counting on a child's page: only this site's own scripts may run. (the parser is still in <head>, so this lands in time) */
- if(document.readyState==='loading')document.write('<script src="/children/icons.js"><\/script><meta http-equiv="Content-Security-Policy" content="script-src \'self\' \'unsafe-inline\' \'unsafe-eval\' blob: data:; worker-src \'self\' blob: data:">');
+ if(document.readyState==='loading')document.write('<script src="/children/icons.js"><\/script>'+(TOOL in RHYMES?'<script src="/children/rhymes.js"><\/script>':'')+'<meta http-equiv="Content-Security-Policy" content="script-src \'self\' \'unsafe-inline\' \'unsafe-eval\' blob: data:; worker-src \'self\' blob: data:">');
  ready(()=>tool(T[TOOL]))}
 })();

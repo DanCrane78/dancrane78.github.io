@@ -319,11 +319,11 @@ function openFile(f){if(!f)return;const nm=f.name.replace(/\.[a-z0-9]+$/i,'');f.
 /* the demo: a short loop with kick, snare, hats, bass and a chord, so every machine has something to bite on */
 /* the demo: 32 seconds of massive cranes, girl and clown, cut on the bar so it loops. if it can't load (offline on a first visit), a loop made here instead */
 async function demo(quiet){if(quiet===true)mk();else audio();$('#demo').disabled=true;
- try{const r=await fetch('girl-and-clown.mp3');if(!r.ok)throw 0;const ab=await r.arrayBuffer();
+ try{const D=await crumbs.demoSong(),ab=D.ab;
   const b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
   const n=Math.min(b.length,Math.round(32*b.sampleRate)),c=ctx.createBuffer(2,n,b.sampleRate);
   for(let k=0;k<2;k++)c.copyToChannel(b.getChannelData(Math.min(k,b.numberOfChannels-1)).subarray(0,n),k);
-  useDemo(c,'massive cranes · girl and clown',quiet)}
+  useDemo(c,D.full,quiet)}
  catch(e){if(quiet!==true)await synthDemo()}
  $('#demo').disabled=false;loaded()}
 function loaded(){const d=$('#drop');d.classList.remove('loading');d.removeAttribute('aria-busy')}
@@ -407,7 +407,7 @@ $('#saveBtn').onclick=saveWav;
 /* send to the sampler: what you hear (through the machine, or the original), up to 30 seconds */
 $('#tpSmp').onclick=async()=>{if(!dry){toast($('#drop').classList.contains('loading')?'nearly there. girl and clown is loading.':'open a sound first.');return}
  const b=hear==='wet'&&wet?wet:dry,n=Math.min(b.length,Math.round(30*b.sampleRate)),ch=k=>b.getChannelData(Math.min(k,b.numberOfChannels-1)).slice(0,n);
- if(playing)stop();toast('sending it to the sampler…');await crumbs.toSampler({from:'tape',bpm:/girl and clown/.test(name)?90:null,name:songName()+', '+(hear==='wet'?(YEAR[S.fmt]||'1925'):'now'),wav:crumbs.wav([ch(0),ch(1)],b.sampleRate)},toast)};
+ if(playing)stop();toast('sending it to the sampler…');await crumbs.toSampler({from:'tape',bpm:/girl and clown/.test(name)||crumbs.rhyme()&&name===rhymes.name(crumbs.rhyme())?90:null,name:songName()+', '+(hear==='wet'?(YEAR[S.fmt]||'1925'):'now'),wav:crumbs.wav([ch(0),ch(1)],b.sampleRate)},toast)};
 $('#play').onclick=()=>playing?stop():play();
 $('#loop').onclick=()=>{S.loop=!S.loop;save();$('#loop').setAttribute('aria-pressed',S.loop);if(playing){stop();play()}};
 $('#loop').setAttribute('aria-pressed',S.loop);

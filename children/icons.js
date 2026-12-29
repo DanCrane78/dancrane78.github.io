@@ -3,6 +3,8 @@
    24 x 24, one line weight. some are from dan's children prototype. */
 (function(){const P=(...d)=>d.map(x=>x[0]==='<'?x:'<path d="'+x+'"/>').join(''),O=(x,y,r,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"'+(f?' fill="#000"':'')+'/>',B=(x,y,w,h,r,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(r||0)+'"'+(f?' fill="#000"':'')+'/>';
 const HEAD=O(12,12,9),I={
+/* nursery rhymes */
+star:P('M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.600 3 1.300-6.200L3 9.500l6.300-.7z'),lamb:P('M8 16a4 4 0 0 1-1-7 4 4 0 0 1 7-2 4 4 0 0 1 4 6 3 3 0 0 1-3 3z','M9 16v4M14 16v4M18 9c2-1 4 0 4 2s-2 3-4 2'),cow:P('<ellipse cx="12" cy="16" rx="6" ry="4.500"/>','M7 14C6 9 8 6 12 6s6 3 5 8M7 9C4 10 3 8 3 7M17 9c3 1 4-1 4-2M9 6L8 3M15 6l1-3',O(10,16,.8,1),O(14,16,.8,1)),bridge:P('M2 15h20M6 20V6M18 20V6M2 11c2 0 4-2 4-5 1 5 11 5 12 0 0 3 2 5 4 5'),bell:P('M5 17c2-2 2-4 2-7a5 5 0 0 1 10 0c0 3 0 5 2 7zM12 5V3M10 20h4'),bun:P('M3 15a9 8 0 0 1 18 0v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 7v12M4 13h16'),
 /* drums and faces */
 kick:P(O(12,11,8),O(12,11,2.5,1),'M6 18l-2 3M18 18l2 3'),snare:P('<ellipse cx="12" cy="9" rx="8" ry="3"/>','M4 9v7c0 4 16 4 16 0V9M3 3l7 5M21 3l-7 5'),hat:P('M3 9c4-3 14-3 18 0M3 12c4 3 14 3 18 0M12 3v4M12 15v6M8 21h8'),openhat:P('M3 7c4-3 14-3 18 0M3 14c4 3 14 3 18 0M12 2v3M12 17v5M8 22h8'),crash:P('M3 11c5-4 13-4 18 0-5 2-13 2-18 0zM12 12v9M8 21h8M5 4l1 2M12 2v3M19 4l-1 2'),clap:P('M7 13l5-6a1.6 1.6 0 0 1 3 1l-2 4 4-3a1.6 1.6 0 0 1 2 3l-6 7c-3 3-8 1-8-3zM5 4l1 2M10 2v2M3 9l2 1'),rim:P('<ellipse cx="11" cy="13" rx="8" ry="3"/>','M3 13v5c0 3 16 3 16 0v-5M9 11L21 4'),tom:P('<ellipse cx="12" cy="8" rx="7" ry="3"/>','M5 8v9c0 4 14 4 14 0V8'),cowbell:P('M8 7h8l3 12H5zM10 7V4h4v3'),
 winkl:P(HEAD,O(15.5,10,1,1),'M7 10h3M8 15c2 2 6 2 8 0'),winkr:P(HEAD,O(8.5,10,1,1),'M14 10h3M8 15c2 2 6 2 8 0'),mouth:P(HEAD,O(8.5,9,1,1),O(15.5,9,1,1),'<ellipse cx="12" cy="15.5" rx="2.5" ry="3"/>'),brows:P(HEAD,O(8.5,12,1,1),O(15.5,12,1,1),'M7 8c0-2 3-2 3 0M14 8c0-2 3-2 3 0M10 16h4'),smile:P(HEAD,O(8.5,9.5,1,1),O(15.5,9.5,1,1),'M7 13c1 5 9 5 10 0z'),kiss:P(HEAD,O(8.5,9.5,1,1),O(15.5,9.5,1,1),O(12,15.5,1.5)),cheeks:P(HEAD,O(9,9,1,1),O(15,9,1,1),O(7,14,1.7),O(17,14,1.7),'M11 16h2'),mouthl:P(HEAD,O(8.5,9.5,1,1),O(15.5,9.5,1,1),'M6.500 15c1 1.500 3 1.500 5 .5'),mouthr:P(HEAD,O(8.5,9.5,1,1),O(15.5,9.5,1,1),'M12.500 15.500c2 1 4 1 5-.5'),nose:P(HEAD,O(8,9,1,1),O(16,9,1,1),'M12 8l-2 6h4M9 17h6'),
@@ -34,6 +36,7 @@ const used=new Set();let sheet=null;
 /* a button's words, with a space between its parts */
 const words=e=>[...e.childNodes].map(n=>n.textContent).join(' ').replace(/\s+/g,' ').replace(/^[^\p{L}→]*(?=\p{L}|→)/u,'').trim().toLowerCase();
 window.kidsIcons={I,M,find:t=>{const m=M.find(([r])=>r.test(t));return m?m[1]:''},
- put(e){if(e.querySelector('svg,img,canvas'))return;const k=this.find(words(e));if(k===(e.dataset.ki||''))return;if(!k){delete e.dataset.ki;return}
+ put(e){if(e.querySelector('svg,img,canvas'))return;this.as(e,this.find(words(e)))},
+ as(e,k){if(k===(e.dataset.ki||''))return;if(!k){delete e.dataset.ki;return}
   if(!used.has(k)){used.add(k);if(!sheet){sheet=document.createElement('style');document.head.append(sheet)}sheet.append('[data-ki='+k+']{--ki:'+uri(I[k])+'}')}e.dataset.ki=k}};
 })();
