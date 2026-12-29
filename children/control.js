@@ -8,6 +8,17 @@ if(window.kidsControl)return;
 const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let mark='1';try{mark=sessionStorage.getItem('cr-kids')||'1'}catch(e){}
 const SCHOOL=mark==='school',KEY=SCHOOL?'cr-control-school':'cr-control',PATH=location.pathname,ACT=/^\/school\//.test(PATH);
+/* clear this device: asked for in the control section, done here as the children's page opens, before anything reads a setting. by then the page
+   that was open has shut and let go of its songs. only what crumbs. keeps goes: dep. and stitch song share this storage on the main site (dc-stage,
+   dep-, stitch-), and a teacher's own settings (cr-control, school-settings) stay */
+const OURS=k=>/^(dc-|dm-|school-|cr-(rhyme-|kids|access|name-))/.test(k)&&!/^(dc-(stage|fs-key|theme)|school-settings$)/.test(k);
+const STORES=['dc-song','dc-voice','dc-postcard','dc-handoff','dc-sampler','dm-audio','dc-songmaker','dc-chop'];
+function clearing(){try{if(!SCHOOL||here0!=='children'||!sessionStorage.getItem('cr-clear'))return null;sessionStorage.removeItem('cr-clear');
+  for(const [st,keep] of [[localStorage,''],[sessionStorage,'cr-kids']])for(const k of Object.keys(st))if(k!==keep&&OURS(k))st.removeItem(k)}catch(e){return Promise.resolve(false)}
+ const one=n=>new Promise(ok=>{let r;try{r=indexedDB.deleteDatabase(n)}catch(e){return ok(false)}const late=setTimeout(()=>ok(false),4000);r.onsuccess=()=>{clearTimeout(late);ok(true)};r.onerror=()=>{clearTimeout(late);ok(false)}});
+ return Promise.all(STORES.map(one)).then(a=>a.every(Boolean))}
+const here0=(PATH.match(/^\/([a-z]+)\/$/)||[])[1]||'',CLEARED=clearing();
+if(CLEARED)addEventListener('load',()=>CLEARED.then(ok=>{const K=window.kids;if(!K)return;const d=K.dialog(ok?'this device is clear.':'not everything went.',[K.el('p',{text:ok?'the songs, sounds and pictures made here are gone, and my settings is back to the start. your own settings are still here.':'another tab may still have a song open. close every other crumbs. tab, then clear it again.'}),K.el('div',{class:'k-row k-end'},K.btn('done','k-go',()=>d.kClose()))])}));
 const PRESET={
  home:{vol:100,save:'files',share:'ask',camera:true,mic:true,calm:false,gentle:false,still:false,real:true,kit:'',hide:[]},
  school:{vol:50,save:'link',share:'open',camera:true,mic:true,calm:true,gentle:false,still:true,real:true,kit:'kitchen',hide:[]}};
@@ -155,11 +166,15 @@ function open(){const K=window.kids,el=K.el,was=JSON.stringify([C,mark]);let cha
   h('piano and strings in the activities'),opts('piano and strings',[[true,'real'],[false,'made in the browser']],'real'),
   h('which tools show'),tick([['song','make a song']].concat(Object.entries(K.T).filter(([k])=>k!=='song').map(([k,t])=>[k,t.n])),'which tools show'),
   h('which activities show'),tick(ACTS.map(([k,n])=>['a-'+k,n]),'which activities show'),
-  h('for teachers'),el('div',{class:'k-row'},...[['/school/teacher/','notes for the teacher'],['/school/certificates/','certificates'],['/school/pilot/','the pilot form']].map(([u,n])=>el('a',{class:'k-b',href:u,text:n}))),
+  ...(SCHOOL?[h('clear this device'),clearBox(K,el,p)]:[]),
+  h('for teachers'),el('div',{class:'k-row'},...[['/school/teacher/','notes for the teacher'],['/school/approval/','for the school office'],['/school/certificates/','certificates'],['/school/pilot/','the pilot form']].map(([u,n])=>el('a',{class:'k-b',href:u,text:n}))),
   h('what this is'),el('p',{text:'every crumbs. tool, in a skin for children. no account, no adverts, no visit counting. the camera and microphone are read on this device and nothing is sent. in ensemble and one note in a band, a room sends the notes you tap to the other devices, and nothing else. a share link holds the music only. a video shows what the camera saw.'}),
   el('p',{text:'what a child makes is saved in this browser, in the same place as the grown-up tools, so either can carry on with it. the sum is a pause, not a check of age.'}),
   el('div',{class:'k-row k-end'},K.btn('done','k-go',()=>d.kClose()),K.btn('put it back to the start','',()=>{try{localStorage.removeItem(KEY);wr(KEY,{vol:DEF.vol,share:DEF.share,save:DEF.save,camera:true,mic:true,calm:DEF.calm,gentle:false,still:DEF.still,real:true})}catch(e){}changed=true;d.kClose()}),...(SCHOOL?[]:[K.btn('leave for the original crumbs.','',()=>K.leave('/crumbs/'))]))],
   {cls:'k-set k-control',end:()=>{if(changed)location.reload()}})}      /* the sound and the saving are set up as a page opens, so it opens again */
+function clearBox(K,el,p){const box=el('div',{class:'k-clear'}),ask=K.btn('clear what was made here','',()=>{const no=K.btn('no, keep it','k-go',()=>{box.replaceChildren(p(why),ask);ask.focus()});
+  box.replaceChildren(el('p',{role:'alert',text:'every song, sound and picture made here will go. this can\'t be undone.'}),el('div',{class:'k-row'},no,K.btn('yes, clear it','',()=>{try{sessionStorage.setItem('cr-clear','1')}catch(e){}location.href='/children/'})));no.focus()}),
+ why='for a shared device, after a lesson. it takes away every song, sound and picture made with crumbs. in this browser, and puts my settings back to the start. what you chose in this section stays.';box.append(p(why),ask);return box}
 const ACTS=[['cause','make a sound happen'],['choose','build a song by choosing'],['calm','listen to a calm loop'],['mysounds','the sounds of your classroom'],['band','one note in a band'],['faces','a face orchestra'],['story','a story in sounds'],['move','conduct the music'],['feel','feel the beat'],['copy','copy me']];
 window.kidsControl={C,SCHOOL,PILOT,FULL,set,hidden,chain,dead,live,open,ACTS,ACT,still:()=>C.still};
 })();

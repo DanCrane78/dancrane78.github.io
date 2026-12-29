@@ -189,7 +189,7 @@
       $('#song').innerHTML=picks.map((v,i)=>'<li>'+S.esc(STEPS[p[i]].o[v][0])+'</li>').join('');
       if(done){$('#q').innerHTML='your song is ready.<small>'+S.esc(picks.map((v,i)=>STEPS[p[i]].o[v][0].replace('.','')).join(', '))+'.</small>';S.instruct('listen to it. then draw on it, if you like.');paintBars(-1);buildGrid();paintPad();return}
       const s=STEPS[k];$('#q').innerHTML=S.esc(s.q)+'<small>choice '+(picks.length+1)+' of '+p.length+'.</small>';S.instruct('pick one of two.');
-      [0,1].forEach(i=>{const b=$('#o'+i);b.innerHTML='<span>'+S.esc(s.o[i][0])+'</span><small>'+S.esc(s.o[i][1])+'</small><span class="key">'+(i?'or enter.':'or space.')+'</span>';b.setAttribute('aria-label',s.o[i][0]+' '+s.o[i][1])})}
+      [0,1].forEach(i=>{const b=$('#o'+i);b.innerHTML='<span>'+S.esc(s.o[i][0])+'</span><small>'+S.esc(s.o[i][1])+'</small><span class="key">'+(i?'or enter.':'or space.')+'</span>';b.setAttribute('aria-label',s.o[i][0]+' '+s.o[i][1]+' '+(i?'or enter.':'or space.'))})}
     function fresh(){G=null;PC=null}
     function pick(i){if(done){playing?stop():start();return}preview=null;const p=plan(),k=p[picks.length];warm(k,i);picks.push(i);S.say(STEPS[k].o[i][0]);if(!playing)start();
       if(picks.length>=p.length){S.win(1);step=0}paint()}

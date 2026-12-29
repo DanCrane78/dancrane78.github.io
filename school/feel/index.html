@@ -55,7 +55,7 @@
 </head>
 <body data-send="feel">
   <main>
-    <button type="button" class="sd-big pulse" id="pulse" aria-label="start the beat, then tap along">
+    <button type="button" class="sd-big pulse" id="pulse" aria-label="press to start. start the beat, then tap along">
       <span class="ring" id="ring" aria-hidden="true"></span>
       <span class="num" id="num" aria-hidden="true">·</span>
       <ul class="marks" id="marks" aria-hidden="true"><li></li><li></li><li></li><li></li></ul>
@@ -111,8 +111,8 @@
       if(buzz&&canBuzz){try{navigator.vibrate(way>0&&strong?90:way>0?35:60)}catch(e){}}
       mark('b')}
     function mark(k,near){const li=document.createElement('li');li.className=k+(near?' near':'');strip.append(li);while(strip.children.length>60)strip.firstChild.remove()}
-    function start(){const {c}=S.audio();on=true;beat=0;next=c.currentTime+.15;clearInterval(timer);timer=setInterval(tick,25);tick();tip.textContent='tap along, or just watch.';pulse.setAttribute('aria-label','tap along with the beat');S.say('the beat is on. '+bpm+' a minute.',false)}
-    function stop(){on=false;clearInterval(timer);num.textContent='·';ring.classList.remove('go');marks.forEach(m=>m.classList.remove('f'));tip.textContent='press to start.';pulse.setAttribute('aria-label','start the beat, then tap along');if(canBuzz)try{navigator.vibrate(0)}catch(e){}}
+    function start(){const {c}=S.audio();on=true;beat=0;next=c.currentTime+.15;clearInterval(timer);timer=setInterval(tick,25);tick();tip.textContent='tap along, or just watch.';pulse.setAttribute('aria-label','tap along, or just watch.');S.say('the beat is on. '+bpm+' a minute.',false)}
+    function stop(){on=false;clearInterval(timer);num.textContent='·';ring.classList.remove('go');marks.forEach(m=>m.classList.remove('f'));tip.textContent='press to start.';pulse.setAttribute('aria-label','press to start. start the beat, then tap along');if(canBuzz)try{navigator.vibrate(0)}catch(e){}}
     /* a tap: a mark on the strip, darker when it's close to a beat. no score, nothing wrong */
     function tap(){if(!on){start();return}const {c,out}=S.audio(),t=c.currentTime;
       if(snd!=='off')SND.drum(c,out,'rs',t+.003,.5);
