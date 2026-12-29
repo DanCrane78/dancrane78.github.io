@@ -34,6 +34,7 @@ html[data-size=little] .grid{grid-template-columns:repeat(auto-fill,minmax(min(1
 .grid a{box-shadow:var(--k-sh);display:flex;flex-direction:column;height:100%;border:3px solid var(--k-edge);border-radius:24px;overflow:hidden;background:var(--k-card);color:var(--k-ink);text-decoration:none;transition:transform .12s ease-out}
 .grid a:active{transform:scale(.97)}html.cr-still .grid a:active{transform:none}
 .grid .p{background:var(--tint);padding:8px;border-bottom:3px solid var(--k-edge)}.grid .k-pic{height:clamp(110px,30vw,150px);--pl:var(--k-dk);--pa:#201713;--pp:#fffcf4;--pb:transparent}
+.grid .p.act svg{display:block;width:100%;height:clamp(110px,30vw,150px);padding:10px;fill:#fffcf4;stroke:#201713;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .grid b{font:500 calc(var(--k-f) + 2px)/1.15 var(--k-disp)}.grid .t{padding:10px 14px 14px}.grid .t span{display:block;margin-top:4px;color:var(--k-dim);font-size:max(16px,calc(var(--k-f) - 2px));line-height:1.25}
 html.kids body .hello{font-family:var(--k-disp)}.hello{margin:6px 0 4px;font:600 clamp(30px,8vw,46px)/1.08 var(--k-disp)}.hello mark{background:var(--sun);color:var(--k-dk);border-radius:12px;padding:0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.chips b{flex-basis:100%;font-weight:800;color:var(--k-dim);font-size:16px}
@@ -42,8 +43,8 @@ html.kids .grid .t .u{display:inline-block;margin-top:8px;border:2px solid var(-
 .tag{text-transform:none;display:inline-block!important;border:2px solid currentColor;border-radius:999px;padding:0 10px;font:800 15px var(--k-body)!important;vertical-align:middle;margin:0 0 0 6px!important}
 .ft{padding:22px 0 calc(30px + env(safe-area-inset-bottom,0px))}.ft p{margin:0 0 12px;max-width:60ch}
 </style>
-<script>try{sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
-<script src="/children/pics.js"></script><script src="/children/kids.js"></script><script src="/crumbs-access.js" defer></script>
+<script>try{const f=(location.search.match(/[?&]for=(schools|home)\b/)||[])[1];if(f||!sessionStorage.getItem('cr-kids'))sessionStorage.setItem('cr-kids',f==='schools'?'school':'1')}catch(e){}</script>
+<script src="/children/pics.js"></script><script src="/children/control.js"></script><script src="/children/kids.js"></script><script src="/crumbs-access.js" defer></script>
 </head>
 <body>
 <a class="cr-skip" href="#tools">skip to the tools</a>
@@ -56,14 +57,18 @@ html.kids .grid .t .u{display:inline-block;margin-top:8px;border:2px solid var(-
 </div></div>
 <div class="w"><div class="chips" id="old" role="group" aria-label="how old?"><b>how old?</b></div><div class="chips" id="ways" role="group" aria-label="ways to play"><b>ways to play</b></div></div>
 <nav class="jump" aria-label="kinds of tool"><div class="w" id="jump"></div></nav>
+<section class="cat" id="acts" data-cat="play" aria-labelledby="h-acts"><div class="w"><h2 id="h-acts">one thing at a time. <small></small></h2><ul class="grid"></ul></div></section>
 <div id="cats"></div>
 </main>
-<footer class="ft"><div class="w"><p>free. no account, no adverts. what you make stays on this device.</p><button type="button" class="k-b k-ui" id="grown">grown-ups</button></div></footer>
+<footer class="ft"><div class="w"><p>free. no account, no adverts. what you make stays on this device.</p><button type="button" class="k-b k-ui" id="grown">parents and teachers</button></div></footer>
 <noscript><p class="w">crumbs. needs javascript turned on to make sound.</p></noscript>
 <script>
 (function(){'use strict';const K=window.kids,$=i=>document.getElementById(i),el=K.el;
  $('p-play').innerHTML='<svg class="k-pic" viewBox="0 0 400 400"><circle cx="200" cy="190" r="110" fill="var(--pa)" stroke="var(--pl)" stroke-width="8"/><g stroke="var(--pl)" stroke-width="10" stroke-linecap="round"><path d="M200 30v28M330 80l-22 22M70 80l22 22M372 200h-28M28 200h28"/></g><path d="M200 340v-120q0-20 18-20t18 20v60l50 14q24 8 20 34l-10 50h-90z" fill="var(--pb)" stroke="var(--pl)" stroke-width="8" stroke-linejoin="round"/></svg>';
- $('p-song').innerHTML=K.pic('song');$('set').onclick=K.settings;$('grown').onclick=()=>K.gate('this part is for grown-ups.',K.grown);
+ $('p-song').innerHTML=K.pic('song');$('set').onclick=K.settings;$('grown').onclick=()=>K.gate('the control section is for parents and teachers.',K.grown);
+ const CT=window.kidsControl,off=CT.hidden;if(CT.SCHOOL){document.title='crumbs. for schools';document.querySelector('.hd h1').textContent='crumbs. for schools'}
+ try{if(sessionStorage.getItem('cr-kids-off')){sessionStorage.removeItem('cr-kids-off');$('tools').prepend(el('p',{class:'w k-note',role:'status',text:'that one is switched off here. a grown-up can turn it on in the control section.'}))}}catch(e){}
+ if(off('song'))document.querySelector('a.hero[href="/song/"]').remove();
  /* the same settings as the box, out where a grown-up or a child can see them */
  const S=K.S,chip=(box,txt,on,f)=>{const b=K.btn(txt,'k-ui',()=>f(b));b.setAttribute('aria-pressed',on);$(box).append(b)};
  const put=(k,v)=>{S[k]=v;K.save();K.apply()},flip=(k,a,b)=>x=>{put(k,S[k]===a?b:a);x.setAttribute('aria-pressed',S[k]===a)};
@@ -73,9 +78,14 @@ html.kids .grid .t .u{display:inline-block;margin-top:8px;border:2px solid var(-
   chip('ways','less movement',A.still===true,()=>K.access('still',A.still===true?null:true));chip('ways','strong contrast',A.contrast===true,()=>K.access('contrast',A.contrast===true?null:true));
   chip('ways','eye gaze',A.dwell>0,()=>K.access('dwell',A.dwell>0?0:900));chip('ways','switches',S.scan>0,flip('scan',1,0))}
  chips();document.addEventListener('close',chips,true);
- for(const [c,n] of K.CATS){const L=Object.entries(K.T).filter(([,t])=>t.c===c);
+ /* the activities: name, picture shape, colour */
+ const AP={cause:['sun','<circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="14"/>'],choose:['leaf','<circle cx="28" cy="50" r="18"/><rect x="54" y="32" width="36" height="36"/>'],calm:['grape','<circle cx="50" cy="50" r="20"/><circle cx="50" cy="50" r="36" fill="none"/>'],mysounds:['peach','<rect x="36" y="12" width="28" height="46" rx="14"/><path d="M22 46q0 28 28 28t28-28M50 74v14" fill="none"/>'],band:['sky','<path d="M42 72V20l34-8v52" fill="none"/><circle cx="32" cy="72" r="11"/><circle cx="66" cy="64" r="11"/>'],faces:['berry','<circle cx="50" cy="50" r="38"/><path d="M34 40v6M66 40v6"/><ellipse cx="50" cy="66" rx="9" ry="11"/>'],story:['sky','<path d="M26 52a16 16 0 0 1 6-31 20 20 0 0 1 37 6 13 13 0 0 1 5 25z"/><path d="M32 66l-6 14M52 66l-6 14M72 66l-6 14" fill="none"/>'],move:['leaf','<path d="M20 84L74 22"/><circle cx="78" cy="18" r="6"/><path d="M24 40q14-20 30-8M50 78q22 2 30-18" fill="none"/>'],feel:['sun','<ellipse cx="50" cy="34" rx="36" ry="14"/><path d="M14 34v32c0 8 16 14 36 14s36-6 36-14V34"/>'],copy:['berry','<circle cx="30" cy="30" r="16"/><rect x="54" y="14" width="32" height="32"/><path d="M30 56l18 30H12z"/><path d="M70 54l18 18-18 18-18-18z"/>']},
+  AS={cause:'press anywhere, any way',choose:'two big choices at a time',calm:'slow and soft, stop any time',mysounds:'record a clap, play it in tune',band:'everyone has one note',faces:'open your mouth to sing',story:'pick pictures, hear a story',move:'wave, or press, to lead',feel:'see it, feel it, tap it',copy:'listen, then play it back'},AU={band:'needs the internet to join',mysounds:'microphone, if you want',faces:'camera, or tap',move:'camera, or tap'};
+ const AL=CT.ACTS.filter(([k])=>!off('a-'+k));if(!AL.length)$('acts').remove();else{$('jump').append(el('a',{href:'#acts','data-cat':'play',text:'one thing'}));$('acts').querySelector('small').textContent=AL.length+' activities';
+  $('acts').querySelector('ul').append(...AL.map(([k,n])=>el('li',{},el('a',{href:'/school/'+k+'/'},el('div',{class:'p act',style:'--tint:var(--'+AP[k][0]+')',html:'<svg viewBox="0 0 100 100" aria-hidden="true">'+AP[k][1]+'</svg>'}),el('div',{class:'t'},el('b',{text:n}),el('span',{text:AS[k]+'.'}),AU[k]?el('span',{class:'u',text:AU[k]}):'')))))}
+ for(const [c,n] of K.CATS){const L=Object.entries(K.T).filter(([k,t])=>t.c===c&&!off(k));if(!L.length)continue;
   $('jump').append(el('a',{href:'#'+c,'data-cat':c,text:n}));
-  $('cats').append(el('section',{class:'cat',id:c,'data-cat':c,'aria-labelledby':'h-'+c},el('div',{class:'w'},el('h2',{id:'h-'+c},n+'. ',el('small',{text:L.length+' tools'})),el('ul',{class:'grid'},...L.map(([k,t])=>el('li',{},el('a',{href:'/'+k+'/'},el('div',{class:'p',style:'--tint:var(--'+t.t+')',html:K.pic(k)}),el('div',{class:'t'},el('b',{text:t.n}),el('span',{text:t.s+'.'}),t.u?el('span',{class:'u',text:t.u}):''))))))))}
+  $('cats').append(el('section',{class:'cat',id:c,'data-cat':c,'aria-labelledby':'h-'+c},el('div',{class:'w'},el('h2',{id:'h-'+c},n+'. ',el('small',{text:L.length+(L.length===1?' tool':' tools')})),el('ul',{class:'grid'},...L.map(([k,t])=>el('li',{},el('a',{href:'/'+k+'/'},el('div',{class:'p',style:'--tint:var(--'+t.t+')',html:K.pic(k)}),el('div',{class:'t'},el('b',{text:t.n}),el('span',{text:t.s+'.'}),t.u?el('span',{class:'u',text:t.u}):''))))))))}
  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/studio-sw.js').catch(()=>{});
 })();
 </script>

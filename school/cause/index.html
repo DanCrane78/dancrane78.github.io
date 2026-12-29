@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-GB" class="kids" data-cat="play" data-size="middle" data-look="bright">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>make a sound happen · crumbs. for children</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fff6e9">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/crumbs.css"><link rel="stylesheet" href="/children/kids.css">
+  <script>try{if(!sessionStorage.getItem('cr-kids'))sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
+  <script src="/children/pics.js"></script><script src="/children/control.js"></script><script src="/children/kids.js"></script>
+  <script src="/sounds/lib.js"></script>
+  <script src="/crumbs-samples.js"></script>
+  <script src="/studio-sounds.js"></script>
+  <style>
+    .pads { flex: 1; display: grid; grid-template-columns: 1fr; gap: 12px; min-height: max(50svh, 260px); }
+    .pads.two { grid-template-columns: 1fr 1fr; }
+    .pad { position: relative; overflow: hidden; min-height: 100%; transition: background-color .25s; }
+    .pad .ring { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 6px solid var(--ink); opacity: .55; pointer-events: none; animation: grow .9s ease-out forwards; }
+    @keyframes grow { to { transform: scale(14); opacity: 0; } }
+    html.cr-still .pad .ring { display: none; }
+    .pad .lab { position: relative; font-size: clamp(26px, 5vw, 44px); pointer-events: none; }
+    .snd b { font-weight: 500; font-size: 16px; }
+    [hidden] { display: none !important; }
+    .kept { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0; }
+  </style>
+</head>
+<body data-send="cause">
+  <main>
+    <div class="sd-row snd" role="group" aria-label="the sound"><b>sound:</b>
+      <button type="button" data-s="musicbox" aria-pressed="true">bells</button><button type="button" data-s="marimba" aria-pressed="false">marimba</button><button type="button" data-s="flute" aria-pressed="false">flute</button><button type="button" data-s="ooh" aria-pressed="false">voices</button><button type="button" data-s="drum" aria-pressed="false">drum</button>
+    </div>
+    <p class="kept" id="kept" hidden><span>something was kept in this link.</span><button type="button" class="sd-btn go" id="playKept">play it</button></p>
+    <div class="pads" id="pads">
+      <button type="button" class="sd-big pad" id="padA" aria-label="press for a sound"><span class="lab">press.</span></button>
+      <button type="button" class="sd-big pad" id="padB" aria-label="press for a high sound" hidden><span class="lab">high.</span></button>
+    </div>
+  </main>
+  <script src="/school/send.js"></script>
+  <script>
+  (function(){
+    const S=window.SEND,SND=window.dcSounds,$=S.$,$$=S.$$;
+    /* a pentatonic tune: every note fits with every other, so nothing is wrong */
+    const SCALE=[0,2,4,7,9],TUNE=[0,1,2,4,3,2,1,0,2,3,4,3,2,1,0,0];
+    const midi=i=>60+SCALE[((i%5)+5)%5]+12*Math.floor(i/5);
+    let sound='musicbox',step=0,lvl=0,ti=0,played=[],lastT=0;
+    const padA=$('#padA'),padB=$('#padB');
+    function play(side){const {c,out}=S.audio(),t=c.currentTime+.005;let i;
+      if(lvl===0)i=side?7:2;else if(lvl===1){i=TUNE[step%TUNE.length];step++}else{i=(side?5:0)+[0,2,1][step%3];step++}
+      if(sound==='drum')SND.drum(c,out,lvl===0?'bd':side?['cp','rs','cb'][step%3]:['bd','lt','mt','ht','lt'][i%5],t,.8);
+      else SND.lead(c,out,sound,t,t+(sound==='ooh'||sound==='flute'?.7:.5),midi(i),.75);
+      return i}
+    function flash(el,e){ti=(ti+1)%S.TINTS.length;el.style.backgroundColor=S.TINTS[ti];
+      const r=el.getBoundingClientRect(),x=e&&e.clientX?e.clientX-r.left:r.width/2,y=e&&e.clientY?e.clientY-r.top:r.height/2;
+      const ring=document.createElement('span');ring.className='ring';ring.style.left=x+'px';ring.style.top=y+'px';el.append(ring);setTimeout(()=>ring.parentNode&&ring.parentNode.removeChild(ring),950)}
+    function hit(el,side,e){play(side);flash(el,e);
+      const now=performance.now();played.push([side,lastT?Math.min(4000,Math.round(now-lastT)):0]);lastT=now;if(played.length>48)played.shift();
+      S.win(1)}
+    S.press(padA,e=>hit(padA,0,e));S.press(padB,e=>hit(padB,1,e));
+    /* any key or switch: the whole screen is the button. on two sides, 2 or enter is the high side */
+    const two=()=>lvl===2?hit(padB,1):hit(padA,0);
+    S.keys({any:()=>hit(padA,0),'2':two,Enter:two,ArrowRight:two,claim:true});
+    $$('[data-s]').forEach(b=>b.onclick=()=>{sound=b.dataset.s;$$('[data-s]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const {c,out}=S.audio(),t=c.currentTime+.01;if(sound==='drum')SND.drum(c,out,'bd',t,.8);else SND.lead(c,out,sound,t,t+.5,64,.7);S.say(b.textContent+'.')});
+    S.onLevel(i=>{lvl=i;step=0;padB.hidden=i!==2;$('#pads').classList.toggle('two',i===2);padA.querySelector('.lab').textContent=i===2?'low.':'press.';padA.setAttribute('aria-label',i===2?'press for a low sound':'press for a sound');
+      S.instruct(i===2?'low or high.':i===1?'press for tunes.':'press for sound.')});
+    S.keepable(()=>played.length?{v:1,s:sound,l:lvl,p:played}:null);
+    const k=S.kept();if(k&&Array.isArray(k.p)){$('#kept').hidden=false;$('#playKept').onclick=()=>{if(typeof k.s==='string'&&$('[data-s="'+k.s+'"]'))sound=k.s;lvl=Math.min(2,k.l|0);S.setLevel(Math.min(lvl,S.unlocked()));step=0;let t=0;
+      for(const [side,dt] of k.p.slice(0,48)){t+=Math.min(4000,dt|0);setTimeout(()=>{play(side?1:0);flash(side?padB:padA)},t+80)}}}
+  })();
+  </script>
+  <script src="/crumbs-access.js" defer></script>
+</body>
+</html>

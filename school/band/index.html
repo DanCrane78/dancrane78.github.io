@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en-GB" class="kids" data-cat="play" data-size="middle" data-look="bright">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>play one note in a band · crumbs. for children</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fff6e9">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/crumbs.css"><link rel="stylesheet" href="/children/kids.css">
+  <script>try{if(!sessionStorage.getItem('cr-kids'))sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
+  <script src="/children/pics.js"></script><script src="/children/control.js"></script><script src="/children/kids.js"></script>
+  <script src="/sounds/lib.js"></script>
+  <script src="/crumbs-samples.js"></script>
+  <script src="/studio-sounds.js"></script>
+  <style>
+    [hidden] { display: none !important; }
+    .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+    .pick .sd-big { min-height: 150px; }
+    .code { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .code input { font: 500 30px var(--k-body); letter-spacing: .2em; text-transform: lowercase; width: 8.5em; min-height: 60px; padding: 0 12px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 10px; }
+    .stat { margin: 0; font-size: 17px; }
+    .stat.warn { color: var(--brick); font-weight: 500; }
+    /* the pupil's screen */
+    .mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; flex: 1; }
+    .note { min-height: max(40svh, 220px); transition: background-color .15s; }
+    .note b { font-size: clamp(60px, 16vw, 140px); line-height: 1; font-weight: 400; font-family: var(--k-disp); }
+    .note.hit { background: var(--ink) !important; color: var(--paper); }
+    .note.rest { opacity: .55; }
+    .pats .sd-big { flex: 1 1 130px; min-height: 80px; font-size: 20px; }
+    .pats .sd-big[aria-pressed=true] { box-shadow: inset 0 0 0 6px var(--ink); }
+    .steps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+    .steps button { min-height: 64px; border: 3px solid var(--ink); background: var(--paper); cursor: pointer; touch-action: manipulation; }
+    .steps button[aria-pressed=true] { background: var(--tint); box-shadow: inset 0 0 0 7px var(--ink); }
+    .steps button.now { outline: 4px solid var(--brick); outline-offset: -4px; }
+    .voices b { font-weight: 500; font-size: 16px; }
+    /* the conductor's screen */
+    .cond { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 16px; align-items: start; }
+    .join { border: 3px solid var(--ink); padding: 12px; display: grid; gap: 8px; justify-items: center; text-align: center; }
+    .join .qr { background: #fff; padding: 8px; width: 100%; max-width: 260px; }
+    .join .qr svg { display: block; width: 100%; height: auto; }
+    .join .big { font: 500 36px var(--k-body); letter-spacing: .14em; }
+    .join p { margin: 0; font-size: 15px; }
+    .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ctl .sd-big { min-height: 72px; font-size: 22px; padding: 0 22px; }
+    .ctl .play { background: var(--ink); color: var(--paper); }
+    .ctl output { font-size: 22px; min-width: 3.2em; text-align: center; }
+    .devs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .dev { border: 3px solid var(--ink); padding: 10px; display: grid; gap: 6px; background: var(--t); }
+    .dev.hush { opacity: .55; }
+    .dev.swap { box-shadow: inset 0 0 0 5px var(--brick); }
+    .dev .n { font: 400 40px/1 var(--k-disp); }
+    .dev .row { display: flex; flex-wrap: wrap; gap: 4px; }
+    .dev button { min-height: 48px; padding: 0 10px; border: 2px solid var(--ink); background: var(--paper); font: inherit; font-size: 15px; cursor: pointer; }
+    .dev button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+    .pend { font-size: 15px; color: var(--brick); min-height: 1.4em; margin: 0; }
+    @media (max-width: 760px) { .cond { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body data-send="band">
+  <main>
+    <section id="vStart">
+      <div class="pick">
+        <button type="button" class="sd-big" id="bJoin" style="background:var(--grape)">join the band.<small>on a phone or tablet.</small></button>
+        <button type="button" class="sd-big" id="bSolo" style="background:var(--leaf)">play on my own.<small>no internet needed.</small></button>
+        <button type="button" class="sd-big" id="bCond" style="background:var(--peach)">be the conductor.<small>on the board. it needs the internet.</small></button>
+      </div>
+      <div class="code" id="codeBox" hidden><label for="code">the code on the board:</label><input id="code" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="7" aria-describedby="codeHint"><button type="button" class="sd-btn go" id="codeGo">join.</button><p class="stat" id="codeHint">six letters and numbers, or scan the code on the board.</p></div>
+    </section>
+
+    <section id="vPhone" hidden>
+      <p class="stat" id="pStat" aria-live="polite"></p>
+      <div class="mine">
+        <button type="button" class="sd-big note" id="note"><b id="noteN">1</b><span id="noteT">your note.</span></button>
+        <div class="sd-row pats" id="pats" role="group" aria-label="keep it going" hidden>
+          <button type="button" class="sd-big" data-pat="0" aria-pressed="true">just when i tap.</button>
+          <button type="button" class="sd-big" data-pat="1" aria-pressed="false">on every beat.</button>
+          <button type="button" class="sd-big" data-pat="2" aria-pressed="false">every other beat.</button>
+          <button type="button" class="sd-big" data-pat="3" aria-pressed="false">off the beat.</button>
+        </div>
+        <div class="steps" id="steps" role="group" aria-label="your own rhythm: eight beats" hidden></div>
+        <div class="sd-row" id="soloRow" hidden><button type="button" class="sd-btn go" id="soloGo">start the beat.</button></div>
+        <div class="sd-row voices" role="group" aria-label="your sound"><b>sound:</b><button type="button" data-v="0" aria-pressed="true">marimba</button><button type="button" data-v="1" aria-pressed="false">bells</button><button type="button" data-v="2" aria-pressed="false">flute</button><button type="button" data-v="3" aria-pressed="false">voices</button></div>
+      </div>
+    </section>
+
+    <section id="vCond" hidden>
+      <div class="cond">
+        <div style="display:grid;gap:14px">
+          <div class="ctl"><button type="button" class="sd-big play" id="cPlay">start the beat.</button>
+            <button type="button" class="sd-btn" id="slower" aria-label="slower">− slower</button><output id="bpmO" aria-live="polite">90</output><button type="button" class="sd-btn" id="faster" aria-label="faster">faster +</button></div>
+          <div class="ctl" role="group" aria-label="the chords"><b>chords:</b><button type="button" class="sd-btn" data-pr="0">stay home</button><button type="button" class="sd-btn" data-pr="1">move around</button><button type="button" class="sd-btn" data-pr="2">two chords</button><button type="button" class="sd-btn" id="boardBeat" aria-pressed="true">the beat on this screen</button></div>
+          <p class="pend" id="pend" aria-live="polite"></p>
+          <p class="stat" id="cStat"></p>
+          <ul class="devs" id="devs" aria-label="the band"></ul>
+          <p class="stat">press swap on two devices to swap their notes. quiet rests one device. every change lands on the next bar.</p>
+        </div>
+        <div class="join"><p>scan to join.</p><div class="qr" id="qr" role="img" aria-label="a code to scan to join"></div><span class="big" id="cCode"></span><p id="cLink"></p><button type="button" class="sd-btn" id="newRoom">a new room.</button></div>
+      </div>
+    </section>
+  </main>
+  <script src="/school/send.js"></script>
+  <script>
+  (function(){
+    const S=window.SEND,SND=window.dcSounds,$=S.$,$$=S.$$;
+    const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),Q=new URLSearchParams(location.search);
+    const RELAY=LOCAL&&/^wss?:\/\//.test(Q.get('relay')||'')?Q.get('relay'):'wss://backline-relay.dan-85a.workers.dev/e/';
+    const ABC='abcdefghjkmnpqrstuvwxyz23456789',CODE_RE=/^[a-hj-km-np-z2-9]{6}$/;
+    const newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>ABC[x%ABC.length]).join('');
+    const spaced=c=>c.slice(0,3)+' '+c.slice(3);
+    const SLOT=['var(--peach)','var(--leaf)','var(--grape)','var(--berry)','var(--sky)','var(--sun)','var(--peach)','var(--leaf)','var(--grape)'];
+    /* the chords: every note is a note of the chord playing now, so nothing is ever wrong */
+    const PR=[[0],[0,7,9,5],[0,5]],VOX=['marimba','musicbox','flute','ooh'];
+    const triad=r=>r===9||r===2||r===4?[0,3,7]:[0,4,7];
+    function midiFor(n,st,bar){const pr=PR[st&&st.pr|0]||PR[0],r=pr[((bar%pr.length)+pr.length)%pr.length],i=((n-1)%9+9)%9,tr=triad(r);return 48+(st?st.root|0:0)+r+tr[i%3]+12*Math.floor(i/3)}
+
+    /* ---------- the shared clock and the timeline: the same as ensemble ---------- */
+    const local=()=>performance.timeOrigin+performance.now();let offset=0,syncs=[];const now=()=>local()+offset;
+    function gotPong(m){const r=local(),rtt=r-m.c;if(rtt<0||rtt>5000)return;syncs.push({rtt,off:m.s-(m.c+r)/2});if(syncs.length>20)syncs.shift();
+      const best=syncs.slice().sort((a,b)=>a.rtt-b.rtt).slice(0,3).map(x=>x.off).sort((a,b)=>a-b);offset=best[Math.floor(best.length/2)]}
+    let pingT=0;function pinging(send){clearTimeout(pingT);let n=0;const go=()=>{send({t:'ping',c:local()});n++;pingT=setTimeout(go,n<12?120:n<20?1000:5000)};go()}
+    const barMs=bpm=>240000/bpm;
+    function stateAt(sts,b){let s=null;for(const x of sts)if(x.at<=b)s=x;return s||sts[0]}
+    function barStart(sts,b){const s=stateAt(sts,b);return s.ts+(b-s.at)*barMs(s.bpm)}
+    function barNow(sts,T){if(!sts.length)return-1;let s=sts[0];for(const x of sts)if(x.ts<=T)s=x;if(T<s.ts)return s.at-1;return s.at+Math.floor((T-s.ts)/barMs(s.bpm))}
+    function nextBar(sts,T,margin){if(!sts.length)return 0;let b=barNow(sts,T)+1;while(barStart(sts,b)-T<margin)b++;return b}
+    function addState(sts,s){const i=sts.findIndex(x=>x.at===s.at);if(i>=0){if(sts[i].n>s.n)return false;sts[i]=s}else{sts.push(s);sts.sort((a,b)=>a.at-b.at)}return true}
+    let map=null;
+    function ctxAt(c,T){const o=c.getOutputTimestamp&&c.getOutputTimestamp();let d;
+      if(o&&o.contextTime>0&&o.performanceTime>0)d=o.contextTime-(performance.timeOrigin+o.performanceTime+offset)/1000;else d=c.currentTime-(c.outputLatency||c.baseLatency||0)-now()/1000;
+      map=map==null||Math.abs(d-map)>.05?d:map+(d-map)*.05;return T/1000+map}
+    function link(role,code,on){let ws=null,tries=0,closed=false,rt=0;const L={up:false,send(m){if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))},close(){closed=true;clearTimeout(rt);clearTimeout(pingT);if(ws)try{ws.close()}catch(e){}}};
+      function go(){if(closed)return;if(navigator.onLine===false){on.status('offline');rt=setTimeout(go,2000);return}
+        on.status('connecting');try{ws=new WebSocket(RELAY+code+(role==='conductor'?'?role=conductor':''))}catch(e){rt=setTimeout(go,2000);return}
+        ws.onopen=()=>{tries=0;L.up=true;syncs=[];pinging(L.send);on.status('up')};
+        ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t==='pong')return gotPong(m);on.msg(m)};
+        ws.onclose=e=>{L.up=false;clearTimeout(pingT);if(closed)return;if(e.code===4001){closed=true;on.status('kicked');return}if(e.code===4000){closed=true;on.status('taken');return}
+          on.status(navigator.onLine===false?'offline':'connecting');rt=setTimeout(go,Math.min(8000,500*2**tries++))}}
+      addEventListener('online',()=>{if(!L.up&&!closed){clearTimeout(rt);go()}});go();return L}
+    function show(v){for(const [id,m] of [['#vStart','start'],['#vPhone','phone'],['#vCond','cond']])$(id).hidden=m!==v;S.scan.start()}
+
+    /* ================= the pupil's screen ================= */
+    const PATS=[[0,0,0,0,0,0,0,0],[1,0,1,0,1,0,1,0],[1,0,0,0,1,0,0,0],[0,1,0,1,0,1,0,1]];
+    let shownSt=null,P=null,solo=false,myId=0,myN=1,pendN=null,hasCond=false,states=[],pat=0,steps=[1,0,0,1,0,0,1,0],voice=0,lvl=0,lastSch=0,phoneT=0,ti=0,code='';
+    let K=0;try{K=+sessionStorage.getItem('school-band-k')||0}catch(e){}if(!K){K=1+Math.floor(Math.random()*2147483646);try{sessionStorage.setItem('school-band-k',String(K))}catch(e){}}
+    const loopPat=()=>lvl>=2&&pat===4?steps:PATS[pat]||PATS[0];
+    const T=()=>solo?local():now();
+    function curSt(){if(!states.length)return null;return stateAt(states,Math.max(0,barNow(states,T())))}
+    const hushed=st=>!!(st&&st.hush&&myId&&st.hush.indexOf(myId)>=0);
+    function paintNote(){const st=curSt();$('#noteN').textContent=String(myN);$('#note').style.backgroundColor=SLOT[(myN-1)%9];document.documentElement.style.setProperty('--tint',SLOT[(myN-1)%9]);
+      const rest=hushed(st);$('#note').classList.toggle('rest',rest);$('#noteT').textContent=rest?'rest for now.':pendN?'your note changes on the next bar.':'your note.';
+      $('#note').setAttribute('aria-label','your note, number '+myN+(rest?'. rest for now.':''))}
+    function sound(t,vel){const {c,out}=S.audio(),st=curSt(),bar=st?Math.max(0,barNow(states,T())):0,m=midiFor(myN,st,bar);SND.lead(c,out,VOX[voice],t,t+(voice>=2?.6:.45),m,vel||.75)}
+    function tapNote(){const st=curSt();if(hushed(st)){S.say('rest for now. the conductor brings you back.');return}const {c}=S.audio();sound(c.currentTime+.005);
+      const el=$('#note');el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),120);S.win(1)}
+    function hi(){if(!P||!hasCond)return;const at=Math.max(0,nextBar(states,now(),200));P.send({t:'hi',part:'tune',k:K,v:voice,p:loopPat().concat([myN&255]),at})}
+    function sendPat(){if(!P||!hasCond)return;const at=Math.max(0,nextBar(states,now(),200));P.send({t:'pat',at,v:voice,p:loopPat().concat([myN&255])})}
+    function pStat(s){const el=$('#pStat');el.classList.toggle('warn',s!=='up'&&!solo);
+      el.textContent=solo?'on your own. press start the beat to keep your note going.':s==='offline'?'no internet here. you can still tap your note.':s==='connecting'?'joining room '+spaced(code)+'…':s==='kicked'?'the conductor took this device out. it can join again with the code.':s==='taken'?'':hasCond?'in the band, room '+spaced(code)+'. tap your note when you like.':'in room '+spaced(code)+'. waiting for the conductor.'}
+    function phoneMsg(m){
+      if(m.t==='peers'){if(m.id)myId=m.id;const was=hasCond;hasCond=!!m.c;if(hasCond&&(!was||m.id))hi();pStat('up');return}
+      if(m.t==='who'){hi();return}
+      if(m.t==='you'){const n=Math.max(1,Math.min(99,m.n|0));const st=curSt();if(st&&st.play){pendN={n,at:nextBar(states,now(),60)}}else{myN=n;pendN=null}paintNote();return}
+      if(m.t==='st'){const s={n:m.n,at:m.at,ts:m.ts,bpm:m.bpm,root:m.root|0,pr:m.pr|0,play:m.play|0,hush:m.hush||[]};addState(states,s);const live=stateAt(states,Math.max(0,barNow(states,now())));states=states.filter(x=>x.at>=live.at);paintNote();return}}
+    /* the loop: a note on each step of the pattern, in time with the board's bars */
+    function phoneTick(){if(!states.length)return;const {c}=S.audio(),t=T(),st0=stateAt(states,Math.max(0,barNow(states,t)));
+      if(pendN&&barNow(states,t)>=pendN.at){myN=pendN.n;pendN=null;paintNote()}
+      if(st0!==shownSt){shownSt=st0;paintNote()}
+      const hz=t+150,from=Math.max(lastSch,t-20);let b=Math.max(0,barNow(states,from));
+      for(let k=0;k<3;k++,b++){const st=stateAt(states,b),bs=barStart(states,b),ms=barMs(st.bpm)/8;if(bs>hz)break;
+        for(let j=0;j<8;j++){const tm=bs+j*ms;if(tm<=from||tm>hz)continue;lastSch=Math.max(lastSch,tm);const p=loopPat();
+          if(st.play&&p[j]&&!hushed(st)&&lvl>=1){const when=solo?c.currentTime+(tm-t)/1000:ctxAt(c,tm);if(when>c.currentTime-.01){const bar=b;const m=midiFor(pendN&&b>=pendN.at?pendN.n:myN,st,bar);SND.lead(c,S.audio().out,VOX[voice],Math.max(c.currentTime,when),Math.max(c.currentTime,when)+.4,m,.6);
+            const jj=j;setTimeout(()=>{$('#note').classList.add('hit');setTimeout(()=>$('#note').classList.remove('hit'),90);$$('#steps button').forEach((x,i)=>x.classList.toggle('now',i===jj))},Math.max(0,(when-c.currentTime)*1000))}}}}
+      if(!st0.play)$$('#steps button.now').forEach(x=>x.classList.remove('now'))}
+    function paintSteps(){$('#steps').innerHTML=steps.map((v,i)=>'<button type="button" aria-pressed="'+!!v+'" aria-label="beat '+(i+1)+'"></button>').join('');
+      $$('#steps button').forEach((b,i)=>b.onclick=()=>{steps[i]=steps[i]?0:1;pat=4;b.setAttribute('aria-pressed',String(!!steps[i]));$$('[data-pat]').forEach(x=>x.setAttribute('aria-pressed','false'));sendPat();if(steps[i]){const {c}=S.audio();sound(c.currentTime+.01,.6)}})}
+    function startPhone(c0,isSolo){solo=!!isSolo;code=c0;show('phone');paintNote();paintSteps();clearInterval(phoneT);phoneT=setInterval(phoneTick,25);
+      if(solo){$('#soloRow').hidden=false;states=[];pStat('up');return}
+      $('#soloRow').hidden=true;P=link('phone',code,{status:pStat,msg:phoneMsg});if(location.hash!=='#join='+code)history.replaceState(null,'','#join='+code)}
+    S.press($('#note'),tapNote);
+    S.keys({any:()=>{if(!$('#vPhone').hidden)tapNote()},claim:false});
+    $$('[data-pat]').forEach(b=>S.press(b,()=>{pat=+b.dataset.pat;$$('[data-pat]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));sendPat();S.say(b.textContent)}));
+    $$('[data-v]').forEach(b=>b.onclick=()=>{voice=+b.dataset.v;$$('[data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));sendPat();const {c}=S.audio();sound(c.currentTime+.01)});
+    $('#soloGo').onclick=()=>{if(states.length&&states[states.length-1].play){states=[];$('#soloGo').textContent='start the beat.';return}
+      const t=local();states=[{n:1,at:0,ts:t+300,bpm:90,root:0,pr:1,play:1,hush:[]}];lastSch=0;$('#soloGo').textContent='stop the beat.';if(lvl<1)S.say('your note plays on the beat from level 2. tap it for now.')};
+
+    /* ================= the conductor's screen ================= */
+    const CK='school-band';let CS={code:'',bpm:90,pr:0,n:0,tl:[],nums:{},beat:1};
+    try{const o=JSON.parse(localStorage.getItem(CK)||'null');if(o&&typeof o==='object')CS=Object.assign(CS,o)}catch(e){}
+    const csave=()=>{try{localStorage.setItem(CK,JSON.stringify(CS))}catch(e){}};
+    let C=null,condT=0,cSch=0,swapA=null;const phones=new Map();
+    const joinUrl=c=>location.origin+'/school/band/#join='+c;
+    function qr(el,text){const draw=()=>{try{const q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){el.textContent=text}};
+      if(window.qrcode)draw();else{const s=document.createElement('script');s.src='/school/qrcode.js';s.onload=draw;document.head.append(s)}}
+    function curState(){return CS.tl.length?CS.tl[CS.tl.length-1]:null}
+    function change(o){const Tn=now(),s0=curState(),playing=!!(s0&&s0.play);const at=nextBar(CS.tl,Tn,350);let ts=CS.tl.length?barStart(CS.tl.filter(x=>x.at<at),at):Tn+1200;
+      if(o.play&&!playing)ts=Tn+1200;
+      const s={t:'st',n:++CS.n,at:o.play&&!playing&&!CS.tl.length?0:at,ts:Math.round(ts),bpm:CS.bpm,root:0,mi:0,pr:CS.pr,play:o.play==null?(playing?1:0):o.play,mute:[0,0,0,0,0],solo:[0,0,0,0,0],hush:[...phones.values()].filter(p=>p.hush).map(p=>p.id).slice(0,32)};
+      addState(CS.tl,s);const live=stateAt(CS.tl,barNow(CS.tl,Tn));CS.tl=CS.tl.filter(x=>x.at>=live.at);csave();if(C)C.send(s);paintCond();
+      $('#pend').textContent=o.play&&!playing?'everyone starts in a moment…':o.play===0&&playing?'everyone stops at the end of this bar.':'that lands on the next bar.';setTimeout(()=>{$('#pend').textContent=''},Math.max(1500,ts-Tn+400))}
+    function paintCond(){const s=curState(),playing=!!(s&&s.play);$('#cPlay').textContent=playing?'stop the beat.':'start the beat.';$('#bpmO').textContent=String(CS.bpm);
+      $$('[data-pr]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pr===CS.pr)));$('#boardBeat').setAttribute('aria-pressed',String(!!CS.beat))}
+    function cStat(s){const n=[...phones.values()].filter(p=>p.on).length,el=$('#cStat');el.classList.toggle('warn',s!=='up');
+      el.textContent=s==='offline'?'this screen is offline, so devices can\'t join. the band needs the internet to join.':s==='connecting'?'opening the room…':s==='taken'?'another screen opened this room, so it\'s the conductor now.':n?(n===1?'one device is':n+' devices are')+' in the band. up to 32 can join.':'the room is open. waiting for the first device.'}
+    function freeN(){const used=new Set([...phones.values()].filter(p=>p.on).map(p=>p.n));let n=1;while(used.has(n)&&n<99)n++;return n}
+    function paintDevs(){const ul=$('#devs');ul.innerHTML='';[...phones.values()].filter(p=>p.on).sort((a,b)=>a.n-b.n).forEach(p=>{const li=document.createElement('li');li.className='dev'+(p.hush?' hush':'')+(swapA===p.id?' swap':'');li.style.setProperty('--t',SLOT[(p.n-1)%9]);
+      li.innerHTML='<span class="n">'+p.n+'.</span><span>note '+p.n+(p.pat?', '+(['taps','every beat','every other','off the beat'][p.pat]||'its own rhythm'):'')+'</span><div class="row"><button type="button" data-a="hush" aria-pressed="'+!!p.hush+'">quiet</button><button type="button" data-a="swap" aria-pressed="'+(swapA===p.id)+'">swap</button><button type="button" data-a="out">take out</button></div>';
+      li.querySelector('[data-a=hush]').onclick=()=>{p.hush=!p.hush;change({});paintDevs()};
+      li.querySelector('[data-a=swap]').onclick=()=>{if(swapA==null||swapA===p.id){swapA=swapA===p.id?null:p.id;paintDevs();if(swapA)S.say('now press swap on the other device.');return}
+        const q=phones.get(swapA);swapA=null;if(q){const a=p.n;p.n=q.n;q.n=a;CS.nums[p.k]=p.n;CS.nums[q.k]=q.n;csave();C.send({t:'you',to:p.id,n:p.n});C.send({t:'you',to:q.id,n:q.n});S.say('notes '+q.n+' and '+p.n+' swap on the next bar.')}paintDevs()};
+      li.querySelector('[data-a=out]').onclick=()=>{C.send({t:'kick',to:p.id});p.on=false;paintDevs();cStat('up')};ul.append(li)})}
+    function condMsg(m){const ph=m.from?phones.get(m.from):null;
+      if(m.t==='room'){for(const id of m.ids)if(!phones.has(id))phones.set(id,{id,on:false});C.send({t:'who'});return}
+      if(m.t==='join'){phones.set(m.id,{id:m.id,on:false});return}
+      if(m.t==='left'||(m.t==='bye'&&ph)){const p=phones.get(m.id||m.from);if(p)p.on=false;phones.delete(m.id||m.from);paintDevs();cStat('up');return}
+      if(m.t==='hi'){const p=ph||{id:m.from};phones.set(m.from,p);if(!p.on){p.on=true;const kept=CS.nums[m.k];p.n=kept&&![...phones.values()].some(x=>x!==p&&x.on&&x.n===kept)?kept:freeN()}
+        p.k=m.k;p.pat=patKind(m.p);CS.nums[m.k]=p.n;const ks=Object.keys(CS.nums);if(ks.length>64)CS.nums=Object.fromEntries(ks.slice(-64).map(x=>[x,CS.nums[x]]));csave();
+        C.send({t:'you',to:m.from,n:p.n});const Tn=now();for(const s of CS.tl)if(s===stateAt(CS.tl,barNow(CS.tl,Tn))||s.ts>Tn)C.send({...s,to:m.from});paintDevs();cStat('up');return}
+      if(m.t==='pat'&&ph){ph.pat=patKind(m.p);paintDevs()}}
+    function patKind(p){if(!Array.isArray(p))return 0;const s=p.slice(0,8).join('');const i=PATS.findIndex(x=>x.join('')===s);return i>=0?i:4}
+    /* the board plays a soft beat, so the room can hear the tempo */
+    function condTick(){if(!CS.tl.length||!CS.beat)return;const {c,out}=S.audio(),t=now(),hz=t+150,from=Math.max(cSch,t-20);let b=Math.max(0,barNow(CS.tl,from));
+      for(let k=0;k<3;k++,b++){const st=stateAt(CS.tl,b),bs=barStart(CS.tl,b),ms=barMs(st.bpm)/8;if(bs>hz)break;
+        for(let j=0;j<8;j++){const tm=bs+j*ms;if(tm<=from||tm>hz)continue;cSch=Math.max(cSch,tm);if(!st.play)continue;const w=Math.max(c.currentTime,ctxAt(c,tm));
+          if(j%4===0)SND.drum(c,out,'bd',w,.6);if(j===2||j===6)SND.drum(c,out,'rs',w,.3);SND.drum(c,out,'ch',w,.18);
+          if(j===0){const pr=PR[st.pr|0]||PR[0],r=pr[b%pr.length];SND.pad(c,out,w,w+barMs(st.bpm)/1000-.05,triad(r).map(x=>x+48+r),.32,.35)}}}}
+    function startCond(fresh){if(fresh||!CODE_RE.test(CS.code)){CS.code=newCode();CS.tl=[];CS.n=0;CS.nums={}}
+      if(CS.tl.length&&local()-barStart(CS.tl,barNow(CS.tl,local()))>6*3600e3)CS.tl=[];csave();show('cond');if(C)C.close();phones.clear();
+      $('#cCode').textContent=spaced(CS.code);$('#cLink').textContent=location.host+'/school/band/';qr($('#qr'),joinUrl(CS.code));paintCond();paintDevs();
+      C=link('conductor',CS.code,{status:cStat,msg:condMsg});clearInterval(condT);condT=setInterval(condTick,25);S.audio();if(location.hash)history.replaceState(null,'',location.pathname)}
+    S.press($('#cPlay'),()=>{const s=curState();change({play:s&&s.play?0:1})},{guard:false});
+    $('#slower').onclick=()=>{CS.bpm=Math.max(60,CS.bpm-5);change({})};$('#faster').onclick=()=>{CS.bpm=Math.min(140,CS.bpm+5);change({})};
+    $$('[data-pr]').forEach(b=>b.onclick=()=>{CS.pr=+b.dataset.pr;change({})});
+    $('#boardBeat').onclick=()=>{CS.beat=CS.beat?0:1;csave();paintCond()};
+    $('#newRoom').onclick=()=>startCond(true);
+
+    /* ================= the start ================= */
+    S.press($('#bJoin'),()=>{$('#codeBox').hidden=false;$('#code').focus()});
+    S.press($('#bSolo'),()=>startPhone('',true));
+    S.press($('#bCond'),()=>startCond(false));
+    const goCode=()=>{const v=$('#code').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(!CODE_RE.test(v)){$('#codeHint').textContent='that code isn\'t quite right. it\'s six letters and numbers, on the board.';$('#codeHint').classList.add('warn');return}startPhone(v,false)};
+    $('#codeGo').onclick=goCode;$('#code').addEventListener('keydown',e=>{if(e.key==='Enter')goCode()});
+    S.onLevel(i=>{lvl=i;$('#pats').hidden=i<1;$('#steps').hidden=i<2;if(i<1)pat=0;sendPat();S.instruct(i===0?'tap your note.':i===1?'keep it going.':'make a rhythm.')});
+    /* keep my song: your part (the note, the sound and the rhythm) to play on your own at home */
+    S.keepable(()=>({v:1,n:myN,s:voice,p:pat,r:steps.join('')}));
+    const jm=/#join=([a-z0-9]{6})/.exec(location.hash),k=S.kept();
+    if(jm&&CODE_RE.test(jm[1]))startPhone(jm[1],false);
+    else if(k){myN=Math.max(1,Math.min(9,k.n|0||1));voice=Math.max(0,Math.min(3,k.s|0));pat=Math.max(0,Math.min(4,k.p|0));if(/^[01]{8}$/.test(k.r||''))steps=k.r.split('').map(Number);
+      startPhone('',true);$$('[data-v]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.v===voice)));$$('[data-pat]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.pat===pat)));S.say('your part is back. press start the beat.')}
+  })();
+  </script>
+  <script src="/crumbs-access.js" defer></script>
+</body>
+</html>

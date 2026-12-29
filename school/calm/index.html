@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-GB" class="kids" data-cat="play" data-size="middle" data-look="bright">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>listen to a calm loop · crumbs. for children</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fff6e9">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/crumbs.css"><link rel="stylesheet" href="/children/kids.css">
+  <script>try{if(!sessionStorage.getItem('cr-kids'))sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
+  <script src="/children/pics.js"></script><script src="/children/control.js"></script><script src="/children/kids.js"></script>
+  <script src="/sounds/lib.js"></script>
+  <script src="/crumbs-samples.js"></script>
+  <script src="/studio-sounds.js"></script>
+  <style>
+    .wrap { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .go { min-height: max(34svh, 200px); background: var(--tint); position: relative; overflow: hidden; }
+    .go .dot { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; max-width: 300px; transform: translate(-50%, -50%) scale(.7); border-radius: 50%; background: rgba(232, 226, 216, .45); pointer-events: none; }
+    .go.on .dot { animation: breathe 8s ease-in-out infinite; }
+    @keyframes breathe { 50% { transform: translate(-50%, -50%) scale(1); } }
+    html.cr-still .go .dot { animation: none !important; }
+    .go span, .go small { position: relative; pointer-events: none; }
+    .moods .sd-big { min-height: 88px; flex: 1 1 140px; font-size: 22px; }
+    .moods .sd-big[aria-pressed=true] { box-shadow: inset 0 0 0 5px var(--ink); }
+    .row2 b { font-weight: 500; font-size: 16px; }
+    .bell { min-height: 100px; background: var(--sun); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body data-send="calm">
+  <main>
+    <div class="wrap">
+      <button type="button" class="sd-big go" id="go"><span class="dot sd-anim" aria-hidden="true"></span><span id="goT">start.</span><small id="goS">slow and soft. it fades in.</small></button>
+      <div class="sd-row moods" id="moods" role="group" aria-label="the colour of the music" hidden>
+        <button type="button" class="sd-big" data-m="0" style="background:var(--sky)" aria-pressed="true">green.<small>warm and still.</small></button>
+        <button type="button" class="sd-big" data-m="1" style="background:var(--grape)" aria-pressed="false">purple.<small>rain on a window.</small></button>
+        <button type="button" class="sd-big" data-m="2" style="background:var(--sun)" aria-pressed="false">peach.<small>stars, high and far.</small></button>
+      </div>
+      <button type="button" class="sd-big bell" id="bell" hidden>add a bell.<small>a soft note that fits.</small></button>
+      <div class="sd-row row2" role="group" aria-label="stop by itself after"><b>stop by itself after:</b><button type="button" data-end="2" aria-pressed="false">2 minutes</button><button type="button" data-end="5" aria-pressed="true">5 minutes</button><button type="button" data-end="10" aria-pressed="false">10 minutes</button><button type="button" data-end="0" aria-pressed="false">never</button></div>
+      <div class="sd-row row2" role="group" aria-label="the screen"><b>screen:</b><button type="button" id="soft" aria-pressed="false">low contrast</button><button type="button" id="still" aria-pressed="false">no movement</button></div>
+    </div>
+  </main>
+  <script src="/school/send.js"></script>
+  <script>
+  (function(){
+    const S=window.SEND,SND=window.dcSounds,$=S.$,$$=S.$$;
+    /* three slow loops. no drums, slow attacks, nothing sharp: the high end is rolled off so it's kind through ear defenders */
+    const MOODS=[{ch:[[48,55,64,67],[45,52,60,64],[41,48,57,64],[48,55,64,67]],bell:[72,74,76,79,81],bpm:52,rain:0},
+      {ch:[[45,52,57,64],[41,48,57,60],[48,55,60,64],[43,50,55,62]],bell:[69,72,74,76,79],bpm:50,rain:1},
+      {ch:[[53,60,64,69],[50,57,60,65],[55,62,65,71],[48,55,60,64]],bell:[81,84,86,88,91],bpm:48,rain:0}];
+    let mood=0,on=false,t0=0,timer=0,next=0,bar=0,endMin=5,endAt=0,bus=null,rainN=null,listened=0,lastTick=0,bi=0;
+    function chain(){const {c,out}=S.audio();if(bus)return bus;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.Q.value=.5;
+      const g=c.createGain();g.gain.value=0;lp.connect(g);g.connect(out);bus={lp,g,c};return bus}
+    function rain(onn){const {c}=chain();if(onn&&!rainN){const src=c.createBufferSource();src.buffer=SND.noise(c);src.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=.6;const g=c.createGain();g.gain.value=.05;src.connect(bp);bp.connect(g);g.connect(bus.lp);src.start();rainN={src,g}}
+      if(!onn&&rainN){const r=rainN;rainN=null;r.g.gain.setTargetAtTime(0,c.currentTime,.8);setTimeout(()=>{try{r.src.stop()}catch(e){}},4000)}}
+    function tick(){const {c,lp}=chain(),M=MOODS[mood],barLen=4*60/M.bpm;
+      while(next<c.currentTime+.3){const ch=M.ch[bar%4];SND.pad(c,lp,next,next+barLen+.6,ch,.42,.18);
+        for(let q=0;q<4;q++)if((bar*4+q)%3===0)SND.lead(c,lp,'musicbox',next+q*barLen/4,next+q*barLen/4+1.6,M.bell[(bar+q)%5],.22);
+        next+=barLen;bar++}
+      const now=performance.now();if(now-lastTick>1000){listened+=(now-lastTick)/1000;lastTick=now;if(listened>=60){listened-=60;S.win(1)}}
+      if(endAt&&Date.now()>endAt)stop(true)}
+    function start(){if(on)return;const {c,g}=chain();on=true;bar=0;next=c.currentTime+.1;lastTick=performance.now();
+      g.gain.cancelScheduledValues(c.currentTime);g.gain.setValueAtTime(g.gain.value,c.currentTime);g.gain.linearRampToValueAtTime(.6,c.currentTime+6);
+      rain(!!MOODS[mood].rain);tick();timer=setInterval(tick,100);endAt=endMin?Date.now()+endMin*60000:0;
+      $('#go').classList.add('on');$('#goT').textContent='stop.';$('#goS').textContent='press anything to stop.';S.instruct('press to stop.');S.say('it\'s starting, slowly.',false)}
+    function stop(fade){if(!on)return;on=false;clearInterval(timer);const {c,g}=chain();g.gain.cancelScheduledValues(c.currentTime);g.gain.setValueAtTime(g.gain.value,c.currentTime);g.gain.linearRampToValueAtTime(0,c.currentTime+(fade?8:.6));rain(false);
+      $('#go').classList.remove('on');$('#goT').textContent='start.';$('#goS').textContent='slow and soft. it fades in.';S.instruct('press to start.');S.say(fade?'the music has stopped by itself.':'stopped.',false)}
+    S.press($('#go'),()=>on?stop():start(),{guard:false});
+    /* every key stops it. space or enter starts it again */
+    addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('dialog'))return;if(on&&!/^(Tab|Shift)$/.test(e.key)){e.preventDefault();stop()}else if(!on&&(e.key===' '||e.key==='Enter')&&!(e.target.matches&&e.target.matches('button'))){e.preventDefault();start()}},true);
+    $$('[data-m]').forEach(b=>S.press(b,()=>{mood=+b.dataset.m;$$('[data-m]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.documentElement.style.setProperty('--tint',b.style.background);if(on)rain(!!MOODS[mood].rain);S.say(b.firstChild.textContent)}));
+    S.press($('#bell'),()=>{const {c,lp}=chain(),M=MOODS[mood];if(!on)start();const t=c.currentTime+.02;SND.lead(c,lp,'musicbox',t,t+2,M.bell[bi++%5],.3)});
+    $$('[data-end]').forEach(b=>b.onclick=()=>{endMin=+b.dataset.end;$$('[data-end]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));endAt=on&&endMin?Date.now()+endMin*60000:0;S.say(endMin?'it stops by itself after '+endMin+' minutes.':'it plays until you stop it.')});
+    const paintScr=()=>{$('#soft').setAttribute('aria-pressed',String(kids.look()==='calm'));$('#still').setAttribute('aria-pressed',String(document.documentElement.classList.contains('cr-still')))};
+    $('#soft').onclick=()=>{kids.S.look=kids.look()==='calm'?'':'calm';kids.save();kids.apply();paintScr()};
+    $('#still').onclick=()=>{const v=!document.documentElement.classList.contains('cr-still');document.documentElement.classList.toggle('cr-still',v);try{const o=JSON.parse(localStorage.getItem('cr-access')||'{}');o.still=v;localStorage.setItem('cr-access',JSON.stringify(o))}catch(e){}paintScr()};
+    setTimeout(paintScr,50);
+    S.onLevel(i=>{$('#moods').hidden=i<1;$('#bell').hidden=i<2});
+    S.keepable(()=>({v:1,m:mood}));
+    const k=S.kept();if(k&&MOODS[k.m|0]){mood=k.m|0;const b=$('[data-m="'+mood+'"]');$$('[data-m]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.documentElement.style.setProperty('--tint',b.style.background)}
+  })();
+  </script>
+  <script src="/crumbs-access.js" defer></script>
+</body>
+</html>

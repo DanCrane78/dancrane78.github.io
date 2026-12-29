@@ -475,7 +475,7 @@ function drawMini(cv,part,pat,step){const g=cv.getContext('2d'),W=cv.width,H=cv.
   else if(part==='bass'||part==='tune')g.fillRect(i*cw+1,(rows-x)*rh+1,cw-2,rh-2);else g.fillRect(i*cw+1,1,cw-2,H-2)}}
 /* conductor controls */
 $('#cPlay').onclick=()=>{const s=curState();change({play:s&&s.play?0:1})};
-const setBpm=b=>{CS.bpm=clamp(Math.round(b),50,180);change({})};
+const setBpm=b=>{CS.bpm=clamp(Math.round(b),50,window.schoolTempoMax||180);change({})};
 $('#tDn').onclick=()=>setBpm(CS.bpm-2);$('#tUp').onclick=()=>setBpm(CS.bpm+2);
 let taps=[];$('#tTap').onclick=()=>{const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);if(taps.length>5)taps.shift();if(taps.length>=3)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))};
 $('#kDn').onclick=()=>{CS.root=(CS.root+11)%12;change({})};$('#kUp').onclick=()=>{CS.root=(CS.root+1)%12;change({})};
