@@ -122,6 +122,11 @@ cards:async({t,base,phone})=>{await each([['postcard','#pcStory'],['tape','#tpCa
    for(let i=0;i<20;i++){await sleep(300);const b=p.locator('.cr-sheet .cr-keep');if(await b.count()){await b.evaluate(e=>e.click());break}}const d=await dl;S.push(d?d.suggestedFilename().replace(/\d+/g,'#'):'none');
    if(skin&&n==='postcard'){await p.locator('#pcSave').evaluate(e=>e.click());await sleep(700);t('a postcard kept on the device never asks',!await p.locator('.k-gate').count())}await cx.close()}t(n+' story card: a picture comes out of both',S[0]===S[1]&&/\.(png|jpe?g)$/.test(S[1]),S)})},
 
+/* released: found from the crumbs page and by search engines */
+front:async({t,base,phone})=>{const cx=(await phone()).context(),p=await cx.newPage();await p.goto(base+'/crumbs/');const a=p.locator('main a[href="/children/"]');t('the crumbs page links to it',await a.count()===1);const b=await a.boundingBox();t('and it fits the phone',b.height>=44&&b.x>=0&&b.x+b.width<=390,b);await a.click();await p.waitForURL('**/children/');t('it opens in the children\'s look',await p.evaluate(()=>sessionStorage.getItem('cr-kids')==='1'));
+ await p.locator('a[href="/greysunday/"]').first().click();await p.waitForURL('**/greysunday/');await sleep(900);t('and the tools follow',await p.evaluate(()=>!!window.kids));await p.goto(base+'/crumbs/');await sleep(300);await p.goto(base+'/children/play/');const r=[];for(const u of ['/children/','/children/play/'])r.push(await p.evaluate(async u=>/noindex/.test(await(await fetch(u)).text()),u));t('search engines may list it',!r.some(Boolean),r);
+ const map=await p.evaluate(async()=>(await fetch('/sitemap.xml')).text());t('it\'s in the sitemap',/\/children\/</.test(map)&&/\/children\/play\/</.test(map))},
+
 /* what the first phone test found (december 2026): each one here so it can't come back */
 phonefix:async({t,base,phone})=>{
  /* an iphone's rule, copied: no microphone while the page says it only plays sound */
