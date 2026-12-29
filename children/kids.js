@@ -328,5 +328,6 @@ apply();
 if(T[TOOL]){
  /* no visit counting on a child's page: only this site's own scripts may run. (the parser is still in <head>, so this lands in time) */
  if(document.readyState==='loading')document.write('<script src="/children/icons.js"><\/script>'+(TOOL in RHYMES?'<script src="/children/rhymes.js"><\/script>':'')+'<meta http-equiv="Content-Security-Policy" content="script-src \'self\' \'unsafe-inline\' \'unsafe-eval\' blob: data:; worker-src \'self\' blob: data:">');
- ready(()=>tool(T[TOOL]))}
+ /* the child icon in the tab and on the home screen, not the original's */
+ ready(()=>{for(const l of document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon],link[rel=manifest]'))l.href='/children/'+(l.rel==='manifest'?'app.webmanifest':l.rel!=='icon'?'icon-180.png':/svg/.test(l.type)?'icon-small.svg':'icon-32.png');tool(T[TOOL])})}
 })();
