@@ -4,6 +4,8 @@
 (function () {
   var CODE = 'dancrane78';
   var off = location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname);
+  // A child's or a school's tab is never counted: the control section says so (children/control.js).
+  try { if (sessionStorage.getItem('cr-kids')) off = true; } catch (e) {}
   var queue = [];
   function send(name, title) {
     if (off) return;
