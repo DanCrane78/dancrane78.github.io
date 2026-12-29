@@ -70,7 +70,7 @@ function stopAll(){hush=true;level();clearTimeout(hushT);if(canSay())speechSynth
  const all=TOOL==='pads'&&document.getElementById('stop');let own=!!all,n=0;if(all){pass=true;try{all.click()}finally{pass=false}}
  /* one at a time, with a breath between: some tools have a second play button along the bottom that follows the first, and pressing both would start it again */
  const one=()=>{const b=[...document.querySelectorAll('button')].find(x=>!x.disabled&&!x.closest('.k-ui,.k-dlg,.cr-acc')&&isOn(x));if(b&&n++<4){own=true;pass=true;try{b.click()}finally{pass=false}setTimeout(one,350);return}
-  if(own)hushT=setTimeout(unhush,2000)};one()}      /* nothing of the tool's own to stop (an ensemble room plays on): quiet until the next press */
+  if(own)hushT=setTimeout(unhush,TOOL==='pads'?7000:2000)};one()}      /* nothing of the tool's own to stop (an ensemble room plays on): quiet until the next press. soft chords ring for a long time */
 for(const t of ['pointerdown','keydown','click'])addEventListener(t,e=>{if(hush&&!pass&&!(e.target.closest&&e.target.closest('.k-stop')))unhush()},true);
 
 /* ---------- extra presses: for a hand that shakes or lands twice. off unless it's turned on ---------- */
