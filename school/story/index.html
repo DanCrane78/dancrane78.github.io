@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-GB" class="kids" data-cat="play" data-size="middle" data-look="bright">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>tell a story in sounds · crumbs. for children</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fff6e9">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/crumbs.css"><link rel="stylesheet" href="/children/kids.css">
+  <script>try{if(!sessionStorage.getItem('cr-kids'))sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
+  <script src="/children/pics.js"></script><script src="/children/control.js"></script><script src="/children/kids.js"></script>
+  <script src="/sounds/lib.js"></script>
+  <script src="/crumbs-samples.js"></script>
+  <script src="/studio-sounds.js"></script>
+  <style>
+    .strip { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .slot { display: grid; gap: 4px; }
+    .slot > button.box { min-height: 104px; border: 3px dashed var(--ink); background: var(--paper); color: var(--ink); font: 500 16px var(--k-body); text-transform: lowercase; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; touch-action: manipulation; }
+    .slot > button.box.full { border-style: solid; background: var(--t, var(--tint)); }
+    .slot > button.box.cur { box-shadow: inset 0 0 0 5px var(--brick); }
+    .slot > button.box.now { background: var(--ink); color: var(--paper); }
+    .slot > button.box.now svg { stroke: var(--paper); }
+    .slot .vol { min-height: 48px; border: 2px solid var(--ink); background: var(--paper); font: inherit; font-size: 15px; cursor: pointer; }
+    .slot .vol[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+    .slot svg, .pic svg { width: 44px; height: 44px; fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: square; }
+    .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 150px), 1fr)); gap: 8px; }
+    .pic { min-height: 104px; font-size: 20px; }
+    .play { min-height: 88px; background: var(--ink); color: var(--paper); }
+    .play svg { stroke: var(--paper); }
+    .starters b { font-weight: 500; font-size: 16px; }
+    @media (max-width: 520px) { .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } .slot > button.box { min-height: 88px; font-size: 14px; } }
+  </style>
+</head>
+<body data-send="story">
+  <main>
+    <div class="sd-row starters" role="group" aria-label="a story to start with"><b>start with:</b><button type="button" data-st="0">a storm.</button><button type="button" data-st="1">a day by the sea.</button><button type="button" data-st="2">a walk at night.</button><button type="button" id="clear">a blank page.</button></div>
+    <ol class="strip" id="strip" aria-label="your story"></ol>
+    <button type="button" class="sd-big play" id="play">play my story.</button>
+    <div class="pics" id="pics" role="group" aria-label="pictures"></div>
+  </main>
+  <script src="/school/send.js"></script>
+  <script>
+  (function(){
+    const S=window.SEND,SND=window.dcSounds,$=S.$,$$=S.$$;
+    /* the pictures. each one is a sound made as it plays, by the same engine as the tools. drawn simply, nowhere in particular */
+    const PICS=[
+      ['rain','var(--sky)','<path d="M10 22a9 9 0 0 1 17-6 7 7 0 0 1 11 6z"/><path d="M14 30l-3 7M24 30l-3 7M34 30l-3 7"/>'],
+      ['thunder','var(--grape)','<path d="M10 20a9 9 0 0 1 17-6 7 7 0 0 1 11 6z"/><path d="M24 24l-5 10h7l-4 10"/>'],
+      ['wind','var(--sky)','<path d="M6 16h24a5 5 0 1 0-5-5M6 26h32a5 5 0 1 1-5 5M6 36h16"/>'],
+      ['birds','var(--sun)','<path d="M6 22q6-6 10 0q4-6 10 0M22 34q6-6 10 0q4-6 10 0"/>'],
+      ['footsteps','var(--peach)','<path d="M12 10h8v12h-8zM28 26h8v12h-8z"/>'],
+      ['waves','var(--leaf)','<path d="M4 20q5-6 10 0t10 0t10 0t10 0M4 32q5-6 10 0t10 0t10 0t10 0"/>'],
+      ['a heartbeat','var(--berry)','<path d="M24 38l-14-14a8 8 0 0 1 14-10a8 8 0 0 1 14 10z"/>'],
+      ['a bell','var(--sun)','<path d="M14 32V22a10 10 0 0 1 20 0v10l4 4H10zM21 40h6"/>'],
+      ['night','var(--grape)','<path d="M30 8a14 14 0 1 0 10 22a12 12 0 0 1-10-22z"/>'],
+      ['a party','var(--peach)','<path d="M8 40l10-26 16 16zM28 8v6M36 12l-4 4M40 20h-6"/>']];
+    const SZ={0:3,1:6,2:6};let lvl=0,n=3,story=[],loud=[],cur=0,playing=false;
+    const icon=i=>'<svg viewBox="0 0 48 48" aria-hidden="true">'+PICS[i][2]+'</svg>';
+    /* ---------- the sounds, about two seconds each ---------- */
+    function noiseBit(c,out,t,len,type,f,q,peak,a){const s=c.createBufferSource();s.buffer=SND.noise(c);s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,t);fl.Q.value=q;const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+len-.5);g.gain.linearRampToValueAtTime(0,t+len);s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+len+.1);return {fl,g}}
+    function chirp(c,out,t,f1,f2,len,v){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(out);o.start(t);o.stop(t+len+.02)}
+    const SOUND=[
+      (c,o,t)=>{noiseBit(c,o,t,2.2,'bandpass',2600,.7,.22,.4);for(let i=0;i<14;i++)chirp(c,o,t+Math.random()*2,3000+Math.random()*2000,1500,.03,.08)},
+      (c,o,t)=>{const x=noiseBit(c,o,t,2.3,'lowpass',500,.8,.7,.08);x.fl.frequency.exponentialRampToValueAtTime(90,t+2);SND.drum(c,o,'bd',t,.9);SND.drum(c,o,'lt',t+.15,.6)},
+      (c,o,t)=>{const x=noiseBit(c,o,t,2.3,'bandpass',400,2.5,.35,.8);x.fl.frequency.linearRampToValueAtTime(950,t+1.1);x.fl.frequency.linearRampToValueAtTime(450,t+2.2)},
+      (c,o,t)=>{for(let i=0;i<7;i++){const s=t+i*.28+Math.random()*.08;chirp(c,o,s,2800+Math.random()*900,4200,.08,.12);chirp(c,o,s+.1,4000,3000,.07,.1)}},
+      (c,o,t)=>{for(let i=0;i<4;i++){SND.drum(c,o,'lt',t+i*.5,.45);noiseBit(c,o,t+i*.5,.12,'highpass',2500,.7,.08,.005)}},
+      (c,o,t)=>{const x=noiseBit(c,o,t,2.4,'lowpass',300,.7,.5,1);x.fl.frequency.linearRampToValueAtTime(1400,t+1.1);x.fl.frequency.linearRampToValueAtTime(300,t+2.3)},
+      (c,o,t)=>{for(let i=0;i<3;i++){SND.drum(c,o,'bd',t+i*.75,.7);SND.drum(c,o,'bd',t+i*.75+.22,.5)}},
+      (c,o,t)=>{SND.lead(c,o,'musicbox',t,t+1.6,84,.7);SND.lead(c,o,'musicbox',t+.6,t+2,79,.6);SND.lead(c,o,'musicbox',t+1.2,t+2.2,76,.55)},
+      (c,o,t)=>{SND.lead(c,o,'ooh',t+.1,t+.55,67,.4);SND.lead(c,o,'ooh',t+.7,t+1.4,64,.4);for(let i=0;i<10;i++)chirp(c,o,t+i*.2,5200,5000,.04,.05)},
+      (c,o,t)=>{for(let i=0;i<8;i++){SND.drum(c,o,i%2?'cp':'bd',t+i*.26,.6)}[72,76,79,84].forEach((m,i)=>SND.lead(c,o,'marimba',t+i*.26,t+i*.26+.4,m,.6))}];
+    function hear(i,t,soft){const {c,out}=S.audio(),g=c.createGain();g.gain.value=soft?.35:.9;g.connect(out);SOUND[i](c,g,t||c.currentTime+.02);setTimeout(()=>{try{g.disconnect()}catch(e){}},4000)}
+    function paint(){const L=$('#strip');L.style.setProperty('--n',n);L.innerHTML='';
+      for(let j=0;j<n;j++){const i=story[j],li=document.createElement('li');li.className='slot';
+        li.innerHTML='<button type="button" class="box'+(i!=null?' full':'')+(j===cur?' cur':'')+'" style="--t:'+(i!=null?PICS[i][1]:'')+'" aria-label="box '+(j+1)+': '+(i!=null?PICS[i][0]:'empty')+'">'+(i!=null?icon(i)+'<span>'+S.esc(PICS[i][0])+'</span>':'<span>'+(j+1)+'.</span>')+'</button>'+(lvl>=2&&i!=null?'<button type="button" class="vol" aria-pressed="'+!!loud[j]+'">'+(loud[j]?'soft.':'loud.')+'</button>':'');
+        li.firstChild.onclick=()=>{cur=j;paint();if(story[j]!=null)hear(story[j],0,loud[j]);S.say('box '+(j+1)+'. pick a picture for it.')};
+        const v=li.querySelector('.vol');if(v)v.onclick=()=>{loud[j]=!loud[j];paint();hear(story[j],0,loud[j])};
+        L.append(li)}}
+    function pick(i){story[cur]=i;hear(i,0,loud[cur]);S.say(PICS[i][0]+', in box '+(cur+1)+'.');let k=0;while(k<n&&story[(cur+1+k)%n]!=null)k++;cur=k<n?(cur+1+k)%n:(cur+1)%n;paint();
+      if(story.slice(0,n).filter(x=>x!=null).length===n)S.instruct('now press play.')}
+    $('#pics').innerHTML=PICS.map((p,i)=>'<button type="button" class="sd-big pic" data-p="'+i+'" style="background:'+p[1]+'">'+icon(i)+'<span>'+S.esc(p[0])+'.</span></button>').join('');
+    $$('[data-p]').forEach(b=>S.press(b,()=>pick(+b.dataset.p)));
+    async function playStory(){if(playing)return;const full=story.slice(0,n).filter(x=>x!=null);if(!full.length){S.say('pick a picture first.');return}
+      playing=true;$('#play').textContent='playing…';const boxes=$$('.slot > .box');
+      for(let j=0;j<n;j++){if(story[j]==null)continue;boxes[j].classList.add('now');S.say(PICS[story[j]][0],false);hear(story[j],0,loud[j]);await new Promise(r=>setTimeout(r,2500));boxes[j].classList.remove('now')}
+      playing=false;$('#play').textContent='play my story.';if(full.length===n){S.win(1);S.say('the end.')}}
+    S.press($('#play'),playStory);
+    const ST=[[3,2,0,1,0,3],[3,5,4,5,7,9],[4,8,6,2,4,7]];
+    $$('[data-st]').forEach(b=>b.onclick=()=>{story=ST[+b.dataset.st].slice(0,n);loud=[];cur=0;paint();S.say(b.textContent+' press play, or change a box.')});
+    $('#clear').onclick=()=>{story=[];loud=[];cur=0;paint();S.say('a blank page. pick a picture for box 1.')};
+    S.keys({Enter:playStory,claim:false});
+    S.onLevel(i=>{lvl=i;n=SZ[i];story=story.slice(0,n);if(cur>=n)cur=0;paint();S.instruct('pick, then play.')});
+    S.keepable(()=>story.some(x=>x!=null)?{v:1,s:story.slice(0,n).map(x=>x==null?-1:x),l:loud.slice(0,n).map(x=>x?1:0)}:null);
+    const k=S.kept();if(k&&Array.isArray(k.s)&&k.s.length<=6){n=Math.max(n,k.s.length>3?6:3);story=k.s.map(x=>x>=0&&x<PICS.length?x:null);loud=(k.l||[]).map(Boolean);paint();S.say('your story is back. press play.')}
+  })();
+  </script>
+  <script src="/crumbs-access.js" defer></script>
+</body>
+</html>

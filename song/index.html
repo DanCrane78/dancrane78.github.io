@@ -772,7 +772,7 @@ function fromLink(o){if(!o){if(o===false)toast("that link didn't open. it may ha
  n.step=SONG;P=n;saveNow();render();play('song');toast('someone sent you a song'+(n.name?': '+n.name:'')+'. press play.'+(o.own&&o.own.length?' their own sounds stayed on their phone, so you hear ours in their place.':''))}
 
 /* ---------- go ---------- */
-(async function(){await loadSounds();render();await takeBack();crumbs.onLink(fromLink);audio();if(P.step<FIN)play(P.step===SONG?'song':'loop');tapCheck()})();
+(async function(){await loadSounds();render();await takeBack();crumbs.onLink(fromLink);audio();if(P.step<FIN){const st=()=>play(P.step===SONG?'song':'loop');if(window.crCalm){/* calm sound: nothing until the first tap */const go=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;removeEventListener('pointerdown',go,true);removeEventListener('keydown',go,true);setTimeout(()=>{if(!playing)st()},0)};addEventListener('pointerdown',go,true);addEventListener('keydown',go,true)}else st()}tapCheck()})();
 addEventListener('pagehide',()=>{saveNow()});
 })();
 </script>

@@ -12,7 +12,7 @@ let S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem(
 const mq=q=>{try{return matchMedia(q).matches}catch(e){return false}};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function apply(){const h=document.documentElement;
- h.classList.toggle('cr-still',S.still===null?mq('(prefers-reduced-motion: reduce)'):!!S.still);
+ h.classList.toggle('cr-still',S.still===null?mq('(prefers-reduced-motion: reduce)')||!!(window.kidsControl&&kidsControl.still()):!!S.still);
  h.classList.toggle('cr-contrast',S.contrast===null?mq('(prefers-contrast: more)'):!!S.contrast);
  h.classList.toggle('cr-dwelling',S.dwell>0)}
 apply();

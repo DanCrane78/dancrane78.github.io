@@ -332,7 +332,7 @@ for(const m of Object.keys(MOODS)){const b=document.createElement('button');b.te
 $('#kDn').onclick=()=>{S.root=(S.root+11)%12;byHand();pubKey();paintAll();save();if(!playing)hearRow(0)};
 $('#kUp').onclick=()=>{S.root=(S.root+1)%12;byHand();pubKey();paintAll();save();if(!playing)hearRow(0)};
 $('#vol').addEventListener('input',e=>{S.vol=+e.target.value;if(master)master.gain.setTargetAtTime(S.vol*S.vol*.7,ctx.currentTime,.05);save()});
-function setBpm(b){S.bpm=clamp(Math.round(b),40,220);paintAll();save()}
+function setBpm(b){S.bpm=clamp(Math.round(b),40,window.schoolTempoMax||220);paintAll();save()}
 $('#bDn').onclick=e=>setBpm(S.bpm-(e.shiftKey?10:1));$('#bUp').onclick=e=>setBpm(S.bpm+(e.shiftKey?10:1));
 let taps=[];$('#tap').onclick=()=>{const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);if(taps.length>5)taps.shift();if(taps.length>=2)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))};
 const studioK=()=>S.root+(isMinor()?12:0);

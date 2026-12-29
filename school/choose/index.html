@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en-GB" class="kids" data-cat="play" data-size="middle" data-look="bright">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>build a song by choosing · crumbs. for children</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fff6e9">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/crumbs.css"><link rel="stylesheet" href="/children/kids.css">
+  <script>try{if(!sessionStorage.getItem('cr-kids'))sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
+  <script src="/children/pics.js"></script><script src="/children/control.js"></script><script src="/children/kids.js"></script>
+  <script src="/sounds/lib.js"></script>
+  <script src="/crumbs-samples.js"></script>
+  <script src="/studio-sounds.js"></script>
+  <script src="/crumbs-kits.js"></script>
+  <style>
+    .q { margin: 0; font-size: clamp(22px, 3.4vw, 30px); }
+    .q small { display: block; font-size: 16px; color: var(--muted); }
+    .two { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: max(44svh, 240px); }
+    .opt .key { font-size: 15px; font-weight: 400; color: var(--ink); }
+    .opt[data-side="1"] { background: var(--leaf); }
+    .song { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .song li { border: 2px solid var(--ink); padding: 6px 10px; font-size: 16px; background: var(--paper); }
+    .done { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .done .sd-big { flex: 1; min-height: 200px; }
+    .done[hidden], .two[hidden] { display: none; }
+    .bars { display: flex; gap: 4px; }
+    .bars i { flex: 1; height: 14px; border: 2px solid var(--ink); }
+    .bars i.on { background: var(--ink); }
+    .done .sd-big { flex: 0 0 auto; min-height: 140px; }
+    .draw { display: flex; flex-direction: column; gap: 10px; }
+    .dh { margin: 8px 0 0; font-size: clamp(20px, 2.6vw, 26px); font-weight: 500; }
+    .dh small { display: block; font-size: 16px; font-weight: 400; color: var(--muted); }
+    .grid { display: flex; flex-direction: column; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .lane { display: grid; grid-template-columns: 5.2em repeat(16, 1fr); gap: 3px; align-items: stretch; }
+    .lane .ln { align-self: center; font-size: 16px; }
+    .cell { min-height: 40px; min-width: 0; padding: 0; border: 2px solid var(--ink); background: var(--paper); border-radius: 10px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+    .cell.four { border-left-width: 4px; }
+    .cell[aria-pressed=true] { background: var(--ink); }
+    .lane[data-k="chords"] .cell[aria-pressed=true] { background: var(--berry); }
+    .lane[data-k="bass"] .cell[aria-pressed=true] { background: var(--brick); }
+    .cell.now { outline: 3px solid var(--brick); outline-offset: -6px; }
+    .pad { width: 100%; height: clamp(120px, 22svh, 200px); border: 2px solid var(--ink); background: var(--paper); touch-action: none; cursor: crosshair; display: block; }
+    #padFill { fill: var(--leaf); }
+    #padLine { fill: none; stroke: var(--ink); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+    #padBars line { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    #padHead { stroke: var(--brick); stroke-width: 3; vector-effect: non-scaling-stroke; }
+    .shapes { flex-wrap: wrap; }
+    @media (max-width: 520px) { .lane { grid-template-columns: 3.6em repeat(16, 1fr); gap: 2px; } .lane .ln { font-size: 14px; } .cell { min-height: 34px; border-width: 1px; } .cell.four { border-left-width: 3px; } }
+  </style>
+</head>
+<body data-send="choose">
+  <main>
+    <p class="q" id="q"></p>
+    <div class="two" id="two">
+      <button type="button" class="sd-big opt" data-side="0" id="o0"></button>
+      <button type="button" class="sd-big opt" data-side="1" id="o1"></button>
+    </div>
+    <div class="done" id="done" hidden>
+      <button type="button" class="sd-big" id="playSong"><span>your song.</span><small id="playSmall">press to stop.</small></button>
+      <div class="bars" id="bars" aria-hidden="true"></div>
+      <section class="draw" aria-labelledby="drawH">
+        <p class="dh" id="drawH">draw your rhythm.<small>paint across the squares with a finger. each row goes round, every bar.</small></p>
+        <div class="grid" id="grid" role="group" aria-labelledby="drawH"></div>
+        <p class="dh" id="padH">draw your pad.<small>draw a line across: high is loud, low is quiet. the whole song goes left to right.</small></p>
+        <svg class="pad" id="pad" viewBox="0 0 320 100" preserveAspectRatio="none" role="img" aria-labelledby="padH">
+          <g id="padBars"></g><path id="padFill"/><polyline id="padLine"/><line id="padHead" y1="0" y2="100" visibility="hidden"/>
+        </svg>
+        <div class="sd-row shapes" id="shapes" role="group" aria-label="pad shapes"></div>
+      </section>
+      <div class="sd-row"><button type="button" class="sd-btn" id="again">make another.</button><button type="button" class="sd-btn" id="clearDraw">start the drawing again.</button></div>
+    </div>
+    <div class="sd-row"><button type="button" class="sd-btn" id="back">← go back.</button><ol class="song" id="song" aria-label="your choices so far"></ol></div>
+  </main>
+  <script src="/school/send.js"></script>
+  <script>
+  (function(){
+    const S=window.SEND,SND=window.dcSounds,KIT=window.crKits,$=S.$,$$=S.$$;
+    /* each choice: the question, then two answers. the song plays as you go, so you hear every choice */
+    const STEPS={
+      beat:{q:'which beat?',o:[['steady.','a beat you can march to.'],['bouncy.','a beat that skips.']]},
+      kit:{q:'which drums?',o:[['real drums.','a drum kit, played by a person.'],['drum machine.','made by a computer.']]},
+      chords:{q:'which feeling?',o:[['bright.','sunny chords.'],['dreamy.','floaty chords.']]},
+      bass:{q:'which bass?',o:[['bass guitar.','a real bass, plucked.'],['synth bass.','deep and round.']]},
+      sound:{q:'which sound for the tune?',o:[['bells.','a music box.'],['flute.','a soft flute.']]},
+      tune:{q:'which way does the tune go?',o:[['up.','climbing.'],['down.','falling.']]},
+      speed:{q:'how fast?',o:[['slow.','take your time.'],['quick.','full of beans.']]},
+      chorus:{q:'what is the chorus like?',o:[['big.','higher, with claps.'],['gentle.','soft and quiet.']]}};
+    /* the plans: PLAN1 is how songs were built before the drums and the bass could be chosen, so songs kept then still open */
+    const PLAN1=[['beat','sound','tune'],['beat','chords','sound','tune','speed'],['beat','chords','sound','tune','speed','chorus']];
+    const PLAN=[['beat','sound','tune'],['beat','kit','chords','bass','sound','tune','speed'],['beat','kit','chords','bass','sound','tune','speed','chorus']];
+    let lvl=0,picks=[],playing=false,timer=0,step=0,next=0,preview=null,done=false,old=false;
+    const plan=()=>(old?PLAN1:PLAN)[lvl];
+    const val=k=>{const i=plan().indexOf(k);if(preview&&preview[0]===k)return preview[1];return i>=0&&i<picks.length?picks[i]:-1};
+
+    /* ---------- the drawn parts ----------
+       the rhythm: five rows of sixteen squares, one bar that goes round. paint across them with a finger to turn them on or off.
+       the pad: a line drawn across the whole song, how loud the held chords swell. both start from the choices, and change as it plays */
+    const LANES=[['chords','piano'],['bass','bass'],['bd','kick'],['sd','snare'],['ch','hat']];
+    let G=null,PC=null;
+    const bits=a=>{const r=new Array(16).fill(false);for(const i of a)r[i]=true;return r};
+    function chosenGrid(){const beat=val('beat');
+      return {chords:bits([]),bass:bits([0,8]),bd:bits(beat===0?[0,8]:beat===1?[0,6,10]:[]),sd:bits(beat<0?[]:[4,12]),ch:bits(beat<0?[]:[2,6,10,14])}}
+    const grid=()=>G||chosenGrid();
+    const PADN=32,SHAPES=[['steady',()=>.8],['swell',x=>.25+.75*Math.sin(Math.PI*x)],['grow',x=>.15+.85*x],['fade',x=>1-.85*x],['waves',x=>.55+.4*Math.sin(x*Math.PI*8)]];
+    const curve=()=>PC||new Array(PADN).fill(.8);
+
+    /* ---------- the sounds ---------- */
+    const kitId=()=>val('kit')===0&&KIT?'jazz':'synth';
+    function drum(c,out,k,t,v){if(KIT)KIT.hit(c,out,kitId(),k,t,v);else SND.drum(c,out,k,t,v)}
+    const BASS=[{model:'ebass',cut:55,res:0,rel:30,drive:0,glide:60},{model:'analog',cut:38,res:18,rel:30,drive:0,glide:60}];
+    const PADBUS=new WeakMap();
+    function padBus(c,out){let g=PADBUS.get(c);if(!g){g=c.createGain();g.connect(out);PADBUS.set(c,g)}return g}
+    function warm(k,i){if(k==='kit'&&i===0&&KIT)KIT.load('jazz').catch(()=>{});if(k==='bass'&&i===0&&window.crSamples&&crSamples.has('ebass'))crSamples.load('ebass').catch(()=>{})}
+
+    /* the music, from the choices so far */
+    const CH=[[[0,4,7],[5,9,12],[7,11,14],[0,4,7]],[[9,12,16],[5,9,12],[0,4,7],[7,11,14]]];
+    function sched(c,out,t,s16,bar){const chorus=val('chorus'),inCh=chorus>=0&&bar>=4,ch=CH[Math.max(0,val('chords'))][bar%4],sp=60/(val('speed')===1?116:val('speed')===0?78:96)/4;
+      const g=grid(),beat=val('beat');
+      if(g.bd[s16])drum(c,out,'bd',t,.7);
+      if(g.sd[s16])drum(c,out,beat===0?'rs':inCh&&chorus===0?'cp':'sd',t,beat===0?.35:.45);
+      if(g.ch[s16])drum(c,out,'ch',t,beat===1?.25:.3);
+      if(inCh&&chorus===0&&(s16===4||s16===12))drum(c,out,'cp',t,.5);
+      /* the pad: the chords held for the bar, swelling as the drawn line says */
+      const pb=padBus(c,out),pos=(bar*16+s16)/(bars()*16),pv=curve()[Math.min(PADN-1,Math.floor(pos*PADN))]*(inCh&&chorus===1?.7:1);
+      pb.gain.setTargetAtTime(pv*1.25,t,.06);
+      if(s16===0)SND.pad(c,pb,t,t+16*sp-.05,ch.map(m=>m+48),.5,.45);
+      /* the rhythm: the chords played short where the piano row is on */
+      if(g.chords[s16]){for(const m of ch)SND.lead(c,out,'musicbox',t,t+sp*1.6,m+60,inCh&&chorus===1?.4:.55)}
+      /* the bass: the chord's root, on the bass chosen (before there was a choice, a marimba) */
+      if(g.bass[s16]){const bv=val('bass'),m=ch[0]+36,len=sp*Math.max(1,nextOn(g.bass,s16))-.02;
+        if(bv<0)SND.lead(c,out,'marimba',t,t+.4,m,s16===0?.55:.45);else SND.bass(c,out,BASS[bv],t,t+len,m,s16===0?.9:.78,null,false)}
+      const tune=val('tune');if(tune>=0&&s16%4===0){const stack=[ch[0],ch[1],ch[2],ch[0]+12],q=s16/4,idx=tune===0?q:3-q;
+        const m=stack[idx]+60+(inCh&&chorus===0?12:0);SND.lead(c,out,val('sound')===1?'flute':'musicbox',t,t+sp*3,m,inCh&&chorus===1?.45:.7)}
+      return sp}
+    /* how many squares until the row's next one that's on (so a bass note rings until the next) */
+    function nextOn(row,i){for(let d=1;d<16;d++)if(row[(i+d)%16])return Math.min(d,4);return 4}
+    function bars(){return val('chorus')>=0?8:4}
+    function tick(){const {c,out}=S.audio();while(next<c.currentTime+.12){const bar=Math.floor(step/16)%bars(),s16=step%16;const sp=sched(c,out,next,s16,bar);
+        const b=bar,q=s16,wait=Math.max(0,(next-c.currentTime)*1000);setTimeout(()=>{if(!playing)return;if(q===0)paintBars(b);paintHead(q,(b*16+q)/(bars()*16))},wait);next+=sp;step++}}
+    function start(){if(playing)return;const {c}=S.audio();playing=true;step=0;next=c.currentTime+.08;tick();timer=setInterval(tick,25);$('#playSmall').textContent='press to stop.'}
+    function stop(){playing=false;clearInterval(timer);$('#playSmall').textContent='press to play.';paintBars(-1);paintHead(-1,-1)}
+    function paintBars(b){const el=$('#bars');if(el.children.length!==bars())el.innerHTML='<i></i>'.repeat(bars());[...el.children].forEach((x,i)=>x.classList.toggle('on',i===b))}
+
+    /* ---------- drawing the rhythm ---------- */
+    function buildGrid(){const box=$('#grid');box.innerHTML='';const g=grid();
+      for(const [k,n] of LANES){const row=document.createElement('div');row.className='lane';row.dataset.k=k;
+        const lab=document.createElement('span');lab.className='ln';lab.textContent=k==='bass'&&val('bass')<0?'low notes':n;row.append(lab);
+        for(let i=0;i<16;i++){const b=document.createElement('button');b.type='button';b.className='cell'+(i%4===0?' four':'');b.dataset.k=k;b.dataset.i=i;
+          b.setAttribute('aria-label',n+', step '+(i+1));b.setAttribute('aria-pressed',String(g[k][i]));row.append(b)}
+        box.append(row)}}
+    function setCell(k,i,on){if(!G){const c=chosenGrid();G={};for(const [l] of LANES)G[l]=c[l].slice()}if(G[k][i]===on)return;G[k][i]=on;
+      const b=$('#grid [data-k="'+k+'"][data-i="'+i+'"]');if(b)b.setAttribute('aria-pressed',String(on));if(!playing)start()}
+    let paintOn=null;
+    $('#grid').addEventListener('pointerdown',e=>{const b=e.target.closest('.cell');if(!b)return;e.preventDefault();paintOn=b.getAttribute('aria-pressed')!=='true';setCell(b.dataset.k,+b.dataset.i,paintOn);
+      if(paintOn){const {c,out}=S.audio();const k=b.dataset.k;if(k==='bd'||k==='sd'||k==='ch')drum(c,out,k==='sd'&&val('beat')===0?'rs':k,c.currentTime+.01,.6)}});
+    addEventListener('pointermove',e=>{if(paintOn===null)return;const el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest&&el.closest('#grid .cell');if(b)setCell(b.dataset.k,+b.dataset.i,paintOn)});
+    const endPaint=()=>{paintOn=null};addEventListener('pointerup',endPaint);addEventListener('pointercancel',endPaint);
+    /* the keyboard, a switch's scan, or a click with no pointer: one square at a time */
+    $('#grid').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b||e.detail!==0)return;setCell(b.dataset.k,+b.dataset.i,b.getAttribute('aria-pressed')!=='true')});
+
+    /* ---------- drawing the pad ---------- */
+    const W=320,H=100,svg=$('#pad');
+    function paintPad(){const v=curve(),pts=v.map((y,i)=>[(i+.5)*W/PADN,H-y*H*.9-4]);
+      $('#padFill').setAttribute('d','M0 '+H+' L'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+' L'+W+' '+H+' Z');
+      $('#padLine').setAttribute('points',pts.map(p=>p.join(',')).join(' '));
+      const n=bars();$('#padBars').innerHTML=Array.from({length:n-1},(_,i)=>'<line x1="'+((i+1)*W/n)+'" y1="0" x2="'+((i+1)*W/n)+'" y2="'+H+'"/>').join('')}
+    let drawing=false,lastI=-1,lastY=0;
+    function padAt(e){const r=svg.getBoundingClientRect(),x=Math.min(.9999,Math.max(0,(e.clientX-r.left)/r.width)),y=Math.min(1,Math.max(0,1-(e.clientY-r.top)/r.height));
+      if(!PC)PC=curve().slice();const i=Math.floor(x*PADN);
+      if(lastI>=0&&lastI!==i){const d=i>lastI?1:-1;for(let j=lastI+d;j!==i;j+=d)PC[j]=lastY+(y-lastY)*(j-lastI)/(i-lastI)}
+      PC[i]=y;lastI=i;lastY=y;paintPad()}
+    svg.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;lastI=-1;try{svg.setPointerCapture(e.pointerId)}catch(x){}padAt(e);if(!playing)start()});
+    svg.addEventListener('pointermove',e=>{if(drawing)padAt(e)});
+    const endDraw=()=>{drawing=false;lastI=-1};svg.addEventListener('pointerup',endDraw);svg.addEventListener('pointercancel',endDraw);
+    {const box=$('#shapes');for(const [n,f] of SHAPES){const b=document.createElement('button');b.type='button';b.className='sd-btn';b.textContent=n;
+      b.onclick=()=>{PC=Array.from({length:PADN},(_,i)=>Math.min(1,Math.max(0,f(i/(PADN-1)))));paintPad();if(!playing)start()};box.append(b)}}
+    function paintHead(q,pos){$$('#grid .cell.now').forEach(x=>x.classList.remove('now'));if(q>=0)$$('#grid .cell[data-i="'+q+'"]').forEach(x=>x.classList.add('now'));
+      const h=$('#padHead');if(pos<0)h.setAttribute('visibility','hidden');else{h.setAttribute('visibility','visible');h.setAttribute('x1',pos*W);h.setAttribute('x2',pos*W)}}
+
+    function paint(){const p=plan(),k=p[picks.length];done=picks.length>=p.length;
+      $('#two').hidden=done;$('#done').hidden=!done;$('#back').hidden=!picks.length;
+      $('#song').innerHTML=picks.map((v,i)=>'<li>'+S.esc(STEPS[p[i]].o[v][0])+'</li>').join('');
+      if(done){$('#q').innerHTML='your song is ready.<small>'+S.esc(picks.map((v,i)=>STEPS[p[i]].o[v][0].replace('.','')).join(', '))+'.</small>';S.instruct('listen to it. then draw on it, if you like.');paintBars(-1);buildGrid();paintPad();return}
+      const s=STEPS[k];$('#q').innerHTML=S.esc(s.q)+'<small>choice '+(picks.length+1)+' of '+p.length+'.</small>';S.instruct('pick one of two.');
+      [0,1].forEach(i=>{const b=$('#o'+i);b.innerHTML='<span>'+S.esc(s.o[i][0])+'</span><small>'+S.esc(s.o[i][1])+'</small><span class="key">'+(i?'or enter.':'or space.')+'</span>';b.setAttribute('aria-label',s.o[i][0]+' '+s.o[i][1])})}
+    function fresh(){G=null;PC=null}
+    function pick(i){if(done){playing?stop():start();return}preview=null;const p=plan(),k=p[picks.length];warm(k,i);picks.push(i);S.say(STEPS[k].o[i][0]);if(!playing)start();
+      if(picks.length>=p.length){S.win(1);step=0}paint()}
+    /* hearing a choice before picking it: resting on it, the scan lighting it up, or the keyboard focus */
+    function hear(i){if(done)return;const k=plan()[picks.length];preview=[k,i];warm(k,i);if(!playing)start()}
+    function unhear(){preview=null}
+    [0,1].forEach(i=>{const b=$('#o'+i);S.press(b,()=>pick(i));b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')hear(i)});b.addEventListener('pointerleave',unhear);b.addEventListener('focus',()=>hear(i));b.addEventListener('blur',unhear)});
+    S.scan.onStep(el=>{const i=el.dataset.side;if(i!=null)hear(+i)});
+    /* once the song is made, space and enter press whichever square or button has the focus */
+    const own=(e,i)=>{const t=e&&e.target;if(done&&t&&t.closest&&t.closest('#done button')&&t.id!=='playSong'){t.click();return}pick(i)};
+    S.keys({' ':e=>own(e,0),Enter:e=>own(e,1),'1':()=>pick(0),'2':()=>pick(1),ArrowLeft:()=>pick(0),ArrowRight:()=>pick(1),claim:true});
+    S.press($('#playSong'),()=>playing?stop():start());
+    $('#again').onclick=()=>{picks=[];old=false;fresh();stop();paint();S.scan.start();$('#o0').focus()};
+    $('#back').onclick=()=>{picks.pop();fresh();paint();S.scan.start()};
+    $('#clearDraw').onclick=()=>{fresh();buildGrid();paintPad()};
+    S.onLevel(i=>{lvl=i;picks=[];old=false;fresh();stop();paint();S.scan.start()});
+    /* kept: the level, the picks, and what was drawn (each rhythm row as a number, the pad line as digits) */
+    S.keepable(()=>{if(!done)return null;const o={v:1,l:lvl,p:picks};if(!old)o.e=1;
+      if(G)o.g=LANES.map(([k])=>G[k].reduce((a,on,i)=>a|(on?1<<i:0),0));if(PC)o.c=PC.map(y=>Math.round(y*9)).join('');return o});
+    const kk=S.kept();
+    if(kk&&PLAN[kk.l|0]){const pl=(kk.e?PLAN:PLAN1)[kk.l|0];
+      if(Array.isArray(kk.p)&&kk.p.length===pl.length&&kk.p.every(x=>x===0||x===1)){lvl=kk.l|0;old=!kk.e;picks=kk.p.slice();
+        if(Array.isArray(kk.g)&&kk.g.length===LANES.length){G={};LANES.forEach(([k],j)=>{const n=kk.g[j]|0;G[k]=Array.from({length:16},(_,i)=>!!(n>>i&1))})}
+        if(typeof kk.c==='string'&&/^[0-9]{32}$/.test(kk.c))PC=[...kk.c].map(d=>+d/9);
+        paint();$('#playSmall').textContent='press to play.'}}
+  })();
+  </script>
+  <script src="/crumbs-access.js" defer></script>
+</body>
+</html>

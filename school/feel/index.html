@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en-GB" class="kids" data-cat="play" data-size="middle" data-look="bright">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>feel the beat · crumbs. for children</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fff6e9">
+  <link rel="icon" href="/crumbs/icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/crumbs.css"><link rel="stylesheet" href="/children/kids.css">
+  <script>try{if(!sessionStorage.getItem('cr-kids'))sessionStorage.setItem('cr-kids','1')}catch(e){}</script>
+  <script src="/children/pics.js"></script><script src="/children/control.js"></script><script src="/children/kids.js"></script>
+  <script src="/sounds/lib.js"></script>
+  <script src="/crumbs-samples.js"></script>
+  <script src="/studio-sounds.js"></script>
+  <style>
+    /* the pulse is seen first: a ring that swells slowly and settles on every beat, a number and four beat marks.
+       nothing flashes. the background never changes. at most one change per beat, and the fastest beat is 140 a minute
+       (under three a second). with reduced motion the ring fades gently instead of growing. */
+    .pulse { flex: 1; min-height: max(46svh, 240px); position: relative; overflow: hidden; background: var(--berry); --dur: .75s; --ink2: var(--ink); }
+    .pulse .num { font: 400 clamp(80px, 20vw, 180px)/1 var(--k-disp); pointer-events: none; color: var(--ink2); }
+    .pulse .ring { width: clamp(90px, 24vw, 200px); height: clamp(90px, 24vw, 200px); border: 8px solid var(--ink2); border-radius: 50%; pointer-events: none; transform: scale(.6); opacity: .55; }
+    .pulse .ring.go { animation: swell var(--dur) ease-in-out both; }
+    .pulse .ring.go.soft { animation-name: swellSoft; }
+    @keyframes swell { 0% { transform: scale(.6); opacity: .55; } 45% { transform: scale(1); opacity: 1; } 100% { transform: scale(.6); opacity: .55; } }
+    @keyframes swellSoft { 0% { transform: scale(.6); opacity: .55; } 45% { transform: scale(.8); opacity: .8; } 100% { transform: scale(.6); opacity: .55; } }
+    @keyframes fade { 0% { opacity: .3; } 45% { opacity: 1; } 100% { opacity: .3; } }
+    @media (prefers-reduced-motion: reduce) { .pulse .ring { transform: scale(.85); opacity: .3; } .pulse .ring.go, .pulse .ring.go.soft { animation-name: fade; } }
+    html.cr-still .pulse .ring { transform: scale(.85); opacity: .3; } html.cr-still .pulse .ring.go, html.cr-still .pulse .ring.go.soft { animation-name: fade; }
+    /* stillness (on by default in schools) shortens every animation; the beat still needs its slow fade, which doesn't move */
+    html.cr-still .pulse .ring.go { animation-duration: var(--dur) !important; animation-iteration-count: 1 !important; }
+    .marks { display: flex; gap: 10px; pointer-events: none; margin: 0; padding: 0; list-style: none; }
+    .marks li { width: 34px; height: 14px; border: 3px solid var(--ink2); background: transparent; transition: background-color .3s ease; }
+    .marks li.f { background: var(--ink2); }
+    .pulse.gentle { background: var(--paper); --ink2: var(--k-dim); }
+    .pulse.gentle .ring { border-width: 5px; }
+    .pulse .tip { font-size: 18px; pointer-events: none; }
+    .strip { display: flex; gap: 4px; align-items: flex-end; height: 34px; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+    .strip li { width: 10px; background: var(--rule); height: 12px; flex: none; }
+    .strip li.b { background: var(--muted); height: 20px; }
+    .strip li.t { background: var(--brick); height: 30px; }
+    .strip li.t.near { background: var(--ink); }
+    .ctl b { font-weight: 500; font-size: 16px; }
+    .bpm { min-width: 4.5em; text-align: center; font-size: 18px; }
+    .cam { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .cam video { width: 120px; height: 90px; object-fit: cover; transform: scaleX(-1); border: 2px solid var(--ink); background: var(--ink); }
+    .cam video[hidden] { display: none; }
+    .note { font-size: 15px; color: var(--muted); margin: 0; }
+  </style>
+</head>
+<body data-send="feel">
+  <main>
+    <button type="button" class="sd-big pulse" id="pulse" aria-label="start the beat, then tap along">
+      <span class="ring" id="ring" aria-hidden="true"></span>
+      <span class="num" id="num" aria-hidden="true">·</span>
+      <ul class="marks" id="marks" aria-hidden="true"><li></li><li></li><li></li><li></li></ul>
+      <span class="tip" id="tip">press to start.</span>
+    </button>
+    <ul class="strip" id="strip" aria-hidden="true"></ul>
+    <div class="sd-row ctl" role="group" aria-label="speed">
+      <button type="button" id="slower">slower</button><span class="bpm" id="bpm" aria-live="polite">80 a minute</span><button type="button" id="faster">faster</button>
+      <button type="button" id="stop">stop</button>
+    </div>
+    <div class="sd-row ctl" role="group" aria-label="what you hear"><b>sound:</b>
+      <button type="button" data-snd="thump" aria-pressed="true">low thump</button><button type="button" data-snd="clap" aria-pressed="false">clap</button><button type="button" data-snd="bell" aria-pressed="false">bell</button><button type="button" data-snd="off" aria-pressed="false">sound off</button>
+    </div>
+    <div class="sd-row ctl" role="group" aria-label="how it looks"><b>look:</b>
+      <button type="button" data-look="clear" aria-pressed="true">clear</button><button type="button" data-look="gentle" aria-pressed="false">gentle</button>
+    </div>
+    <div class="sd-row ctl" role="group" aria-label="buzz" id="buzzRow" hidden><b>buzz:</b>
+      <button type="button" data-buzz="1" aria-pressed="false">on</button><button type="button" data-buzz="0" aria-pressed="true">off</button>
+      <span class="note">this device can buzz on the beat too.</span>
+    </div>
+    <div class="cam">
+      <button type="button" class="sd-btn" id="camBtn">tap with my mouth (camera).</button>
+      <video id="vid" hidden muted playsinline aria-hidden="true"></video>
+      <p class="note" id="camNote">optional. open your mouth to tap. the picture stays on this device and is never recorded.</p>
+    </div>
+  </main>
+  <script src="/school/send.js"></script>
+  <script>
+  (function(){
+    const S=window.SEND,SND=window.dcSounds,$=S.$,$$=S.$$;
+    /* a rhythm on top of the beat: in eighths, 1 plays */
+    const RHY=[1,0,1,0,1,1,1,0]; /* four beats in eighths: ta, ta, ti-ti, ta */
+    let bpm=80,way=0,snd='thump',buzz=false,on=false,beat=0,next=0,timer=0,beats=[],stopCam=null,mouth=false;
+    const pulse=$('#pulse'),num=$('#num'),tip=$('#tip'),strip=$('#strip'),ring=$('#ring'),marks=$$('#marks li');
+    /* buzzing is a bonus: only offered where the browser can (some android tablets). ipads and iphones can't, and nothing depends on it */
+    const canBuzz=typeof navigator.vibrate==='function'&&!/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
+    $('#buzzRow').hidden=!canBuzz;
+    function sound(c,out,t,strong,sub){if(snd==='off')return;const v=sub?.45:strong?.9:.6;
+      if(snd==='thump')SND.drum(c,out,'bd',t,v);else if(snd==='clap')SND.drum(c,out,sub?'rs':'cp',t,v);else SND.lead(c,out,'musicbox',t,t+.35,strong?72:67,v*.8)}
+    /* the beat runs on the audio clock; the picture and the buzz follow it */
+    function tick(){const {c,out}=S.audio(),spb=60/bpm;
+      while(next<c.currentTime+.12){const n=beat,strong=way>0&&n%4===0;
+        sound(c,out,next,strong||way===0,false);
+        if(way===2&&RHY[((n%4)*2+1)%8])sound(c,out,next+spb*.5,false,true); /* ta, ta, ti-ti, ta */
+        const at=next;beats.push(at);if(beats.length>16)beats.shift();
+        const ms=Math.max(0,(at-c.currentTime)*1000);setTimeout(()=>show(n,strong),ms);
+        beat++;next+=spb}
+    }
+    function show(n,strong){if(!on)return;const k=(n%4)+1;num.textContent=k;
+      pulse.style.setProperty('--dur',(60/bpm)+'s');
+      ring.classList.remove('go');void ring.offsetWidth;ring.classList.toggle('soft',way>0&&!strong);ring.classList.add('go');
+      marks.forEach((m,j)=>m.classList.toggle('f',j<k));
+      if(buzz&&canBuzz){try{navigator.vibrate(way>0&&strong?90:way>0?35:60)}catch(e){}}
+      mark('b')}
+    function mark(k,near){const li=document.createElement('li');li.className=k+(near?' near':'');strip.append(li);while(strip.children.length>60)strip.firstChild.remove()}
+    function start(){const {c}=S.audio();on=true;beat=0;next=c.currentTime+.15;clearInterval(timer);timer=setInterval(tick,25);tick();tip.textContent='tap along, or just watch.';pulse.setAttribute('aria-label','tap along with the beat');S.say('the beat is on. '+bpm+' a minute.',false)}
+    function stop(){on=false;clearInterval(timer);num.textContent='·';ring.classList.remove('go');marks.forEach(m=>m.classList.remove('f'));tip.textContent='press to start.';pulse.setAttribute('aria-label','start the beat, then tap along');if(canBuzz)try{navigator.vibrate(0)}catch(e){}}
+    /* a tap: a mark on the strip, darker when it's close to a beat. no score, nothing wrong */
+    function tap(){if(!on){start();return}const {c,out}=S.audio(),t=c.currentTime;
+      if(snd!=='off')SND.drum(c,out,'rs',t+.003,.5);
+      const near=beats.some(b=>Math.abs(b-t)<.12);mark('t',near);S.win(1)}
+    S.press(pulse,()=>tap());
+    S.keys({any:()=>tap(),Escape:()=>stop(),claim:true});
+    const setBpm=v=>{bpm=Math.max(40,Math.min(140,v));$('#bpm').textContent=bpm+' a minute'};
+    S.press($('#slower'),()=>setBpm(bpm-8),{hold:false});S.press($('#faster'),()=>setBpm(bpm+8),{hold:false});S.press($('#stop'),()=>stop(),{hold:false});
+    $$('[data-snd]').forEach(b=>b.onclick=()=>{snd=b.dataset.snd;$$('[data-snd]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));S.say(snd==='off'?'sound off. the ring and the number carry on.':b.textContent+'.')});
+    $$('[data-look]').forEach(b=>b.onclick=()=>{pulse.classList.toggle('gentle',b.dataset.look==='gentle');$$('[data-look]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+    $$('[data-buzz]').forEach(b=>b.onclick=()=>{if(!canBuzz){S.say('this device can\'t buzz.');return}buzz=b.dataset.buzz==='1';$$('[data-buzz]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+    S.onLevel(i=>{way=i;S.instruct(i===0?'see it. feel it.':i===1?'strong, soft, soft, soft.':'a rhythm on the beat.')});
+    /* the camera: opening your mouth taps */
+    const camBtn=$('#camBtn');
+    if(window.schoolSettings&&window.schoolSettings.get().camera===false){camBtn.hidden=true;$('#camNote').textContent='the big square, any key and a switch all tap.'}
+    else if(!S.camOK()){camBtn.hidden=true;$('#camNote').textContent='no camera here. the big square, any key and a switch all tap.'}
+    camBtn.onclick=async()=>{if(stopCam){stopCam();stopCam=null;$('#vid').hidden=true;camBtn.textContent='tap with my mouth (camera).';return}
+      camBtn.textContent='starting the camera…';
+      try{$('#vid').hidden=false;stopCam=await S.camera('face',$('#vid'),res=>{const bs=res&&res.faceBlendshapes&&res.faceBlendshapes[0];if(!bs)return;
+          const jaw=(bs.categories.find(x=>x.categoryName==='jawOpen')||{}).score||0,th=[.25,.35,.5][S.sens()];
+          if(!mouth&&jaw>th){mouth=true;tap()}else if(mouth&&jaw<th*.6)mouth=false});
+        camBtn.textContent='stop the camera.';S.say('the camera is on. open your mouth to tap.')}
+      catch(e){$('#vid').hidden=true;camBtn.textContent='tap with my mouth (camera).';S.say('the camera didn\'t start. the big square taps just the same.')}};
+  })();
+  </script>
+  <script src="/crumbs-access.js" defer></script>
+</body>
+</html>
