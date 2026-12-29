@@ -92,7 +92,7 @@
       try{stopCam=await S.camera('hand',$('#vid'),res=>{const h=res&&res.landmarks&&res.landmarks[0];const now=performance.now();
           if(!h){if(lvl>=2&&on&&!waiting&&now-lastSeen>1500){waiting=true;paint();S.say('the band is waiting for your hand.',false)}$('#hand').hidden=true;return}
           lastSeen=now;if(waiting&&lvl>=2){waiting=false;paint()}const p=h[9],x=1-p.x,y=p.y,k=[.25,.15,.08][S.sens()];hx+=(x-hx)*k*2;hy+=(y-hy)*k*2;
-          const d=$('#hand');d.hidden=false;d.style.left=(hx*100)+'%';d.style.top=(hy*100)+'%';
+          const d=$('#hand');d.hidden=false;const v=$('#vid'),W=v.clientWidth,H=v.clientHeight,s=Math.max(W/v.videoWidth,H/v.videoHeight),at=(a,n,z)=>Math.max(2,Math.min(98,((a*n*s+(z-n*s)/2)/z)*100))+'%';d.style.left=at(hx,v.videoWidth,W);d.style.top=at(hy,v.videoHeight,H);
           if(!on)start();setVol(1.1-hy*1.1,true);if(lvl>=1)setBpm(60+Math.max(0,Math.min(1,(hx-.15)/.7))*80,true)});
         $('#camBtn').textContent='stop the camera.'}
       catch(e){$('#cam').hidden=true;$('#camBtn').textContent='conduct with my hand (camera).';S.say('the camera didn\'t start. the big buttons work just the same.')}};

@@ -320,6 +320,32 @@ function tool(t){rhymeWords();if(TOOL==='chop')flipBlock();if(TOOL==='wobble')ti
  let q=0;new MutationObserver(ms=>{if(q||!ms.some(m=>m.addedNodes.length))return;q=setTimeout(()=>{q=0;mark(t);gloss()},40)}).observe(document.getElementById('crmain')||document.body,{childList:true,subtree:true});
  document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('.dock select'))layers(true,true)},true)}
 
+/* ---------- full screen, for everything with a camera picture. the picture and its own buttons fill the screen, nothing else can be reached until it's small again.
+   an iphone has no real full screen for a page, so there it fills the browser's window. escape, the phone's own back, or the camera going off all make it small ---------- */
+const FULLS={facekit:1,beatbox:1,postcard:1,theremin:1,colours:1},FACT=(path.match(/^\/school\/(faces|move)\//)||[])[1];
+const ARROWS=['M36 12H12v24M64 12h24v24M36 88H12V64M64 88h24V64','M12 36h24V12M88 36H64V12M12 64h24v24M88 64H64v24'];
+function fullScreen(){if(!FULLS[TOOL]&&!FACT)return;const q=s=>document.querySelector(s),box=q(FACT?'#cam':'#stage'),tl=FACT?null:q('#tl'),under=q(FACT==='faces'?'#bars':FACT==='move'?'.ctl':'#under');if(!box||!FACT&&!tl)return;
+ let on=false,shut=[],ups=[],real=false,y=0;const D=document,fe=()=>D.fullscreenElement||D.webkitFullscreenElement;
+ const b=el('button',{type:'button',class:'k-ui k-fs'+(FACT?' k-b':' chip'),onclick:()=>on?small():big()}),face=()=>{b.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="'+ARROWS[on?1:0]+'"/></svg>';const w=on?'make it small again':'full screen';b.setAttribute('aria-label',w);b.title=w};
+ face();if(TOOL==='colours'||FACT==='move')H.classList.add('k-side');
+ if(FACT)box.append(el('div',{class:'k-fbar'},btn('stop the camera','k-fstop k-ui',()=>{small();q('#camBtn').click()}),b));else{const r=tl.querySelector('.tr')||tl;r.insertBefore(b,r.querySelector('#close'))}
+ const up=()=>!(FACT?box.hidden:tl.hidden),fit=()=>{if(on)H.style.setProperty('--k-fu',(under&&!under.hidden?under.offsetHeight:0)+'px')};
+ function big(){if(on||!up())return;on=true;y=scrollY;const keep=[box,under].filter(Boolean);
+  for(const k of keep)for(let x=k;x!==D.body&&x.parentElement;x=x.parentElement){const p=x.parentElement;if(p!==D.body&&!ups.includes(p)){ups.push(p);p.classList.add('k-fup')}
+   for(const s of p.children)if(!s.inert&&!keep.some(z=>s.contains(z))&&!s.matches('dialog,script,style,link,.k-scan,.cr-ring,[aria-live],[role=status],[role=alert],.toast')){s.inert=true;shut.push(s)}}
+  H.classList.add('k-full');box.classList.add('k-fbox');if(under)under.classList.add('k-fund');face();fit();
+  const f=H.requestFullscreen||H.webkitRequestFullscreen;if(f&&!fe())try{const r=f.call(H,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}
+  dispatchEvent(new Event('resize'));b.focus({preventScroll:true})}
+ function small(){if(!on)return;on=false;for(const s of shut)s.inert=false;for(const p of ups)p.classList.remove('k-fup');shut=[];ups=[];
+  H.classList.remove('k-full');box.classList.remove('k-fbox');if(under)under.classList.remove('k-fund');face();
+  if(real&&fe())try{const r=(D.exitFullscreen||D.webkitExitFullscreen).call(D);if(r&&r.catch)r.catch(()=>{})}catch(e){}real=false;
+  scrollTo({top:y,behavior:'instant'});dispatchEvent(new Event('resize'));if(up())b.focus({preventScroll:true})}
+ for(const e of ['fullscreenchange','webkitfullscreenchange'])D.addEventListener(e,()=>{if(fe()){if(on)real=true;else try{(D.exitFullscreen||D.webkitExitFullscreen).call(D)}catch(x){}}else if(real)small();fit()});
+ addEventListener('keydown',e=>{if(on&&e.key==='Escape'&&!D.querySelector('dialog[open]')){e.preventDefault();small()}},true);
+ new MutationObserver(()=>{if(on&&!up())small();else fit()}).observe(FACT?box:tl,{attributes:true,attributeFilter:['hidden']});
+ if(under&&window.ResizeObserver)new ResizeObserver(fit).observe(under)}
+ready(fullScreen);
+
 /* dwell, contrast and less movement belong to crumbs-access.js: read and set where it keeps them */
 const AK='cr-access',acc=()=>{try{return JSON.parse(localStorage.getItem(AK)||'{}')||{}}catch(e){return{}}};
 function access(k,v){const o=acc();o[k]=v;try{localStorage.setItem(AK,JSON.stringify(o))}catch(e){}location.reload()}
