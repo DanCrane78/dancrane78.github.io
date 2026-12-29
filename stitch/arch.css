@@ -327,3 +327,21 @@ html.onstage[data-a=dep] .tierask{border-top:var(--a-heavy) solid var(--ink)}
 [data-a=about] .dep h2{counter-increment:room;border-top:var(--a-heavy) solid var(--ink);padding-top:12px;display:flex;gap:.5em;font-size:clamp(28px,7.4vw,40px);letter-spacing:-.03em;font-weight:500;line-height:1.05}
 [data-a=about] .dep h2::before{content:counter(room) / "";font-size:var(--a-num);letter-spacing:0;font-weight:400;min-width:1.4em;padding-top:.25em}
 [data-a=about] .go{gap:0}[data-a=about] .go a+a{margin-left:-1px}[data-a=about] .go .main{min-height:72px;font-size:24px;letter-spacing:-.02em}
+
+/* ==================================================================== the tools built in stitch-src: take, sleeve, press, next thing, draft.
+   their own classes sit in css layers, so anything here wins without shouting */
+[data-a]:is([data-a=take],[data-a=sleeve],[data-a=press],[data-a=next],[data-a=draft]) :is(h1,h2,h3){letter-spacing:-.025em}
+/* a button that does the main thing is ink. brick is kept for what is live */
+[data-a]:is([data-a=sleeve],[data-a=press],[data-a=next]) :is(button,a,label):is([class^="bg-[var(--accent)]"],[class*=" bg-[var(--accent)]"]){background:var(--text);color:var(--bg)}
+[data-a=take] :is(button,a,label)[class*=" bg-[var(--brick)]"]:not([data-live]){background:var(--strong);border-color:var(--strong);color:var(--on-strong)}
+[data-a]:is([data-a=sleeve],[data-a=press],[data-a=next]){--surface:var(--bg);--border:color-mix(in srgb,var(--text) 34%,var(--bg));--dim:color-mix(in srgb,var(--text) 74%,var(--bg));--on-accent:var(--bg)}
+[data-a]:is([data-a=sleeve],[data-a=press],[data-a=next],[data-a=take]) :is(p,span,label,h2,h3,legend,div,a):is([class^="text-[var(--accent)]"],[class*=" text-[var(--accent)]"]){color:var(--text)}
+[data-a]:is([data-a=sleeve],[data-a=press],[data-a=next]) :is(div,p,button):is([class^="border-[var(--accent)]"],[class*=" border-[var(--accent)]"]){border-color:var(--text)}
+[data-a] input[type=range]{accent-color:var(--text,var(--ink))}[data-a] input[type=checkbox]{accent-color:var(--text,var(--ink))}
+
+/* ---------- draft. a blank pad and one wall down its left side. nothing else is built until you ask for it */
+/* only on the two looks it comes with. a colour you picked stays the colour you picked */
+[data-a=draft] .app-root[style*="--brick: #8a5240"]:is([style*="--bg: #231a15"],[style*="--bg: #e8e2d8"]){--brick-text:var(--text)!important;--accent:var(--text)!important}
+[data-a=draft] .app-root[style*="--brick: #8a5240"]:is([style*="--bg: #231a15"],[style*="--bg: #e8e2d8"]) button[class*="bg-[var(--brick)]"]:not([data-live]){background:var(--text);color:var(--bg)}
+[data-a=draft] .app-play[aria-pressed=true]{box-shadow:inset 0 -6px 0 var(--brick)}
+[data-a=draft] .app-header{border-bottom:var(--a-heavy) solid var(--text)}
