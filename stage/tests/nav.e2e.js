@@ -1,7 +1,7 @@
 // one way round dep. and ident.: one row of tabs, one song picker, folds, safe zones off, nothing already kept is lost. node stage/tests/nav.e2e.js
 const L=require('../../stitch/tests/lib.js');const{until,sleep,DB}=L;
 L.run('nav',async({t,base,phone,shot})=>{const p=await phone();p.setDefaultTimeout(9000);await p.goto(base+'/stage/');await p.click('#wSkip');
- t('dep. opens on what it is and one brick button',await p.evaluate(()=>{const b=[...document.querySelectorAll('#tSet button')].filter(b=>b.offsetParent&&getComputedStyle(b).backgroundColor==='rgb(138, 82, 64)');return b.length===1&&b[0].id==='addBtn'}));
+ t('dep. opens on what it is and one solid button first',await p.evaluate(()=>{const b=[...document.querySelectorAll('#tSet button')].filter(b=>b.offsetParent&&!b.matches('[aria-pressed=true]')&&getComputedStyle(b).backgroundColor==='rgb(35, 26, 21)');return b[0].id==='addBtn'}));
  await until(p,()=>/demo/.test(document.querySelector('#libList').textContent),30000);await p.click('#pgOpen');await sleep(300);
  t('the guide has no second set of tabs, and no "step 3 of 5"',await p.evaluate(()=>!document.querySelector('#pbSteps').offsetParent&&!/step \d of 5/.test(document.body.innerText)));
  t('the guide still moves on',await p.evaluate(async()=>{const b=document.querySelector('#pbSay').textContent;document.querySelector('#pbGo').click();await new Promise(r=>setTimeout(r,500));return document.querySelector('#pbSay').textContent!==b}));
