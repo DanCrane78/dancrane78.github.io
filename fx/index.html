@@ -316,6 +316,7 @@ const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 /* ---------- the pad ---------- */
 let fx=.5,fy=.5,down=false,held=false,trail=[],touched=false;
 function padDraw(){const g=pcv.getContext('2d'),W=pcv.width,H=pcv.height,d=devicePixelRatio||1,P=PG();g.clearRect(0,0,W,H);
+ if(window.kidsPad){trail=trail.filter(t=>performance.now()-t.t<500);window.kidsPad({g,W,H,d,P,song,step:song?((Math.floor((heard()-off)/(60/bpm)*4)%16)+16)%16:-1,playing,trail,fx,fy,on:down||held,eng,touched,wait:isLoading()});$('#pad').classList.toggle('live',eng);return}
  const ink=css('--ink'),acc=css('--acc'),edge=css('--edge'),dim=css('--dim');
  // the beat: sixteen ticks along the top, the current one in brick
  if(song){const b=(heard()-off)/(60/bpm),s16=((Math.floor(b*4)%16)+16)%16;for(let i=0;i<16;i++){g.fillStyle=i===s16&&playing?acc:edge;g.fillRect(i*W/16+1*d,0,W/16-2*d,(i%4?3:6)*d)}}
