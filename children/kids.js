@@ -136,11 +136,12 @@ const NOTOUT=/^[▾▸]|^(hide|move|show) |into your song|^send |^→|in the vid
 let pass=false,file=0;const passing=()=>pass;
 function reason(b){if(CT.ACT||b.closest('.k-dlg,.k-ui,.cr-acc'))return'';
  if(b.getAttribute('aria-disabled')==='true'||b.getAttribute('aria-pressed')==='true')return'';                       /* pressed = recording now: a child can always stop it */
+ if(CT.PILOT&&(b.id==='pShare'||b.id==='ezShare'||b.closest('.cr-keeprow')))return'';      /* keep my song asks for the teacher itself: children/control.js */
  const t=T[TOOL]||{};if(b.id&&(t.gate||[]).includes(b.id))return b.id==='goCond'||b.id==='cNew'?'a grown-up opens the room. then everyone can join.':'this makes a file on this device.';
  if(b.closest('.cr-keeprow')&&!NOTOUT.test(b.textContent.trim())&&b.matches('button'))return'this takes your music out of crumbs.';
  if(b.id==='midiBtn'||b.id==='dcTheme')return'';
  const w=(b.textContent.trim()||b.getAttribute('aria-label')||'').replace(/^●\s*/,'');if(OUT.test(w)&&!NOTOUT.test(w)&&!/\d+\s*(s|bars?)$/.test(w))return/delete|remove/i.test(w)?'this can\'t be undone.':'this takes your music out of crumbs.';return''}
-const allow=()=>C.share==='open';
+const allow=()=>C.share==='open'&&!CT.PILOT;      /* in a school tool a file in, or a song out, always asks for the teacher */
 function again(b){pass=true;file=b.matches('input')?0:Date.now()+1500;try{if(b.isConnected)b.click()}finally{pass=false}}
 function outside(a){let u;try{u=new URL(a.href,location.href)}catch(e){return''}if(!/^https?:$/.test(u.protocol)||a.hasAttribute('download'))return'';
  if(u.origin!==location.origin)return'this goes to another website.';const m=u.pathname.match(/^\/([a-z]*)\/?$/),w=m?m[1]:null;
@@ -262,8 +263,9 @@ function mark(t){pictures();const m=(n,l)=>{if(n&&!n.dataset.kl&&!n.closest('[da
  /* a heading goes with the thing under it */
  for(const [q] of t.head||[]){const n=document.querySelector(q),p=n&&n.previousElementSibling;if(p&&/^H\d$/.test(p.tagName))m(p,'more')}
  const has=l=>[...document.querySelectorAll('[data-kl='+l+']')].some(n=>!n.hidden&&!CT.dead(n)&&CT.live(n)||n.matches('button:not([hidden])')&&!CT.dead(n));
- for(const l of ['more','keep']){const b=document.querySelector('.k-tabs [data-l='+l+']');if(b)b.hidden=!has(l)}}
-function layers(more,keep,to){if(more!=null)openMore=more;if(keep!=null)openKeep=keep;H.classList.toggle('k-more',openMore);H.classList.toggle('k-keep',openKeep);
+ for(const l of ['more','keep']){const b=document.querySelector('.k-tabs [data-l='+l+']');if(b)b.hidden=CT.FULL||!has(l)}
+ if(CT.FULL)document.querySelector('.k-tabs [data-l=play]').hidden=true}
+function layers(more,keep,to){if(CT.FULL)more=keep=true;if(more!=null)openMore=more;if(keep!=null)openKeep=keep;H.classList.toggle('k-more',openMore);H.classList.toggle('k-keep',openKeep);
  for(const [l,o] of [['more',openMore],['keep',openKeep]]){const b=document.querySelector('.k-tabs [data-l='+l+']');if(b)b.setAttribute('aria-expanded',o)}
  dispatchEvent(new Event('resize'));       /* pictures drawn while hidden get their size now */
  if(to)requestAnimationFrame(()=>{const n=to==='play'?document.querySelector('.crh'):[...document.querySelectorAll('[data-kl='+to+']')].find(x=>x.offsetParent);if(n)scrollTo({top:Math.max(0,n.getBoundingClientRect().top+scrollY-84),behavior:H.classList.contains('cr-still')?'auto':'smooth'})})}
@@ -289,15 +291,16 @@ function chrome(t){const h=document.querySelector('.crh');if(!h)return;h.classLi
  const f=document.querySelector('.crf');if(f&&!CT.SCHOOL)f.append(btn('the original, for grown-ups','k-ui k-orig',original))}
 function gloss(){for(const h of document.querySelectorAll('#crmain h2')){if(h.dataset.kg||h.closest('.k-dlg'))continue;const g=GLOSS[h.textContent.trim().toLowerCase()];if(g){h.dataset.kg=g}}}
 /* nursery rhymes: these five open with a song, and here it's a rhyme (children/rhymes.js). picking one presses the tool's own button for its song */
-const RHYMES={tape:'#demo',fx:'#demo',chop:'#demo',hues:'#prDemo',sampler:null},PIC={twinkle:'star',mary:'lamb',macdonald:'cow',london:'bridge',jacques:'bell',buns:'bun'};
+const RHYMES={tape:'#demo',fx:'#demo',chop:'#demo',hues:'#prDemo',sampler:null,...(CT.PILOT?{drums:null}:{})},PIC={twinkle:'star',mary:'lamb',macdonald:'cow',london:'bridge',jacques:'bell',buns:'bun'};
 function rhymeCard(){if(!(TOOL in RHYMES)||!window.rhymes)return;const m=document.getElementById('crmain'),g=el('div',{class:'k-opts',role:'group','aria-label':'pick a rhyme'});let want=0;
  const show=k=>{for(const b of g.children)b.setAttribute('aria-pressed',b.dataset.r===k)};
  const pick=k=>{S.rhyme=k;save();show(k);const n=++want;
+  if(TOOL==='drums'){if(window.dmRhyme)dmRhyme(k);return}
   if(TOOL==='sampler'){Promise.resolve(window.smpRhyme&&smpRhyme(k)).catch(()=>{});return}
   const b=document.querySelector(RHYMES[TOOL]);let i=0;const go=()=>{if(n!==want)return;if(b.disabled&&i++<80)setTimeout(go,150);else b.click()};go()};      /* still loading the last one: wait for it */
  for(const [k,n] of rhymes.list){const b=btn(n,'k-ui',()=>pick(k));b.dataset.r=k;if(window.kidsIcons)kidsIcons.as(b,PIC[k]);g.append(b)}
- show(rhymes.pick());rhymes.heard=show;
- m.prepend(el('section',{class:'k-rhymes k-ui','aria-label':'nursery rhymes'},el('h2',{text:'pick a rhyme'}),g,el('p',{class:'k-note',text:'traditional tune, played by crumbs.'})))}
+ show(rhymes.pick());rhymes.heard=show;const top=TOOL==='drums'&&document.querySelector('#ez .ez-top');      /* the drum machine's simple view only shows what's inside it */
+ (top?x=>top.after(x):x=>m.prepend(x))(el('section',{class:'k-rhymes k-ui','aria-label':'nursery rhymes'},el('h2',{text:'pick a rhyme'}),g,el('p',{class:'k-note',text:'traditional tune, played by crumbs.'})))}
 /* the tools' own words name the song they open with in the original. here they say rhyme */
 const SWAP=[[/one bar of massive cranes, girl and clown,/gi,'one bar of the rhyme'],[/massive cranes, girl and clown,/gi,'the rhyme'],[/massive cranes · girl and clown/gi,'the rhyme'],[/girl and clown/gi,'the rhyme'],[/(try|flip) a massive cranes (song|loop)/gi,'$1 the rhyme'],[/\ba massive cranes (song|loop)/gi,'the rhyme'],[/the massive cranes one/gi,'the rhyme']];
 if(TOOL==='greysunday'||TOOL==='jam')SWAP.push([/\bthe office\b/gi,'the school'],[/\boffice\b/gi,'school']);

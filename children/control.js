@@ -10,7 +10,7 @@ let mark='1';try{mark=sessionStorage.getItem('cr-kids')||'1'}catch(e){}
 const SCHOOL=mark==='school',KEY=SCHOOL?'cr-control-school':'cr-control',PATH=location.pathname,ACT=/^\/school\//.test(PATH);
 const PRESET={
  home:{vol:100,save:'files',share:'ask',camera:true,mic:true,calm:false,gentle:false,still:false,real:true,kit:'',hide:[]},
- school:{vol:50,save:'link',share:'open',camera:true,mic:true,calm:true,gentle:false,still:true,real:true,kit:'kitchen',hide:['bass','beatbox','chop','drums','fx','hues','jam','postcard','sampler','songmaker','tape','voice','wobble']}};
+ school:{vol:50,save:'link',share:'open',camera:true,mic:true,calm:true,gentle:false,still:true,real:true,kit:'kitchen',hide:['bass','beatbox','chop','fx','hues','jam','postcard','sampler','songmaker','tape','voice','wobble']}};
 const DEF=PRESET[SCHOOL?'school':'home'];
 /* before this there were two homes for these: a family's volume and saving sat in cr-kids, a teacher's in school-settings. what was set there still counts */
 function old(){const o={};if(SCHOOL){const s=rd('school-settings');if(s){if(s.volume)o.vol=Math.round(s.volume*100);if(s.keep===false)o.save='none';for(const [a,b] of [['camera','camera'],['mic','mic'],['calmSound','calm'],['gentle','gentle'],['calm','still'],['real','real']])if(typeof s[a]==='boolean')o[b]=s[a]}}
@@ -24,6 +24,10 @@ const PLAYQ=/[?&]play\b/.test(location.search),keepOn=()=>LINK&&!PLAYQ;
 /* a tool that's switched off sends you back to the start, whichever way you came */
 const here=(PATH.match(/^\/([a-z]+)\//)||[])[1]||'',act=ACT&&(PATH.match(/^\/school\/([a-z]+)\//)||[])[1]||'';
 if(hidden(here)||hidden('a-'+act)){try{sessionStorage.setItem('cr-kids-off','1')}catch(e){}location.replace('/children/');return}      /* nothing else on this page is set up */
+
+/* the school pilot: the first tool made the way every school tool will be. a school's rules win over the children's settings: nothing goes out but keep my song,
+   and only a teacher can hand that out. on a laptop or a bigger screen every control shows at once. one tool at a time joins this list */
+const PILOT=SCHOOL&&['drums'].includes(here),FULL=PILOT&&matchMedia('(min-width:1000px)').matches;
 
 /* ---------- how it sounds ----------
    what kids.js puts between a tool and the speaker. home, with calm off: nothing but the volume. a school, or calm: a limiter so nothing jumps
@@ -59,12 +63,25 @@ if(C.calm){window.schoolTempoMax=110;window.crCalm=true;const TOP=110;      /* r
    files: everything a tool can save. link: only keep my song, as a link and a code to scan. nothing: nothing.
    the share code is patched before any tool has used it, and a file is refused whichever button asked for it */
 const NOFILE=['#bbVid','#coVid','#fkVid','#thVid','#wbVid','#pcVid','#prVid','#cpVid','#ddVid','#ezVid','#fxVid','#gsVid','#tpVid','#vcVid','#pcStory','#tpCard','.cr-keeprow [data-k=video]','.cr-keeprow [data-k=wav]','.cr-keeprow [data-k=midi]','#vlen','#vlen+.note',
- 'button#rec.rec:not(.sd-big)','#recBtn.rec','#midiTop','#shareTop','#saveWav','#pcWav','.seg#len','#xShare','#xMaster','#xTape','#xTracks','#xStems','#xSlices','#xLenRow','#xMsg','#xRange','#kExp','button#stems','.card[aria-label=export]:has(#credDet[hidden])','.row:has(> #xShare)'].concat(LINK?[]:['.cr-keeprow [data-k=link]']);
-const DEAD=(FILES?[]:NOFILE).concat('.k-off').join(','),dead=n=>{try{return !!(n&&n.closest&&n.closest(DEAD))}catch(e){return !!(n&&n.closest&&n.closest('.k-off'))}};
+ 'button#rec.rec:not(.sd-big)','#recBtn.rec','#midiTop','#shareTop','#saveWav','#pcWav','.seg#len','#xShare','#xMaster','#xTape','#xTracks','#xStems','#xSlices','#xLenRow','#xMsg','#xRange','#kExp','button#stems','.card[aria-label=export]:has(#credDet[hidden])','.row:has(> #xShare)'].concat(LINK?[]:['.cr-keeprow [data-k=link]'])
+ /* the drum machine and the sampler inside it: its export tab, sample packs and projects as files, and the box that signs in to another website */
+ .concat(PILOT?['.mw[data-id=export]','#modChips [data-id=export]','#tabs [data-t=out]','#pExport','#pkExp','#xMix','#xStems','#xSlices','#fsKeyBox','#fsSort','label:has(> #tkMix)','#dKeys :is(dt,dd).k-off','.card[aria-label=Export]'].concat(LINK?[]:['#pShare']):[]);
+const DEAD=(FILES?[]:NOFILE).filter(x=>x!=='.seg#len'||here!=='drums')      /* there it's how many bars the beat is */
+ .concat('.k-off').join(','),dead=n=>{try{return !!(n&&n.closest&&n.closest(DEAD))}catch(e){return !!(n&&n.closest&&n.closest('.k-off'))}};
 const live=n=>[...n.querySelectorAll('button,a[href],input,select,textarea')].some(x=>!x.hidden&&!dead(x));
 const style=t=>{const s=document.createElement('style');s.textContent=t;(document.head||document.documentElement).append(s)};style(DEAD+'{display:none!important}');
+/* the sampler lives behind a shadow, where the page's styles and clicks don't reach. it gets the same rules */
+const roots=()=>[document].concat(window.SMPL_ROOT||[]);
+if(PILOT)document.addEventListener('DOMContentLoaded',()=>{const r=window.SMPL_ROOT;if(r){const s=document.createElement('style');s.textContent=DEAD+'{display:none!important}';r.append(s);
+  let pass=false;r.addEventListener('click',e=>{const n=e.target,f=n.closest&&n.closest('input[type=file]'),a=n.closest&&n.closest('a[href]');if(dead(n)||a&&away(a)){e.preventDefault();e.stopImmediatePropagation()}
+   else if(f&&!pass){e.preventDefault();e.stopImmediatePropagation();window.kids.gate('this opens a file from this device.',()=>{pass=true;try{f.click()}finally{pass=false}})}},true)}
+ for(const k of document.querySelectorAll('#dKeys dt'))if(k.textContent.trim()==='E'){k.classList.add('k-off');k.nextElementSibling.classList.add('k-off')}});
+/* a link to another website is only its words */
+function away(a){try{const u=new URL(a.getAttribute('href'),location.href);return u.protocol!=='blob:'&&u.origin!==location.origin}catch(e){return false}}
 let qr=null;const loadQR=()=>qr||(qr=new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src='/school/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=()=>{qr=null;no()};document.head.append(s)}));
-async function keepQR(url){const K=window.kids,el=K.el,box=el('div',{class:'k-qr',role:'img','aria-label':'a code to scan with a phone camera'}),cp=K.btn('copy the link','',async()=>{try{await navigator.clipboard.writeText(url);cp.textContent='copied'}catch(e){cp.textContent='press and hold the link to copy it'}});
+/* in the pilot a teacher hands the song out: the sum first, every time */
+const keepQR=url=>PILOT?new Promise(ok=>window.kids.gate('your teacher can give you this to take home.',()=>showQR(url).then(ok),{no:()=>ok(false)})):showQR(url);
+async function showQR(url){const K=window.kids,el=K.el,box=el('div',{class:'k-qr',role:'img','aria-label':'a code to scan with a phone camera'}),cp=K.btn('copy the link','',async()=>{try{await navigator.clipboard.writeText(url);cp.textContent='copied'}catch(e){cp.textContent='press and hold the link to copy it'}});
  const d=K.dialog('keep my song.',[el('p',{text:'scan this with a phone to take it home. it opens there just as you left it.'}),box,el('p',{class:'k-link',text:url}),el('div',{class:'k-row k-end'},cp,K.btn('done','k-go',()=>d.kClose()))]);
  try{const q=(await loadQR())(0,'L');q.addData(url);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){box.removeAttribute('role');box.className='';box.textContent='this song is too long to fit in a code. copy the link instead.'}return true}
 if(!FILES){
@@ -86,6 +103,8 @@ if(!FILES){
 /* ---------- once the page is there: words and ways in to things that are switched off go too ---------- */
 const OFFWORDS=/\b(videos?|wavs?|midi|story card|reels?|sound file|pro tools)\b/i;
 function tidy(){const T=(window.kids||{}).T||{};
+ if(PILOT)for(const r of roots()){for(const a of r.querySelectorAll('a[href]'))if(away(a))a.replaceWith(...a.childNodes);
+  for(const p of r.querySelectorAll('.hint,.fds'))if(!p.classList.contains('k-off')&&/wav|\.zip|export|freesound|midi file/i.test(p.textContent)&&!p.querySelector('button,input,select'))p.classList.add('k-off')}
  if(!FILES)for(const p of document.querySelectorAll('#crmain :is(p,.note,.hint,.lab,summary)')){if(p.classList.contains('k-off')||p.closest('.k-ui'))continue;
   if(/unless you make a video/.test(p.textContent)){const w=document.createTreeWalker(p,4);while(w.nextNode())if(/ unless you make a video/.test(w.currentNode.data))w.currentNode.data=w.currentNode.data.replace(/ unless you make a video/g,'')}
   if(p.children.length<9&&OFFWORDS.test(p.textContent)&&!p.querySelector('button,input,select'))(p.tagName==='SUMMARY'?p.parentNode:p).classList.add('k-off')}
@@ -129,5 +148,5 @@ function open(){const K=window.kids,el=K.el,was=JSON.stringify([C,mark]);let cha
   el('div',{class:'k-row k-end'},K.btn('done','k-go',()=>d.kClose()),K.btn('put it back to the start','',()=>{try{localStorage.removeItem(KEY);wr(KEY,{vol:DEF.vol,share:DEF.share,save:DEF.save,camera:true,mic:true,calm:DEF.calm,gentle:false,still:DEF.still,real:true})}catch(e){}changed=true;d.kClose()}),...(SCHOOL?[]:[K.btn('leave for the original crumbs.','',()=>K.leave('/crumbs/'))]))],
   {cls:'k-set k-control',end:()=>{if(changed)location.reload()}})}      /* the sound and the saving are set up as a page opens, so it opens again */
 const ACTS=[['cause','make a sound happen'],['choose','build a song by choosing'],['calm','listen to a calm loop'],['mysounds','the sounds of your classroom'],['band','one note in a band'],['faces','a face orchestra'],['story','a story in sounds'],['move','conduct the music'],['feel','feel the beat'],['copy','copy me']];
-window.kidsControl={C,SCHOOL,set,hidden,chain,dead,live,open,ACTS,ACT,still:()=>C.still};
+window.kidsControl={C,SCHOOL,PILOT,FULL,set,hidden,chain,dead,live,open,ACTS,ACT,still:()=>C.still};
 })();

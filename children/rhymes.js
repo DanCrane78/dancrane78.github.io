@@ -34,7 +34,7 @@ async function make(id){const N=bars(id)*4,n=Math.round(N*BEAT*SR),L=new Float32
  const f=Math.round(.006*SR);for(const d of [L,R]){for(let i=0;i<n;i++)d[i]=Math.tanh(d[i]*.72)*.95;for(let i=0;i<f;i++)d[n-1-i]*=i/f}
  return crumbs.wav([L,R],SR)}
 const DONE={};
-const R={list:Object.keys(TUNES).map(k=>[k,TUNES[k].n]),has:k=>Object.prototype.hasOwnProperty.call(TUNES,k),name:k=>TUNES[k].n,short:k=>TUNES[k].s,notes,bars,bpm:BPM,
+const R={list:Object.keys(TUNES).map(k=>[k,TUNES[k].n]),has:k=>Object.prototype.hasOwnProperty.call(TUNES,k),name:k=>TUNES[k].n,short:k=>TUNES[k].s,notes,bars,chords:id=>TUNES[id].c.split(' ').map(b=>b.split('/')),bpm:BPM,
  on:!!window.kids,                                        /* only the children's version plays these instead of the song */
  now:null,heard:null,                                     /* the one that's in, and who to tell */
  pick:()=>{const k=window.kids&&kids.S.rhyme;return R.has(k)?k:'twinkle'},
