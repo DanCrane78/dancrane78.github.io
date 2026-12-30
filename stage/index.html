@@ -603,37 +603,49 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 
 <!-- ============ set list ============ -->
 <main class="tabpane g" id="tSet" role="tabpanel" aria-labelledby="tb-set"><div class="wrap">
- <p class="lede">backing tracks, live. words in time. one voice or two.<br>phone, tablet or laptop, straight into the pa. no signal needed. nothing leaves this device.</p>
+ <div class="sb" id="sbLede"><p class="lede">backing tracks, live. words in time. one voice or two.<br>phone, tablet or laptop, straight into the pa. no signal needed. nothing leaves this device.</p></div>
  <section class="pg night" id="pgSet" hidden aria-labelledby="pgSetH"><h2 id="pgSetH">the set.</h2><p class="fitline" id="pgFit"></p><p class="note">drag a song by its number to put them in order. press <b>skip</b> on any you're leaving out tonight. your slot and how long you talk between songs are just under the list.</p></section>
  <div class="instbar" id="instBar" hidden role="region" aria-label="Install dep."><p>install dep. and it opens full screen from its own icon, with no signal.</p><div class="bar"><button class="ink" id="instGo">install dep.</button><button id="instNo">not now</button></div></div>
+ <div class="setcol" id="setL"></div><div class="setcol" id="setR"></div>
+ <div class="sb" id="sbDrop">
  <div class="drop" id="drop">
   <p>drop songs here.</p>
   <div class="row"><button id="addBtn" class="ink">add songs</button></div>
   <p style="font-size:15px">mp3, wav, m4a, aiff, flac. stereo backing track. stays here.</p>
  </div>
  <div class="bar" id="pgIn"><button id="pgOpen">getting ready →</button><span class="dim" style="font-size:15px">first song to show-ready set. step by step.</span></div>
+ </div>
+ <div class="sb" id="sbSets">
  <h2 class="sh">your sets <small class="dim" id="setsN"></small></h2>
  <div class="sets" id="setCards" role="group" aria-label="Your sets"></div>
  <select id="setSel" aria-label="Which set" hidden></select>
  <div class="bar setbar"><b class="setname" id="setName"></b><button id="setNew" hidden>new set</button><button id="setCopy" title="Make a copy of this set to change for another show">copy</button><button id="setRen">rename</button><button id="setDel">delete</button></div>
  <p class="note hint">drag by the number to reorder.</p>
+ </div>
+ <div class="sb" id="sbList">
  <div class="bar" id="rqBar" hidden><span class="note" id="rqTxt"></span><button id="rqClear">put the set back</button></div>
  <ol class="setlist" id="setList"></ol>
  <p class="note hint">what happens after each song is under it. leave the talking blank and it uses the number below.</p>
  <p class="note" id="setTotal"></p>
  <div class="bar slotbar"><label>your slot <input type="number" id="slotMin" min="0" max="300" step="1" inputmode="numeric" placeholder="–" aria-label="Your slot in minutes"> min</label><label>talking at each stop, about <input type="number" id="talkS" min="0" max="600" step="5" inputmode="numeric" aria-label="Seconds of talking where a song waits for you"> s</label></div>
  <p class="note" id="slotFit"></p>
+ </div>
+ <div class="sb" id="sbLib">
  <h2 class="sh" id="libBox">your songs <small class="dim" id="libN"></small></h2>
  <p class="note">each song lives here once. use it in any set. change words or speed once, every set updates.</p>
  <div class="bar" id="libFind" hidden><input type="search" id="libQ" placeholder="find a song" aria-label="Find a song"></div>
  <ul class="lib" id="libList"></ul>
+ </div>
+ <div class="sb" id="sbGo">
  <div class="bar"><button id="goStage" class="ink big">go on stage →</button><button id="toCheck">check before the show</button></div>
+ </div>
+ <div class="sb" id="sbCopy">
  <h2>a copy of the set</h2>
  <p class="note">one file. set, songs, words, timings.<br>back it up, or send it to the other performer. they open it here.</p>
  <div class="bar"><button id="bkOut">save the set as a file</button><button id="bkIn">open a set file</button><button class="spIn">open a song pack</button><button id="bkBack" hidden>put back what was here before</button></div>
  <p class="note" id="bkStat" role="status" aria-live="polite"></p>
  <p class="note">every set, every song and everything in the other tools, in one file: <a class="libGo" href="/stitch/library/">whole library.</a></p>
-
+ </div>
 </div></main>
 
 <!-- ============ song ============ -->
@@ -1577,6 +1589,12 @@ function showTab(t){if(document.documentElement.classList.contains('locked')&&t!
 $$('.tabs [role=tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
 /* ---------- set list screen ---------- */
+/* on a laptop the set stands on the left and what goes into it on the right. the blocks are moved, not just drawn elsewhere, so tab and a screen reader go the way the eye does */
+{const mq=matchMedia('(min-width:1000px)'),b=k=>$('#sb'+k),lay=()=>{const f=document.activeElement,L=$('#setL'),R=$('#setR'),w=$('#tSet>.wrap');
+ if(mq.matches){L.append(b('List'),b('Go'),b('Lede'),b('Copy'));R.append(b('Sets'),b('Drop'),b('Lib'))}
+ else{w.prepend(b('Lede'));w.append(...['Drop','Sets','List','Lib','Go','Copy'].map(b))}
+ if(f&&f!==document.activeElement&&f.isConnected)f.focus({preventScroll:true})};
+ mq.addEventListener('change',lay);lay()}
 function newSet(name){set={id:uid(),name,items:[]};sets.push(set);S.set=set.id;save();saveSet();return set}
 /* what happens after a song: wait, the next after a gap you choose, or a crossfade */
 /* what happens after a song: wait, the next after a gap, a crossfade, or a mix on the beat */
@@ -1708,7 +1726,7 @@ function paintSet(){paintCards();
  all.forEach((it,i)=>{const sg=song(it.id),li=document.createElement('li'),pi=play.indexOf(it);const timed=sg.lines.filter(l=>l.t!=null&&l.x!=='').length,words=sg.lines.filter(l=>l.x!=='').length;
   if(it.skip)li.className='skipped';li.dataset.i=i;
   const t=sg.tempo||1,extra=(t!==1?' · '+Math.round(t*100)+'% speed':'')+(sg.key?' · key '+(sg.key>0?'+':'')+sg.key:'')+(sg.layers&&sg.layers.length?' · '+sg.layers.length+' layer'+(sg.layers.length>1?'s':''):'')+(sg.bed?' · loops':'')+(sg.manual?' · words on tap':'')+((sg.countin|0)?' · counts in '+sg.countin:'')+(sg.demo?' · demo':'');
-  li.innerHTML='<span class="n">'+(it.skip?'–':pi+1)+'</span><div class="info"><b>'+esc(sg.name)+'</b><small>'+fmtT(rdur(sg))+' · '+Math.round(sg.bpm*t)+' bpm'+extra+' · '+(words?(timed===words?'words timed':timed?timed+' of '+words+' lines timed':'words not timed yet'):'no words yet')+(sg.sections.length?' · '+sg.sections.length+' part'+(sg.sections.length>1?'s':''):'')+'<span class="medn"></span></small></div>'+
+  li.innerHTML='<div class="info"><div class="hd'+(sg.name.length>26?' long':'')+'"><span class="n">'+(it.skip?'–':pi+1)+'</span> <b>'+esc(sg.name)+'</b></div><small>'+fmtT(rdur(sg))+' · '+Math.round(sg.bpm*t)+' bpm'+extra+'</small><small class="how">'+(words?(timed===words?'✓ words timed':timed?timed+' of '+words+' lines timed':'words not timed yet'):'no words yet')+(sg.sections.length?' · '+sg.sections.length+' part'+(sg.sections.length>1?'s':''):'')+'<span class="medn"></span></small></div>'+
    '<div class="acts"><button data-a="up" aria-label="Move up" title="Move up"'+(i?'':' disabled')+'>↑</button><button data-a="dn" aria-label="Move down" title="Move down"'+(i<all.length-1?'':' disabled')+'>↓</button><button data-a="sk" aria-pressed="'+!!it.skip+'" title="Keep it in the set but pass over it tonight">skip</button><button data-a="ed" title="Parts and words">words</button><button data-a="rm" aria-label="Take out of the set" title="Take out of the set">×</button></div>';
   dragRow(li.querySelector('.n'),it);li.querySelector('.n').title='Drag to move';
   li.querySelector('[data-a=up]').onclick=()=>{move(it,-1)};li.querySelector('[data-a=dn]').onclick=()=>{move(it,1)};
@@ -1729,7 +1747,7 @@ function paintLib(){const its=listed(),q=($('#libQ').value||'').trim().toLowerCa
  $('#libN').textContent=own?own+'':'';$('#libFind').hidden=lib.length<8;const ul=$('#libList');ul.innerHTML='';
  if(!lib.length){const li=document.createElement('li');li.className='none';li.textContent='no songs yet. add some at the top.';ul.append(li)}
  for(const s of lib){if(q&&!s.name.toLowerCase().includes(q))continue;const here=its.some(i=>i.id===s.id),n=sets.filter(st=>st.items.some(i=>i.id===s.id)).length,li=document.createElement('li');
-  li.innerHTML='<span>'+esc(s.name)+(s.demo?'<span class="tag" title="Made by dep to try it out. Delete it any time.">demo</span>':'')+'</span><span class="in">'+fmtT(rdur(s))+' · '+(n?'in '+n+' set'+(n>1?'s':''):'in no set')+'</span><button data-a="add" class="'+(here?'on':'')+'" aria-pressed="'+here+'" title="'+(here?'Take it out of this set':'Add it to the end of this set')+'">'+(here?'✓ in this set':'+ add')+'</button><button data-a="ed" title="Parts and words">words</button><button data-a="del" title="Delete this song from this device">delete</button>';
+  li.innerHTML='<span>'+esc(s.name)+(s.demo?'<span class="tag" title="Made by dep to try it out. Delete it any time.">demo</span>':'')+'</span><span class="in">'+fmtT(rdur(s))+' · '+(n?'in '+n+' set'+(n>1?'s':''):'in no set')+'</span><div class="lacts"><button data-a="add" class="'+(here?'on':'')+'" aria-pressed="'+here+'" title="'+(here?'Take it out of this set':'Add it to the end of this set')+'">'+(here?'✓ in this set':'+ add')+'</button><button data-a="ed" title="Parts and words">words</button><button data-a="del" title="Delete this song from this device">delete</button></div>';
   li.querySelector('[data-a=add]').onclick=()=>{if(here){const cur=curItem();set.items=set.items.filter(i=>i.id!==s.id);saveSet();refollow(cur);toast('taken out of '+set.name+'. it\'s still in your songs.')}else{addToSet(s.id);toast('added to '+set.name+'.')}paintSet()};
   li.querySelector('[data-a=ed]').onclick=()=>openWords(s.id);
   li.querySelector('[data-a=del]').onclick=async()=>{if(!confirm(s.demo?'delete the demo song? you can bring it back from an empty set any time.':'delete "'+s.name+'" from this device? it comes out of every set.'))return;

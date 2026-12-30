@@ -33,10 +33,9 @@ html[data-a=dep].nightstage .night{--live:var(--n-ink);--onlive:#000}
 [data-a=dep] .top .wrap>*{align-self:center}
 [data-a=dep] .brand{font-size:34px;letter-spacing:-.045em;line-height:1.2}
 [data-a=dep] .brand a:hover{color:inherit}
-[data-a=dep] .tabs button{border:0;border-left:1px solid var(--edge);padding:8px 14px;min-height:48px}
-[data-a=dep] .tabs button:first-child{border-left:0}
-[data-a=dep] .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
-@media (max-width:640px){[data-a=dep] .tabs{margin:0 calc(-1*max(6vw,16px));flex:0 0 calc(100% + 2*max(6vw,16px) - .5px);border-top:1px solid var(--edge)}[data-a=dep] .tabs button{padding:8px 2px}}
+[data-a=dep] .tabs button{border:0;background:none;letter-spacing:-.01em;padding:8px 14px;min-height:48px}
+[data-a=dep] .tabs button[aria-selected=true]{background:none;color:var(--ink);font-weight:500;box-shadow:inset 0 -5px 0 var(--ink)}
+@media (max-width:640px){[data-a=dep] .tabs{margin:0 calc(-1*max(6vw,16px));flex:0 0 calc(100% + 2*max(6vw,16px) - .5px)}[data-a=dep] .tabs button{padding:8px 2px}}
 
 /* numbered, ruled sections */
 [data-a=dep] main.tabpane{counter-reset:room}
@@ -59,40 +58,84 @@ html[data-a=dep].nightstage .night{--edge:var(--n-edge)}
 [data-a=dep] .tabpane:not(#tStage) .bar:has(>.seg,>label,>span,>p)>button+button{margin-left:0}
 [data-a=dep] .chips{gap:0;padding:0 1px 1px 0}[data-a=dep] .chips>button{margin:0 -1px -1px 0}
 
-/* the set list: a directory in the hall. the number is the address */
-[data-a=dep] .drop{border:1px solid var(--ink);align-items:flex-start;text-align:left;padding:20px 18px}
+/* the set list: the songs as big as they go, the number in the line with the name. everything you do to a song is in one row under it */
+[data-a=dep] #tSet h2:not(.pg h2){display:flex;font-size:26px;line-height:1.05;border:0;margin:0 0 12px;padding:12px 0 0;height:auto}
+[data-a=dep] #tSet h2:not(.pg h2)::before{content:none}
+[data-a=dep] #tSet h2 small{font-size:16px;letter-spacing:0;font-weight:400}
+[data-a=dep] #tSet .sb{margin:0 0 30px}[data-a=dep] #tSet .sb:last-child{margin-bottom:0}
+[data-a=dep] #tSet .lede{font-size:21px;line-height:1.25;letter-spacing:-.01em;max-width:34ch;margin:0}
+[data-a=dep] .drop{border:1px solid var(--ink);align-items:flex-start;text-align:left;padding:16px;margin:0;gap:10px}
 [data-a=dep] .drop.over{background:var(--ink);color:var(--bg)}[data-a=dep] .drop.over p{color:inherit}
-[data-a=dep] .drop>p:first-child{font-size:22px;color:var(--ink);letter-spacing:-.01em}
+[data-a=dep] .drop p{margin:0}[data-a=dep] .drop>p:first-child{font-size:18px;color:var(--ink);letter-spacing:-.01em}
 [data-a=dep] .drop .row{justify-content:flex-start;align-self:stretch}
-[data-a=dep] #addBtn{background:var(--own-mk,var(--ink));border-color:var(--own-mk,var(--ink));color:var(--own-on,var(--bg));flex:1;min-height:72px;font-size:26px;font-weight:500;letter-spacing:-.02em;text-align:left;padding:10px 18px}
+[data-a=dep] #addBtn{background:var(--own-mk,var(--ink));border-color:var(--own-mk,var(--ink));color:var(--own-on,var(--bg));flex:1;min-height:64px;font-size:26px;font-weight:500;letter-spacing:-.02em;text-align:left;padding:8px 18px}
+[data-a=dep] #tSet #pgIn{flex-wrap:nowrap;margin:24px 0 0;gap:12px}[data-a=dep] #pgIn button{flex:none;font-weight:500}[data-a=dep] #pgIn span{line-height:1.25}
 [data-a=dep] .setlist{border-top:var(--a-heavy) solid var(--ink)}
-[data-a=dep] .setlist li{grid-template-columns:84px minmax(0,1fr) auto;border-bottom:1px solid var(--ink);padding:16px 0;gap:6px 0}
-[data-a=dep] .setlist .n{color:var(--ink);font-size:76px;font-weight:400;letter-spacing:-.06em;line-height:.8;align-items:flex-start;align-self:start}
-[data-a=dep] .setlist .n::after{font-size:15px;margin-top:12px}
-[data-a=dep] .setlist .info b{font-size:26px;letter-spacing:-.02em;line-height:1.15}
-[data-a=dep] .setlist .info small{line-height:1.35;display:inline-block;margin-top:4px}
-[data-a=dep] .setlist .acts button{border-color:var(--ink)}
-@media (max-width:560px){[data-a=dep] .setlist li{grid-template-columns:78px minmax(0,1fr)}}
-[data-a=dep] #setList li.med{box-shadow:inset 6px 0 0 var(--ink);padding-left:16px}
-@media (max-width:360px){[data-a=dep] .setlist li{grid-template-columns:50px minmax(0,1fr)}[data-a=dep] .setlist .n{font-size:46px}[data-a=dep] #setList li.med{padding-left:12px}}
+[data-a=dep] .setlist li{display:block;border-bottom:1px solid var(--ink);padding:14px 0 0}
+[data-a=dep] .setlist li.empty{padding:16px 0 18px}
+[data-a=dep] .setlist .hd{font-size:44px;font-weight:500;letter-spacing:-.04em;line-height:1.02;overflow-wrap:anywhere;padding-bottom:.08em}
+[data-a=dep] .setlist .hd.long{font-size:30px;letter-spacing:-.03em;line-height:1.08}
+[data-a=dep] .setlist .n{display:inline-block;position:relative;color:inherit;font:inherit;letter-spacing:inherit;font-variant-numeric:normal}
+[data-a=dep] .setlist .n::before{content:"";position:absolute;inset:-6px -10px -6px 0;min-width:44px}
+[data-a=dep] .setlist .n::after{content:".";font:inherit;letter-spacing:inherit;color:inherit;margin:0}[data-a=dep] .setlist li.skipped .n::after{content:none}
+[data-a=dep] .setlist .info b{display:inline;font-size:inherit;letter-spacing:inherit;line-height:inherit;white-space:normal}
+[data-a=dep] .setlist .info small{display:block;font-size:16px;line-height:1.35;margin-top:4px}
+[data-a=dep] .setlist .info small.how{color:var(--ink);font-weight:500}
+[data-a=dep] .setlist .acts{margin:2px 0;flex-wrap:wrap}
+[data-a=dep] .setlist .acts button{border:0;background:none;padding:0 13px;font-weight:500}
+[data-a=dep] .setlist .acts [data-a=rm]{font-size:20px}
+[data-a=dep] .setlist .acts button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* what happens after it: a line of its own, that opens */
+[data-a=dep] .setlist .after{border-top:1px solid var(--ink);min-height:44px;font-size:16px;gap:0 8px}
+[data-a=dep] .setlist .after:not(:has(select)){border-top:0}
+[data-a=dep] .setlist .after select{-webkit-appearance:none;appearance:none;min-height:44px;font-size:16px;color:var(--ink);border-radius:0;padding:0 22px 0 0;background:linear-gradient(to bottom right,currentColor 49%,#0000 50%) right 1px center/6px 7px no-repeat,linear-gradient(to bottom left,currentColor 49%,#0000 50%) right 7px center/6px 7px no-repeat}
+[data-a=dep] .setlist .after>select{border:0;flex:1 1 11em;width:auto}
+[data-a=dep] .setlist .after option{background:var(--bg);color:var(--ink)}
+[data-a=dep] .setlist .after .secs{margin:0;color:var(--ink);white-space:nowrap;display:flex;align-items:center;gap:6px}[data-a=dep] .setlist .after input{width:64px;min-height:44px;font-size:16px;border-width:0 1px}
+[data-a=dep] .setlist .after .cuts{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;border-top:1px solid var(--edge)}
+[data-a=dep] .setlist .after .cuts select{border:0;width:100%;overflow:hidden;text-overflow:ellipsis}
+[data-a=dep] #setList li.med{box-shadow:none;padding-left:0}
 [data-a=dep] .setlist .ghost{background:var(--ink);color:var(--bg);border:0;font-size:22px}
-[data-a=dep] .setlist li.mark-up{box-shadow:inset 0 6px 0 var(--live)}[data-a=dep] .setlist li.mark-dn{box-shadow:inset 0 -6px 0 var(--live)}
-[data-a=dep] .sets{gap:0;padding:0 1px 10px 0}
-[data-a=dep] .sets button{border-color:var(--ink);margin-right:-1px;padding:14px;min-height:104px}
-[data-a=dep] .sets button b{font-size:20px;letter-spacing:-.01em}
-[data-a=dep] .sets button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:none}
+[data-a=dep] .setlist li.mark-up,[data-a=dep] #setList li.med.mark-up{box-shadow:inset 0 6px 0 var(--live)}[data-a=dep] .setlist li.mark-dn,[data-a=dep] #setList li.med.mark-dn{box-shadow:inset 0 -6px 0 var(--live)}
+/* your sets, side by side. more than fit slide */
+[data-a=dep] .sets{gap:0;padding:0 1px 0 0}
+[data-a=dep] .sets button{flex:1 0 38%;width:auto;max-width:78%;border-color:var(--ink);margin-right:-1px;padding:10px 16px;min-height:66px;justify-content:center;gap:2px}
+[data-a=dep] .sets button b{font-size:22px;line-height:1.15;letter-spacing:-.01em}[data-a=dep] .sets button small{font-size:14px}
+[data-a=dep] .sets button[aria-pressed=true]{flex-grow:1.7;background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:none}
 [data-a=dep] .sets button[aria-pressed=true] small{color:inherit}
-[data-a=dep] .sets button.add{border-style:solid;font-size:18px}
-[data-a=dep] .setbar .setname{font-size:26px;letter-spacing:-.02em}
-[data-a=dep] .lib{border-top:1px solid var(--ink)}[data-a=dep] .lib li{border-color:var(--ink)}
-[data-a=dep] .lib li>span:first-child{font-size:19px;white-space:normal;overflow-wrap:anywhere}
-[data-a=dep] .lib li button{border-color:var(--ink)}
-[data-a=dep] .lib li button.on{border-color:var(--ink);color:var(--ink)}[data-a=dep] .lib li button.on[aria-pressed=true]{color:var(--bg)}
+[data-a=dep] .sets button.add{flex-basis:34%;border-style:solid;font-size:17px;font-weight:500;white-space:nowrap}
+[data-a=dep] #tSet .setbar{margin:8px 0 0;gap:0}
+[data-a=dep] .setbar .setname{flex:1 1 5em;min-width:0;font-size:22px;letter-spacing:-.01em;overflow-wrap:anywhere}
+[data-a=dep] #tSet .setbar button{border:0;background:none;font-weight:500;padding:0 13px;margin:0}
+[data-a=dep] .setlist li.empty b{font-weight:500}
+[data-a=dep] .setlist+.hint{margin-top:14px}
+[data-a=dep] #sbSets .hint{margin:4px 0 0;font-size:15px}
+[data-a=dep] #setTotal{color:var(--ink);margin:14px 0 10px}
+[data-a=dep] #tSet .bar.slotbar{gap:10px 28px}[data-a=dep] .slotbar input{width:64px}
+[data-a=dep] .lib{border-top:0}[data-a=dep] .lib li{border:0;border-top:1px solid var(--ink);padding:10px 0;gap:8px;align-items:baseline}
+[data-a=dep] .lib li>span:first-child{font-size:20px;white-space:normal;overflow-wrap:anywhere}
+[data-a=dep] .lib li .in{flex:none}
+[data-a=dep] .lib .lacts{flex:1 1 100%;display:flex;flex-wrap:wrap}
+[data-a=dep] .lib li button{border:0;background:none;min-height:44px;font-size:16px;font-weight:500;padding:0 13px}
+[data-a=dep] .lib li button[data-a=add]{border:1px solid var(--ink);color:var(--ink);padding:0 16px}[data-a=dep] .lib li button.on[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 [data-a=dep] .lib .tag{border-color:var(--ink);color:var(--ink)}
+@media (hover:hover){[data-a=dep] #tSet :is(.acts,.setbar,.lacts) button:not([aria-pressed=true]):hover{background:var(--face2)}}
 /* the door to the stage: already the colour of the room behind it */
-[data-a=dep] #tSet .bar:has(>#goStage){display:grid;gap:0;margin:34px 0 0}
-[data-a=dep] #goStage{min-height:clamp(132px,36vw,200px);font-size:clamp(44px,13vw,88px);letter-spacing:-.05em;line-height:.95;text-align:left;padding:18px;display:flex;align-items:flex-end}
-[data-a=dep] #tSet .bar>#toCheck{min-height:60px;margin:0;text-align:left;font-size:19px;padding:8px 18px}
+[data-a=dep] #tSet .bar:has(>#goStage){display:grid;gap:4px;margin:0}
+[data-a=dep] #goStage{min-height:112px;font-size:44px;letter-spacing:-.03em;line-height:1.05;text-align:left;padding:10px 20px}
+[data-a=dep] #tSet .bar>#toCheck{min-height:56px;margin:0;text-align:left;font-size:20px;font-weight:500;padding:8px 20px}
+[data-a=dep] #tSet #sbCopy .bar{gap:8px}[data-a=dep] #tSet #sbCopy .bar>button{margin:0;font-weight:500}
+[data-a=dep] .setcol:empty{display:none}
+@media (max-width:360px){[data-a=dep] .setlist .after>select{flex-basis:100%}[data-a=dep] .setlist .after .secs input{border-width:1px}[data-a=dep] .setlist .after:has(.secs:not([hidden])){padding-bottom:10px}[data-a=dep] .setlist .hd{font-size:38px}[data-a=dep] .setlist .hd.long{font-size:27px}[data-a=dep] #goStage{font-size:38px}[data-a=dep] #tSet .sets button{padding:10px 12px}}
+@media (min-width:1000px){
+ [data-a=dep] main#tSet.tabpane>.wrap{padding-left:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0 56px;align-items:start}
+ [data-a=dep] #tSet>.wrap>:not(.setcol){grid-column:1/-1}
+ [data-a=dep] #tSet .setcol{display:flow-root}
+ [data-a=dep] #tSet .setcol h2:not(.pg h2){padding:0;margin:0 0 12px;font-size:26px}[data-a=dep] #tSet .setcol h2+*{padding-top:0}
+ [data-a=dep] #setL{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px}[data-a=dep] #setL>:is(#sbList,#sbGo){grid-column:1/-1}
+ [data-a=dep] .setlist .hd{font-size:60px}[data-a=dep] .setlist .hd.long{font-size:38px}
+}
+@media (min-width:1000px) and (max-width:1199px){html[data-a=dep] .tabs button{min-width:80px;padding:8px 10px}}
 
 /* song */
 [data-a=dep] .deck{border:0;border-top:var(--a-heavy) solid var(--ink)}
@@ -259,16 +302,12 @@ html.onstage[data-a=dep] .tierask{border-top:var(--a-heavy) solid var(--ink)}
 @media (min-width:1000px){
  [data-a=dep] .top .wrap{align-items:center;gap:0 18px}[data-a=dep] .brand{font-size:44px;line-height:1.35}
  [data-a=dep] .tabs button{min-height:72px;min-width:104px;font-size:18px}[data-a=dep] .top{padding-top:env(safe-area-inset-top,0px)}
- [data-a=dep] .tabpane:not(#tStage):not(#tGig)>.wrap{padding-left:300px}
+ [data-a=dep] .tabpane:not(#tStage):not(#tGig):not(#tSet)>.wrap{padding-left:300px}
  [data-a=dep] main.tabpane{padding-top:36px}
  [data-a=dep] main.tabpane h2:not(.pg h2){margin:64px 0 -78px -300px;height:92px;padding-top:14px;padding-right:calc(100% - 270px);font-size:32px;flex-wrap:nowrap}
  [data-a=dep] main.tabpane h2:not(.pg h2)+*{padding-top:14px;margin-top:0}
  [data-a=dep] main.tabpane h2:first-child:not(.pg h2){margin-top:0;border-top:0;padding-top:14px}
  [data-a=dep] .lede{font-size:34px;max-width:28ch}
- [data-a=dep] .setlist .n{font-size:104px}[data-a=dep] .setlist li{grid-template-columns:140px minmax(0,1fr) auto;padding:22px 0}
- [data-a=dep] .setlist .info b{font-size:34px}
- [data-a=dep] #tSet .bar:has(>#goStage){grid-template-columns:2fr 1fr}
- [data-a=dep] #goStage{min-height:220px}[data-a=dep] #tSet .bar>#toCheck{min-height:220px;display:flex;align-items:flex-end;font-size:24px;letter-spacing:-.02em;padding:18px;margin-left:-1px}
  [data-a=dep] .wave{height:180px}
  [data-a=dep] .lrn{min-height:420px}
 }
