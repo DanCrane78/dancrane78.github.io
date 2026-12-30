@@ -418,9 +418,8 @@ button:not(:disabled):active { opacity: 0.72; }
   .app-beat .waveform-box { height: 9rem; }
   .app-landscape.app-split .app-beat .waveform-box { height: 5rem; }
 }
-.app-lengths button { min-height: 44px; min-width: 44px; flex: 1; font-size: var(--text-base); font-variant-numeric: tabular-nums; }
-.app-lengths button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
-.app-lengths button:disabled { opacity: 0.35; }
+.app-cells.app-lengths { flex-wrap: nowrap; }
+.app-cells.app-lengths > button { min-width: 0; flex: 1 1 0; font-variant-numeric: tabular-nums; }
 /* the wave fills the screen: its name, the wave, and one row to work it */
 .app-wave > :is(.app-header, .app-first, .app-footer, .app-nav, .app-typing, .app-tools-row), .app-wave .app-state > .app-away { display: none !important; }
 .app-wave .app-track.app-sheet-open { overflow: hidden; }
@@ -458,7 +457,6 @@ button:not(:disabled):active { opacity: 0.72; }
 .app-desk.app-paned .app-sheet-open { position: static; grid-column: 2; grid-row: 2; min-height: 0; border-left: 1px solid var(--border); }
 .app-desk.app-paned .app-sheet > .app-inner { padding: 0.25rem 1.5rem 1.5rem; }
 .app-desk.app-paned .app-menu-grid:not(.app-marks) { grid-template-columns: minmax(0, 1fr); }
-.app-desk .app-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* voice. and rhyme. sit in the same place */
 .app-desk .app-padwrap:has(> :is(.app-voice, .app-rhyme, .app-quick)) { display: grid; grid-template-columns: minmax(0, 1fr) var(--pane); grid-template-rows: minmax(0, 1fr); }
 .app-desk .app-padwrap > :is(.app-voice, .app-rhyme, .app-quick) { grid-column: 2; grid-row: 1 / span 9; max-height: none !important; border-top: 0; border-left: 1px solid var(--border); }
@@ -538,8 +536,8 @@ html.kb-pad .app-desk :is(.app-pane-top, .app-sheet-open) { display: none; }
 .app-root .app-go { min-height: 88px; padding-inline: 0.875rem; font-size: 28px; font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; text-align: left; }
 .app-ask { font-size: 26px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
 .app-freestyle .app-cells > button { flex-basis: 50%; min-height: 56px; font-size: min(18px, 4.8vw); }
-:is(.app-voice, .app-freestyle) button[class*=" bg-[var(--soft)]"] { background: transparent; border: 1px solid var(--text); font-weight: 500; }
-:is(.app-voice, .app-freestyle) button[class*=" bg-[var(--soft)]"][class*="active:"]:active { background: var(--text); }
+.app-root button[class*="bg-[var(--soft)]"] { background: transparent; border: 1px solid var(--text); font-weight: 500; }
+.app-root button[class*="bg-[var(--soft)]"][class*="active:"]:active { background: var(--text); }
 .app-voice .app-memo { min-height: 52px; flex: 1; font-size: 18px; text-align: left; }
 @media (max-width: 1023px) {
   .app-padwrap > :is(.app-voice, .app-markbar, .app-freestyle) { border-top: 1px solid var(--text); }
@@ -576,3 +574,21 @@ html.kb-pad .app-desk :is(.app-pane-top, .app-sheet-open) { display: none; }
 .app-time-list li + li { border-top: 1px solid var(--border); }
 .app-time-at { flex: none; font-size: 16px; font-weight: 400; color: var(--dim); font-variant-numeric: tabular-nums; }
 .app-time-more > button { flex-basis: 50%; }
+/* the beat, and the pages in the menu: big names, one solid thing to press, everything else outlined */
+.app-drafts h2 { font-size: 28px; font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; }
+.app-h { font-size: 24px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.app-h2 { font-size: 20px; font-weight: 500; line-height: 1.25; }
+:is(.app-drafts h2, .app-h2) > span { font-weight: 400; letter-spacing: 0; line-height: 1.4; }
+:is(.app-drafts, .app-beat, .app-menu) .text-sm { font-size: var(--text-base); line-height: 1.4; }
+.app-out { min-height: 56px; padding: 0.5rem 0.875rem; border: 1px solid var(--text); font-size: 18px; font-weight: 500; text-align: left; }
+.app-main { min-height: 76px; padding: 0.5rem 0.875rem; font-size: 24px; font-weight: 500; text-align: left; }
+.app-list { border-top: 1px solid var(--text); }
+.app-list > li { border-bottom: 1px solid var(--text); }
+.app-out-cells { margin-top: 0.75rem; }
+.app-cells.app-out-cells > button { flex: 1 1 33%; min-width: 0; }
+.app-four > button { flex-basis: 50%; font-size: 18px; padding-inline: 0.875rem; }
+.app-desk .app-four > button { flex-basis: auto; font-size: 18px; }
+.app-cells-small > button { font-size: min(17px, 4.5vw); min-height: 56px; }
+.app-beat .waveform-box { border: 1px solid var(--text); }
+.app-all { padding-top: 0.25rem; }
+html.kb-pad .app-all-in { display: none; }

@@ -17,7 +17,7 @@ export function TimeWords(p: {
   if (p.why)
     return (
       <div className="flex flex-col items-start gap-3">
-        <h2 className="text-base">time the words.</h2>
+        <h2>time the words.</h2>
         <p className="text-base">
           {{ "no words": "write a line first, then come back and tap along.", "no beat": "add your beat first, so there is something to tap along to.", loading: "the beat is still loading. a moment.", loop: "you're writing to a loop. times need the whole beat, from its start to its end.", short: "this beat is shorter than the song, so it goes round. gig it with dep. makes one long track of it, and you can tap the words there." }[p.why]}
         </p>
@@ -29,7 +29,7 @@ export function TimeWords(p: {
   return (
     <div className="app-time flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className="text-base">time the words.</h2>
+        <h2>time the words.</h2>
         <p aria-live="polite" className="text-sm text-[var(--dim)]">{p.say || `${done} of ${p.lines.length} ${p.lines.length === 1 ? "line" : "lines"} timed.`}</p>
       </div>
       <div aria-hidden="true" className="flex h-4 items-center gap-1">
