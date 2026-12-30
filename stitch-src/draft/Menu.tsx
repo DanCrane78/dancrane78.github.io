@@ -6,12 +6,12 @@ export type GroupKey = "song" | "help" | "beat" | "voice" | "finish" | "settings
 
 export function Group({ id, name, what, open, flip, children }: { id: GroupKey; name: string; what: string; open: boolean; flip: (id: GroupKey) => void; children: ReactNode }) {
   return (
-    <div className="border-b border-[var(--border)]" data-group={id}>
+    <div className="app-group" data-group={id}>
       <h2>
-        <button type="button" aria-expanded={open} aria-controls={`menu-${id}`} className="flex min-h-14 w-full items-center gap-3 py-2 text-left" onClick={() => flip(id)}>
+        <button type="button" aria-expanded={open} aria-controls={`menu-${id}`} className="app-group-top flex w-full items-center gap-3 text-left" onClick={() => flip(id)}>
           <span className="min-w-0 flex-1">
-            <span className="app-menu-name block text-xl">{name}</span>
-            {!open && <span className="block text-sm text-[var(--dim)]">{what}</span>}
+            <span className="app-menu-name app-group-name block">{name}</span>
+            {!open && <span className="app-group-what block text-[var(--dim)]">{what}</span>}
           </span>
           <svg viewBox="0 0 16 16" aria-hidden="true" className={`app-chev shrink-0 ${open ? "app-chev-open" : ""}`}><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75" /></svg>
         </button>
@@ -24,7 +24,7 @@ export const Grid = ({ children }: { children: ReactNode }) => <div className="a
 export function Item({ name, about, label, go, off }: { name: string; about?: string; label?: string; go: () => void; off?: boolean }) {
   return (
     <button type="button" aria-label={label} disabled={off} className="app-row flex min-h-12 min-w-0 items-baseline justify-between gap-4 py-2 text-left disabled:text-[var(--dim)]" onClick={go}>
-      <span className="app-menu-name text-base">{name}</span>
+      <span className="app-menu-name app-item-name">{name}</span>
       {about && <span className="min-w-0 break-words text-right text-sm text-[var(--dim)]">{about}</span>}
     </button>
   );

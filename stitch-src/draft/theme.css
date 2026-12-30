@@ -300,7 +300,7 @@ body .app-root :is(.app-header, .app-just).pt-safe { padding-top: env(safe-area-
 
 
 /* voice. the words keep the page, the recording sits under them, and more. gives the takes the room */
-.app-voice { max-height: 47%; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.app-voice { max-height: 58%; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .app-voice-tall { max-height: calc(100% - 6rem); }
 html.kb-pad .app-voice { max-height: 7rem; }
 /* on its side: the words on the left, the recording on the right */
@@ -467,8 +467,7 @@ button:not(:disabled):active { opacity: 0.72; }
 .app-desk .app-padwrap > :not(.app-voice, .app-rhyme, .app-quick) > .app-inner { max-width: var(--col); padding-inline: 1.5rem; }
 .app-desk .app-pad > .app-inner { padding-top: clamp(1rem, 5vh, 3.5rem); padding-bottom: 20vh; }
 .app-desk .app-insert { border-top: 0; }
-.app-desk .app-freestyle .app-inner > :is(button, .app-level) { max-width: 20rem; }
-.app-desk .app-freestyle .app-inner > div.justify-between { justify-content: flex-start; gap: 2rem; }
+.app-desk .app-freestyle .app-inner > :is(button, .app-level, .app-cells) { max-width: 26rem; }
 html.kb-pad .app-desk .app-stage { grid-template-columns: minmax(0, 1fr); }
 html.kb-pad .app-desk :is(.app-pane-top, .app-sheet-open) { display: none; }
 /* a pointer says what it's over */
@@ -481,7 +480,7 @@ html.kb-pad .app-desk :is(.app-pane-top, .app-sheet-open) { display: none; }
   .app-root:not(.app-landscape) .app-inner { max-width: 42rem; }
   .app-root .app-pad > .app-inner { padding-top: 1.5rem; }
   .app-root .app-beat .waveform-box { height: 12rem; }
-  .app-root .app-freestyle .app-inner > :is(button, .app-level) { max-width: 22rem; }
+  .app-root .app-freestyle .app-inner > :is(button, .app-level, .app-cells) { max-width: 26rem; }
 }
 /* no beat yet: the tempo stands under the panel it belongs to */
 .app-desk > .app-footer { width: var(--pane); margin-left: auto; border-left: 1px solid var(--border); }
@@ -528,3 +527,44 @@ html.kb-pad .app-desk :is(.app-pane-top, .app-sheet-open) { display: none; }
 .app-gig { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; padding-inline: 1rem; border: 1px solid var(--text); font-size: 22px; font-weight: 500; text-align: left; }
 .app-gig svg { flex: none; width: 22px; height: 22px; }
 .app-gig:disabled { opacity: 0.4; }
+
+/* freestyle., voice., add part. and the menu. one solid thing to press, the rest outlined and joined up */
+.app-cells { display: flex; flex-wrap: wrap; padding: 0 1px 1px 0; }
+.app-cells > button { flex: 1 1 auto; min-width: 25%; min-height: 52px; margin: 0 -1px -1px 0; padding-inline: 0.625rem; border: 1px solid var(--text); font-size: min(17px, 4.5vw); font-weight: 500; line-height: 1.15; text-align: left; overflow-wrap: anywhere; }
+.app-cells > button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.app-cells > button:disabled { opacity: 0.4; }
+.app-cells-two > button { flex-basis: 50%; min-height: 60px; padding-inline: 0.875rem; font-size: min(22px, 5.4vw); }
+.app-markside button { font-size: min(18px, 4.6vw); }
+.app-root .app-go { min-height: 88px; padding-inline: 0.875rem; font-size: 28px; font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; text-align: left; }
+.app-ask { font-size: 26px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.app-freestyle .app-cells > button { flex-basis: 50%; min-height: 56px; font-size: min(18px, 4.8vw); }
+:is(.app-voice, .app-freestyle) button[class*=" bg-[var(--soft)]"] { background: transparent; border: 1px solid var(--text); font-weight: 500; }
+:is(.app-voice, .app-freestyle) button[class*=" bg-[var(--soft)]"][class*="active:"]:active { background: var(--text); }
+.app-voice .app-memo { min-height: 52px; flex: 1; font-size: 18px; text-align: left; }
+@media (max-width: 1023px) {
+  .app-padwrap > :is(.app-voice, .app-markbar, .app-freestyle) { border-top: 1px solid var(--text); }
+  .app-padwrap > :is(.app-voice, .app-markbar) > .app-inner { padding-block: 0.875rem; }
+  .app-root:has(.app-ask) .pad-line { color: var(--dim); }
+}
+/* a short phone keeps more of itself for the words */
+@media (max-height: 700px) and (max-width: 1023px) {
+  .app-root .app-go { min-height: 64px; font-size: 24px; }
+  .app-ask { font-size: 21px; }
+  .app-cells > button { min-height: 46px; }
+  .app-cells-two > button { min-height: 52px; }
+}
+.app-group { border-bottom: 1px solid var(--text); }
+.app-group:first-of-type, .app-menu-top + .app-group { border-top: 1px solid var(--text); }
+.app-menu .app-group-top { min-height: clamp(72px, 11vh, 94px); }
+.app-group-name { font-size: min(30px, 8vw); font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; }
+.app-group-what { font-size: 16px; line-height: 1.35; letter-spacing: 0; }
+.app-item-name { font-size: 18px; }
+.app-desk .app-group-name { font-size: 26px; }
+.app-desk .app-menu .app-group-top { min-height: 78px; }
+.app-desk .app-cells-two > button { flex-basis: 0; }
+.app-desk .app-cells > button { min-height: 60px; font-size: 20px; }
+.app-desk .app-voice .app-memo { flex: 1; min-height: 56px; font-size: 20px; }
+@media (max-width: 1023px) {
+  .app-cells-slide { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; }
+  .app-cells-slide > button { flex: 0 0 auto; min-width: 5rem; white-space: nowrap; }
+}

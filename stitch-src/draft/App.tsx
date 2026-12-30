@@ -8154,12 +8154,14 @@ export function App() {
       {/* mark the parts, where the words are */}
       {marking && padUp && !quiet && !listening && (
         <section aria-label="add a part" className="app-markbar shrink-0 bg-[var(--bg)]">
-          <div className="mx-auto flex w-full app-inner max-w-3xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+          <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
+            <div className="app-cells app-cells-two">
             {(["verse", "chorus", "bridge", "instrumental"] as const).map((k) => (
-              <button key={k} type="button" aria-label={`${k}. mark it ${markText ? (markAbove ? "over" : "under") + " this line" : "here"}`} className="min-h-11 flex-1 bg-[var(--soft)] px-2 text-base" onMouseDown={(e) => e.preventDefault()} onClick={() => (insertMarker(k, undefined, markAbove), setMarking(false))}>{k}.</button>
+              <button key={k} type="button" aria-label={`${k}. mark it ${markText ? (markAbove ? "over" : "under") + " this line" : "here"}`} onMouseDown={(e) => e.preventDefault()} onClick={() => (insertMarker(k, undefined, markAbove), setMarking(false))}>{k}.</button>
             ))}
-            <div className="flex basis-full items-center gap-2 text-sm">
-              <p aria-live="polite" className="min-w-0 flex-1 truncate text-[var(--dim)]">{markText ? <>{markAbove ? "over" : "under"} "{markText}"</> : "goes in where you are."}</p>
+            </div>
+            <div className="app-markside flex items-center gap-2">
+              <p aria-live="polite" className="min-w-0 flex-1 truncate text-sm text-[var(--dim)]">{markText ? <>{markAbove ? "over" : "under"} "{markText}"</> : "goes in where you are."}</p>
               {markText && <button type="button" className="min-h-11 shrink-0 px-2 underline underline-offset-4" onMouseDown={(e) => e.preventDefault()} onClick={() => setMarkSide({ line: focusLine, above: !markAbove })}>{markAbove ? "put it under." : "put it over."}</button>}
               <button type="button" aria-label="done. adding parts" className="min-h-11 shrink-0 px-2 underline underline-offset-4" onClick={() => setMarking(false)}>done.</button>
             </div>
@@ -8168,7 +8170,7 @@ export function App() {
       )}
 
       {/* insert a section */}
-      <div hidden={freeUp || quiet || !onPad || marking || Boolean(quick) || !focusMarker || (rhymeOpen && rhymeHelp)} className="app-insert shrink-0 border-t border-[var(--border)]">
+      <div hidden={freeUp || quiet || !onPad || (!desk && v.ask) || marking || Boolean(quick) || !focusMarker || (rhymeOpen && rhymeHelp)} className="app-insert shrink-0 border-t border-[var(--border)]">
         <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
           {focusMarker && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -8923,8 +8925,8 @@ export function App() {
       {sheet === "menu" && (
         <section aria-label="menu" className="app-menu app-sheet app-sheet-open">
           <div className="mx-auto w-full app-inner max-w-3xl px-4 pb-6">
-            {!desk && <div className="app-menu-top sticky top-0 z-10 flex items-center justify-between bg-[var(--bg)]">
-              <p className="text-base">menu.</p>
+            {!desk && <div className="app-menu-top sticky top-0 z-10 flex items-center justify-end bg-[var(--bg)]">
+              <p className="sr-only">menu.</p>
               <button type="button" aria-label="close. the menu" className="min-w-11 px-2 underline underline-offset-4" onClick={openMenu}>close.</button>
             </div>}
             <Group id="song" name="song." what="new, drafts, import, song pack." open={group === "song"} flip={flipGroup}>
@@ -9187,7 +9189,7 @@ export function App() {
       )}
 
       {/* what you write with, as plain words. they step back while anything is listening */}
-      {padUp && !quiet && (desk ? v.mode !== "free" : !freeUp && !v.ask) && (
+      {padUp && !quiet && (desk ? v.mode !== "free" : !freeUp && !v.ask && sheet !== "voice") && (
         <div className="app-away app-tools-row shrink-0">
           {desk && <div className="app-bar-left min-w-0 text-sm">{trackName || playing ? stateText : <p className="truncate text-[var(--dim)]">{listening || v.pend ? "" : "drop a beat anywhere on the page."}</p>}</div>}
           {!freeUp && !v.ask && <div role="group" aria-label="tools" data-five={timeBtn || undefined} className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between gap-1 px-2 sm:px-3">

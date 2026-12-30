@@ -697,12 +697,12 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
   if (v.ask)
     return wrap(
       <>
-        <p className="text-xl leading-snug">say it over the {v.plan().beat.kind === "track" ? "beat" : "click"}. {canHear() ? "your words come up as you say them." : "this browser can't turn speech into words, so it keeps a voice note."}</p>
+        <p className="app-ask">say it over the {v.plan().beat.kind === "track" ? "beat" : "click"}. {canHear() ? "your words come up as you say them." : "this browser can't turn speech into words, so it keeps a voice note."}</p>
         <p className="text-sm text-[var(--dim)]">{v.start()} {HEAD}</p>
-        <button type="button" className={`${brick} min-h-14 w-full text-xl`} onClick={() => void v.freestyle(canHear() ? "words" : "voice")}>{canHear() ? "go, with words." : "voice note only."}</button>
-        <div className="flex items-center justify-between">
-          {canHear() && <button type="button" className="min-h-11 text-base" onClick={() => void v.freestyle("voice")}>voice note only.</button>}
-          <button type="button" className="min-h-11 text-base text-[var(--dim)]" onClick={() => v.setAsk(false)}>not now.</button>
+        <button type="button" className={`${brick} app-go w-full`} onClick={() => void v.freestyle(canHear() ? "words" : "voice")}>{canHear() ? "go, with words." : "voice note only."}</button>
+        <div className="app-cells">
+          {canHear() && <button type="button" onClick={() => void v.freestyle("voice")}>voice note only.</button>}
+          <button type="button" onClick={() => v.setAsk(false)}>not now.</button>
         </div>
         {canHear() && <p className="text-xs text-[var(--dim)]">for the words, your browser listens. some send what they hear to their maker, apple or google. voice note only stays on this device.</p>}
       </>,
@@ -726,7 +726,7 @@ export function FreestyleBar({ v, onPad }: { v: Voice; onPad: boolean }) {
         <p aria-live="polite" className="text-base text-[var(--dim)]">{v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "one moment." : count ? "counting you in. " : v.voiceOnly ? "recording a voice note. " : "listening. "}{on && <span className={`app-clock tabular-nums text-[var(--text)] ${count ? "app-count" : ""}`}>{count ? `${Math.ceil(-v.now.t / v.plan().barSec)}.` : mmss(v.now.t)}</span>}</p>
         {v.deaf && <p className="text-sm text-[var(--brick-text)]">{v.deaf} no words this time, just your voice.</p>}
         {on && <Level v={v} />}
-        <button type="button" data-live disabled={busy} className={`${brick} min-h-14 w-full text-xl`} onClick={v.stop}>stop.</button>
+        <button type="button" data-live disabled={busy} className={`${brick} app-go w-full`} onClick={v.stop}>stop.</button>
       </>,
       "freestyle",
     );
@@ -801,6 +801,12 @@ export function VoiceSheet({ v, env, go, finish, blank, addBeat, write }: { v: V
     if (v.mode !== "rec" && where !== "song") setWhere(v.here(v.plan()).key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [env.at]);
+  // more parts than fit slide sideways on a phone: the one you're on is always in sight
+  const partsR = useRef<HTMLDivElement | null>(null), partOn = part?.key;
+  useEffect(() => {
+    const row = partsR.current, on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, [partOn, v.mode]);
   const recOn = v.mode === "rec", bare = blank && !env.hasTrack && !live.length && !recOn, busy = ["starting", "ending", "mix", "free"].includes(v.mode), playing = v.mode === "play";
   const row = (t: Take, choose: boolean) => (
     <li key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--border)] py-2">
@@ -829,12 +835,14 @@ export function VoiceSheet({ v, env, go, finish, blank, addBeat, write }: { v: V
     <section aria-label="voice" className={`app-voice ${recOn ? "" : "app-away"} shrink-0 overflow-y-auto bg-[var(--bg)] ${tall && !recOn ? "app-voice-tall" : ""}`}>
       <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
         {!recOn && (
-          <div className="flex items-start gap-2">
-            <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" role="group" aria-label="which part">
-              {p.parts.map((x) => <button key={x.key} type="button" aria-pressed={part?.key === x.key} className={chip(part?.key === x.key)} onClick={() => (setWhere(x.key), go(x.i))}>{x.name}.{pickFor(x, v.takes, c) ? <span aria-label="has a voice"> ■</span> : ""}</button>)}
-              {p.marked && <button type="button" aria-pressed={!part} className={chip(!part)} onClick={() => setWhere("song")}>whole song.</button>}
+          <div role="group" aria-label="which part" className="flex flex-col gap-2">
+            {p.marked && <div ref={partsR} className={`app-cells ${p.parts.length > 4 ? "app-cells-slide" : ""}`}>
+              {p.parts.map((x) => <button key={x.key} type="button" aria-pressed={part?.key === x.key} onClick={() => (setWhere(x.key), go(x.i))}>{x.name}.{pickFor(x, v.takes, c) ? <span aria-label="has a voice"> ■</span> : ""}</button>)}
+            </div>}
+            <div className="app-cells">
+              {p.marked ? <button type="button" aria-pressed={!part} onClick={() => setWhere("song")}>whole song.</button> : p.parts.map((x) => <button key={x.key} type="button" aria-pressed={part?.key === x.key} onClick={() => (setWhere(x.key), go(x.i))}>{x.name}.{pickFor(x, v.takes, c) ? <span aria-label="has a voice"> ■</span> : ""}</button>)}
+              <button type="button" aria-expanded={tall} aria-label={tall ? "less. give the words more room" : "more. give the takes more room"} onClick={() => setTall(!tall)}>{tall ? "less." : "more."}</button>
             </div>
-            <button type="button" aria-expanded={tall} aria-label={tall ? "less. give the words more room" : "more. give the takes more room"} className="min-h-11 shrink-0 px-1 text-sm underline underline-offset-4" onClick={() => setTall(!tall)}>{tall ? "less." : "more."}</button>
           </div>
         )}
         {bare && (
@@ -847,7 +855,7 @@ export function VoiceSheet({ v, env, go, finish, blank, addBeat, write }: { v: V
           </div>
         )}
         <div className="flex items-center gap-3">
-          <button type="button" data-live={recOn || undefined} disabled={busy} className={`${bare ? small : brick} min-w-0 flex-1 ${bare ? "" : "text-xl"}`} onClick={(e) => (recOn ? e.detail < 2 && v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
+          <button type="button" data-live={recOn || undefined} disabled={busy} className={`${bare ? small : brick} min-w-0 flex-1 ${bare ? "" : "app-go"}`} onClick={(e) => (recOn ? e.detail < 2 && v.stop() : void v.record(part ? part.key : "song"))}>{recOn ? "stop." : v.mode === "starting" ? "getting the mic." : v.mode === "ending" ? "keeping it." : `record ${part ? (p.marked ? part.name : "a voice note") : "the whole song"}.`}</button>
           {recOn && <Level v={v} />}
         </div>
         <p aria-live="polite" className="text-sm text-[var(--dim)]">
@@ -891,7 +899,7 @@ export function VoiceSheet({ v, env, go, finish, blank, addBeat, write }: { v: V
         )}
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
           <input ref={memoR} type="file" accept="audio/*,.m4a,.mp3,.wav" aria-label="choose a voice memo or recording" className="hidden" onChange={(e) => (void v.memo(e.target.files?.[0]), (e.target.value = ""))} />
-          <button type="button" disabled={recOn || busy} className={small} onClick={() => memoR.current?.click()}>bring in a voice memo.</button>
+          <button type="button" disabled={recOn || busy} className={`${small} app-memo`} onClick={() => memoR.current?.click()}>bring in a voice memo.</button>
           {gone.length > 0 && <button type="button" className={small} onClick={() => gone.forEach((t) => v.bringBack(t.id))}>bring back {gone.length} deleted.</button>}
         </div>
         <p className="text-sm text-[var(--dim)]">{HEAD} {TRUTH} your voice stays on this device until you share or download it.</p>
