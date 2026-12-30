@@ -3,11 +3,11 @@
 const{run,wav,until,sleep,DB}=require('../../stitch/tests/lib.js'),fs=require('fs'),path=require('path');
 const only=process.argv[2]||'',SEC=+(process.env.SEC||70);
 const SIZES=[[320,568],[375,667],[390,664],[393,852],[402,874],[430,740],[430,932],[440,956],[667,375],[844,390]];
-const cut=p=>p.evaluate(()=>{const W=innerWidth,H=innerHeight,o=[],pb=document.querySelector('#stParts').getBoundingClientRect();
- for(const e of document.querySelectorAll('#tStage button,#stNext,#stName,#stTime,#stBeats,#stLyr,.top button,.top a')){const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;const inP=e.closest('#stParts'),who=(e.id||e.textContent.trim().slice(0,16))+' '+[r.left,r.top,r.right,r.bottom].map(Math.round);
-  if(inP&&(r.top>=pb.bottom-1||r.bottom<=pb.top+1))continue;
-  if(r.left<0||r.right>W||r.top<0||r.bottom>H+.5)o.push('off the screen: '+who);
-  if(inP&&(r.top<pb.top-2||r.bottom>pb.bottom+2||r.left<pb.left-1||r.right>pb.right+1))o.push('cut by its row: '+who);
+const cut=p=>p.evaluate(()=>{const W=innerWidth,H=innerHeight,o=[],pb=document.querySelector('#stParts .prow').getBoundingClientRect();
+ for(const e of document.querySelectorAll('#tStage button,#stNext,#stName,#stTime,#stBeats,#stLyr,.top button,.top a')){const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;const inP=e.closest('.pslide'),who=(e.id||e.textContent.trim().slice(0,16))+' '+[r.left,r.top,r.right,r.bottom].map(Math.round);
+  /* the parts slide along in one row: one can wait off its end, but none is cut top or bottom */
+  if(!inP&&(r.left<0||r.right>W)||r.top<0||r.bottom>H+.5)o.push('off the screen: '+who);
+  if(inP&&(r.top<pb.top-2||r.bottom>pb.bottom+2))o.push('cut by its row: '+who);
   if(e.tagName==='BUTTON'&&e.scrollWidth>e.clientWidth+1)o.push('words cut: '+who)}
  if(document.documentElement.scrollWidth>W)o.push('the page slides sideways');return o});
 const change=(p,fn,a)=>p.evaluate(([fn,a])=>new Promise(res=>{const r=indexedDB.open('dc-stage');r.onsuccess=()=>{const x=r.result.transaction(['songs','audio'],'readwrite'),o=x.objectStore('songs'),A=x.objectStore('audio');o.getAll().onsuccess=e=>{const s=e.target.result.find(s=>!s.demo);(0,eval)('('+fn+')')(s,A,a);o.put(s)};x.oncomplete=()=>{r.result.close();res()}}}),[String(fn),a]);
@@ -21,10 +21,10 @@ run('busy',async({t,base,phone,tmp,shot,signal,errs})=>{
   /* a slow press: the stage repaints under the finger, and the tap still counts */
   {const slow=[];for(let i=0;i<3;i++){const b=await p.locator('#stCount').boundingBox();await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();await sleep(900);await p.mouse.up();await sleep(250);slow.push(await p.evaluate(()=>!document.querySelector('#pick').hidden));await p.evaluate(()=>{document.querySelector('#pick').hidden=true})}t('a slow press on the song counter opens the list every time',slow.every(Boolean),slow)}
   const each=async on=>{for(const[w,h]of SIZES){await p.setViewportSize({width:w,height:h});await sleep(400);let o=await cut(p);const l=await p.evaluate(()=>document.querySelector('#stLyr').clientHeight);
-    /* scrolled part way, then to the end: still whole buttons */
-    for(const to of[70,9999]){await p.evaluate(y=>{document.querySelector('#stParts').scrollTop=y},to);await sleep(120);o=o.concat((await cut(p)).map(x=>'scrolled, '+x))}
-    t((on?'playing':'waiting')+', '+w+' by '+h+': all there, parts in whole rows, room for the words',!o.length&&l>=70,[l,o]);if([320,390,844].includes(w))await shot(p,(on?'playing-':'waiting-')+w)}};
-  await each(false);t('a bar shows there are more parts below',await p.evaluate(()=>document.querySelector('#stParts').classList.contains('scrolls')));
+    /* slid part way, then to the end: still whole buttons, and the last one can be reached */
+    for(const to of[70,9999]){await p.evaluate(y=>{document.querySelector('.pslide').scrollLeft=y},to);await sleep(120);o=o.concat((await cut(p)).map(x=>'slid, '+x))}if(!await p.evaluate(()=>{/* in one go: the row follows the song, which may have reached the next part since */const r=document.querySelector('.pslide');r.scrollLeft=9999;const b=r.lastElementChild.getBoundingClientRect(),q=r.getBoundingClientRect();return b.right<=q.right+2&&b.left>=q.left-2}))o.push('the last one can\'t be reached');
+    t((on?'playing':'waiting')+', '+w+' by '+h+': all there, parts whole, room for the words',!o.length&&l>=70,[l,o]);if([320,390,844].includes(w))await shot(p,(on?'playing-':'waiting-')+w)}};
+  await each(false);t('a line shows there are more parts along the row',await p.evaluate(()=>document.querySelector('#stParts').classList.contains('scrolls')));
   await p.setViewportSize({width:390,height:664});await p.click('#stPlay');await until(p,()=>__dep.at.play,9000);
   /* every frame: some of the line being said is in view. and once it settles, all of it */
   await p.evaluate(()=>{const b=document.querySelector('#stLyr'),W=window.__w={gone:0,cut:[],n:0};let was=null,at=0,told=0;const look=()=>{const e=b.querySelector('.ln.cur');if(e){const r=e.getBoundingClientRect(),q=b.getBoundingClientRect(),see=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);W.n++;if(see<Math.min(20,r.height*.3))W.gone++;if(e!==was){was=e;at=performance.now();told=0}else if(!told&&performance.now()-at>500){told=1;if(r.top<q.top-1||r.bottom>q.bottom+1)W.cut.push([Math.round(r.top-q.top),Math.round(r.bottom-q.bottom)])}}requestAnimationFrame(look)};look()});
@@ -32,7 +32,7 @@ run('busy',async({t,base,phone,tmp,shot,signal,errs})=>{
   /* jump, loop, change version: the words follow the music */
   const right=()=>p.evaluate(()=>{const s=__dep.at.s,e=document.querySelector('#stLyr .ln.cur'),n=e?+e.querySelector('.w').textContent:0;const want=Math.floor((s-1)/2.8)+1,edge=((s-1)%2.8+2.8)%2.8;return[n===want||edge<.35||edge>2.45,n,want,s]});
   await p.click('#stParts [data-i="1"]');await sleep(3200);const a=await right();t('after a jump the words are on the right line',a[0],a);await p.click('#mvLoop');await sleep(5000);const b=await right();await p.click('#mvLoop');t('and round a loop',b[0],b);
-  await until(p,()=>[...document.querySelectorAll('#stParts button.ver')].filter(x=>!x.disabled).length>=2,20000);const ver=await p.evaluate(()=>[...document.querySelectorAll('#stParts button.ver')].find(x=>!x.disabled&&x.dataset.v!=='main').dataset.v);await p.evaluate(()=>{const b=document.querySelector('#stParts');b.scrollTop=9999});await p.click('#stParts [data-v="'+ver+'"]');await until(p,v=>__dep.at.ver===v,8000,ver);await sleep(600);const c=await right();t('and after changing version',c[0],c);await each(true);
+  await until(p,()=>[...document.querySelectorAll('#stParts button.ver')].filter(x=>!x.disabled).length>=2,20000);const ver=await p.evaluate(()=>[...document.querySelectorAll('#stParts button.ver')].find(x=>!x.disabled&&x.dataset.v!=='main').dataset.v);await p.evaluate(()=>{document.querySelector('.pslide').scrollLeft=9999});await p.click('#stParts [data-v="'+ver+'"]');await until(p,v=>__dep.at.ver===v,8000,ver);await sleep(600);const c=await right();t('and after changing version',c[0],c);await each(true);
   await p.setViewportSize({width:390,height:664});await p.click('#stStop');await until(p,()=>!__dep.at.play,3000);t('stop stops it on one tap',true);const kept=(await DB.all(p,'dc-stage','songs')).find(s=>!s.demo);t('the song kept its words, parts, versions and layers',kept.lines.length===20&&kept.sections.length===14&&kept.versions.length===4&&kept.layers.length===3);
   /* the offline check: true when it's all here, and not when one file is missing or the browser won't */
   const says=async()=>{await p.click('#tb-check');await until(p,()=>/offline/.test(document.querySelector('#autoChecks').textContent),20000);await sleep(300);return p.evaluate(()=>[...document.querySelectorAll('#autoChecks li')].filter(l=>/offline/.test(l.textContent)).map(l=>l.textContent).join())};

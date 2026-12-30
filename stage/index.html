@@ -156,7 +156,7 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .ctl .play{min-width:96px;font-weight:500}
 .beats{display:inline-flex;gap:4px;margin-left:auto}
 .beats{align-items:center}.beats[hidden]{display:none}.beats i{width:16px;height:4px;background:var(--dim);opacity:.45;display:block}
-.beats i.one{height:8px}.cnt:not([hidden])~.beats{display:none}
+.beats i.one{height:8px}
 .beats i.on{background:var(--acc);opacity:1;height:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .secs{list-style:none;margin:10px 0 0;padding:0}
@@ -288,51 +288,21 @@ html.onstage,html.onstage body{background:var(--stage-bg,#231a15);overscroll-beh
 .lkc{display:inline-flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.lkc input{width:56px;height:44px;padding:4px;border:1px solid var(--ink);background:transparent}
 .tabpane:not(#tStage)>.wrap{zoom:var(--big,1)}
 #tStage{padding-top:0;padding-bottom:0;min-height:calc(100svh - var(--toph,64px));background:var(--bg);color:var(--ink)}
-.stage{display:grid;grid-template-rows:auto auto auto auto minmax(140px,1fr) auto auto auto auto;gap:10px;height:auto;min-height:calc(100svh - var(--toph,64px));padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
-/* a minimum, never a fixed height: with a fixed one, when it didn't all fit, the grid squashed the chord line and the words nudge to a sliver
-   and they spilled over the words. now the stage grows and scrolls instead, and the words still take any room to spare */
-html.locked .stage{height:auto;min-height:100svh;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
-html.locked .top{display:none}
-/* on air: a song is playing on stage. the tabs, settings and editing are out of reach until it stops */
-html.onair .top,html.onair .pb,html.onair .padmore{display:none!important}
-html.onair #tStage,html.locked #tStage{padding-top:0;padding-bottom:0}
-html.onair .stage{height:auto;min-height:100svh;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
-.st-top{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums}
-.st-top .set{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stClock.over{color:var(--acc)}
 .slotbar input{width:4.5em;min-height:38px;padding:4px 6px;font-size:16px}
 #slotFit.over{color:var(--acc)}
-.st-top button{min-height:44px;padding:6px 12px}
-.st-top #stMidi,.st-top #stRemote{font-size:13px;border:1px solid var(--edge);padding:2px 6px;letter-spacing:.02em}.st-top #stMidi.on,.st-top #stRemote.on{border-color:var(--acc);color:var(--acc)}
 .qr{width:220px;max-width:100%;margin:10px 0;background:#fff;padding:0}.qr svg{display:block;width:100%;height:auto}
-.st-top #stCount{font-variant-numeric:tabular-nums;min-width:72px}
 .pick{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);overflow:auto;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:24px}
 .pick ol{list-style:none;margin:10px 0 0;padding:0}
 .pick li{display:flex}.pick li .rq{width:auto;flex:none;font-size:16px;align-items:center;padding:8px 14px;border-top:0}.pick li button:not(.rq){width:100%;min-width:0;display:flex;gap:12px;align-items:baseline;text-align:left;min-height:60px;font-size:20px;border-left:0;border-right:0;border-top:0}
 .pick li button .n{color:var(--acc);min-width:1.6em;font-weight:500}
 .pick li button .d{margin-left:auto;color:var(--dim);font-size:15px}
 .pick li button[aria-current=true]{background:var(--face2)}
-.st-top #lockBtn{min-width:96px;position:relative;overflow:hidden}
-@media (max-width:480px){.st-top{gap:6px;justify-content:space-between}.st-top .set{display:none}.st-top #lockBtn{min-width:64px}.st-top button{padding:6px 9px}}
-.st-song{display:flex;align-items:baseline;gap:12px}
-.st-song b{flex:1;font-weight:500;font-size:clamp(22px,4.2vw,34px);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.st-song span{font-size:clamp(18px,3vw,26px);font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
-.st-prog{position:relative;height:clamp(52px,8svh,84px);border:1px solid var(--edge);touch-action:none}
 .st-prog canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.st-state{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:22px;font-size:15px;color:var(--dim)}
-.st-state .beats{margin-left:auto}
-.st-state .pa{text-transform:none;flex-basis:100%;display:flex;align-items:baseline;gap:10px;font-size:15px;color:var(--dim);min-height:1.6em}.st-state .pa[hidden]{display:none}
-.st-state .sec{display:inline-flex;align-items:baseline;gap:10px;color:var(--dim);margin-right:4px}.st-state .sec[hidden]{display:none}
-.st-state .sec b{font-weight:500;color:var(--ink);font-size:17px}.st-state .sec i{font-style:normal}
-.parts button.jmp{font-size:15px;padding-left:10px;padding-right:10px}.parts button.jmp.none{opacity:.45}
-@media (max-width:480px){.parts button.jmp{font-size:13px;line-height:1.1;padding:2px 7px;white-space:normal;max-width:58px;min-width:44px}.parts{gap:5px}}
-.st-state .pa b{font-size:clamp(22px,4.6vw,32px);line-height:1.1;font-weight:500;color:var(--ink);letter-spacing:.01em}
-.st-state .pa i{font-style:normal;font-size:clamp(18px,3.6vw,24px)}
 .pa-ed input,.pa-ch textarea{text-transform:none}
 .pa-ed input[type=text],.pa-ed input[type=number]{width:7em;min-height:40px;font-size:16px;padding:4px 8px}.pa-ed select{min-height:40px;font-size:16px}
 .pa-ch{display:block;margin-top:10px}.pa-ch span{display:block;margin-bottom:6px}.pa-ch textarea{width:100%;font-size:17px;font-family:inherit;letter-spacing:.02em}
 #paChk.bad{color:var(--acc)}
-.st-state .tag{border:1px solid var(--acc);color:var(--acc);padding:0 6px;white-space:nowrap;display:inline-block;margin:1px 0}
 .lyr{position:relative;overflow:hidden;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 84%,transparent)}
 .lyr .ln.far{visibility:hidden}
 .lyr .roll{position:absolute;left:0;right:0;top:0;transition:transform .32s ease-out;will-change:transform}
@@ -355,23 +325,10 @@ html.onair .stage{height:auto;min-height:100svh;padding-top:calc(env(safe-area-i
 .cnt i.on{background:var(--acc);height:16px;opacity:1}
 .lyr.mirror .roll{transform-origin:center}
 .lyr.mirror{transform:scaleX(-1)}
-.parts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-height:44px}
-.parts::-webkit-scrollbar{display:none}
-.parts button{flex:none;min-height:44px}
-/* on a phone held upright the parts wrap, so no button is ever cut in half at the edge. a long song scrolls down a whole row at a time */
-@media (max-width:600px) and (orientation:portrait){.parts{gap:5px;flex-wrap:wrap;overflow:hidden auto;overscroll-behavior:contain;max-height:191px;scroll-snap-type:y mandatory}html:not(.onair):not(.locked) .parts{max-height:142px}.parts button{height:44px;scroll-snap-align:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding-left:9px;padding-right:9px}.parts .sep{display:none}}
-.parts.scrolls{padding-right:9px;background:linear-gradient(var(--dim),var(--dim)) no-repeat right 0 top var(--sy,0px) / 3px var(--sh,20px)}
-@media (max-width:600px) and (max-height:760px) and (orientation:portrait){.parts,html:not(.onair):not(.locked) .parts{max-height:93px}}
 .parts button.here{border-color:var(--acc);color:var(--acc)}
 .parts button.going{background:var(--acc);border-color:var(--acc);color:var(--onb)}
-.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.padgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.padgrid button{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:17px;font-weight:500;touch-action:none}
-.padgrid button small{font-size:12px;font-weight:400;color:var(--dim)}
 .padgrid button.on{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .padgrid button.on small{color:inherit}
-.parts .sep{flex:none;width:1px;background:var(--edge);margin:0 2px}
-.parts button.layer{display:inline-flex;align-items:center;gap:.4em}.parts button.layer .ln{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.parts button.layer .ls{flex:none;font-weight:600;min-width:1.6em}.parts button.layer[aria-pressed=false]{color:var(--dim)}.parts button.layer[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .lyr.manual{cursor:pointer}
 .padset{list-style:none;margin:0;padding:0;border-top:1px solid var(--edge)}
 .padset li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 0;border-bottom:1px solid var(--edge)}
@@ -380,7 +337,6 @@ html.onair .stage{height:auto;min-height:100svh;padding-top:calc(env(safe-area-i
 .padset li.over,#mineBox.over{outline:2px dashed var(--acc);outline-offset:-2px}
 #mineList input[type=text]{flex:1 1 9em;min-width:8em;min-height:36px;padding:4px 8px}
 h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
-.padgrid .padmore{grid-column:1/-1;min-height:36px;font-size:14px;font-weight:400;color:var(--dim)}
 .padset li input[type=range]{width:110px}
 .padset li .seg button{min-height:40px;padding:4px 10px}
 .layers li{flex-wrap:wrap}.layers li input[type=text]{flex:1 1 9em;min-height:38px;padding:4px 8px}
@@ -388,46 +344,22 @@ h3.sh{font-weight:500;font-size:17px;margin:18px 0 4px}
 .layers li label{font-size:15px}
 .vsteps{margin:8px 0 12px;padding:0 0 0 1.5em}.vsteps li{padding:3px 0}.vsteps b{font-weight:500}.vsteps .ok{color:var(--accent,#8a5240)}
 .vers li{gap:8px;align-items:center}.vers .vt{flex:1 1 100%;font-size:15px}.vers .vt:empty{display:none}.vers .seg output{min-width:5em;font-size:15px}.parts button.ver[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.parts button.ver.going{box-shadow:inset 0 0 0 3px var(--acc)}
-.moves button{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:19px;font-weight:500;touch-action:none}
-.moves button small{font-size:13px;font-weight:400;color:var(--dim);line-height:1.1;overflow-wrap:break-word;max-width:100%}
 .moves button.on{background:var(--acc);border-color:var(--acc);color:var(--onb)}
 .moves button.on small{color:inherit}
 .moves button.on{box-shadow:inset 0 0 0 3px var(--onb)}
 .moves button.wait{border-color:var(--acc);border-style:dashed}
 .moves button.hold{position:relative;overflow:hidden}
-.trans{display:grid;grid-template-columns:1fr 1.6fr 1.15fr 1fr;gap:8px}
-.trans #stStop{background:var(--acc);border-color:var(--acc);color:var(--onb);font-size:22px}
 .trans #stStop small{color:inherit;opacity:.9}
 .trans #stStop:disabled{background:none;border-color:var(--edge);color:var(--dim);opacity:.6}
-.wsync{display:inline-flex;align-items:center;gap:0;margin-left:auto}
 .wsync[hidden]{display:none}
-.wsync button{min-width:44px;min-height:44px;padding:0 10px;font-size:20px;line-height:1}
-.wsync #wsNow{margin-left:6px;font-size:16px}
-.wsync button+output+button{border-left:0}
-.wsync output{min-width:5.6em;text-align:center;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.wsync+.beats{margin-left:10px}
-.trans button{min-height:96px;font-size:19px;font-weight:500;position:relative;overflow:hidden;touch-action:none}
-.trans #stPlay{font-size:28px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .trans #stPlay.playing{background:var(--face);color:var(--ink);border-color:var(--ink)}
-.trans button small{display:block;font-size:13px;font-weight:400;color:var(--dim)}
 .trans #stPlay small{color:inherit;opacity:.75}
 .hold::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--acc)}
 .hold.holding::after{width:100%;transition:width var(--hold,600ms) linear}
-.st-stall{grid-row:5;grid-column:1;align-self:start;z-index:2;position:relative;display:block;width:100%;margin:8px 0 0;padding:12px 14px;border:1px solid var(--acc);border-radius:10px;background:var(--bg);color:var(--acc);font:inherit;font-size:17px;text-align:left}
-.st-stall[hidden]{display:none}
-#stLyr{grid-row:5;grid-column:1}
-.st-next{font-size:16px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;min-height:1.5em}
 .st-next b{color:var(--ink);font-weight:500}
 .st-next .wait{color:var(--acc)}
-.st-foot{display:flex;align-items:center;gap:10px;min-height:44px}.st-foot .st-next{flex:1;min-width:0}
-.st-night{display:inline-flex;align-items:center;margin-left:auto;flex:none}
-.st-lv{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0}.st-lv[hidden]{display:none}
-.st-lv .lvg{display:inline-flex;align-items:center}.st-lv .lvg[hidden]{display:none}
-.st-foot.lvopen{flex-wrap:wrap;row-gap:4px}.st-foot.lvopen .st-next{flex-basis:100%;order:-1}
 #lvlBtn[aria-expanded=true]{border-color:var(--ink)}
-.st-night button,.st-lv button{min-height:44px;min-width:44px;padding:0 10px;font-size:16px}
 .st-lv output{min-width:3.4em;text-align:center;font-variant-numeric:tabular-nums;font-size:15px;color:var(--dim)}
-#nightBtn{margin-left:8px}
 /* night stage: a lighting state for a dark room. true black, dim cream words, brick only for the line being sung and for stop now.
    the levels come from the dim setting (--n-*), set on this device */
 html.nightstage.onstage,html.nightstage.onstage body{background:#000}
@@ -449,49 +381,133 @@ html.nightstage #nightBtn,html.nightstage #nightBtn[aria-pressed=true]{backgroun
 .meter{width:60px;height:8px;border:1px solid var(--edge);position:relative;display:inline-block}
 .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);width:0}
 .meter i.hot{background:var(--acc)}
-/* a wide screen in landscape: the words on the left, the buttons on the right */
-@media (min-width:640px) and (orientation:landscape){
- /* the part, chords and words nudge sit over the words; the parts, moves and play stack on the right from the same line,
-    so it all fits a laptop screen without piling up. taller than the screen anyway: the stage grows and scrolls, never overlaps */
- .stage{grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);grid-template-rows:auto auto auto auto minmax(min-content,1fr) auto auto;column-gap:22px;height:auto;min-height:calc(100svh - var(--toph,64px))}
- html.locked .stage,html.onair .stage{min-height:100svh}
- html.pathon.onstage .stage{min-height:calc(100svh - var(--toph,64px) - var(--pbh,140px))}
- .st-top,.st-song,.st-prog,.st-foot{grid-column:1 / -1}
- .st-state{grid-column:1;grid-row:4;align-self:start}
- .lyr,#stLyr{grid-column:1;grid-row:5 / span 2}
- .st-stall{grid-row:5}
- .parts{grid-column:2;grid-row:4;flex-wrap:wrap;align-content:flex-start;overflow:visible;align-self:start}
- .moves{grid-column:2;grid-row:5;grid-template-columns:repeat(3,minmax(0,1fr));align-self:start}
- .padgrid{grid-column:2;grid-row:5;align-self:start}
- .trans{grid-column:2;grid-row:6}
- .st-foot{grid-row:7}
-}
-@media (max-height:640px) and (orientation:landscape){.trans button{min-height:64px}.moves button,.padgrid button{min-height:48px}}
-/* a phone on its side: play and stop stay pinned to the bottom of the screen while the rest scrolls, so stop is never off the screen mid-song */
-@media (max-height:500px) and (orientation:landscape){.trans{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:0 -2px;padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--edge)}html.nightstage .trans{background:#000}.st-prog{height:40px}}
-@media (max-width:420px){.moves button{font-size:16px;min-height:60px}.trans button{min-height:84px}}
-/* a phone upright: the moves in one row, so the words get the room */
-@media (max-width:560px) and (orientation:portrait){.moves{display:flex;gap:6px}.moves button{flex:1 1 0;min-width:0;min-height:56px;font-size:15px;padding:4px 2px}.moves button small{font-size:11px}}
-@media (orientation:portrait) and (max-height:900px){.moves button{min-height:52px}.padgrid button{min-height:52px}.trans button{min-height:72px}.stage{gap:8px}}
-/* a short phone (an se, or a big phone with the bars showing): everything still on one screen */
-/* short phones: the part line and the beat dots share a line, so the words keep their room */
-@media (orientation:portrait) and (max-height:700px){.st-state .sec{order:0}.st-state .beats{order:1}.st-state>*{order:2}.st-state .pa b{font-size:22px}.st-state .pa{min-height:0}}
-@media (orientation:portrait) and (max-height:620px){html.onair .stage,html.locked .stage{grid-template-rows:auto auto auto auto minmax(48px,1fr) auto auto auto auto;gap:5px}html.onair .st-state,html.locked .st-state{row-gap:4px}html.onair .st-prog,html.locked .st-prog{height:28px}html.onair .trans button,html.locked .trans button{min-height:56px}html.onair .moves button,html.locked .moves button{min-height:44px}}
-@media (orientation:portrait) and (max-height:700px){.moves button{min-height:46px;gap:0}.moves button small{font-size:12px}.padgrid button{min-height:46px}.trans button{min-height:64px}.st-prog{height:36px}.stage{gap:6px;grid-template-rows:auto auto auto auto minmax(96px,1fr) auto auto auto auto}.st-song b{font-size:20px}}
-/* before the song plays the moves and jumps do nothing, so on a phone held upright they wait until it does, and the words get the room */
-@media (max-width:600px) and (orientation:portrait){.st-state .sec{order:0}.st-state .cnt,.st-state .beats{order:1}.st-state>*{order:2}}
-@media (max-width:600px) and (max-height:900px) and (orientation:portrait){html:not(.onair):not(.locked) .stage>.moves{display:none}html:not(.onair):not(.locked) .stage{grid-template-rows:auto auto auto auto minmax(96px,1fr) auto auto auto}}
-@media (max-width:600px) and (max-height:700px) and (orientation:portrait){html:not(.onair):not(.locked) .parts .jmp,html:not(.onair):not(.locked) .parts .sep{display:none}html:not(.onair):not(.locked) .parts{max-height:44px}html.onair .parts,html.locked .parts{max-height:93px}html:not(.onair):not(.locked) .stage{grid-template-rows:auto auto auto auto minmax(80px,1fr) auto auto auto}html.onair .stage,html.locked .stage{grid-template-rows:auto auto auto auto minmax(74px,1fr) auto auto auto auto}.st-state .cnt{order:1}.st-foot .st-next{font-size:14px;line-height:1.2}}
-/* a phone on its side: the words fill the left from under the song to the bottom, everything you press is on the right, and it all fits one screen */
-@media (min-width:640px) and (max-height:500px) and (orientation:landscape){.stage{gap:6px 18px;grid-template-rows:auto auto auto auto minmax(min-content,1fr) auto auto;padding-top:6px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}html.onair .stage,html.locked .stage{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
- .st-song b{font-size:20px}.st-song span{font-size:17px}.st-prog{height:18px}.st-state{gap:3px;align-content:flex-start}.st-state .sec{order:0}.st-state .cnt,.st-state .beats{order:1}.st-state>*{order:2}.st-state .pa{white-space:nowrap;overflow:hidden;gap:8px;font-size:14px}
- .lyr .ln{font-size:calc(var(--ls,1) * 19px)}.lyr .ln.cur{font-size:calc(var(--ls,1) * clamp(28px,9.5vh,40px))}.lyr .ln.soon{font-size:calc(var(--ls,1) * clamp(24px,8vh,34px))}.st-state .pa b{font-size:22px}.st-state .pa i{font-size:17px}.st-state .pa{min-height:0}
- .lyr,#stLyr{grid-row:5 / span 3}.parts{max-height:94px;overflow:hidden auto;scroll-snap-type:y mandatory}.parts button{height:44px;scroll-snap-align:start}.parts .sep{display:none}.moves{display:flex;gap:5px}.moves button{flex:1 1 0;min-width:0;min-height:44px;font-size:14px;padding:2px;gap:0}.moves button small{font-size:10.5px}
- .trans{position:static;border:0;padding:0;margin:0}.trans button{min-height:54px;font-size:16px;padding:2px}.trans #stPlay{font-size:22px}.trans button small{font-size:11px}.st-foot{grid-column:2}.st-foot .st-next{font-size:14px;line-height:1.2}
- html:not(.onair):not(.locked) .stage>.moves,html:not(.onair):not(.locked) .parts .jmp,html:not(.onair):not(.locked) .parts .sep{display:none}html:not(.onair):not(.locked) .parts{max-height:44px}}
-@media (min-width:640px) and (max-height:380px) and (orientation:landscape){.stage{gap:5px 14px;grid-template-rows:auto auto auto auto auto minmax(min-content,1fr) auto}.st-state{grid-row:4 / span 2}.lyr,#stLyr{grid-row:6 / span 2}.parts{max-height:44px}.st-prog{height:14px}.trans{align-self:end}.trans button{min-height:48px}}
-@media (max-width:340px) and (max-height:620px) and (orientation:portrait){.st-prog,html.onair .st-prog,html.locked .st-prog{height:20px}.st-state{gap:3px 6px}.st-state .cnt{gap:4px;font-size:14px}.st-state .cnt i{width:12px}.trans button,html.onair .trans button,html.locked .trans button{min-height:52px;line-height:1.05;padding:2px}.trans button small{font-size:10px;line-height:1}html .moves button{font-size:12px!important;white-space:nowrap}html .moves button,html.onair .moves button,html.locked .moves button{padding:1px;min-height:44px}html .moves button small{font-size:11px;line-height:1;white-space:normal}}
-@media (max-width:340px){.moves button{font-size:13px!important}.st-top{gap:4px;font-size:13px}.st-top button{padding:6px 6px;font-size:13px}.st-top #stCount{min-width:50px}.st-top #lockBtn{min-width:56px}.trans button{font-size:16px}.trans #stPlay{font-size:24px}.trans #stStop{font-size:18px}.trans button small{font-size:11px}.moves button{font-size:15px}}
+/* the stage, top to bottom: the song, one line of words as big as fits, the line after it, then the wall.
+   the wall is every control, always there and always in the same place: it stands on the bottom edge, its rows have one height each,
+   and what can't be used yet is dimmed, never taken away. anything that opens (pads, level) opens above it and the words give up the room.
+   the stage is a minimum height, never a fixed one: if it ever can't all fit, it grows and scrolls rather than piling up */
+.stage{--r:44px;--m:52px;--t:84px;--ft:54px;--lw:72px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(var(--lw),1fr) auto auto auto auto auto;min-height:calc(100svh - var(--toph,64px));padding-top:10px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.stage.g{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+html.locked .stage,html.onair .stage{min-height:100svh;padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
+html.locked .top{display:none}
+/* on air: a song is playing on stage. the tabs, settings and editing are out of reach until it stops */
+html.onair .top,html.onair .pb,html.onair .padmore{display:none!important}
+html.onair #tStage,html.locked #tStage{padding-top:0;padding-bottom:0}
+.st-song{display:flex;align-items:baseline;gap:12px;padding-bottom:6px}
+.st-song b{flex:1;min-width:0;font-weight:500;font-size:20px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-song span{font-size:17px;font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+.st-prog{position:relative;height:20px;touch-action:none}.st-prog::after{content:"";position:absolute;inset:-8px 0}
+.st-prog canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.st-fill{height:8px;margin-top:12px;background:var(--edge);overflow:hidden}.st-fill i{display:block;height:100%;background:var(--live,var(--acc));transform:scaleX(0);transform-origin:0 0}
+/* the words */
+.lyr.oneline{border:0;-webkit-mask-image:none;mask-image:none;margin:8px 0 6px}
+.lyr.oneline .roll{inset:0;display:flex;flex-direction:column;transition:none;transform:none}
+.lyr.oneline .ln,.lyr.oneline .ln.far{display:none;visibility:visible;padding:0;flex:none;transition:none}
+.lyr.oneline .ln.lnow{display:block;margin:auto 0;opacity:1;color:var(--ink);font-weight:500;line-height:1.04;padding-bottom:.09em;letter-spacing:-.028em}
+.lyr.oneline .ln.lnow .who{font-size:.42em;vertical-align:.45em}
+.lyr.oneline .ln.lthen{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;opacity:1;color:var(--dim);font-size:clamp(17px,min(1.9vw + 12px,5.4vh),32px);font-weight:400;line-height:1.18;letter-spacing:-.01em}
+.lyr.oneline.lshort .ln.lthen{-webkit-line-clamp:1}.lyr.oneline.lalone .ln.lthen{display:none}
+/* a line that's coming isn't lit until it starts */
+html.onair .lyr.oneline .ln.lnow:not(.cur){opacity:.55}
+.lyr.oneline .ln.cur.gap{display:block;font-size:18px;line-height:1;opacity:.8}
+#stLyr,.st-stall{grid-row:4;grid-column:1}
+.st-stall{align-self:end;z-index:2;display:block;width:100%;margin:0 0 6px;padding:10px 14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-size:17px;text-align:left}.st-stall[hidden]{display:none}
+/* what opens above the wall */
+.st-draw>*{margin-bottom:8px}.st-draw>[hidden]{display:none}
+.padgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.padgrid button{min-height:var(--r);padding:2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;font-weight:500;line-height:1.1;touch-action:none}
+.padgrid button small{font-size:12px;font-weight:400;color:var(--dim)}
+.padgrid .padmore{grid-column:1/-1;font-size:14px;font-weight:400;color:var(--dim)}
+.st-lv{display:flex}.st-lv .lvg{display:flex;flex:1}.st-lv .lvg[hidden]{display:none}
+.st-lv button{min-width:44px;padding:0 6px;font-size:18px}
+.st-lv output{flex:1;display:flex;align-items:center;justify-content:center;border:1px solid var(--edge);margin:0 -1px;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* where you are in it: the part, what's happening, the beat. then the chord, and the words' nudge */
+.st-say{display:flex;align-items:center;gap:10px;height:26px;font-size:15px;color:var(--dim);white-space:nowrap;overflow:hidden}
+.st-say .sec{display:inline-flex;align-items:baseline;gap:10px;min-width:0}.st-say .sec[hidden]{display:none}
+.st-say .sec b{font-weight:500;color:var(--ink);font-size:16px;overflow:hidden;text-overflow:ellipsis}.st-say .sec i{font-style:normal;overflow:hidden;text-overflow:ellipsis;flex-shrink:9}
+#stTags{display:inline-flex;gap:6px;min-width:0;overflow:hidden}#stTags:empty{display:none}.cnt:not([hidden])~#stTags{display:none}
+#stTags .tag{border:1px solid var(--ink);color:var(--ink);padding:0 6px;line-height:20px;overflow:hidden;text-overflow:ellipsis}
+.st-say .beats{margin-left:auto;flex:none;gap:0;font-size:14px}.st-say .beats i{width:22px;height:22px;margin-left:1px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:500;background:none;opacity:1}.st-say .beats i:first-child{margin-left:8px}
+.st-say .beats i.on{height:22px;background:var(--ink);color:var(--bg)}
+@media (max-width:899px){.st-say:has(.cnt:not([hidden]),.tag) :is(.sec i){display:none}.st-say:has(.cnt:not([hidden]),.tag) .beats{font-size:0}.st-say:has(.cnt:not([hidden]),.tag) .beats i{font-size:14px}}
+.st-chd{display:flex;align-items:center;gap:8px;padding:2px 0 8px;white-space:nowrap}
+.st-chd .pa{flex:1;min-width:0;line-height:1.2}.st-chd .pa[hidden]{display:none}.st-chd .pa>span{display:flex;gap:8px;align-items:baseline;overflow:hidden}
+.st-chd .pa b{font-size:20px;font-weight:500;color:var(--ink);text-transform:none}.st-chd .pa i{font-style:normal;font-size:15px;color:var(--dim);text-transform:none}.st-chd .pa .c2{font-size:13px;color:var(--dim);text-transform:none}.st-chd .pa>span>*{flex:none}
+.wsync{display:flex;margin-left:auto;flex:none}.wsync[hidden]{display:none}
+.wsync button{width:44px;min-height:44px;padding:0;font-size:20px;line-height:1}.wsync #wsNow{width:50px;font-size:15px}
+.wsync output{width:68px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;line-height:1.1;font-size:14px;border:1px solid var(--edge);border-width:1px 0;font-variant-numeric:tabular-nums}
+/* the wall. one line between two buttons, never two and a gap */
+.wall{padding:0 1px 1px 0}
+.wall button,.st-draw button,.st-night button{margin:0 -1px -1px 0;position:relative}
+.wall button:is(.on,.wait,.here,.going,.holding,[aria-pressed=true],:focus-visible),.trans #stStop:not(:disabled){z-index:1}
+.wall button{padding:2px 3px;line-height:1.08;font-size:15px}
+.st-top{display:flex;height:var(--r);font-size:15px;font-variant-numeric:tabular-nums}
+.st-top .set{display:none}
+.st-top>:not(.set){flex:1 1 0;min-width:0}.st-top #stCount{flex:none;width:84px;white-space:nowrap}.st-top #padsBtn{flex:none;width:84px}
+.st-top>span:not(.set){display:flex;align-items:center;justify-content:center;border:1px solid var(--edge);margin:0 -1px -1px 0;color:var(--dim)}.st-top>span[hidden]{display:none!important}
+.st-top #stClock{flex:none;width:64px}.st-top #stRemote,.st-top #stMidi{flex:none;width:46px;font-size:13px}
+.st-top :is(#stMidi,#stRemote).on{border-color:var(--acc);color:var(--acc);z-index:1}
+.parts{height:calc(var(--r)*2)}.parts:empty{border:1px solid var(--edge);margin:0 -1px -1px 0}
+.pnav,.moves{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.pnav{height:var(--r)}.pnav button{font-size:14px;overflow-wrap:normal}.parts button.jmp.none{opacity:.45}
+.prow{display:flex;height:var(--r);position:relative}
+.pslide{flex:1;min-width:0;display:flex;overflow:auto hidden;overscroll-behavior:contain;scrollbar-width:none;position:relative;border-left:1px solid var(--edge);border-right:1px solid var(--edge);margin-right:-1px}.pslide::-webkit-scrollbar{display:none}
+.pslide button{flex:1 0 auto;padding:2px 11px;white-space:nowrap;margin-bottom:0}.pslide button:first-child{margin-left:-1px}.pslide .none{margin:auto;color:var(--dim);font-size:14px}
+.pslide .sep{flex:none;width:9px;border:1px solid var(--edge);border-width:1px 0}
+.pfix{flex:none;display:flex}.pfix button{width:84px;margin-bottom:0}
+.parts button.layer{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:150px}.parts button.layer .ln{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.parts button.layer .ls{font-size:13px}
+.parts.scrolls .prow::after{content:"";position:absolute;z-index:2;top:0;left:var(--sx,0px);width:var(--sw,20px);height:2px;background:var(--dim);pointer-events:none}
+.moves{height:var(--m)}
+.moves button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:16px;font-weight:500;touch-action:none;overflow:hidden}
+.moves button small{font-size:12px;font-weight:400;color:var(--dim);line-height:1;max-width:100%}.moves button[hidden]{display:none}
+@media (max-width:899px){.moves:has(#mvLine:not([hidden])) button{font-size:13px}.moves:has(#mvLine:not([hidden])) button small{font-size:10.5px;letter-spacing:-.02em}#mvLine small{display:none}}
+.trans{display:grid;grid-template-columns:1fr 1.55fr 1.35fr 1fr;height:var(--t)}
+.trans button{min-width:0;font-size:20px;font-weight:500;overflow:hidden;touch-action:none}
+.trans #stPlay{font-size:30px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.trans #stStop{background:var(--acc);border-color:var(--acc);color:var(--onb);font-size:26px}
+.trans button small{display:block;letter-spacing:0;font-size:13px;font-weight:400;color:var(--dim)}
+.wall button{min-height:0}
+/* the foot: what's next, and the three you set and leave */
+.st-foot{display:flex;align-items:center;gap:10px;height:var(--ft);padding-top:6px}
+.st-next{flex:1;min-width:0;font-size:14px;line-height:1.15;color:var(--dim);max-height:100%;overflow:hidden}.st-next b{color:var(--ink);font-weight:500}.st-next .wait{color:var(--acc)}
+.st-night{display:flex;flex:none;padding:0 1px 1px 0}.st-night button{width:58px;min-height:44px;padding:0;font-size:15px;overflow:hidden}#lvlBtn[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (max-width:430px){.pslide button{padding:2px 8px}.pfix button{width:80px}}
+/* phones, by height */
+@media (max-height:760px){.stage{--m:48px;--t:66px;--ft:50px;--lw:64px;padding-top:8px}.st-draw>*{margin-bottom:4px}.st-prog{height:14px}.st-fill{margin-top:8px}.trans #stPlay{font-size:26px}.trans #stStop{font-size:23px}.trans button{font-size:18px}}
+@media (max-height:620px){.stage{--m:44px;--t:48px;--ft:45px;padding-top:5px;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}.st-foot{padding-top:1px}.st-song{padding-bottom:3px}.st-prog{height:9px}.st-fill{margin-top:4px;height:5px}.lyr.oneline{margin:3px 0 2px}.st-say{height:22px}.st-chd{padding:0 0 3px}.trans button{font-size:16px}.trans #stPlay{font-size:22px}.trans #stStop{font-size:20px}.trans button small,.moves button small{font-size:11px}}
+/* an se upright: the tabs draw in, and while pads or level are open they borrow the chord's row */
+@media (orientation:portrait) and (max-height:620px){html.onstage .top{padding-top:env(safe-area-inset-top,0px)!important}html.onstage .top .brand{font-size:26px!important}.stage:has(.st-draw>:not([hidden]))>.st-chd{display:none}}
+@media (min-height:900px){.stage{--r:46px;--m:58px;--t:92px}}
+/* a tablet upright has room for bigger keys */
+@media (min-width:640px) and (min-height:900px) and (max-width:899px){.stage{--r:54px;--m:72px;--t:108px}.wall button{font-size:18px}.moves button{font-size:20px}.moves button small,.trans button small{font-size:15px}.trans button{font-size:24px}.trans #stPlay{font-size:36px}.trans #stStop{font-size:30px}.st-song b{font-size:26px}.st-song span{font-size:22px}.st-prog{height:28px}.pfix button{width:120px}.st-top #stCount,.st-top #padsBtn{width:130px}.st-top #stClock{width:100px}.st-night button{width:84px}}
+/* a phone on its side: the words on the left, the same wall on the right */
+@media (orientation:landscape) and (max-height:560px){.stage{--r:48px;--m:54px;--t:64px;--ft:48px;--lw:60px;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:16px;grid-template-rows:auto auto auto minmax(var(--lw),1fr) auto auto auto;padding-top:6px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}html.locked .stage,html.onair .stage{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
+ .stage>*{grid-column:1}.wall{grid-column:2;grid-row:1 / span 6;align-self:end}.st-foot{grid-column:2;grid-row:7}.st-draw{grid-row:5}.st-say{grid-row:6}.st-chd{grid-row:7;align-self:end}
+ .st-song b{font-size:18px}.st-song span{font-size:15px}.st-next{font-size:13px}.st-night button{width:52px}.trans button{font-size:16px}.trans #stPlay{font-size:22px}.trans #stStop{font-size:20px}.trans button small,.moves button small{font-size:11px}}
+@media (orientation:landscape) and (max-height:384px){.stage{--r:46px;--m:48px;--t:58px}}
+@media (orientation:landscape) and (max-height:350px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:10px;--r:44px;--m:44px;--t:50px}}
+/* narrow walls: a small phone upright, or an se on its side */
+@media (max-width:350px),(orientation:landscape) and (max-height:560px) and (max-width:720px){.st-top button{font-size:13px!important}.wall button{font-size:14px;padding:1px 2px}.pnav button{font-size:13px}.moves button{font-size:13px}.moves button small{font-size:11px}.st-lv output{font-size:12px}.st-top #stCount,.st-top #padsBtn{width:66px}.st-top #stClock{width:52px}.st-top #stRemote,.st-top #stMidi{width:40px;font-size:12px}.pslide button{padding:2px 9px}.pfix button{width:78px}.trans button{font-size:16px}.st-night button{width:50px;font-size:14px}.st-next{font-size:12px}.st-chd{gap:6px}.wsync output{width:52px;font-size:13px}.wsync #wsNow{width:44px}.st-chd .pa>span{gap:5px}.st-chd .pa b{font-size:16px}.st-chd .pa i{font-size:12px}.st-chd .pa .c2{font-size:11px}.st-say .beats{font-size:0}.st-say .beats i{font-size:13px;width:18px}.st-chd .pa .c2{gap:4px}}
+/* a laptop, or a tablet on its side: the line goes right across, and the wall stands in two halves */
+@media (min-width:900px) and (min-height:561px){.stage{--r:52px;--m:84px;--ft:52px;--lw:110px;grid-template-columns:minmax(0,1fr) minmax(0,.62fr) minmax(0,.38fr);grid-template-rows:auto auto auto minmax(var(--lw),1fr) auto auto auto auto auto;padding-top:14px}.stage.g{padding-left:48px;padding-right:48px}
+ .stage>*,#stLyr,.st-stall{grid-column:1 / -1}.wall,.st-foot{display:contents}
+ .st-song b{font-size:26px}.st-song span{font-size:22px}.st-prog{height:26px}.st-fill{height:9px;margin-top:14px}.lyr.oneline{margin:14px 0 12px}
+ .st-draw .padgrid{grid-template-columns:repeat(8,minmax(0,1fr))}.st-draw .padgrid button{min-height:56px;font-size:17px}.st-draw .padgrid .padmore{min-height:44px;font-size:15px}.st-lv button{min-width:64px}
+ .stage>.st-say{grid-column:1;grid-row:6;height:56px;font-size:19px;gap:16px;padding-right:20px}.st-say .sec b{font-size:22px}.st-say .beats{font-size:17px}.st-say .beats i{width:32px;height:32px}.st-say .beats i.on{height:32px}#stTags .tag{line-height:28px}
+ .stage>.st-chd{grid-column:2 / -1;grid-row:6;gap:16px;padding:6px 0}.st-chd .pa>span{gap:12px}.st-chd .pa b{font-size:28px}.st-chd .pa i{font-size:19px}.st-chd .pa .c2{font-size:15px}.wsync output{width:96px;font-size:16px}.wsync #wsNow{width:64px;font-size:17px}
+ .parts{grid-column:1 / -1;grid-row:7;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:var(--r)}
+ .moves{grid-column:1;grid-row:8;height:var(--m)}.trans{grid-column:2 / -1;grid-row:8;height:var(--m)}
+ .wall button{font-size:17px}.pnav button{font-size:16px}.pslide button{padding:2px 16px}.pfix button{width:130px}.moves button{font-size:20px}.trans button{font-size:20px}.trans #stPlay{font-size:34px}.trans #stStop{font-size:28px}.moves button small,.trans button small{font-size:14px}
+ .st-next{grid-column:1;grid-row:9;align-self:center;font-size:16px;padding:8px 20px 0 0}
+ .st-top{grid-column:2;grid-row:9;height:44px;margin-top:8px}.st-night{grid-column:3;grid-row:9;margin-top:8px;padding:0}.st-night button{flex:1;width:auto;font-size:16px}
+ .st-top .set{display:none}}
+@media (min-width:900px) and (min-height:561px) and (max-height:700px){.stage{--r:46px;--m:70px}.lyr.oneline{margin:6px 0}.stage>.st-say{height:50px}}
+@media (min-width:900px) and (max-width:1180px) and (min-height:561px){.st-top #stCount,.st-top #padsBtn{width:66px}.st-top #stClock{width:56px}.st-top button{font-size:15px}.pnav button{font-size:15px}}
+/* the guide's bar sits under the tabs here, so the wall keeps its place at the bottom */
+html.pathon.onstage body{padding-bottom:0}
+html.pathon.onstage .pb{position:absolute;top:var(--toph,64px);bottom:auto;z-index:19;border-top:0;border-bottom:1px solid var(--edge);padding-bottom:6px}
+html.pathon.onstage #tStage{padding-top:var(--pbh,140px)}html.pathon.onstage .stage{min-height:calc(100svh - var(--toph,64px) - var(--pbh,140px))}
+@media (orientation:portrait) and (max-height:760px){html.pathon.onstage:not(.onair) .st-chd{display:none}html.pathon.onstage .stage{--lw:52px}}
+@media (orientation:landscape) and (max-height:560px){html.pathon.onstage .pb .wrap{display:flex;align-items:center;gap:14px}html.pathon.onstage .pb .pb-r2{flex:1;margin:0}html.pathon.onstage .pb-steps{display:none}}
 
 /* the words window (a second screen) */
 html.prompter,html.prompter body{background:var(--stage-bg,#231a15)}
@@ -539,23 +555,6 @@ html.onstage .pb-list:not([hidden]){position:fixed;z-index:61;left:max(10px,env(
 html.pathon body{padding-bottom:calc(var(--pbh,140px) + 12px)}
 html.pathon{scroll-padding-bottom:calc(var(--pbh,140px) + 16px)}
 html.pathon .toast{bottom:calc(var(--pbh,140px) + 12px)}
-html.pathon.onstage .stage{height:auto;min-height:calc(100svh - var(--toph,64px) - var(--pbh,140px))}
-html.pathon.onstage .stage{grid-template-rows:auto auto auto auto minmax(92px,1fr) auto auto auto auto}
-/* the words, the chord line and the moves never pile on top of each other: when it all doesn't fit above the guide's bar,
-   the stage grows and scrolls instead of squeezing, and the words keep room for two big lines */
-html.pathon.onstage .stage{height:auto;min-height:calc(100svh - var(--toph,64px) - var(--pbh,140px));grid-template-rows:auto auto auto auto minmax(150px,1fr) auto auto auto auto}
-html.pathon.onstage .trans{position:sticky;bottom:calc(var(--pbh,140px) + 4px);z-index:3;background:var(--bg);margin:0 -2px;padding:6px 2px;border-top:1px solid var(--edge)}
-html.pathon.onstage.nightstage .trans{background:#000}
-/* a short phone: the stage is taller than the screen already, so the bar sits after it instead of over it */
-@media (max-height:740px){html.pathon.onstage .pb{position:static}html.pathon.onstage body{padding-bottom:0}html.pathon.onstage .stage{height:auto;grid-template-rows:auto auto auto auto minmax(140px,1fr) auto auto auto auto}}
-/* a short phone in portrait: the stage can be taller than the screen, so play and stop stay pinned to the bottom of it while the rest scrolls */
-@media (orientation:portrait) and (max-height:740px){.stage{height:auto;min-height:calc(100svh - var(--toph,64px))}html.pathon.onstage .stage{grid-template-rows:auto auto auto auto minmax(96px,1fr) auto auto auto auto}
- .trans{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:0 -2px;padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--edge)}
- html.locked .stage{height:auto;min-height:100svh}}
-html.pathon.onstage .toast{top:0;bottom:auto}
-/* a phone in portrait, on stage with the guide's bar showing and nothing playing: the bar loses its five steps (the tabs at the top do the same)
-   and the moves, which only work while a song plays, wait until it does. the jump row then sits clear of play and stop */
-@media (orientation:portrait) and (max-width:600px){html.pathon.onstage .pb-steps{display:none}html.pathon.onstage:not(.onair) .stage>.moves{display:none}html.pathon.onstage:not(.onair) .stage{grid-template-rows:auto auto auto auto minmax(128px,1fr) auto auto auto auto}}
 html.locked .pb{display:none}
 .pg{background:var(--bg);color:var(--ink);border:1px solid var(--edge);padding:14px 16px;margin:0 0 16px}
 .pg h2{margin:0 0 6px;font-size:24px;letter-spacing:0;color:var(--ink);text-transform:none}
@@ -950,12 +949,19 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
 <!-- ============ on stage ============ -->
 <main class="tabpane night" id="tStage" role="tabpanel" aria-labelledby="tb-stage" hidden>
  <div class="stage g">
-  <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stRemote" hidden title="A phone remote">phone</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="cdBtn" aria-pressed="false" title="A big countdown to the end of this song, and what's next">countdown</button><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></div>
   <div class="st-song"><b id="stName">–</b><span id="stTime">0:00</span></div>
   <div class="st-prog" id="stProg" role="group" aria-label="Where you are in the song"><canvas id="stPcv"></canvas></div>
-  <div class="st-state"><span class="sec" id="stSec" hidden aria-live="off"></span><span class="pa" id="stPa" hidden aria-live="off"></span><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="wsync" id="wsync" hidden role="group" aria-label="move the words to match the sound"><button id="wsDn" aria-label="words sooner">−</button><output id="wsOut" aria-live="polite">on time</output><button id="wsUp" aria-label="words later">+</button><button id="wsNow" title="Tap just as a line starts: the words line up with it, kept with the song">now</button></span><span class="beats" id="stBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span></div>
-  <button class="st-stall" id="stStall" hidden>the sound isn't playing. tap here to start it.</button>
+  <div class="st-fill" id="stFill" aria-hidden="true"><i></i></div>
   <div class="lyr" id="stLyr"></div>
+  <button class="st-stall" id="stStall" hidden>the sound isn't playing. tap here to start it.</button>
+  <div class="st-draw">
+   <div class="padgrid" id="stPads" role="group" aria-label="Drop pads" hidden></div>
+   <span class="st-lv" id="stLv" role="group" aria-label="Level" hidden><span class="lvg"><button id="lvDn" aria-label="quieter">−</button><output id="lvOut"></output><button id="lvUp" aria-label="louder">+</button></span><span class="lvg" id="ndG"><button id="ndDn" aria-label="dimmer">◐−</button><output id="ndOut"></output><button id="ndUp" aria-label="brighter">◐+</button></span></span>
+  </div>
+  <div class="st-say"><span class="sec" id="stSec" hidden aria-live="off"></span><span class="cnt" id="stCnt" hidden></span><span id="stTags"></span><span class="beats" id="stBeats" aria-hidden="true">beat <i>1</i><i>2</i><i>3</i><i>4</i></span></div>
+  <div class="st-chd"><span class="pa" id="stPa" hidden aria-live="off"></span><span class="wsync" id="wsync" hidden role="group" aria-label="move the words to match the sound"><button id="wsDn" aria-label="words sooner">−</button><output id="wsOut" aria-live="polite">on time</output><button id="wsUp" aria-label="words later">+</button><button id="wsNow" title="Tap just as a line starts: the words line up with it, kept with the song">now</button></span></div>
+  <div class="wall">
+  <div class="st-top"><span class="set" id="stSet"></span><button id="stCount" title="Pick a song in the set">–</button><span id="stClock" title="Time since the first song started">0:00</span><span id="stRemote" hidden title="A phone remote">phone</span><span id="stMidi" hidden title="Midi is listening. It lights when a message comes in.">midi</span><button id="cdBtn" aria-pressed="false" title="A big countdown to the end of this song, and what's next">countdown</button><button id="padsBtn" aria-pressed="false" title="Show the drop pads">pads</button></div>
   <div class="parts" id="stParts" role="group" aria-label="Jump to a part"></div>
   <div class="moves" role="group" aria-label="Moves">
    <button id="mvCut" title="Cut the beat. tap again to bring it back (c)">cut<small id="cutLen">tap on, off</small></button>
@@ -965,14 +971,14 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
    <button id="mvEcho" title="Echo out and end the song (e)">echo out<small id="echoLen">ends it</small></button>
    <button id="mvLine" title="The next line of the words (enter)" hidden>next line<small>or tap words</small></button>
   </div>
-  <div class="padgrid" id="stPads" role="group" aria-label="Drop pads" hidden></div>
   <div class="trans">
    <button id="stPrev" class="hold" title="Start this song again, or go back a song">back<small id="prevHint">start again</small></button>
    <button id="stPlay" class="hold" title="Play. while playing, hold to stop with a fade (space)">play</button>
    <button id="stStop" title="Stop now, on one tap" disabled>stop<small>now</small></button>
    <button id="stNextB" class="hold" title="Next song (n)">skip<small id="nextHint">next song</small></button>
   </div>
-  <div class="st-foot"><div class="st-next" id="stNext"></div><span class="st-lv" id="stLv" role="group" aria-label="Level" hidden><span class="lvg"><button id="lvDn" aria-label="quieter">−</button><output id="lvOut"></output><button id="lvUp" aria-label="louder">+</button></span><span class="lvg" id="ndG"><button id="ndDn" aria-label="dimmer">◐−</button><output id="ndOut"></output><button id="ndUp" aria-label="brighter">◐+</button></span></span><span class="st-night"><button id="lvlBtn" aria-expanded="false" aria-controls="stLv" title="The master level, and how bright night stage is. Everything else on the desk is set at soundcheck">level</button><button id="nightBtn" aria-pressed="false" title="Night stage: true black and dim words, for a dark room. The music keeps playing">night</button></span></div>
+  </div>
+  <div class="st-foot"><div class="st-next" id="stNext"></div><span class="st-night"><button id="lvlBtn" aria-expanded="false" aria-controls="stLv" title="The master level, and how bright night stage is. Everything else on the desk is set at soundcheck">level</button><button id="nightBtn" aria-pressed="false" title="Night stage: true black and dim words, for a dark room. The music keeps playing">night</button><button id="lockBtn" class="hold" title="Lock the screen so nothing else can be pressed">lock</button></span></div>
  </div>
 </main>
 
@@ -1403,7 +1409,7 @@ async function demoSet(){const a=demoSong()||await makeDemo(false),b=[...songs.v
 
 
 /* ---------- the words, drawn in time (on stage and in the words window) ---------- */
-function LyricView(box,cnt){const roll=document.createElement('div');roll.className='roll';cnt.innerHTML='coming in <i></i><i></i><i></i><i></i>';cnt.hidden=true;
+function LyricView(box,cnt,o={}){const one=!!o.one,bar=o.fill;let big=-1,nxt=-1,full=-1;if(one)box.classList.add('oneline');const roll=document.createElement('div');roll.className='roll';cnt.innerHTML='coming in <i></i><i></i><i></i><i></i>';cnt.hidden=true;
  const empty=document.createElement('div');empty.className='empty';box.append(roll,empty);
  let sg=null,lines=[],els=[],cur=-2,show='all',sig='',lastW=-1,manual=false,soon=-1;
  function build(opts){roll.innerHTML='';els=[];manual=!!(sg&&sg.manual);lines=sg?(manual?sg.lines.slice():sg.lines.filter(l=>l.t!=null)):[];box.classList.toggle('manual',manual&&!!lines.length);
@@ -1413,24 +1419,35 @@ function LyricView(box,cnt){const roll=document.createElement('div');roll.classN
     for(const t of tokens(l.x)){h+=t.cue!==undefined?'<span class="cue">'+esc(t.cue)+'</span> ':'<span class="w" data-i="'+(wi++)+'">'+esc(t.w)+'</span> ';said.push(t.cue!==undefined?t.cue:t.w)}
     // a screen reader gets the line as plain words, with the voice first; the lit-up spans are for the eyes
     d.innerHTML='<span class="sr">'+(l.w?'voice '+WL[l.w]+': ':'')+esc(said.join(' '))+'</span><span aria-hidden="true">'+h+'</span>';if(!l.wt||manual)d.classList.add('nowords')}
-   roll.append(d);els.push(d)}cur=-2;lastW=-1;soon=-1;paintMine()}
+   roll.append(d);els.push(d)}cur=-2;lastW=-1;soon=-1;big=nxt=-1;fillTo(0);paintMine()}
  function upNext(i){let n=-1;if(lines.length){if(i<0)n=0;else if(lines[i]&&lines[i].x===''&&i+1<lines.length)n=i+1}
-  if(n!==soon){if(els[soon])els[soon].classList.remove('soon');soon=n;if(els[n])els[n].classList.add('soon');if(cur<0){fit();place()}}}
+  if(n!==soon){if(els[soon])els[soon].classList.remove('soon');soon=n;if(els[n])els[n].classList.add('soon');if(one||cur<0){fit();place()}}}
  function paintMine(){lines.forEach((l,i)=>els[i].classList.toggle('notmine',show!=='all'&&l.x!==''&&l.w!==''&&!l.w.includes(show)))}
  // a line too long for its space gets smaller until all of it shows, never cut off
- function fit(){const e=els[Math.max(0,cur)],h=box.clientHeight*.86;if(!e)return;e.style.fontSize='';if(h<40)return;let f=parseFloat(getComputedStyle(e).fontSize);while(e.offsetHeight>h&&f>18){f=Math.max(18,f*.92);e.style.fontSize=f+'px'}}
- function place(){const e=els[Math.max(0,cur)];if(!e){roll.style.transform='';return}const room=box.clientHeight-e.offsetHeight,y=e.offsetTop-Math.max(box.clientHeight*.06,Math.min(box.clientHeight*.32,room*.4));roll.style.transform='translateY('+(-Math.max(0,cur<0?0:y))+'px)'}
+ /* the stage: one line, as big as fits, and the one after it. in a gap, and before the song, the big one is the line that's coming.
+    words never break and nothing is cut: the size comes down until the whole line is in */
+ function fitOne(){const gap=cur>=0&&lines[cur]&&lines[cur].x==='',b=(cur<0||gap)&&soon>=0?soon:Math.max(0,cur);let n=b+1;while(n<lines.length&&lines[n].x==='')n++;
+  if(b!==big||n!==nxt){for(const k of[big,nxt])if(els[k]){els[k].classList.remove('lnow','lthen');els[k].style.fontSize=''}big=b;nxt=n;if(els[b])els[b].classList.add('lnow');if(els[n])els[n].classList.add('lthen')}
+  const e=els[big],W=box.clientWidth,H=box.clientHeight;if(!e||!W||H<40)return;box.classList.toggle('lshort',H<150);box.classList.toggle('lalone',H<96);
+  const room=H-(els[nxt]?els[nxt].offsetHeight+4:0)-(gap&&cur!==big?els[cur].offsetHeight:0),top=Math.min(W*.172,40+W*.063)*(+getComputedStyle(box).getPropertyValue('--ls')||1);
+  const fits=f=>{e.style.fontSize=f+'px';return e.offsetHeight<=room&&e.scrollWidth<=e.clientWidth};
+  if(fits(top))return;let lo=14,hi=top;for(let k=0;k<8;k++){const m=(lo+hi)/2;if(fits(m))lo=m;else hi=m}e.style.fontSize=lo+'px'}
+ function fillTo(p){if(!bar||Math.abs(p-full)<.002)return;full=p;bar.style.transform='scaleX('+p.toFixed(4)+')'}
+ function fit(){if(one)return fitOne();const e=els[Math.max(0,cur)],h=box.clientHeight*.86;if(!e)return;e.style.fontSize='';if(h<40)return;let f=parseFloat(getComputedStyle(e).fontSize);while(e.offsetHeight>h&&f>18){f=Math.max(18,f*.92);e.style.fontSize=f+'px'}}
+ function place(){if(one)return;const e=els[Math.max(0,cur)];if(!e){roll.style.transform='';return}const room=box.clientHeight-e.offsetHeight,y=e.offsetTop-Math.max(box.clientHeight*.06,Math.min(box.clientHeight*.32,room*.4));roll.style.transform='translateY('+(-Math.max(0,cur<0?0:y))+'px)'}
  // a new line: the sizes change at once, so hold the new line where it was on screen, then glide it into place (no jump)
  function go(i){if(i===cur)return;const ne=els[i],y0=ne?ne.getBoundingClientRect().top:0;
   if(els[cur]){els[cur].classList.remove('cur');els[cur].style.fontSize=''}els.forEach((e,k)=>{e.classList.toggle('past',k<i);e.classList.toggle('far',k<i-1)});cur=i;if(ne)ne.classList.add('cur');fit();lastW=-1;
-  if(ne&&box.offsetParent){const top=box.getBoundingClientRect().top+box.clientHeight*.4,d=ne.getBoundingClientRect().top-(y0>top?top:y0),m=new DOMMatrix(getComputedStyle(roll).transform);if(Math.abs(d)>.5){roll.style.transition='none';roll.style.transform='translateY('+(m.m42-d)+'px)';void roll.offsetHeight;roll.style.transition=''}}
+  if(ne&&!one&&box.offsetParent){const top=box.getBoundingClientRect().top+box.clientHeight*.4,d=ne.getBoundingClientRect().top-(y0>top?top:y0),m=new DOMMatrix(getComputedStyle(roll).transform);if(Math.abs(d)>.5){roll.style.transition='none';roll.style.transform='translateY('+(m.m42-d)+'px)';void roll.offsetHeight;roll.style.transition=''}}
   place()}
+ if(one&&window.ResizeObserver)new ResizeObserver(()=>fit()).observe(box);
  return{set(s,opts){const nsig=s?s.id+':'+!!s.manual+':'+JSON.stringify(s.lines):'';show=opts&&opts.show||'all';if(nsig!==sig||s!==sg||!s){sg=s;sig=nsig;build(opts)}else paintMine()},
   refit(){fit();place()},
   // words that move when you tap: the line is chosen, not the time
   line(i){if(!sg)return;i=Math.min(i,lines.length-1);go(i);upNext(i);cnt.hidden=true},
   draw(t,beat){if(!sg)return;let i=-1;for(let k=0;k<lines.length;k++)if(lines[k].t<=t)i=k;
    go(i);upNext(i);
+   if(bar){const a=lines[i],z=lines[i+1];fillTo(a&&!manual?Math.max(0,Math.min(1,(t-a.t)/Math.max(.05,(z?z.t:sg.dur||a.t+4)-a.t))):0)}
    const l=lines[i];
    if(l&&l.wt){let w=-1;for(let k=0;k<l.wt.length;k++)if(l.wt[k]<=t)w=k;if(w!==lastW){lastW=w;els[i].querySelectorAll('.w').forEach((e,k)=>e.classList.toggle('sung',k<=w))}}
    // count in: four beats before someone comes in after a gap (or at the start)
@@ -1495,8 +1512,8 @@ $('#paChords').oninput=()=>{const sg=ed();if(!sg)return;sg.chords=$('#paChords')
 function paStage(sg,t){const el=$('#stPa');const want=(!!S.pa||!!(sg&&sg.demo))&&sg&&!sg.manual&&((sg.chords&&sg.chords.trim())||sg.pkey||sg.ts);
  if(!want){if(!el.hidden)el.hidden=true;return}el.hidden=false;const bars=parseChords(sg.chords).bars,bar=beatsPerBar(sg)*60/sg.bpm,b=Math.floor((t-(sg.off||0))/bar),st=sg.key|0,fl=keyFlat(sg);
  let h='';if(bars.length){const now=b>=0&&b<bars.length?bars[b]:null;let nx=null;for(let k=Math.max(0,b+1);k<bars.length;k++)if(bars[k]!==now){nx=bars[k];break}
-  h+=now?'<b>'+esc(trChord(now,st,fl))+'</b>':b<0?'<b>·</b>':'';if(nx)h+='<i>→ '+esc(trChord(nx,st,fl))+'</i>'}
- if(sg.pkey)h+='<span>key '+esc(trChord(sg.pkey,st,fl))+'</span>';if(sg.ts)h+='<span>'+esc(sg.ts)+'</span>';h+='<span>'+Math.round(sg.bpm*(at.rate||1))+' bpm</span>';
+  h+='<span class="c1">'+(now?'<b>'+esc(trChord(now,st,fl))+'</b>':b<0?'<b>·</b>':'')+(nx?'<i>→ '+esc(trChord(nx,st,fl))+'</i>':'')+'</span>'}
+ h+='<span class="c2">';if(sg.pkey)h+='<span>key '+esc(trChord(sg.pkey,st,fl))+'</span>';if(sg.ts)h+='<span>'+esc(sg.ts)+'</span>';h+='<span>'+Math.round(sg.bpm*(at.rate||1))+' bpm</span></span>';
  if(el._h!==h){el._h=h;el.innerHTML=h}}
 $('#paBtn').onclick=()=>{S.pa=!S.pa;save();paintOpts();toast(S.pa?'chords and cues on stage: on.':'chords and cues on stage: off.')};
 {const po=paintOpts;paintOpts=function(){po.apply(this,arguments);$('#paBtn').setAttribute('aria-pressed',String(!!S.pa));$('#paBtn').textContent=S.pa?'chords and cues on stage: on':'chords and cues on stage'}}
@@ -2176,7 +2193,7 @@ $('#syncBack').onclick=backSync;
 /* ---------- on stage ---------- */
 const show={idx:0,started:null,wait:null,fadeFired:false,going:null,stopAt:0,lastEsc:0,ended:false,line:-1,resume:null,over:false,out:0,fol:0,pads:false,tok:0,starting:false,boot:null,panicAt:0,panicN:0};
 const fo=()=>{const sg=curSong();return sg&&sg.fadeOut||2};
-const lv=LyricView($('#stLyr'),$('#stCnt'));
+const lv=LyricView($('#stLyr'),$('#stCnt'),{one:true,fill:$('#stFill i')});
 const curItem=()=>items()[show.idx];
 const curSong=()=>{const it=curItem();return it?song(it.id):null};
 const parseGo=g=>{const[k,v]=String(g||'wait').split(':');return{k,v:+v||0}};
@@ -2388,7 +2405,7 @@ function paintPadGrid(){const g=$('#stPads');g.innerHTML='';S.pads.forEach((p,i)
   dropOn(b,async fs=>{const m=await addMine(fs);if(m){S.pads[i].src='snd:'+m.id;save();loadPad(i);paintPadGrid();toast('pad '+(i+1)+' is now '+m.name+'.')}})});
  if(!document.documentElement.classList.contains('locked')){const c=document.createElement('button');c.className='padmore';c.textContent='change the sounds →';c.onclick=()=>{showTab('check');setTimeout(()=>$('#padSet').scrollIntoView({block:'start'}),50)};g.append(c)}}
 function paintPads(){const now=performance.now(),on=at.pads||[];[...$('#stPads').children].forEach((b,i)=>b.classList.toggle('on',on.includes(i)||now-(padLit[i]||0)<150))}
-$('#padsBtn').onclick=()=>{show.pads=!show.pads;$('#padsBtn').setAttribute('aria-pressed',show.pads);$('.moves').hidden=show.pads;$('#stPads').hidden=!show.pads;if(show.pads)paintPadGrid()};
+$('#padsBtn').onclick=()=>{show.pads=!show.pads;$('#padsBtn').setAttribute('aria-pressed',show.pads);$('#stPads').hidden=!show.pads;if(show.pads)paintPadGrid()};
 /* hold to confirm: anything that would stop or change the song while it plays */
 function holdBtn(el,ms,need,fn,hint){let t=0;el.style.setProperty('--hold',ms+'ms');
  const cancel=()=>{if(t){clearTimeout(t);t=0;el.classList.remove('holding');if(hint)toast(hint)}};
@@ -2433,10 +2450,10 @@ function nightPaint(){const on=!!S.night,L=clamp(S.nd==null?.6:+S.nd,ND_MIN,ND_M
  if(tab==='stage')requestAnimationFrame(()=>drawProg())}
 $('#nightBtn').onclick=()=>{S.night=!S.night;save();nightPaint()};
 /* the level strip on stage: the master and the night dim, nothing else. it closes itself after a few seconds */
-let lvT=0;const lvFit=()=>setTimeout(()=>{sizeCv();lv.refit()},30);const lvClose=()=>{clearTimeout(lvT);if($('#stLv').hidden)return;$('#stLv').hidden=true;$('.st-foot').classList.remove('lvopen');$('#lvlBtn').setAttribute('aria-expanded','false');lvFit()};
+let lvT=0;const lvFit=()=>setTimeout(()=>{sizeCv();lv.refit()},30);const lvClose=()=>{clearTimeout(lvT);if($('#stLv').hidden)return;$('#stLv').hidden=true;$('#lvlBtn').setAttribute('aria-expanded','false');lvFit()};
 const lvKeep=()=>{clearTimeout(lvT);lvT=setTimeout(lvClose,6000)};
 function lvPaint(){$('#lvOut').textContent='level '+Math.round(S.master*100);$('#lvOut').setAttribute('aria-label','master level '+Math.round(S.master*100)+' percent');$('#lvDn').disabled=S.master<=0;$('#lvUp').disabled=S.master>=1;const m=$('#mstr');if(m)m.value=Math.round(S.master*100);if(window.deskPaint)deskPaint()}
-$('#lvlBtn').onclick=()=>{if(!$('#stLv').hidden)return lvClose();$('#stLv').hidden=false;$('.st-foot').classList.add('lvopen');$('#lvlBtn').setAttribute('aria-expanded','true');lvPaint();lvKeep();lvFit()};
+$('#lvlBtn').onclick=()=>{if(!$('#stLv').hidden)return lvClose();$('#stLv').hidden=false;$('#lvlBtn').setAttribute('aria-expanded','true');lvPaint();lvKeep();lvFit()};
 const lvStep=d=>{S.master=Math.round(clamp(S.master+d,0,1)*100)/100;save();send({t:'mix',master:S.master});lvPaint();lvKeep()};
 $('#lvDn').onclick=()=>lvStep(-.05);$('#lvUp').onclick=()=>lvStep(.05);
 const ndStep=d=>{S.nd=Math.round(clamp((S.nd==null?.6:+S.nd)+d,ND_MIN,ND_MAX)*100)/100;save();nightPaint()};
@@ -2468,25 +2485,28 @@ const layLate=sg=>at.id!==sg.id||!!show.turn;
 function layTap(sg,j){const on=!layerOn(sg,j);if(layLate(sg)){if(!layTaps||layTaps.id!==sg.id)layTaps={id:sg.id,on:{}};layTaps.on[j]=on}else send({t:'track',id:sg.id,k:j+1,on,c:++layN});
  if(at.layers&&at.id===sg.id){at.layers=at.layers.slice();at.layers[j+1]=on}paintParts()}
 const layerOn=(sg,j)=>layTaps&&layTaps.id===sg.id&&j in layTaps.on?layTaps.on[j]:at.id===sg.id&&at.layers&&at.layers.length>j+1?!!at.layers[j+1]:layStart(sg.layers[j]);
-/* more parts than fit: a bar down the side shows there's more, and how far down you are */
-function partsMore(){const b=$('#stParts'),h=b.clientHeight,all=b.scrollHeight,more=h>0&&all>h+8&&getComputedStyle(b).overflowY==='auto';b.classList.toggle('scrolls',more);if(more){b.style.setProperty('--sh',Math.round(h*h/all)+'px');b.style.setProperty('--sy',Math.round(b.scrollTop*h/all)+'px')}}
-$('#stParts').addEventListener('scroll',partsMore,{passive:true});addEventListener('resize',partsMore);if(window.ResizeObserver)new ResizeObserver(partsMore).observe($('#stParts'));
+/* more parts than fit: a line along the row shows there's more, and how far along you are */
+function partsMore(){const b=$('#stParts'),r=b.querySelector('.pslide');if(!r)return;const w=r.clientWidth,all=r.scrollWidth,more=w>0&&all>w+8;b.classList.toggle('scrolls',more);if(more){r.parentNode.style.setProperty('--sw',Math.round(w*w/all)+'px');r.parentNode.style.setProperty('--sx',Math.round(r.scrollLeft*w/all)+'px')}}
+$('#stParts').addEventListener('scroll',partsMore,{passive:true,capture:true});addEventListener('resize',partsMore);if(window.ResizeObserver)new ResizeObserver(()=>{partsHere(true);partsMore()}).observe($('#stParts'));
+/* the row slides along to the part you're in, when it changes and when the screen does. slide it yourself and it waits a few seconds, so a button never moves away from under your finger */
+let slidAt=-9e9;for(const e of['pointerdown','touchmove','wheel'])$('#stParts').addEventListener(e,x=>{if(x.target.closest('.pslide'))slidAt=performance.now()},{passive:true});
+function partsHere(all){if(!all&&performance.now()-slidAt<5000)return;const r=$('#stParts .pslide'),b=r&&r.querySelector('.here');if(b&&r.scrollWidth>r.clientWidth+8)r.scrollLeft=b.offsetLeft-(+b.dataset.i?28:0)}
 function paintParts(){const sg=curSong(),box=$('#stParts');const sig=sg?sg.id+JSON.stringify(sg.sections)+JSON.stringify((sg.layers||[]).map(l=>l.name))+JSON.stringify(versOf(sg).map(v=>[v.id,v.name]))+(sg.mainLabel||'')+!!sg.verNow:'';
- if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML='';if(sg){
+ if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML='<div class="pnav"></div><div class="prow"><div class="pslide"></div><div class="pfix"></div></div>';const nav=box.firstChild,row=box.querySelector('.pslide'),fix=box.querySelector('.pfix');if(sg){
   for(const[k,txt,ti,f]of [['skip','skip part','Skip this part (x). Lands on the next bar',skipPart],['again','again','This part again (z)',againPart],['top','top','This song again from the top (0)',againSong],['song','next song','The next song now, on the next bar (m)',skipSong],['undo','undo','Undo the last jump (u)',undoJump],['med','end medley','Fade out of the medley and get ready for the song after it',endMedley]]){
-   const b=document.createElement('button');b.className='jmp';b.dataset.k=k;b.textContent=txt;b.title=ti;b.onclick=()=>f();box.append(b)}
-  if(sg.sections.length){const d=document.createElement('span');d.className='sep';box.append(d)}
-  sg.sections.forEach((s,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=(i<9?(i+1)+' ':'')+s.n;b.title='Jump to '+s.n+' on the next bar';b.onclick=()=>jumpTo(s.t);box.append(b)});
-  if(sg.layers&&sg.layers.length){if(sg.sections.length){const d=document.createElement('span');d.className='sep';box.append(d)}
+   const b=document.createElement('button');b.className='jmp';b.dataset.k=k;b.textContent=txt;b.title=ti;b.onclick=()=>f();nav.append(b)}
+  sg.sections.forEach((s,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=(i<9?(i+1)+' ':'')+s.n;b.title='Jump to '+s.n+' on the next bar';b.onclick=()=>jumpTo(s.t);row.append(b)});
+  if(sg.layers&&sg.layers.length){const g=sg.layers.findIndex(l=>l.guide),end=g<0&&sg.layers.length===1?0:g;
    sg.layers.forEach((ly,j)=>{const b=document.createElement('button');b.className='layer';b.dataset.j=j;b.innerHTML='<span class="ln"></span><span class="ls"></span>';b.firstChild.textContent=ly.name;b.setAttribute('aria-label',ly.name);b.title='Switch '+ly.name+' on or off'+(ly.guide?'. For learning: it starts off on stage':'');
-    b.onclick=()=>layTap(sg,j);box.append(b)})}
-  const vs=versOf(sg);if(vs.length){const d=document.createElement('span');d.className='sep';box.append(d);
-   for(const v of [{id:'main',name:sg.mainLabel||'full instrumental'},...vs]){const b=document.createElement('button');b.className='ver';b.dataset.v=v.id;b.textContent=v.name;b.title='Change to '+v.name+(verAtOnce(sg)?' at once':' on the next bar');b.onclick=()=>goVer(sg,v);box.append(b)}}}partsMore()}
+    b.onclick=()=>layTap(sg,j);(j===end?fix:row).append(b)})}
+  const vs=versOf(sg);if(vs.length){const d=document.createElement('span');d.className='sep';row.append(d);
+   for(const v of [{id:'main',name:sg.mainLabel||'full instrumental'},...vs]){const b=document.createElement('button');b.className='ver';b.dataset.v=v.id;b.textContent=v.name;b.title='Change to '+v.name+(verAtOnce(sg)?' at once':' on the next bar');b.onclick=()=>goVer(sg,v);row.append(b)}}
+  if(!row.children.length)row.innerHTML='<span class="none">no parts marked</span>'}partsMore()}
  if(!sg)return;const p=pos();let here=-1;sg.sections.forEach((s,i)=>{if(s.t<=p+.05)here=i});if(!at.jump)show.going=null;
  const noSec=!sg.sections.length,uo=!!(JB.pend&&(at.jump||at.seg))||undoOk();
- [...box.children].forEach(b=>{if(b.dataset.v!=null){const on=at.id===sg.id?at.ver||'main':'main',st=b.dataset.v==='main'?'ready':verIs(sg,{id:b.dataset.v}),off=st!=='ready';b.setAttribute('aria-pressed',on===b.dataset.v);b.classList.toggle('going',at.id===sg.id&&at.verNext===b.dataset.v);if(b.disabled!==off)b.disabled=off;const n=(b.dataset.v==='main'?sg.mainLabel||'full instrumental':((sg.versions||[]).find(v=>v.id===b.dataset.v)||{}).name||'')+(st==='bad'?' (won\'t open)':st==='ready'?'':' …');if(b.textContent!==n)b.textContent=n;return}if(b.dataset.j!=null){const on=layerOn(sg,+b.dataset.j),w=on?'on':'off';b.setAttribute('aria-pressed',on);if(b.lastChild.textContent!==w)b.lastChild.textContent=w;return}
-  if(b.dataset.k){const k=b.dataset.k;if(k==='undo'){if(b.disabled===uo)b.disabled=!uo}else if(k==='med'){const d=!(at.play&&medley(show.idx));if(b.hidden!==d)b.hidden=d}else if(k==='song'){const d=show.idx>=items().length-1;if(b.disabled!==d)b.disabled=d}else b.classList.toggle('none',noSec&&k!=='top');return}
-  if(b.dataset.i==null)return;const i=+b.dataset.i,s=sg.sections[i];if(!s)return;const nw=i===here&&show.going==null;if(nw&&!b.classList.contains('here')&&box.scrollHeight>box.clientHeight+8)box.scrollTop=b.offsetTop-box.offsetTop-49;b.classList.toggle('here',nw);b.classList.toggle('going',show.going!=null&&Math.abs(s.t-show.going)<.01)});
+ box.querySelectorAll('button').forEach(b=>{if(b.dataset.v!=null){const on=at.id===sg.id?at.ver||'main':'main',st=b.dataset.v==='main'?'ready':verIs(sg,{id:b.dataset.v}),off=st!=='ready';b.setAttribute('aria-pressed',on===b.dataset.v);b.classList.toggle('going',at.id===sg.id&&at.verNext===b.dataset.v);if(b.disabled!==off)b.disabled=off;const n=(b.dataset.v==='main'?sg.mainLabel||'full instrumental':((sg.versions||[]).find(v=>v.id===b.dataset.v)||{}).name||'')+(st==='bad'?' (won\'t open)':st==='ready'?'':' …');if(b.textContent!==n)b.textContent=n;return}if(b.dataset.j!=null){const on=layerOn(sg,+b.dataset.j),w=on?'on':'off';b.setAttribute('aria-pressed',on);if(b.lastChild.textContent!==w)b.lastChild.textContent=w;return}
+  if(b.dataset.k){const k=b.dataset.k;if(k==='undo'){if(b.disabled===uo)b.disabled=!uo}else if(k==='med'){const d=!(at.play&&medley(show.idx));if(b.disabled!==d)b.disabled=d}else if(k==='song'){const d=show.idx>=items().length-1;if(b.disabled!==d)b.disabled=d}else b.classList.toggle('none',noSec&&k!=='top');return}
+  if(b.dataset.i==null)return;const i=+b.dataset.i,s=sg.sections[i];if(!s)return;const nw=i===here&&show.going==null;const was=b.classList.contains('here');b.classList.toggle('here',nw);if(nw&&!was)partsHere();b.classList.toggle('going',show.going!=null&&Math.abs(s.t-show.going)<.01)});
  secLine(sg)}
 /* the part now and the part next, plainly. while a jump waits: where it lands */
 const verAtOnce=sg=>!!(sg&&(sg.verNow||freeOf(sg)));
@@ -2517,7 +2537,7 @@ function paintMoves(){const live=at.play&&!at.echo,sg=curSong();for(const id of 
  if(sOn)$S('#swLen').textContent=end('sweep');else if(at.sweep&&at.swBack)$S('#swLen').textContent='opening…';
  if(at.spin)$S('#rewTo').textContent='rewinding…';$S('#echoLen').textContent=at.echo?'ending…':'ends it';
  const tags=[];if(at.pre>0){const b=at.preBeat==null?1:((at.preBeat%4)+4)%4+1;tags.push('counting in · '+b)}if(at.cut)tags.push(at.back?'cut: coming back':'cut');if(at.sweep)tags.push(at.swBack?'sweep: opening':'sweep');if(at.loop)tags.push('looping');if(at.jump&&!(sg&&sg.sections&&sg.sections.length))tags.push('jumping on the next bar');if(at.seg)tags.push('mixing in on the next bar');if(at.echo)tags.push('echo out');if(at.spin)tags.push('rewind');
- if(sg&&sg.manual)tags.push('words move when you tap');if(sg&&((sg.tempo||1)!==1||sg.key))tags.push((sg.tempo&&sg.tempo!==1?Math.round(sg.tempo*100)+'%':'')+(sg.key?' key '+(sg.key>0?'+':'−')+Math.abs(sg.key):''));
+ if(sg&&sg.manual)tags.push('tap for words');if(sg&&((sg.tempo||1)!==1||sg.key))tags.push((sg.tempo&&sg.tempo!==1?Math.round(sg.tempo*100)+'%':'')+(sg.key?' key '+(sg.key>0?'+':'−')+Math.abs(sg.key):''));
  $('#stTags').innerHTML=tags.map(t=>'<span class="tag">'+t+'</span>').join(' ')}
 let paintSig='',lineSig='';
 function paintStage(force){const its=items(),sg=curSong();
@@ -3332,7 +3352,7 @@ const TIPS=[[()=>demoSong()&&demoSong().countin?'press play. it counts you in.':
  [()=>'tap cut. tap it again to bring the beat back.','#mvCut'],
  [()=>'tap loop. it goes round until you tap it again.','#mvLoop'],
  [()=>'tap sweep. tap it again to open it back up.','#mvSweep'],
- [()=>'press pads at the top, then fire a sound.','#stPads button'],
+ [()=>'press pads, then fire a sound.','#stPads button'],
  [()=>'echo out ends the song, in style.','#mvEcho'],
  [()=>'that\'s the lot. now do it with your own song.',null]];
 function tipNext(){if(PG.tip<TIPS.length-1){PG.tip++;tipAt=Date.now();save();paintPath()}}

@@ -2,10 +2,11 @@
 const{run,sleep,until}=require('../../stitch/tests/lib.js');
 // on the newest phones, on their side, and an se. safari's own bars take about 180, so a short height is a phone in the browser
 const SIZES=[[375,667],[390,664],[393,852],[402,874],[430,932],[440,956],[667,375],[844,390],[932,430]];
-const cut=p=>p.evaluate(()=>{const W=innerWidth,H=innerHeight,o=[],pb=document.querySelector('#stParts').getBoundingClientRect();
+const cut=p=>p.evaluate(()=>{const W=innerWidth,H=innerHeight,o=[],pb=document.querySelector('#stParts .prow').getBoundingClientRect();
  for(const e of document.querySelectorAll('#tStage button,#stNext,#stName,#stTime,#stBeats,#stLyr,.top button,.top a')){const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;const who=(e.id||e.textContent.trim().slice(0,16))+' '+[r.left,r.top,r.right,r.bottom].map(Math.round);
-  if(r.left<0||r.right>W||r.top<0||r.bottom>H+.5){if(e.closest('#stParts')&&(r.top>=pb.bottom||r.bottom<=pb.top))continue;o.push('off the screen: '+who)}
-  if(e.closest('#stParts')&&r.top<pb.bottom-2&&r.bottom>pb.bottom+2)o.push('cut by its row: '+who);if(e.closest('#stParts')&&(r.left<pb.left-1||r.right>pb.right+1))o.push('cut at the side: '+who);
+  /* the parts are one row that slides along: one can wait off its end, but the part you're in is whole, and none is cut top or bottom */const sl=e.closest('.pslide');
+  if(!sl&&(r.left<0||r.right>W)||r.top<0||r.bottom>H+.5)o.push('off the screen: '+who);
+  if(sl&&(r.top<pb.top-2||r.bottom>pb.bottom+2))o.push('cut by its row: '+who);if(sl&&e.classList.contains('here')){const q=sl.getBoundingClientRect();if(r.left<q.left-2||r.right>q.right+2)o.push('the part you are in is cut: '+who)}
   if(e.tagName==='BUTTON'&&e.scrollWidth>e.clientWidth+1)o.push('words cut: '+who)}
  if(document.documentElement.scrollWidth>W)o.push('the page slides sideways');return o});
 // a letter the font can't draw shows as an empty box. every mark on the stage has to look different from one that can't exist
