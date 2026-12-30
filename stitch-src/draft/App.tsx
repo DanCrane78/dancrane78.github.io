@@ -6104,7 +6104,10 @@ export function App() {
     // the one above has just shut, so bring this one back under your finger
     window.setTimeout(() => {
       const box = document.querySelector<HTMLElement>(".app-menu"), el = box?.querySelector(`[data-group="${k}"]`);
-      if (box && el) box.scrollTop += Math.min(0, el.getBoundingClientRect().top - box.getBoundingClientRect().top) || (group && group !== k ? el.getBoundingClientRect().top - box.getBoundingClientRect().top : 0);
+      if (!box || !el) return;
+      // close. stays at the top of the menu on a phone, so a group starts under it, not behind it
+      const off = el.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.querySelector<HTMLElement>(".app-menu-top")?.offsetHeight ?? 0);
+      box.scrollTop += Math.min(0, off) || (group && group !== k ? off : 0);
     }, 0);
   };
   const liveTakes = v.takes.filter((t) => !t.gone).length;
