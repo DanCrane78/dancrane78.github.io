@@ -392,6 +392,22 @@ type PadSnapshot = {
 
 const SHEETS = ["write", "track", "voice", "finish", "drafts"] as const;
 // what menu. opens over the pad. drafts. is the one it comes back to
+/* what sits by your words. a laptop shows the counts and letters, a phone keeps to the words until you switch them on.
+   "on" was once written down for everybody, so only "picked" and "off" count as your own choice */
+const ROOMY = typeof window !== "undefined" && window.innerWidth >= 1024;
+function shownBy(key: string): boolean {
+  try {
+    const was = window.localStorage.getItem(key);
+    return was === "off" ? false : was === "picked" ? true : ROOMY;
+  } catch {
+    return ROOMY;
+  }
+}
+function keepShown(key: string, on: boolean) {
+  const was = window.localStorage.getItem(key);
+  if (on !== ROOMY || was === "off" || was === "picked") window.localStorage.setItem(key, on ? "picked" : "off");
+}
+
 type Page = "timing" | "drafts" | "part" | "sections" | "pack" | "guest" | "import" | "out";
 const PAGES: Record<Page, string> = { timing: "time the words.", drafts: "drafts.", part: "move a part.", sections: "sections.", pack: "song pack.", guest: "guest verse.", import: "import words.", out: "words as a file." };
 const RESUME_KEY = "draft-resume";
@@ -730,20 +746,8 @@ export function App() {
   const [newer, setNewer] = useState(() => Boolean((window as unknown as { stitchApp?: { ready?: boolean } }).stitchApp?.ready));
   const titleBox = useRef<HTMLInputElement | null>(null);
   const [focusLine, setFocusLine] = useState(0);
-  const [showSyllables, setShowSyllables] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem("draft-syllables") !== "off";
-    } catch {
-      return true;
-    }
-  });
-  const [showRhymes, setShowRhymes] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem("draft-rhymes") !== "off";
-    } catch {
-      return true;
-    }
-  });
+  const [showSyllables, setShowSyllables] = useState<boolean>(() => shownBy("draft-syllables"));
+  const [showRhymes, setShowRhymes] = useState<boolean>(() => shownBy("draft-rhymes"));
   /* rhyme. help for tricky writing: scheme letters in the
      margin, and a panel over the insert row with the line's
      analysis. Words that rhyme wait for a tap on suggest
@@ -981,11 +985,8 @@ export function App() {
   }, [hapticsOn]);
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        "draft-syllables",
-        showSyllables ? "on" : "off",
-      );
-      window.localStorage.setItem("draft-rhymes", showRhymes ? "on" : "off");
+      keepShown("draft-syllables", showSyllables);
+      keepShown("draft-rhymes", showRhymes);
       window.localStorage.setItem("draft-rhyme-help", rhymeHelp ? "on" : "off");
       window.localStorage.setItem("draft-grid", showGrid ? "on" : "off");
     } catch {
@@ -2883,6 +2884,7 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingFocus, lines]);
 
+  const padWatch = useRef<ResizeObserver | null>(null), padSeen = useRef<HTMLElement | null>(null);
   const resizeRows = () => {
     rowRefs.current.forEach((el) => {
       el.style.height = "auto";
@@ -2899,11 +2901,34 @@ export function App() {
     look.just,
     effectiveLandscape,
     rotatedStage,
+    showSyllables,
+    showRhymes,
+    lineTimings,
   ]);
+  // and when a panel opens beside the words, or the letters arrive late
   useEffect(() => {
+    void document.fonts?.ready.then(resizeRows);
     window.addEventListener("resize", resizeRows);
-    return () => window.removeEventListener("resize", resizeRows);
+    return () => (padWatch.current?.disconnect(), window.removeEventListener("resize", resizeRows));
   }, []);
+  // the pad isn't there until your draft has opened, so this looks for it after each draw and starts once
+  useEffect(() => {
+    const pad = padRef.current;
+    if (!pad || padSeen.current === pad || typeof ResizeObserver !== "function") return;
+    let wide = pad.clientWidth, tall = pad.clientHeight;
+    padWatch.current?.disconnect();
+    padSeen.current = pad;
+    padWatch.current = new ResizeObserver(() => {
+      const less = pad.clientHeight < tall, across = pad.clientWidth !== wide;
+      wide = pad.clientWidth;
+      tall = pad.clientHeight;
+      if (across) resizeRows();
+      // less room, a keyboard coming up say: the line you're on stays where you can see it
+      const on = document.activeElement;
+      if ((less || across) && on instanceof HTMLTextAreaElement && pad.contains(on)) on.scrollIntoView({ block: "nearest" });
+    });
+    padWatch.current.observe(pad);
+  });
 
   /* ----- playback: media element, so it keeps going off-app ----- */
 
@@ -6294,7 +6319,7 @@ export function App() {
   );
   const nav = (
       <nav hidden={quiet} aria-label="draft" className="app-away app-nav app-write-row pb-safe shrink-0 bg-[var(--bg)]">
-        <div className="app-dock mx-auto grid w-full app-inner max-w-3xl gap-1 px-2 py-1.5 sm:px-4">
+        <div className="app-dock mx-auto grid w-full app-inner">
           {(
             [
               ["write", "write.", "write. the pad.", goWrite],
@@ -7797,7 +7822,7 @@ export function App() {
               {ghosts}
               <div
                 data-lit={(lit != null && cue?.on === i) || undefined}
-                className={`${(i === focusLine || inPlayingSection) && !inSelection && cue?.on !== i ? "app-line-on " : ""}grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : margins || letters ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
+                className={`${(i === focusLine || inPlayingSection) && !inSelection && cue?.on !== i ? "app-line-on " : ""}grid items-start ${hasTimings || margins || letters ? "app-lined" : "grid-cols-[1fr]"} ${
                   marker && i > 0 ? "mt-5" : ""
                 }`}
                 style={
@@ -7827,7 +7852,7 @@ export function App() {
                   tabIndex={i > writeEnd ? -1 : undefined}
                   onFocus={() => { if (i > writeEnd && !selectMode) return rowRefs.current.get(writeEnd)?.focus(); caretRef.current = i; setFocusLine(i); followWord(); }}
                   onSelect={followWord}
-                  className={`pad-line min-h-[2.75rem] w-full resize-none overflow-hidden bg-transparent px-3 py-1 text-[length:var(--pad-type)] leading-[1.45] outline-none placeholder:text-[var(--dim)] ${selectMode ? "cursor-pointer" : ""} ${
+                  className={`pad-line w-full resize-none overflow-hidden bg-transparent px-3 outline-none placeholder:text-[var(--dim)] ${selectMode ? "cursor-pointer" : ""} ${
                     marker
                       ? "pad-marker font-medium tracking-wide text-[var(--brick-text)]"
                       : "text-[var(--text)]"
@@ -7853,22 +7878,22 @@ export function App() {
                         .filter(Boolean)
                         .join(". ") || undefined
                     }
-                    className="flex items-baseline gap-1.5 pt-2 text-left text-xs tabular-nums"
+                    className="app-by tabular-nums"
                   >
                     {hasTimings && (
-                      <span className="text-[var(--brick-text)]">
+                      <span className="app-by-time">
                         {lineTiming != null ? fmtTime(lineTiming) : ""}
                       </span>
                     )}
                     {margins && (
-                      <span className="text-[var(--dim)]">{count > 0 ? count : ""}</span>
+                      <span className="app-by-count">{count > 0 ? count : ""}</span>
                     )}
                     {lineRhyme && (
                       <span
                         className={
                           lineRhyme.familySize > 1
-                            ? "font-medium text-[var(--brick-text)]"
-                            : "text-[var(--dim)]"
+                            ? "app-by-letter font-medium text-[var(--brick-text)]"
+                            : "app-by-letter"
                         }
                       >
                         {lineRhyme.letter}
@@ -9023,7 +9048,7 @@ export function App() {
                 <Item name="hear it." about="the whole song, voice and beat." go={() => openAt("finish", "top")} />
                 <Item name="share." about="an mp3, a wav, or the song pack." go={() => openAt("finish", "pack")} />
                 <Item name="words as a file." about=".txt, .lrc, or copy them." go={() => openPage("out")} />
-                <Item name="gig it with dep." label="gig it with dep. play it live" about="once you call it finished." go={() => openAt("finish", "gig")} />
+                <Item name="gig it with dep." label="gig it with dep. play it live" about="the words and the beat, on stage." go={() => openAt("finish", "gig")} />
               </Grid>
             </Group>
             <Group id="settings" name="settings and help." what="backup, privacy, install, feedback." open={group === "settings"} flip={flipGroup}>

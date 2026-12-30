@@ -953,10 +953,10 @@ export function FinishSheet({ timed, goTime, goPad, v, env, words, pack, gig, go
     <section aria-label="finish" className="app-finish app-sheet app-sheet-open">
       <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-5 px-4 py-4">
         <div className="flex flex-col gap-2">
-          <h2 className="text-lg">finish {title}.</h2>
+          <h2 className="app-finish-name">finish {title}.</h2>
           <p className="text-sm text-[var(--dim)]">{words} {words === 1 ? "line" : "lines"}. {p.marked ? `${p.parts.length} ${p.parts.length === 1 ? "part" : "parts"}, ${voiced} with a voice. ` : voiced ? "one voice. " : ""}{env.trackName ? env.trackName + "." : "no beat."} {voiced ? "" : "a voice is optional."}</p>
           {v.pend && <p className="text-sm text-[var(--brick-text)]">your freestyle is waiting on the pad. <button type="button" className="min-h-11 underline underline-offset-4" onClick={goPad}>keep or delete it.</button></p>}
-          {<button type="button" data-live={on || undefined} disabled={busy || !sound} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>}
+          {<button type="button" data-live={on || undefined} disabled={busy || !sound} className={`${brick} app-hear-all`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>}
           {(words > 0 || (some && !voiced)) && <div className="flex flex-wrap gap-2">
             {some && !voiced && <button type="button" className={small} onClick={goVoice}>add your voice.</button>}
             {words > 0 && <button type="button" className={small} onClick={goTime}>time the words. {timed ? `${timed} of ${words}` : ""}</button>}
@@ -973,9 +973,9 @@ export function FinishSheet({ timed, goTime, goPad, v, env, words, pack, gig, go
         ) : null}
         {!sound && (
           <div data-at="file" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
-            <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
+            <h3 className="app-finish-h">mp3 or wav. a file you can play to people.</h3>
             <p className="text-sm">there's nothing to hear yet. add your beat or your voice, and these work.</p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="app-pair">
               <button type="button" disabled className={ink}>make an mp3.</button>
               <button type="button" disabled className={small}>make a wav.</button>
             </div>
@@ -983,9 +983,9 @@ export function FinishSheet({ timed, goTime, goPad, v, env, words, pack, gig, go
           </div>
         )}
         {sound && <div data-at="file" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
-          <h3 className="text-base">mp3 or wav. a file you can play to people.</h3>
-          <p className="text-sm">{TRUTH}</p>
-          <div className="grid grid-cols-2 gap-2">
+          <h3 className="app-finish-h">mp3 or wav. a file you can play to people.</h3>
+          <p className="text-sm text-[var(--dim)]">{TRUTH}</p>
+          <div className="app-pair">
             <button type="button" disabled={busy} className={ink} onClick={() => (setSay(""), void v.make("mp3"))}>make an mp3.</button>
             <button type="button" disabled={busy} className={small} onClick={() => (setSay(""), void v.make("wav"))}>make a wav.</button>
           </div>
@@ -1004,27 +1004,30 @@ export function FinishSheet({ timed, goTime, goPad, v, env, words, pack, gig, go
           <Says v={v} />
         </div>}
         {some && <div data-at="pack" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
-          <h3 className="text-base">the song pack.</h3>
+          <h3 className="app-finish-h">the song pack.</h3>
           <p className="text-sm text-[var(--dim)]">one file with the words, sections, timings, beat, takes and what you picked. it opens in dep., take. and ident., and it's your backup.</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="app-pair">
             <button type="button" disabled={!some} className={ink} onClick={pack.share}>{pack.busy ? "building it." : "share pack."}</button>
             <button type="button" disabled={!some || pack.busy} className={small} onClick={pack.download}>download pack.</button>
           </div>
           {pack.say && <p aria-live="polite" className="text-sm text-[var(--brick-text)]">{pack.say}</p>}
+          <button type="button" data-at="gig" aria-describedby="gig-how" disabled={pack.busy} className="app-gig" onClick={() => (setGigSay(""), void gig().then(setGigSay))}>
+            <span>gig it with dep.</span>
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 10h15M11 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
+          </button>
+          <p id="gig-how" className="text-sm text-[var(--dim)]">you check it in dep. before it's added. your draft stays here.{voiced && env.hasTrack ? " your rough vocal goes too, as a guide vocal to learn by. on stage it starts off." : env.hasTrack ? " record a rough vocal in voice. and it goes too, as a guide vocal to learn by." : ""}</p>
+          {gigSay && <p role="alert" className="text-sm text-[var(--brick-text)]">{gigSay}</p>}
         </div>}
-        <div data-at="gig" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
+        <div data-at="week" className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
           {!mineNow ? (
             <>
-              <h3 className="text-base">one finished thing a week.</h3>
+              <h3 className="app-finish-h">one finished thing a week.</h3>
               <p className="text-sm text-[var(--dim)]">any piece counts: a verse, a song, a rough. {thisWeek ? `${thisWeek} finished this week.` : "nothing yet this week."}</p>
               {some && <button type="button" className={ink} onClick={finished}>it's finished.</button>}
             </>
           ) : (
             <>
               <p aria-live="polite" className="text-lg">{title}. finished. well done.</p>
-              <button type="button" className={brick} onClick={() => void gig().then(setGigSay)}>gig it with dep.</button>
-              <p className="text-sm text-[var(--dim)]">dep. plays the track and brings your words up on stage.{voiced && env.hasTrack ? " your rough vocal goes with it as the guide vocal, with your line timings: learn to it, turn it down as you get it. on stage it starts off." : env.hasTrack ? " record a rough vocal in voice. first and it goes too, as a guide vocal to learn by." : ""} you check it there before it's added. your draft stays here.</p>
-              {gigSay && <p role="alert" className="text-sm text-[var(--brick-text)]">{gigSay}</p>}
             </>
           )}
           {(mineNow || count) && <label className="flex min-h-11 items-center gap-3 text-sm">

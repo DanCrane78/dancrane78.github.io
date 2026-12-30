@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), { chromium } = require('playwr
 const logo = fs.readFileSync(path.join(ROOT, 'stitch/logo.svg'), 'utf8'), dep = fs.readFileSync(path.join(ROOT, 'stage/icon.svg'), 'utf8'), draft = fs.readFileSync(path.join(ROOT, 'draft/icon.svg'), 'utf8');
 // iphones since the 8, upright, in css pixels and how many dots to each. older or newer ones open on the plain colour
 const SCREENS = [[440, 956, 3], [430, 932, 3], [420, 912, 3], [402, 874, 3], [393, 852, 3], [390, 844, 3], [428, 926, 3], [414, 896, 3], [414, 896, 2], [375, 812, 3], [375, 667, 2]];
-const MARKS = { draft: [draft.replace(/#e8e2d8/gi, '~').replace(/#231a15/gi, '#e8e2d8').replace(/~/g, '#231a15'), '#231a15'], stitch: [logo, '#e8e2d8'], dep: [dep, '#231a15'] };
+const MARKS = { draft: [draft, '#e8e2d8'], stitch: [logo, '#e8e2d8'], dep: [dep, '#231a15'] };
 const links = k => SCREENS.map(([w, h, d]) => `<link rel="apple-touch-startup-image" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:${d}) and (orientation:portrait)" href="/stitch/splash/${k}-${w}x${h}-${d}.png">`).join('');
 module.exports = { SCREENS, links };
 if (require.main === module) (async () => {

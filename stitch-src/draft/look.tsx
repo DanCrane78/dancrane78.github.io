@@ -1,21 +1,21 @@
-/* how draft. looks: paper, a dark studio, or colours of your own, and how big the words are. kept on this device.
+/* how draft. looks: paper to begin with, a dark studio, or colours of your own, and how big the words are. kept on this device.
    whatever you pick, the words stay readable: a colour too close to the background is moved until it isn't. */
 import type { CSSProperties } from "react";
 
 export type Look = { theme: "paper" | "studio" | "own"; bg: string; text: string; mark: string; size: 0 | 1 | 2; just: boolean; picked?: boolean };
 const KEY = "draft-look";
 const PAPER = "#e8e2d8", INK = "#231a15", BRICK = "#8a5240";
-export const PLAIN: Look = { theme: "studio", bg: PAPER, text: INK, mark: BRICK, size: 0, just: false };
+export const PLAIN: Look = { theme: "paper", bg: PAPER, text: INK, mark: BRICK, size: 0, just: false };
 const isHex = (x: unknown): x is string => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x);
 
 export function readLook(): Look {
   try {
-    const o = JSON.parse(window.localStorage.getItem(KEY) || "null") as Partial<Look> | null;
-    if (!o || typeof o !== "object") return PLAIN;
-    // it opened on paper until 27 dec 2026, and wrote that down for everyone. paper stays only where it was picked: said so, or gone back to from colours of your own
-    const picked = o.picked === true || (isHex(o.bg) && o.bg !== PAPER) || (isHex(o.text) && o.text !== INK) || (isHex(o.mark) && o.mark !== BRICK);
+    const o = JSON.parse(window.localStorage.getItem(KEY) || "null") as Partial<Look> | null, night = window.localStorage.getItem("draft-night") === "on";
+    if (!o || typeof o !== "object") return night ? { ...PLAIN, theme: "studio" } : PLAIN;
+    // it opened on studio from 27 to 30 dec 2026, and wrote that down for everyone. studio stays only where it was picked: said so, night turned on in the page before, or gone back to from colours of your own
+    const picked = night || o.picked === true || (isHex(o.bg) && o.bg !== PAPER) || (isHex(o.text) && o.text !== INK) || (isHex(o.mark) && o.mark !== BRICK);
     return {
-      theme: o.theme === "own" ? "own" : o.theme === "paper" && picked ? "paper" : "studio",
+      theme: o.theme === "own" ? "own" : o.theme === "studio" && picked ? "studio" : "paper",
       picked,
       bg: isHex(o.bg) ? o.bg : PAPER,
       text: isHex(o.text) ? o.text : INK,
@@ -61,11 +61,11 @@ export function coloursOf(l: Look): Colours {
   return { bg, text, dim, line: mix(text, bg, 0.24), mark, markText, onMark, dark: lum(bg) < 0.18, moved: text !== l.text };
 }
 
-const SIZES = [1, 1.25, 1.5] as const;
+const SIZES = [1, 1.25, 1.5] as const, PAD = [1, 1.2, 1.4] as const; // the words on the pad start big, so they grow by less
 const TYPE: [string, number, number][] = [["xs", 12, 16], ["sm", 14, 20], ["base", 16, 24], ["lg", 18, 28], ["xl", 20, 28], ["2xl", 24, 32], ["3xl", 30, 36]];
 export function rootStyleOf(l: Look): CSSProperties {
   const c = coloursOf(l), k = SIZES[l.size], out: Record<string, string> = {
-    "--bg": c.bg, "--surface": c.bg, "--text": c.text, "--dim": c.dim, "--border": c.line, "--brick": c.mark, "--accent": c.mark, "--brick-text": c.markText, "--on-accent": c.onMark, "--pad-type": `${Math.round(22 * k)}px`,
+    "--bg": c.bg, "--surface": c.bg, "--text": c.text, "--dim": c.dim, "--border": c.line, "--brick": c.mark, "--accent": c.mark, "--brick-text": c.markText, "--on-accent": c.onMark, "--pad-k": String(PAD[l.size]),
   };
   if (l.size) for (const [n, s, h] of TYPE) { out[`--text-${n}`] = `${Math.round(s * k)}px`; out[`--text-${n}--line-height`] = `${Math.round(h * k)}px`; }
   return out as CSSProperties;
@@ -77,7 +77,7 @@ export function dress(l: Look) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", c.bg);
 }
 
-const THEMES: [Look["theme"], string, string][] = [["studio", "studio.", "dark. the usual one."], ["paper", "paper.", "light and calm."], ["own", "your own.", "three colours."]];
+const THEMES: [Look["theme"], string, string][] = [["paper", "paper.", "light. the usual one."], ["studio", "studio.", "dark, for night."], ["own", "your own.", "three colours."]];
 const NAMES = ["normal.", "large.", "largest."] as const;
 export function LookSettings({ look, set, button }: { look: Look; set: (l: Look) => void; button: (on: boolean) => string }) {
   const c = coloursOf(look);
