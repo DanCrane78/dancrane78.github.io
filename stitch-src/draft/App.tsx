@@ -762,6 +762,7 @@ export function App() {
       return true;
     }
   });
+  const [showTimes, setShowTimes] = useState<boolean>(() => { try { return window.localStorage.getItem("draft-times") !== "off"; } catch { return true; } });
   const [showGrid, setShowGrid] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem("draft-grid") === "on";
@@ -987,12 +988,13 @@ export function App() {
     try {
       keepShown("draft-syllables", showSyllables);
       keepShown("draft-rhymes", showRhymes);
+      window.localStorage.setItem("draft-times", showTimes ? "on" : "off");
       window.localStorage.setItem("draft-rhyme-help", rhymeHelp ? "on" : "off");
       window.localStorage.setItem("draft-grid", showGrid ? "on" : "off");
     } catch {
       /* the toggles still work for this visit */
     }
-  }, [showSyllables, showRhymes, rhymeHelp, showGrid]);
+  }, [showSyllables, showRhymes, showTimes, rhymeHelp, showGrid]);
   const autoLandscape =
     viewport.w > viewport.h && viewport.h <= 720 && viewport.w >= 600;
   /* the wave fills the screen: from its button, or by turning the phone while the beat is open */
@@ -1382,7 +1384,7 @@ export function App() {
   roomRef.current = hasVoice ? 0.8 : 1;
   // recording says where you should be. playing, it's the line you tapped a time for
   const [lit, setLit] = useState<number | null>(null), [beatNow, setBeatNow] = useState(0), touched = useRef(0);
-  const cue = cueNow() ?? (lit != null ? { on: lit } : null);
+  const cue = cueNow() ?? (lit != null && showTimes ? { on: lit } : null);
   // marking parts on the pad. over the line you're on, or under it when it's the last thing written
   const [tempoOpen, setTempoOpen] = useState(false), [marking, setMarking] = useState(false), [markSide, setMarkSide] = useState<{ line: number; above: boolean } | null>(null);
   useEffect(() => {
@@ -2114,10 +2116,65 @@ export function App() {
     lineTimingsRef.current = next;
     setLineTimings(next);
   }
-  function timeFrom(k: number) {
-    const before = k > 0 ? toTime[k - 1]?.t : null, at = k === 0 ? 0 : Math.max(0, (before ?? toTime[k]?.t ?? 0) - 2);
+  /* every tap can be taken back, one at a time, for as long as the words stay the same */
+  const timesWere = useRef<{ lines: string[]; times: (number | null)[]; k: number }[]>([]), pressedAt = useRef<number | null>(null);
+  const canUnTime = timesWere.current.at(-1)?.lines === linesRef.current;
+  function timesKept(k: number) {
+    if (!canUnTime) timesWere.current = [];
+    timesWere.current.push({ lines: linesRef.current, times: lineTimingsRef.current, k });
+  }
+  function padKeepsTimes() {
+    setPadUndo({ lines: linesRef.current, lineTimings: lineTimingsRef.current, caret: { line: focusLineRef.current, offset: 0 }, label: "the times" });
+  }
+  const sounding = () => { const ctx = audioRef.current; return playing && !(engineRef.current === "webaudio" && ctx && ctx.currentTime < waStartCtxRef.current); };
+  // where the beat was as your finger went down, not as it came up
+  function timeMark() { pressedAt.current = sounding() ? heardPos() : null; }
+  function timePut(k: number, pos: number) {
+    const l = toTime[k];
+    if (!l) return;
+    timesKept(k);
+    const at = round3(Math.max(0, pos));
+    putTimes((t) => { t[l.i] = at; });
+    setShowTimes(true);
+    setTimeSay("");
+    const left = toTime.filter((x, n) => n !== k && x.t == null).length;
+    if (timing == null) return;
+    if (k + 1 >= toTime.length) return timeStop(left ? `that's the last line. ${left} still ${left === 1 ? "has" : "have"} no time: tap ${left === 1 ? "it" : "one"} to go there.` : "all timed. it goes to dep. with the song.");
+    setTiming(k + 1);
+  }
+  // any line, in any order. with the beat going it gets this moment. with it stopped, the beat starts just before it
+  function timePick(k: number) {
+    const pos = pressedAt.current;
+    pressedAt.current = null;
+    if (!playing) return timeFrom(k);
+    if (!sounding()) return timing != null ? setTiming(k) : undefined;
+    if (timing == null) padKeepsTimes();
+    timePut(k, pos ?? heardPos());
+  }
+  function timeUndo() {
+    const was = timesWere.current.at(-1);
+    if (!was || !canUnTime) return;
+    timesWere.current.pop();
+    lineTimingsRef.current = was.times;
+    setLineTimings(was.times);
+    // still going: back a moment, to have that line again
+    if (timing != null && was.k >= 0) timeFrom(was.k, was.times);
+    setTimeSay("put back.");
+  }
+  function timesOff() {
+    if (timing != null) timeStop();
+    timesKept(-1);
+    padKeepsTimes();
+    putTimes((t) => t.fill(null));
+    setTimeSay("all the times are off this song. undo. puts them back.");
+  }
+  function timeFrom(k: number, times = lineTimingsRef.current) {
+    // the nearest line above with a time, or this line's own
+    let before: number | null = null;
+    for (let n = k - 1; n >= 0 && before == null; n--) before = times[toTime[n]?.i ?? -1] ?? null;
+    const at = k === 0 ? 0 : Math.max(0, (times[toTime[k]?.i ?? -1] ?? before ?? 0) - 2);
     // one undo for the whole go, not one a tap
-    if (!timingRef.current) setPadUndo({ lines: linesRef.current, lineTimings: lineTimingsRef.current, caret: { line: focusLineRef.current, offset: 0 }, label: "the tapped times" });
+    if (!timingRef.current) padKeepsTimes();
     timingRef.current = true;
     setTiming(k);
     setTimeSay("");
@@ -2139,13 +2196,8 @@ export function App() {
       setSheet("write");
       return restartSection(sections[0]);
     }
-    const l = toTime[timing], ctx = audioRef.current;
     // the beat isn't sounding yet, so there is nothing to tap to
-    if (!l || !playing || (engineRef.current === "webaudio" && ctx && ctx.currentTime < waStartCtxRef.current)) return;
-    const at = round3(Math.max(0, heardPos()));
-    putTimes((t) => { t[l.i] = at; });
-    if (timing + 1 >= toTime.length) return timeStop("all timed. it goes to dep. with the song.");
-    setTiming(timing + 1);
+    if (sounding()) timePut(timing, heardPos());
   }
   const timeOver = useRef(timeStop);
   timeOver.current = timeStop;
@@ -7803,8 +7855,8 @@ export function App() {
             const value = lines[i] ?? "", margins = showSyllables && !quiet, letters = showRhymes && !quiet;
             const marker = parseMarker(value);
             const count = margins && !marker ? syllablesInLine(value) : 0;
-            const lineTiming = lineTimings[i] ?? null;
-            const hasTimings = !quiet && lineTimings.some((t) => t != null);
+            const lineTiming = showTimes ? lineTimings[i] ?? null : null;
+            const hasTimings = showTimes && !quiet && lineTimings.some((t) => t != null);
             const lineRhyme = letters && !marker ? rhymeAnalysis.byLine.get(i) : undefined;
             const inPlayingSection =
               playing && i >= playingSection.start && i < playingSection.end;
@@ -8279,6 +8331,7 @@ export function App() {
                 lines={toTime}
                 next={timing ?? Math.max(0, toTime.findIndex((l) => l.t == null) < 0 ? toTime.length : toTime.findIndex((l) => l.t == null))}
                 on={timing != null}
+                going={playing}
                 beats={beatsPerBar}
                 beat={beatNow}
                 why={!toTime.length ? "no words" : !trackUrl ? "no beat" : !trackDuration ? "loading" : !loopWhole && loopEnd > loopStart ? "loop" : ((b) => b.kind === "track" && b.wrap)(v.plan().beat) ? "short" : ""}
@@ -8286,7 +8339,12 @@ export function App() {
                 tap={timeTap}
                 top={() => timeFrom(0)}
                 stop={() => timeStop()}
-                back={() => timing != null && timing > 0 && timeFrom(timing - 1)}
+                mark={timeMark}
+                pick={timePick}
+                undo={canUnTime ? timeUndo : null}
+                clear={timesOff}
+                shown={showTimes}
+                show={() => setShowTimes((x) => !x)}
                 goPad={goWrite}
                 addBeat={() => startBeatRef.current?.click()}
                 whole={() => { stopLoop(); setLoopWhole(true); }}
@@ -9006,6 +9064,9 @@ export function App() {
                   onClick={() => setShowRhymes((v) => !v)}
                 >
                   rhyme letters {showRhymes ? "on." : "off."}
+                </button>
+                <button type="button" aria-pressed={showTimes} className={toggleButton(showTimes)} onClick={() => setShowTimes((v) => !v)}>
+                  times {showTimes ? "on." : "off."}
                 </button>
                 <button type="button" aria-pressed={showGrid} aria-label="grid, a box for each syllable, in rhyme." className={toggleButton(showGrid)} onClick={() => setShowGrid((v) => !v)}>
                   grid {showGrid ? "on." : "off."}

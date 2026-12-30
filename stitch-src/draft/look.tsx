@@ -1,21 +1,21 @@
-/* how draft. looks: paper to begin with, a dark studio, or colours of your own, and how big the words are. kept on this device.
+/* how draft. looks: paper, a dark studio, or colours of your own, and how big the words are. kept on this device.
    whatever you pick, the words stay readable: a colour too close to the background is moved until it isn't. */
 import type { CSSProperties } from "react";
 
 export type Look = { theme: "paper" | "studio" | "own"; bg: string; text: string; mark: string; size: 0 | 1 | 2; just: boolean; picked?: boolean };
 const KEY = "draft-look";
 const PAPER = "#e8e2d8", INK = "#231a15", BRICK = "#8a5240";
-export const PLAIN: Look = { theme: "paper", bg: PAPER, text: INK, mark: BRICK, size: 0, just: false };
+export const PLAIN: Look = { theme: "studio", bg: PAPER, text: INK, mark: BRICK, size: 0, just: false };
 const isHex = (x: unknown): x is string => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x);
 
 export function readLook(): Look {
   try {
-    const o = JSON.parse(window.localStorage.getItem(KEY) || "null") as Partial<Look> | null, night = window.localStorage.getItem("draft-night") === "on";
-    if (!o || typeof o !== "object") return night ? { ...PLAIN, theme: "studio" } : PLAIN;
-    // it opened on studio from 27 to 30 dec 2026, and wrote that down for everyone. studio stays only where it was picked: said so, night turned on in the page before, or gone back to from colours of your own
-    const picked = night || o.picked === true || (isHex(o.bg) && o.bg !== PAPER) || (isHex(o.text) && o.text !== INK) || (isHex(o.mark) && o.mark !== BRICK);
+    const o = JSON.parse(window.localStorage.getItem(KEY) || "null") as Partial<Look> | null;
+    if (!o || typeof o !== "object") return PLAIN;
+    // it opened on paper until 27 dec 2026, and wrote that down for everyone. paper stays only where it was picked: said so, or gone back to from colours of your own
+    const picked = o.picked === true || (isHex(o.bg) && o.bg !== PAPER) || (isHex(o.text) && o.text !== INK) || (isHex(o.mark) && o.mark !== BRICK);
     return {
-      theme: o.theme === "own" ? "own" : o.theme === "studio" && picked ? "studio" : "paper",
+      theme: o.theme === "own" ? "own" : o.theme === "paper" && picked ? "paper" : "studio",
       picked,
       bg: isHex(o.bg) ? o.bg : PAPER,
       text: isHex(o.text) ? o.text : INK,
@@ -77,7 +77,7 @@ export function dress(l: Look) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", c.bg);
 }
 
-const THEMES: [Look["theme"], string, string][] = [["paper", "paper.", "light. the usual one."], ["studio", "studio.", "dark, for night."], ["own", "your own.", "three colours."]];
+const THEMES: [Look["theme"], string, string][] = [["studio", "studio.", "dark. the usual one."], ["paper", "paper.", "light and calm."], ["own", "your own.", "three colours."]];
 const NAMES = ["normal.", "large.", "largest."] as const;
 export function LookSettings({ look, set, button }: { look: Look; set: (l: Look) => void; button: (on: boolean) => string }) {
   const c = coloursOf(look);
