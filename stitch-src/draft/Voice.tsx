@@ -925,7 +925,7 @@ export function streak(done: Done[], now = Date.now()): number {
   while (w.has(k)) n++, k--;
   return n;
 }
-export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo, goTo }: { goPad: () => void; tryDemo: () => void; goTo: (to: { sheet: "write" | "track"; line?: number }) => void; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
+export function FinishSheet({ timed, goTime, goPad, v, env, words, pack, gig, goVoice, tryDemo, goTo }: { timed: number; goTime: () => void; goPad: () => void; tryDemo: () => void; goTo: (to: { sheet: "write" | "track"; line?: number }) => void; v: Voice; env: VoiceEnv; words: number; pack: { ready: boolean; busy: boolean; say: string; share(): void; download(): void }; gig: () => Promise<string>; goVoice: () => void }) {
   const p = v.plan(), voiced = p.parts.filter((x) => pickFor(x, v.takes, v.comp)).length, [done, setDone] = useState(readDone), [count, setCount] = useState(lsGet(STREAK) === "on"), [say, setSay] = useState(""), [gigSay, setGigSay] = useState("");
   const title = env.title.trim() || "untitled", mineNow = done.some((d) => (d.id != null && env.draft != null ? d.id === env.draft : d.title === title) && week(d.at) === week(Date.now())), thisWeek = done.filter((d) => week(d.at) === week(Date.now())).length;
   const busy = !["", "play"].includes(v.mode), on = v.mode === "play" && v.now.id === "song", sound = voiced > 0 || env.hasTrack, some = words > 0 || sound;
@@ -957,7 +957,10 @@ export function FinishSheet({ goPad, v, env, words, pack, gig, goVoice, tryDemo,
           <p className="text-sm text-[var(--dim)]">{words} {words === 1 ? "line" : "lines"}. {p.marked ? `${p.parts.length} ${p.parts.length === 1 ? "part" : "parts"}, ${voiced} with a voice. ` : voiced ? "one voice. " : ""}{env.trackName ? env.trackName + "." : "no beat."} {voiced ? "" : "a voice is optional."}</p>
           {v.pend && <p className="text-sm text-[var(--brick-text)]">your freestyle is waiting on the pad. <button type="button" className="min-h-11 underline underline-offset-4" onClick={goPad}>keep or delete it.</button></p>}
           {<button type="button" data-live={on || undefined} disabled={busy || !sound} className={`${brick} text-xl`} onClick={() => void v.hearSong()}>{on ? `stop. ${mmss(v.now.t)} of ${mmss(p.length)}` : "hear the whole song."}</button>}
-          {some && !voiced && <button type="button" className={`${small} self-start`} onClick={goVoice}>add your voice.</button>}
+          {(words > 0 || (some && !voiced)) && <div className="flex flex-wrap gap-2">
+            {some && !voiced && <button type="button" className={small} onClick={goVoice}>add your voice.</button>}
+            {words > 0 && <button type="button" className={small} onClick={goTime}>time the words. {timed ? `${timed} of ${words}` : ""}</button>}
+          </div>}
         </div>
         {!some ? (
           <div className="flex flex-col gap-3">

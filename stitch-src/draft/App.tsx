@@ -1,3 +1,4 @@
+import { TimeWords } from "./Timing";
 import {
 Fragment,
 useEffect,
@@ -391,8 +392,8 @@ type PadSnapshot = {
 
 const SHEETS = ["write", "track", "voice", "finish", "drafts"] as const;
 // what menu. opens over the pad. drafts. is the one it comes back to
-type Page = "drafts" | "part" | "sections" | "pack" | "guest" | "import" | "out";
-const PAGES: Record<Page, string> = { drafts: "drafts.", part: "move a part.", sections: "sections.", pack: "song pack.", guest: "guest verse.", import: "import words.", out: "words as a file." };
+type Page = "timing" | "drafts" | "part" | "sections" | "pack" | "guest" | "import" | "out";
+const PAGES: Record<Page, string> = { timing: "time the words.", drafts: "drafts.", part: "move a part.", sections: "sections.", pack: "song pack.", guest: "guest verse.", import: "import words.", out: "words as a file." };
 const RESUME_KEY = "draft-resume";
 function readResume(): { id: number; sheet: (typeof SHEETS)[number]; line: number } | null {
   try {
@@ -1281,7 +1282,10 @@ export function App() {
   playingRef.current = playing;
   beatOffsetRef.current = beatOffset;
   /* the stretch of the beat that is heard, for a part. bars are counted from the first beat, as the page counts them */
+  // timing the words: the whole beat, once through, whatever goes round on the pad
+  const timingRef = useRef(false), [timing, setTiming] = useState<number | null>(null), [timeSay, setTimeSay] = useState("");
   function loopFor(section: Section): Heard {
+    if (timingRef.current) return { whole: true, start: 0, end: 0, at: 0, once: true };
     const region = !loopWhole && loopEnd > loopStart, all = trackDuration || bufferRef.current?.duration || 0, base: Heard = { whole: !region, start: region ? loopStart : 0, end: region ? loopEnd : 0, at: region ? loopStart : 0, once: false };
     if (!trackUrl || !all || round === "beat") return base;
     if (round === "once") return region ? { ...base, end: all, once: true } : { ...base, once: true };
@@ -1375,7 +1379,9 @@ export function App() {
   vRef.current = v;
   const hasVoice = v.takes.some((t) => !t.gone);
   roomRef.current = hasVoice ? 0.8 : 1;
-  const cue = cueNow();
+  // recording says where you should be. playing, it's the line you tapped a time for
+  const [lit, setLit] = useState<number | null>(null), [beatNow, setBeatNow] = useState(0), touched = useRef(0);
+  const cue = cueNow() ?? (lit != null ? { on: lit } : null);
   // marking parts on the pad. over the line you're on, or under it when it's the last thing written
   const [tempoOpen, setTempoOpen] = useState(false), [marking, setMarking] = useState(false), [markSide, setMarkSide] = useState<{ line: number; above: boolean } | null>(null);
   useEffect(() => {
@@ -1403,7 +1409,8 @@ export function App() {
   const markText = (lines[focusLine] ?? "").trim(), markAbove = markSide?.line === focusLine ? markSide.above : lines.slice(focusLine + 1).some((l) => l.trim());
   // the line you should be on stays in view while you record
   useEffect(() => {
-    if (cue?.on != null) scrollLineIntoPad(cue.on, "center");
+    // never while you're in the words: typing or looking about, the page stays where you put it
+    if (cue?.on != null && (v.mode === "rec" || Date.now() - touched.current > 5000)) scrollLineIntoPad(cue.on, "center");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cue?.on]);
 
@@ -2091,6 +2098,63 @@ export function App() {
     setPendingFocus({ index: caret.line, caret: caret.offset });
     setPadMsg(message);
   }
+
+  /* ----- time the words: one tap a line ----- */
+
+  const toTime = lines.map((text, i) => ({ i, text: text.trim(), t: lineTimings[i] ?? null })).filter((l) => l.text && !parseMarker(l.text));
+  // what you hear left the phone a moment ago
+  function heardPos() {
+    const ctx = audioRef.current;
+    return currentTrackPos() - (engineRef.current === "webaudio" && ctx ? (ctx.baseLatency || 0) + (ctx.outputLatency || 0) : 0);
+  }
+  function putTimes(change: (t: (number | null)[]) => void) {
+    const next = linesRef.current.map((_, i) => lineTimingsRef.current[i] ?? null);
+    change(next);
+    lineTimingsRef.current = next;
+    setLineTimings(next);
+  }
+  function timeFrom(k: number) {
+    const before = k > 0 ? toTime[k - 1]?.t : null, at = k === 0 ? 0 : Math.max(0, (before ?? toTime[k]?.t ?? 0) - 2);
+    // one undo for the whole go, not one a tap
+    if (!timingRef.current) setPadUndo({ lines: linesRef.current, lineTimings: lineTimingsRef.current, caret: { line: focusLineRef.current, offset: 0 }, label: "the tapped times" });
+    timingRef.current = true;
+    setTiming(k);
+    setTimeSay("");
+    desiredPosRef.current = at;
+    startLoop();
+  }
+  function timeStop(say = "") {
+    if (!timingRef.current) return;
+    stopLoop();
+    timingRef.current = false;
+    setTiming(null);
+    setTimeSay(say);
+  }
+  function timeTap() {
+    if (timing == null) {
+      const k = toTime.findIndex((l) => l.t == null);
+      if (k >= 0) return timeFrom(k);
+      // all done: hear it, with the lines lighting up on the pad
+      setSheet("write");
+      return restartSection(sections[0]);
+    }
+    const l = toTime[timing], ctx = audioRef.current;
+    // the beat isn't sounding yet, so there is nothing to tap to
+    if (!l || !playing || (engineRef.current === "webaudio" && ctx && ctx.currentTime < waStartCtxRef.current)) return;
+    const at = round3(Math.max(0, heardPos()));
+    putTimes((t) => { t[l.i] = at; });
+    if (timing + 1 >= toTime.length) return timeStop("all timed. it goes to dep. with the song.");
+    setTiming(timing + 1);
+  }
+  const timeOver = useRef(timeStop);
+  timeOver.current = timeStop;
+  // leaving the page ends it, and so does the beat stopping
+  const timingHere = sheet === "drafts" && page === "timing", wasPlaying = useRef(false);
+  useEffect(() => { if (!timingHere) (timeOver.current(), setTimeSay("")); }, [timingHere]);
+  useEffect(() => {
+    if (wasPlaying.current && !playing) timeOver.current();
+    wasPlaying.current = playing;
+  }, [playing]);
 
   function undoPadEdit() {
     if (!padUndo) return;
@@ -4139,6 +4203,13 @@ export function App() {
       if (playheadRef.current && trackDuration > 0) {
         playheadRef.current.style.left = `${(pos / trackDuration) * 100}%`;
       }
+      if (trackUrlStateRef.current) {
+        const t = heardPos();
+        let on: number | null = null, best = -1;
+        lineTimingsRef.current.forEach((x, i) => { if (x != null && x <= t && x > best && (linesRef.current[i] ?? "").trim()) (on = i, best = x); });
+        setLit(on);
+        setBeatNow(((Math.floor((t - beatOffsetRef.current) / (60 / tempoRef.current)) % beatsRef.current) + beatsRef.current) % beatsRef.current);
+      }
       if (now - lastState > 200) {
         lastState = now;
         setTrackTime(pos);
@@ -4167,7 +4238,7 @@ export function App() {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); setLit(null); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, trackUrl, trackDuration]);
 
@@ -7691,7 +7762,7 @@ export function App() {
           any sheet. */}
       <div className="app-padwrap flex h-full min-h-0 min-w-0 flex-col">
       {/* the pad */}
-      <main ref={padRef} className={`app-pad relative min-h-0 flex-1 overflow-y-auto ${body.trim() ? "" : "app-blank"}`}>
+      <main ref={padRef} onPointerDownCapture={() => (touched.current = Date.now())} onKeyDownCapture={() => (touched.current = Date.now())} onWheelCapture={() => (touched.current = Date.now())} onTouchMoveCapture={() => (touched.current = Date.now())} className={`app-pad relative min-h-0 flex-1 overflow-y-auto ${body.trim() ? "" : "app-blank"}`}>
         <div className="mx-auto w-full app-inner max-w-3xl px-2 py-2 sm:px-4">
           {title === StitchSpine.DEMO && (
             <p className="flex flex-wrap items-center gap-x-3 px-3 text-sm text-[var(--dim)]">
@@ -7724,12 +7795,13 @@ export function App() {
               <Fragment key={i}>
               {ghosts}
               <div
+                data-lit={(lit != null && cue?.on === i) || undefined}
                 className={`${(i === focusLine || inPlayingSection) && !inSelection && cue?.on !== i ? "app-line-on " : ""}grid items-start ${hasTimings ? "grid-cols-[1fr_5.25rem]" : margins || letters ? "grid-cols-[1fr_3.25rem]" : "grid-cols-[1fr]"} ${
                   marker && i > 0 ? "mt-5" : ""
                 }`}
                 style={
                   inSelection || cue?.on === i
-                    ? { background: "color-mix(in srgb, var(--brick) 22%, transparent)" }
+                    ? cue?.on === i && lit != null ? { background: "color-mix(in srgb, var(--brick) 48%, transparent)", boxShadow: "inset 6px 0 0 var(--brick)" } : { background: "color-mix(in srgb, var(--brick) 22%, transparent)" }
                     : inPlayingSection
                       ? { background: "color-mix(in srgb, var(--brick) 13%, transparent)" }
                       : undefined
@@ -8157,6 +8229,8 @@ export function App() {
           words={linesFromBody(body).filter((l) => l.trim() && !parseMarker(l)).length}
           pack={{ ready: packReady, busy: packBusy || !packReady, say: packMsg, share: () => shareSongPack(), download: () => void downloadSongPack() }}
           gig={gigIt}
+          timed={toTime.filter((l) => l.t != null).length}
+          goTime={() => openPage("timing")}
           tryDemo={() => (setSheet("write"), void tryDemo())}
           goVoice={() => setSheet("voice")}
           goPad={goWrite}
@@ -8169,6 +8243,24 @@ export function App() {
         <section key={page} aria-label={PAGES[page].slice(0, -1)} className="app-drafts app-sheet app-sheet-open">
           <div className="mx-auto flex w-full app-inner max-w-3xl flex-col gap-5 px-4 pb-4">
             {!desk && <button type="button" className="app-back -mb-3 min-h-11 self-start text-sm underline underline-offset-4" onClick={() => setSheet("menu")}>back to menu.</button>}
+            {page === "timing" && (
+              <TimeWords
+                lines={toTime}
+                next={timing ?? Math.max(0, toTime.findIndex((l) => l.t == null) < 0 ? toTime.length : toTime.findIndex((l) => l.t == null))}
+                on={timing != null}
+                beats={beatsPerBar}
+                beat={beatNow}
+                why={!toTime.length ? "no words" : !trackUrl ? "no beat" : !trackDuration ? "loading" : !loopWhole && loopEnd > loopStart ? "loop" : ((b) => b.kind === "track" && b.wrap)(v.plan().beat) ? "short" : ""}
+                say={timeSay}
+                tap={timeTap}
+                top={() => timeFrom(0)}
+                stop={() => timeStop()}
+                back={() => timing != null && timing > 0 && timeFrom(timing - 1)}
+                goPad={goWrite}
+                addBeat={() => startBeatRef.current?.click()}
+                whole={() => { stopLoop(); setLoopWhole(true); }}
+              />
+            )}
             {page === "sections" && (
               <div className="flex flex-col gap-3">
                 <h2 className="text-base">sections.</h2>
@@ -8817,6 +8909,7 @@ export function App() {
                 <Item name="resume." about={lastOther ? lastOther.title.trim() || lastOther.body.split("\n").find((l) => l.trim() && !parseMarker(l))?.trim() || "untitled." : "no other draft yet."} off={!lastOther} go={() => lastOther && openDraft(lastOther)} />
                 <Item name="rename." about={title.trim() || "untitled."} go={() => (setSheet("write"), titleBox.current?.focus(), titleBox.current?.select())} />
                 <Item name="sections." about="verse, chorus, bridge, bars." go={() => openPage("sections")} />
+                <Item name="time the words." about="one tap a line, along to the beat." off={!body.trim()} go={() => openPage("timing")} />
                 <Item name="move a part." about="to another draft, or copy it." off={!body.trim()} go={() => openPart(focusSection)} />
                 <Item name="start again." label={restartLabel} about={`play it from ${hasMarkedSections ? "this section" : "the top"}.`} off={freeUp} go={() => (setSheet("write"), restartSection())} />
                 <Item name="import words." about="from notes, a file, or pasted." go={() => openPage("import")} />
