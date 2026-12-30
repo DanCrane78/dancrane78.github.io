@@ -657,6 +657,7 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
     <button id="sGuide" aria-pressed="false" hidden title="The vocal from the original, to learn the words by. Only on this screen: on stage it starts off, with its own button">guide vocal</button>
     <span class="beats" id="sBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span>
    </div>
+   <div class="ctl" id="sWhy" hidden><span id="sWhyT" role="status"></span><button id="sWhyB">back to its own speed and key</button></div>
   <div class="syncbox" id="syncBox">
    <p class="syncnow" id="syncNow"></p>
    <div class="taps"><button class="tapbtn va" id="tapBtn" data-w="a" disabled>tap · 1</button><button class="tapbtn vb" id="tapB" data-w="b" disabled>2</button><button class="tapbtn vab" id="tapAB" data-w="ab" disabled>1 + 2</button></div>
@@ -1771,7 +1772,7 @@ $('#songSel').onchange=e=>{stopEd();fullSpeed();edId=e.target.value;sync.on=fals
 $('#sName').onchange=e=>{const sg=ed();sg.name=e.target.value.trim().toLowerCase()||sg.name;saveSong(sg);bcast('edit')};
 /* the song screen plays through the same engine. it takes over from the stage until you go back */
 async function cueEd(s){const sg=ed();if(!sg)return;await load(sg.id);if(at.id!==sg.id||!at.play){send({t:'cue',id:sg.id,s});at={...at,id:sg.id,s,play:false,at:ctx.currentTime}}}
-async function playEd(from){const sg=ed();if(!sg)return;try{await load(sg.id)}catch(e){toast("couldn't open this song's audio.");return}
+async function playEd(from){const sg=ed();if(!sg)return;if(SND.bad){SND.bad=false;paintWhy()}SND.w=0;try{await load(sg.id)}catch(e){toast("couldn't open this song's audio.");return}
  if(at.id!==sg.id||from!=null){send({t:'cue',id:sg.id,s:from!=null?from:0});at={...at,id:sg.id,s:from||0,at:ctx.currentTime}}send({t:'rate',r:rate});edPlaying=true;edTouched=edLay=true;sendGuide();send({t:'play'});paintEdPlay()}
 let edPlaying=false,edTouched=false,edLay=false;
 function stopEd(){if(edPlaying&&at.id===edId)send({t:'stop',fade:.05});edPlaying=false;paintEdPlay();if(sync.on){sync.on=false;paintSync()}}
@@ -1795,7 +1796,16 @@ function paintTrim(){const sg=ed();$('#trOut').textContent=(sg.trim>0?'+':'')+sg
 function paintCount(){const sg=ed();segPick('#ciSeg',sg.countin|0,v=>{sg.countin=+v;saveSong(sg);paintCount();toast(+v?'it counts in '+v+' bar'+(+v>1?'s':'')+' on stage.':'no count-in.')});
  $('#ciNote').textContent=(sg.countin|0)?(sg.countin*4)+' clicks on this song\'s beat before it starts on stage'+(sg.bed?' (not while it loops as a bed)':'')+'. it goes to '+({both:'both sides',l:'the left side only',r:'the right side only'}[S.clickSide]||'both sides')+': change that on the check screen.':'clicks on this song\'s beat before it starts on stage. where the click goes is on the check screen.'}
 /* speed and key on stage, each without the other */
-function paintSpeed(){const sg=ed(),t=sg.tempo||1,k=sg.key||0;$('#tmOut').textContent=Math.round(t*100)+'%';$('#kyOut').textContent=k?'key '+(k>0?'+':'−')+Math.abs(k):'own key';$('#kyDn').disabled=k<=-6;$('#kyUp').disabled=k>=6;
+/* why a song might not sound like itself: its saved speed or key is changed (that chops it into overlapping pieces), or this device fell behind */
+const SND={w:0,c:0,f:0,bad:false};
+function paintWhy(){const sg=ed();if(!sg)return;const t=Math.round((sg.tempo||1)*100),k=sg.key||0,ch=t!==100||k!==0;
+ const x=(ch?'this song is set to '+(t!==100?t+'% speed':'')+(t!==100&&k?', ':'')+(k?'key '+(k>0?'+':'−')+Math.abs(k):'')+', on stage too. that can sound grainy. ':'')+(SND.bad?'the sound broke up: this device couldn\'t keep up. close other tabs and apps, then play it again.':'');
+ $('#sWhy').hidden=!x;$('#sWhyT').textContent=x;$('#sWhyB').hidden=!ch}
+$('#sWhyB').onclick=()=>setSpeed(1,0);
+/* the sound's own clock against the real one, four seconds at a time. a page that was asleep or held up proves nothing, so it starts again */
+function soundWatch(now){if(!at.play||!ctx||ctx.state!=='running'||now-SND.f>400){SND.f=now;SND.w=0;return}SND.f=now;if(!SND.w){SND.w=now;SND.c=ctx.currentTime;return}
+ const d=(now-SND.w)/1000;if(d<4)return;const got=(ctx.currentTime-SND.c)/d;SND.w=now;SND.c=ctx.currentTime;if(got<.95&&!SND.bad){SND.bad=true;paintWhy()}}
+function paintSpeed(){paintWhy();const sg=ed(),t=sg.tempo||1,k=sg.key||0;$('#tmOut').textContent=Math.round(t*100)+'%';$('#kyOut').textContent=k?'key '+(k>0?'+':'−')+Math.abs(k):'own key';$('#kyDn').disabled=k<=-6;$('#kyUp').disabled=k>=6;
  $('#tmNote').textContent=t===1&&!k?'speed and key, each without changing the other. the key goes up or down 6 semitones.':'on stage: '+Math.round(sg.bpm*t*10)/10+' bpm, '+fmtT(rdur(sg))+(k?', '+Math.abs(k)+' semitone'+(Math.abs(k)>1?'s ':' ')+(k>0?'up':'down'):'')+'. small changes sound cleanest.'}
 function setSpeed(t,k){const sg=ed();sg.tempo=clamp(Math.round(t*100)/100,.8,1.2);sg.key=clamp(k,-6,6);saveSong(sg);pushMeta(sg);paintSpeed()}
 $('#tmDn').onclick=()=>{const sg=ed();setSpeed((sg.tempo||1)-.01,sg.key||0)};$('#tmUp').onclick=()=>{const sg=ed();setSpeed((sg.tempo||1)+.01,sg.key||0)};
@@ -1973,6 +1983,8 @@ function wavePic(sg,W,H,col,cols){const key=sg.id+'|'+W+'|'+H+'|'+col+'|'+cols.j
  waveCache.set(key,c);return c}
 /* the music, drawn: played part in one colour, the rest in another */
 function paintWave(g,sg,W,H,p,played,rest,low){g.drawImage(wavePic(sg,W,H,rest,[low||rest]),0,0);const px=Math.round(p*W);if(px>0){g.save();g.beginPath();g.rect(0,0,px,H);g.clip();g.drawImage(wavePic(sg,W,H,played,[played]),0,0);g.restore()}}
+/* while it plays: only when the playing line has moved on a pixel, not on every frame */
+let wvAt='';function waveTick(){const sg=ed();if(!sg)return;const t=at.id===sg.id?pos():0,k=sg.id+Math.round(t/sg.dur*wcv.width)+' '+wcv.width+' '+Math.floor(t);if(k!==wvAt){wvAt=k;drawWave()}}
 function drawWave(){const sg=ed();if(!sg||tab!=='song')return;const g=wcv.getContext('2d'),W=wcv.width,H=wcv.height,d=devicePixelRatio||1,t=at.id===sg.id?pos():0,p=t/sg.dur;g.clearRect(0,0,W,H);
  const ink=css('--ink'),acc=css('--acc'),edge=css('--edge'),dim=css('--dim');
  g.fillStyle=edge;const bar=4*60/sg.bpm;for(let x=sg.off%bar;x<sg.dur;x+=bar)g.fillRect(Math.round(x/sg.dur*W),0,1,H);
@@ -3281,7 +3293,7 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
   if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock();if(show.cd)cdPaint(cdModel())}
   if(now-lastResume>1000){lastResume=now;saveResume()}
   stallWatch(now)}
- else if(tab==='song'&&ed()){if(edPlaying||at.play)drawWave();paintLineNow();if(at.id===edId)beats($('#sBeats'),ed(),heard());if(edPlaying&&now-lastPaint>300){lastPaint=now;paintEdPlay()}}
+ else if(tab==='song'&&ed()){soundWatch(now);if(edPlaying||at.play)waveTick();paintLineNow();if(at.id===edId)beats($('#sBeats'),ed(),heard());if(edPlaying&&now-lastPaint>300){lastPaint=now;paintEdPlay()}}
  else if(tab==='learn')trTick();
  else if(tab==='check'){const m=$('#meter');const v=at.play?Math.min(1,at.pk/.89):0;m.style.width=Math.round(v*100)+'%';m.classList.toggle('hot',at.gr<.9)}
  if(at.play||tab==='stage')bcastNow(false)})();
@@ -3514,7 +3526,7 @@ function guessOnce(){const sg=song(PG.song);if(!sg||sg.sections.length||sg.parts
 /* the song screen, marked up so the guide can show one piece at a time */
 (()=>{const e=$('#songEd'),deck=e.querySelector('.deck');deck.dataset.pg='time details';
  for(const c of deck.children)c.dataset.pg='details';deck.querySelector('.head').dataset.pg='time details';deck.querySelector('.wave').dataset.pg='time details';$('#syncBox').dataset.pg='time';
- const ctl=[...deck.children].filter(c=>c.classList.contains('ctl'));if(ctl[0])ctl[0].dataset.pg='time details';
+ const ctl=[...deck.children].filter(c=>c.classList.contains('ctl'));if(ctl[0])ctl[0].dataset.pg='time details';$('#sWhy').dataset.pg='time details';
  let cur='details';for(const c of e.children){if(c===deck)continue;if(c.tagName==='H2'){const t=c.textContent.trim();cur=t==='parts'?'details':t==='words'?'words':t==='time the words'?'time':'none'}c.dataset.pg=cur}})();
 
 /* ---------- step 4: more settings, folded away under the tonight check ---------- */

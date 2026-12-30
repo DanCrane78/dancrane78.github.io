@@ -25,5 +25,13 @@ run('timing ' + n, async ({ base, phone, t: ok }) => {
   await p.click('#tSong [data-r=".5"]'); await sleep(500); ok('half speed is on', await p.evaluate(() => __dep.at.rate) === .5);
   await p.click('#syncGo'); await sleep(300); await p.click('#tb-set'); await p.click('#tb-song'); await p.click('#sPlay'); await until(p, () => __dep.at.play, 9000); await sleep(500);
   ok('leave and come back: full speed again', await p.evaluate(() => __dep.at.rate) === 1 && await p.getAttribute('#sp1', 'aria-pressed') === 'true');
+  ok('nothing said about the sound while it is as it was made', await p.isHidden('#sWhy'));
+  await p.click('#tmDn'); await p.click('#tmDn'); ok('its saved speed changed: said by play, with a way back', /98% speed/.test(await p.textContent('#sWhyT')) && await p.isVisible('#sWhyB'), await p.textContent('#sWhyT'));
+  await p.evaluate(() => document.querySelector('.deck').scrollIntoView()); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + n + '-why.png' });
+  await p.click('#sWhyB'); await sleep(400); ok('one press puts it back', await p.isHidden('#sWhy') && await p.textContent('#tmOut') === '100%' && await p.evaluate(() => __dep.at.tempo) === 1);
+  const wave = () => p.evaluate(() => document.querySelector('#sWcv').toDataURL().length + document.querySelector('#sWcv').toDataURL().slice(-4000)), w1 = await wave(); await sleep(1500); ok('the playing line still moves along the wave', await wave() !== w1);
+  // the sound's clock made to run at 80%, as it does when a laptop can't fill the buffer in time
+  await p.evaluate(() => { const P = BaseAudioContext.prototype, g = Object.getOwnPropertyDescriptor(P, 'currentTime').get; let z = null; Object.defineProperty(P, 'currentTime', { configurable: true, get() { const c = g.call(this); if (z == null) z = c; return z + (c - z) * .8 } }) });
+  await until(p, () => /broke up/.test(document.querySelector('#sWhyT').textContent) && !document.querySelector('#sWhy').hidden, 14000).then(() => ok('falling behind is said on the page', true), () => ok('falling behind is said on the page', false));
   if (process.env.SHOT) await p.evaluate(() => document.querySelector('.deck').scrollIntoView()).then(() => p.screenshot({ path: process.env.SHOT + n + '.png' }));
 });
