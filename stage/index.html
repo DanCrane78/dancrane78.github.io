@@ -158,6 +158,8 @@ details summary{cursor:pointer;color:var(--ink);padding:10px 0;min-height:44px}
 .beats{align-items:center}.beats[hidden]{display:none}.beats i{width:16px;height:4px;background:var(--dim);opacity:.45;display:block}
 .beats i.one{height:8px}
 .beats i.on{background:var(--acc);opacity:1;height:12px}
+/* on the song screen the beat is a strip right across, straight on top of the words */
+#sBeats{flex:1 0 100%;margin:8px 0 0;height:16px}#sBeats i{flex:1;height:8px}#sBeats i.on{height:16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .secs{list-style:none;margin:10px 0 0;padding:0}
 .secs li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--edge)}
@@ -649,25 +651,25 @@ html.pg-song[data-pgsub=details] #songEd [data-pg]:not([data-pg~=details]){displ
   <div class="deck">
    <div class="head"><input type="text" id="sName" aria-label="Song name" maxlength="80"><span class="time" id="sTime">0:00</span></div>
    <div class="wave" id="sWave" tabindex="0" role="slider" aria-label="Where you are in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas id="sWcv"></canvas></div>
-  <div class="syncbox" id="syncBox">
-   <div class="bar" style="margin-top:0">
-    <span class="seg" role="group" aria-label="Tap each"><button id="smL" aria-pressed="true">tap each line</button><button id="smW" aria-pressed="false">tap each word</button></span>
-    <button id="syncGo" class="ink">start from the top</button>
-    <button id="syncBack" disabled>back one</button>
-   </div>
-   <p class="syncnow" id="syncNow"></p>
-   <div class="taps"><button class="tapbtn va" id="tapBtn" data-w="a" disabled>tap · 1</button><button class="tapbtn vb" id="tapB" data-w="b" disabled>2</button><button class="tapbtn vab" id="tapAB" data-w="ab" disabled>1 + 2</button></div>
-   <p class="note" style="margin-bottom:0">tap on the first word of each line as you hear it, on the button for who says it: vocalist <b>1</b>, <b>2</b> or <b>1 + 2</b> together. each looks different on stage. space, a pedal or a midi pad tap too, and keep who's on as it is. tap where a gap starts as well. slow it to ¾ or ½ speed just below if it's quick. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
-  </div>
    <div class="ctl">
     <button class="play" id="sPlay" aria-pressed="false">▶ play</button>
     <span class="seg" role="group" aria-label="Speed"><button id="sp1" data-r="1" aria-pressed="true">full speed</button><button data-r=".75" aria-pressed="false">¾</button><button data-r=".5" aria-pressed="false">½</button></span>
     <button id="sGuide" aria-pressed="false" hidden title="The vocal from the original, to learn the words by. Only on this screen: on stage it starts off, with its own button">guide vocal</button>
     <span class="beats" id="sBeats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></span>
    </div>
+  <div class="syncbox" id="syncBox">
+   <p class="syncnow" id="syncNow"></p>
+   <div class="taps"><button class="tapbtn va" id="tapBtn" data-w="a" disabled>tap · 1</button><button class="tapbtn vb" id="tapB" data-w="b" disabled>2</button><button class="tapbtn vab" id="tapAB" data-w="ab" disabled>1 + 2</button></div>
+   <div class="bar">
+    <span class="seg" role="group" aria-label="Tap each"><button id="smL" aria-pressed="true">tap each line</button><button id="smW" aria-pressed="false">tap each word</button></span>
+    <button id="syncGo" class="ink">start from the top</button>
+    <button id="syncBack" disabled>back one</button>
+   </div>
+   <p class="note" style="margin-bottom:0">press <b>start</b>, or play the song and tap from wherever you are. tap on the first word of each line as you hear it, on the button for who says it: vocalist <b>1</b>, <b>2</b> or <b>1 + 2</b> together. each looks different on stage. space, a pedal or a midi pad tap too, and keep who's on as it is. tap where a gap starts as well. slow it to ¾ or ½ speed above if it's quick: it sounds lower too, and goes back to full speed when you leave. <b>back one</b> steps back a line and goes back a few seconds. to fix one line, press its <b>▶</b> to time from there.</p>
+  </div>
    <div class="ctl">
     <span class="seg" role="group" aria-label="Tempo"><button id="bpmDn" aria-label="Slower" title="Slower">−</button><output id="bpmOut">120 bpm</output><button id="bpmUp" aria-label="Faster" title="Faster">+</button></span>
-    <span class="seg" role="group" aria-label="Halve or double the tempo"><button id="half" title="Half the tempo">½</button><button id="dbl" title="Double the tempo">×2</button></span>
+    <span class="seg" role="group" aria-label="Halve or double the tempo"><button id="half" title="Half the tempo">half bpm</button><button id="dbl" title="Double the tempo">double</button></span>
     <button id="tapT" title="Tap along with the beat a few times">tap</button>
     <button id="theOne" title="Press on the first beat of a bar">this is the one</button>
    </div>
@@ -1563,7 +1565,7 @@ $('#mcChDn').onclick=()=>{S.mCh=clamp((S.mCh||1)-1,1,16);save();mcPaint()};$('#m
 
 /* ---------- tabs ---------- */
 let tab=S.tab||'set';
-function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;if(t!=='stage'&&onAir())return toast('the song is playing. stop it first.');if(t!==tab)toastOff();tab=t;S.tab=t;save();if(t!=='stage'&&show.cd){show.cd=false;$('#cdView').hidden=true;$('#cdBtn').setAttribute('aria-pressed',false)}
+function showTab(t){if(document.documentElement.classList.contains('locked')&&t!=='stage')return;if(t!=='stage'&&onAir())return toast('the song is playing. stop it first.');if(t!==tab){toastOff();fullSpeed()}tab=t;S.tab=t;save();if(t!=='stage'&&show.cd){show.cd=false;$('#cdView').hidden=true;$('#cdBtn').setAttribute('aria-pressed',false)}
  for(const b of $$('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
  $('#tSet').hidden=t!=='set';$('#tSong').hidden=t!=='song';$('#tLearn').hidden=t!=='learn';$('#tCheck').hidden=t!=='check';$('#tGig').hidden=t!=='gig';if(t==='gig')gigEnter();else if(gigBag)gigBag.leave();$('#tStage').hidden=t!=='stage';
  document.documentElement.classList.toggle('onstage',t==='stage');$('.top').classList.toggle('night',t==='stage');
@@ -1763,7 +1765,9 @@ function paintSong(){const all=[...songs.values()].sort((a,b)=>a.name.localeComp
  if(!edId||!songs.has(edId)){const its=items();edId=(its[show.idx]||its[0]||all[0]||{}).id||null}
  $('#songNone').hidden=!!edId;$('#songEd').hidden=!edId;if(!edId)return;sel.value=edId;const sg=ed();
  $('#sName').value=sg.name;paintCount();paintTempo();paintTrim();paintSpeed();paintLayers();paintVers();paintSpoken();$('#lyrText').value=wordsText(sg.lines);paintSecs();paintLines();paintSync();sizeCv();drawWave()}
-$('#songSel').onchange=e=>{stopEd();edId=e.target.value;sync.on=false;paintSong()};
+/* slowed down is for timing: it never follows you to another step, song or screen */
+function fullSpeed(){if(rate===1)return;rate=1;send({t:'rate',r:1});$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='1'))}
+$('#songSel').onchange=e=>{stopEd();fullSpeed();edId=e.target.value;sync.on=false;paintSong()};
 $('#sName').onchange=e=>{const sg=ed();sg.name=e.target.value.trim().toLowerCase()||sg.name;saveSong(sg);bcast('edit')};
 /* the song screen plays through the same engine. it takes over from the stage until you go back */
 async function cueEd(s){const sg=ed();if(!sg)return;await load(sg.id);if(at.id!==sg.id||!at.play){send({t:'cue',id:sg.id,s});at={...at,id:sg.id,s,play:false,at:ctx.currentTime}}}
@@ -2001,7 +2005,7 @@ $('#lyrUse').onclick=()=>{const sg=ed(),nl=parseWords($('#lyrText').value),old=s
  // lines you changed keep the time of the line they replaced, in order (and their word times if the word count is the same)
  {const un=nl.filter(l=>l.t==null),left=old.filter(o=>pool.includes(o));un.forEach((l,i)=>{const o=left[i];if(!o||o.t==null)return;if(old.length===nl.length||un.length===left.length){l.t=o.t;l.wt=o.wt&&o.wt.length===nWords(l.x)?o.wt:null}})}
  {const lost=timedN(sg)-nl.filter(l=>l.t!=null&&l.x!=='').length;if(lost>0&&!confirm(nl.length?'these words lose the timing on '+lost+' line'+(lost>1?'s':'')+'. use them anyway? cancel keeps your timed words.':'this clears all the words and their timings. clear them? cancel keeps them.')){$('#lyrText').value=wordsText(sg.lines);return toast('kept your words and timings.')}}
- sg.lines=nl;saveSong(sg);paintLines();drawWave();bcast('edit');const un=nl.filter(l=>l.t==null).length;toast(nl.length?(un?un+' line'+(un>1?'s':'')+' to time. press start from the top below.':'words saved, timings kept.'):'words cleared.')};
+ sg.lines=nl;saveSong(sg);paintLines();drawWave();bcast('edit');const un=nl.filter(l=>l.t==null).length;toast(nl.length?(un?un+' line'+(un>1?'s':'')+' to time. press start, then tap along.':'words saved, timings kept.'):'words cleared.')};
 /* pull the words from the original recording: line it up with this instrumental, take the instrumental out of it
    (what's left is mostly the voice), then whisper writes down every word with its time. all of it in this browser. */
 const AI={w:null,file:null,model:'quick',strip:true,busy:false};
@@ -2160,7 +2164,7 @@ let lineNow=-2;function paintLineNow(){const sg=ed();if(!sg)return;const t=at.id
  const pl=at.id===sg.id&&!!(at.play||edPlaying);if(i===lineNow&&!sync.on&&pl===paintLineNow.pl)return;lineNow=i;paintLineNow.pl=pl;const up=i<0?sg.lines.findIndex(l=>l.t!=null&&said(l.x)):sg.lines[i]&&!said(sg.lines[i].x)?sg.lines.findIndex((l,k)=>k>i&&l.t!=null&&said(l.x)):-1;$$('#lineList li').forEach((li,k)=>{li.classList.toggle('now',k===i);li.classList.toggle('soon',!sync.on&&k===up);li.classList.toggle('next',sync.on&&k===sync.i)});if(!sync.on)paintSync()}
 /* timing: tap on each line (or word) as it goes by */
 const sync={on:false,mode:'lines',i:0,j:0};
-function paintSync(){const sg=ed();$('#syncBox').classList.toggle('on',sync.on);$$('.taps .tapbtn').forEach(b=>b.disabled=!sync.on);$('#syncBack').disabled=!sync.on;
+function paintSync(){const sg=ed();$('#syncBox').classList.toggle('on',sync.on);$$('.taps .tapbtn').forEach(b=>b.disabled=!sg||!sg.lines.length);if(!sync.on)$('#tapBtn').textContent=(at.play||edPlaying)&&at.id===edId?'tap · 1':'start';$('#syncBack').disabled=!sync.on;
  $('#smL').setAttribute('aria-pressed',sync.mode==='lines');$('#smW').setAttribute('aria-pressed',sync.mode==='words');
  $('#syncGo').textContent=sync.on?'stop timing':'start from the top';
  const now=$('#syncNow');if(!sg||!sg.lines.length){now.innerHTML='<small>add the words below first, under words.</small>';return}
@@ -2178,7 +2182,11 @@ async function startSync(i){const sg=ed();if(!sg||!sg.lines.length)return toast(
  await playEd(from);paintSync();paintLineNow();$('#syncBox').scrollIntoView({block:'nearest',behavior:'smooth'})}
 $('#syncGo').onclick=()=>sync.on?(stopEd(),paintSync()):(keepAsk(ed(),'timing from the top replaces each line\'s time as you tap.')&&startSync(0));
 $('#smL').onclick=()=>{sync.mode='lines';sync.j=0;paintSync()};$('#smW').onclick=()=>{sync.mode='words';sync.j=0;paintSync()};
-function tapSync(who){const sg=ed();if(!sync.on||!sg)return;const l=sg.lines[sync.i];if(!l)return;const t=Math.round(Math.max(0,heard())*1000)/1000;
+/* a tap always does something: while the song plays it times the next line that has no time, and when it's stopped it starts the song there */
+function tapIn(who){if(sync.on)return tapSync(who);const sg=ed();if(!sg||!sg.lines.length)return;const live=(at.play||edPlaying)&&at.id===sg.id;let i=live?sg.lines.findIndex((l,k)=>k>lineNow&&l.t==null):-1;if(i<0)i=sg.lines.findIndex(l=>l.t==null);
+ if(i<0)return toast("every line has a time. press a line's ▶ to do it again, or start from the top.");
+ if(!live)return startSync(i);sync.on=true;sync.i=i;sync.j=0;tapSync(who)}
+function tapSync(who){const sg=ed();if(!sync.on||!sg)return;const l=sg.lines[sync.i];if(!l||!at.play&&!pos())return;const t=Math.round(Math.max(0,heard())*1000)/1000;
  if(who!=null&&l.x!==''&&(sync.mode!=='words'||sync.j===0)){l.w=who;$('#lyrText').value=wordsText(sg.lines)}
  if(sync.mode==='words'&&l.x!==''){const n=nWords(l.x);if(sync.j===0){l.t=t;l.wt=new Array(n).fill(null)}if(!l.wt||l.wt.length!==n)l.wt=new Array(n).fill(null);l.wt[sync.j]=t;sync.j++;if(sync.j>=n){sync.i++;sync.j=0}}
  else{const d=l.t!=null?t-l.t:0;l.t=t;if(l.wt)l.wt=l.wt.map(x=>x==null?null:Math.round((x+d)*1000)/1000);sync.i++}
@@ -2187,7 +2195,7 @@ function tapSync(who){const sg=ed();if(!sync.on||!sg)return;const l=sg.lines[syn
  paintLines();paintSync();drawWave()}
 function backSync(){const sg=ed();if(!sync.on)return;if(sync.mode==='words'&&sync.j>0)sync.j--;else if(sync.i>0){sync.i--;sync.j=0}
  const l=sg.lines[sync.i];const p=sync.i>0?sg.lines[sync.i-1].t:0;playEd(Math.max(0,(p!=null?p:(l.t||0))-2));paintSync();paintLineNow()}
-$$('.taps .tapbtn').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();tapSync(b.dataset.w)});b.addEventListener('click',e=>{if(e.detail===0)tapSync(b.dataset.w)})});
+$$('.taps .tapbtn').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();tapIn(b.dataset.w)});b.addEventListener('click',e=>{if(e.detail===0)tapIn(b.dataset.w)})});
 $('#syncBack').onclick=backSync;
 
 /* ---------- on stage ---------- */
@@ -3273,7 +3281,7 @@ function saveResume(){try{localStorage.setItem(RK,JSON.stringify({set:set&&set.i
   if(now-lastPaint>250||(at.pre>0||show.wasPre)&&at.preBeat!==show.preB){lastPaint=now;show.preB=at.preBeat;show.wasPre=at.pre>0;paintStage(false);paintClock();if(show.cd)cdPaint(cdModel())}
   if(now-lastResume>1000){lastResume=now;saveResume()}
   stallWatch(now)}
- else if(tab==='song'&&ed()){if(edPlaying||at.play)drawWave();paintLineNow();if(at.id===edId)beats($('#sBeats'),ed(),heard());if(edPlaying&&!at.play&&now-lastPaint>300){lastPaint=now;paintEdPlay()}}
+ else if(tab==='song'&&ed()){if(edPlaying||at.play)drawWave();paintLineNow();if(at.id===edId)beats($('#sBeats'),ed(),heard());if(edPlaying&&now-lastPaint>300){lastPaint=now;paintEdPlay()}}
  else if(tab==='learn')trTick();
  else if(tab==='check'){const m=$('#meter');const v=at.play?Math.min(1,at.pk/.89):0;m.style.width=Math.round(v*100)+'%';m.classList.toggle('hot',at.gr<.9)}
  if(at.play||tab==='stage')bcastNow(false)})();
@@ -3427,8 +3435,8 @@ function leaveTry(){if(tab==='stage'&&at.play)stopFade(.4);if(PG.prevSet){const 
 
 /* ---------- step 2: your songs, one at a time: track, words, timing, details ---------- */
 function pathSong(id,sub){PG.on=true;if(PG.step==='try')leaveTry();PG.step='songs';PG.song=id;PG.sub=id?sub:'track';pgFull=false;save();songsEnter()}
-function songsEnter(){if(PG.song&&!songs.has(PG.song))PG.song=null;if(!PG.song&&PG.sub!=='track')PG.sub='track';if(PG.song){edId=PG.song;stopEd()}PG.step='songs';save();_showTab('song');paintPath();scrollTo(0,0)}
-function pgTo(sub){if(sub===PG.sub)return;if(PG.sub==='words')applyWords();stopEd();if(sync.on){sync.on=false;paintSync()}PG.sub=sub;save();
+function songsEnter(){if(PG.song&&!songs.has(PG.song))PG.song=null;if(!PG.song&&PG.sub!=='track')PG.sub='track';if(PG.song){edId=PG.song;stopEd();fullSpeed()}PG.step='songs';save();_showTab('song');paintPath();scrollTo(0,0)}
+function pgTo(sub){if(sub===PG.sub)return;if(PG.sub==='words')applyWords();stopEd();fullSpeed();if(sync.on){sync.on=false;paintSync()}PG.sub=sub;save();
  if(sub==='details')guessOnce();if(PG.song){edId=PG.song;paintSong()}paintPath();scrollTo(0,0)}
 function applyWords(){const sg=song(PG.song);if(!sg)return;const t=$('#lyrText').value;if(t.trim()&&t.trim()!==wordsText(sg.lines).trim())$('#lyrUse').click()}
 const subI=()=>SUBS.findIndex(x=>x[0]===PG.sub);
@@ -3447,7 +3455,7 @@ function paintPg(){const sg=PG.song&&song(PG.song),i=subI();$('#pgAll').hidden=!
  else if(PG.sub==='words'&&!sg)h='<p class="note"><b>no backing track yet? that\'s fine.</b> write them in draft., then bring them here as a song pack. or open a lyric file (.lrc, .srt or .txt): the words wait here, and go on your track as soon as you load it.</p><textarea id="pgDraft" rows="8" spellcheck="false" aria-label="The words, waiting for a track" placeholder="1: first line\n2: second line\n\n1: after a gap"></textarea><p class="note" id="pgDraftN" aria-live="polite"></p><div class="bar"><button id="pgDraftLrc">open a lyric file</button><button id="pgDraftGo" class="ink">load my backing track →</button></div><p class="note" style="font-size:15px">want to try tapping the words in time first? <button id="pgDemoWords">practise on the demo song</button> it has a track and words already, so you can paste, open a .lrc and tap along without loading anything.</p><p class="note" style="font-size:15px">still writing them? <button id="pgWrite">try draft. on the demo beat</button> a big pad with the beat looping.</p>';
  else if(PG.sub==='words')h='<p class="note">paste or type the words below, one line per line, then press <b>next</b>. or open a lyric file (.lrc, .srt or .txt). no words in this one? press <b>next</b> anyway.</p>';
  else if(PG.sub==='time'){const t=sg?sg.lines.filter(l=>said(l.x)):[],d=t.filter(l=>l.t!=null).length;
-  h=t.length?'<p class="note">press <b>start from the top</b>, then tap the big button on the first word of each line as you hear it. <b>back one</b> if you miss.'+(sg.layers&&sg.layers.some(l=>/guide/i.test(l.name))?' switch on <b>guide vocal</b> to hear how it goes.':'')+'</p><p class="fitline">'+d+' of '+t.length+' lines timed.</p>':'<p class="note">no words to time in this one. press <b>next</b>.</p>'}
+  h=t.length?'<p class="note">press <b>start</b>, then tap the same big button on the first word of each line as you hear it. <b>back one</b> if you miss.'+(sg.layers&&sg.layers.some(l=>/guide/i.test(l.name))?' switch on <b>guide vocal</b> to hear how it goes.':'')+'</p><p class="fitline">'+d+' of '+t.length+' lines timed.</p>':'<p class="note">no words to time in this one. press <b>next</b>.</p>'}
  else if(PG.sub==='details'){const ps=sg?sg.sections.map(x=>x.n):[];h='<p class="note">dep. worked these out. change anything that\'s off, or leave it.</p><p class="note">tempo <b>'+(sg?Math.round(sg.bpm):'–')+' bpm</b> · count-in <b>'+(sg&&sg.countin?sg.countin+' bar'+(sg.countin>1?'s':''):'none')+'</b> · key <b>'+(sg&&sg.key?(sg.key>0?'+':'')+sg.key:'own key')+'</b> · parts <b>'+(ps.length?esc(ps.join(', ')):'none yet')+'</b></p>'+(sg&&sg.partsGuessed&&ps.length?'<p class="note" style="font-size:15px">the parts are a guess from where the music changes. play it and press a part\'s name as it starts to move one, or × to take one out.</p>':'')
   +(sg&&!sg.free&&!sg.beatOk?'<p class="note"><b>check the first beat.</b> parts and skips land on bar lines counted from it, and the tempo is a guess. if a skip lands early or late, play the song and press <b>this is the one</b> on a strong first beat. if it counts twice as fast or slow, fix the tempo there too. the parts you marked move with it.</p><div class="bar"><button id="pgBeat">check the first beat</button></div>':sg&&sg.beatOk?'<p class="note" style="font-size:15px">first beat checked.</p>':'')}
  else if(PG.sub==='fin'){h='<p class="note"><b>'+esc(sg?sg.name:'your song')+'</b> is in your set.'+(own().length===1?' that\'s your first one.':'')+'</p><div class="bar"><button id="pgAnother" class="ink big">add another song</button></div><p class="note">or press <b>that\'ll do</b> to put the set in order.</p><div class="side"><button id="pgAll2">all this song\'s settings</button><button id="pgLearn">learn the words</button><button id="pgVid">make a lyric video in ident</button><button id="pgPass">its passport</button></div>'}
