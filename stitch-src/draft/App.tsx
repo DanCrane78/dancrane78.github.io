@@ -6230,6 +6230,7 @@ export function App() {
   const roundLabel = round === "beat" ? (trackUrl && !loopWhole && selectionWholeBars ? `loop ${Math.round(loopBarsCount)} ${Math.round(loopBarsCount) === 1 ? "bar" : "bars"}.` : "loop beat.") : round === "part" ? `loop ${roundName}.` : "no loop.";
   const restartLabel = `start again. back to the start of ${hasMarkedSections ? `the ${sectionLabel(focusSection, sections.length)} section` : "the song"}. ${playing ? "keeps playing." : "plays from there."}`;
   const addBeat = padUp && !quiet && !trackUrl;
+  const timeBtn = Boolean(trackUrl) && toTime.length > 0;
   const sectionState = playing
     ? trackUrl && loopWhole && round !== "part"
       ? `${activeLabel}. bar ${Math.min(activeBars, syncedBarInSection + 1)} of ${activeBars}.`
@@ -9164,11 +9165,12 @@ export function App() {
       {padUp && !quiet && (desk ? v.mode !== "free" : !freeUp && !v.ask) && (
         <div className="app-away app-tools-row shrink-0">
           {desk && <div className="app-bar-left min-w-0 text-sm">{trackName || playing ? stateText : <p className="truncate text-[var(--dim)]">{listening || v.pend ? "" : "drop a beat anywhere on the page."}</p>}</div>}
-          {!freeUp && !v.ask && <div role="group" aria-label="tools" className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between gap-1 px-2 sm:px-3">
+          {!freeUp && !v.ask && <div role="group" aria-label="tools" data-five={timeBtn || undefined} className="mx-auto flex w-full app-inner max-w-3xl items-center justify-between gap-1 px-2 sm:px-3">
             {desk && trackUrl && <button type="button" aria-expanded={sheet === "track"} aria-label="beat. its wave, loop and tempo" className="app-tool app-beat-btn" onClick={() => (sheet === "track" ? setSheet("write") : openAt("track", "top"))}>beat.</button>}
             {addBeat && <button type="button" aria-label="add beat. your own audio file" className="app-tool app-add-beat" onClick={() => startBeatRef.current?.click()}>add beat.</button>}
-            <button type="button" disabled={listening} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" className="app-tool app-add-part" onMouseDown={(e) => e.preventDefault()} onClick={() => (setQuick(null), setMarking(!marking))}>add part.</button>
+            <button type="button" disabled={listening} aria-expanded={marking} aria-label="add part. verse, chorus, bridge or instrumental" className="app-tool app-add-part" onMouseDown={(e) => e.preventDefault()} onClick={() => (setQuick(null), setMarking(!marking))}>{!desk && timeBtn ? "part." : "add part."}</button>
             <button type="button" disabled={listening} aria-expanded={Boolean(quick) || rhymeOpen} aria-label="rhyme. words that go with the one you're on, or the one you highlight" className="app-tool app-rhyme-now" onMouseDown={(e) => e.preventDefault()} onClick={quickRhyme}>rhyme.</button>
+            {timeBtn && <button type="button" disabled={listening} aria-label="time. tap each line along to the beat" className="app-tool app-time-btn" onClick={() => (setMarking(false), setQuick(null), setRhymeOpen(false), openPage("timing"))}>time.</button>}
             {trackUrl && (
               <button type="button" disabled={listening} aria-label={`${roundLabel} tap for ${round === "beat" ? "only this part" : round === "part" ? "no loop, once through" : "the whole beat"}`} className="app-tool app-round min-w-0 shrink truncate" onClick={() => turnRound(round === "beat" ? "part" : round === "part" ? "once" : "beat")}>{roundLabel}</button>
             )}
