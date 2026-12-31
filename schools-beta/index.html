@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>crumbs. for schools — music-making with no wrong notes</title>
+<meta name="description" content="crumbs. for schools: free browser music-making for classrooms and SEND settings. No accounts, no ads, nothing leaves the device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FFF6E9; --card:#FFFCF4; --ink:#201713; --on-colour:#201713;
+  --peach:#FFC9A3; --peach-deep:#E88B4D; --sun:#FFD526; --leaf:#3DBE7A;
+  --sky:#4AA8E0; --berry:#E05A7A; --grape:#8B7BD8;
+  --muted:#6B584C; --cell:#FFF1DC; --wash:rgba(255,201,163,.55);
+  --shadow:5px 5px 0 var(--ink); --shadow-sm:3px 3px 0 var(--ink);
+  --radius:24px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#241820; --card:#33232E; --ink:#FFF3E2; --muted:#D8BFA9;
+    --cell:#3D2A36; --wash:rgba(255,201,163,.28); --shadow:5px 5px 0 #12090F; --shadow-sm:3px 3px 0 #12090F; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *,*::before,*::after{animation:none!important;transition:none!important} }
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Nunito",system-ui,sans-serif;font-size:18px;line-height:1.5;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+h1,h2,h3,.display{font-family:"Fredoka","Nunito",sans-serif;font-weight:600;line-height:1.08;margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:4px solid var(--sky);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1060px;margin:0 auto;padding:16px 18px 60px}
+section{margin-top:56px;scroll-margin-top:20px}
+.kicker{font-weight:900;letter-spacing:.02em;color:var(--muted);margin:0 0 8px;font-size:15px}
+h2.big{font-size:clamp(34px,6vw,54px);letter-spacing:-.015em;max-width:16em}
+.lede{font-size:1.12em;font-weight:700;color:var(--muted);max-width:38em;margin:14px 0 0}
+.lede strong{color:var(--ink)}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px}
+.wordmark{font-family:"Fredoka",sans-serif;font-weight:700;font-size:34px;margin-right:auto;text-decoration:none;line-height:1}
+.wordmark .dot{color:var(--peach-deep)}
+.wordmark small{display:block;font-family:"Nunito",sans-serif;font-weight:900;font-size:14px;color:var(--muted);margin-top:3px}
+.chip{display:inline-flex;align-items:center;background:var(--card);border:3px solid var(--ink);border-radius:999px;
+  padding:8px 18px;min-height:48px;font-weight:900;text-decoration:none;box-shadow:var(--shadow-sm);
+  transition:transform .08s,box-shadow .08s}
+.chip:hover{background:var(--peach);color:var(--on-colour)}
+.chip:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.chip.sun{background:var(--sun);color:var(--on-colour)}
+.hero{margin-top:22px;background:var(--peach);color:var(--on-colour);border:3px solid var(--ink);border-radius:32px;
+  box-shadow:var(--shadow);padding:44px 28px 38px;text-align:center;overflow:hidden}
+.crumbs-row{display:flex;justify-content:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.crumb{width:62px;height:62px;animation:bounce .55s ease-in-out infinite alternate}
+.crumb:nth-child(2){animation-delay:.12s}.crumb:nth-child(3){animation-delay:.24s}
+.crumb:nth-child(4){animation-delay:.36s}.crumb:nth-child(5){animation-delay:.48s}
+@keyframes bounce{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-12px) rotate(2deg)}}
+.hero h1{font-size:clamp(46px,9.5vw,88px);letter-spacing:-.02em}
+.hero h1 .stop{color:#B4501F}
+.hero .sub{font-size:1.18em;font-weight:800;color:#5A3A24;max-width:34em;margin:16px auto 0}
+.hero-ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.bigbtn{display:inline-flex;align-items:center;gap:12px;border:3px solid var(--ink);border-radius:999px;background:var(--card);
+  color:var(--ink);padding:14px 30px;font-family:"Fredoka",sans-serif;font-size:23px;font-weight:600;text-decoration:none;
+  box-shadow:var(--shadow);min-height:64px;transition:transform .08s,box-shadow .08s}
+.bigbtn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.bigbtn.sun{background:var(--sun);color:var(--on-colour)}
+.hero-note{font-weight:900;margin:22px 0 0;color:#5A3A24}
+.hero-facts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.fact{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:6px 16px;font-weight:900;font-size:15px}
+.fact b{font-family:"Fredoka",sans-serif;font-size:19px}
+.pads{margin-top:26px;background:var(--card);border:3px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+.pads h3{font-size:30px}
+.pads p{color:var(--muted);font-weight:700;margin:8px 0 18px;max-width:36em}
+.padrow{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.pad{border:3px solid var(--ink);border-radius:20px;min-height:104px;box-shadow:var(--shadow-sm);color:var(--on-colour);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 4px;
+  transition:transform .07s,box-shadow .07s}
+.pad svg{width:40px;height:40px}
+.pad .pname{font-family:"Fredoka",sans-serif;font-weight:700;font-size:20px}
+.pad:active,.pad.hit{transform:translate(3px,3px) scale(.97);box-shadow:0 0 0 var(--ink)}
+@media(max-width:560px){.pad{min-height:88px}.pad svg{width:30px;height:30px}.pad .pname{font-size:16px}}
+.doors{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:16px;margin-top:26px}
+@media(max-width:820px){.doors{grid-template-columns:1fr}}
+.door{border:3px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;color:var(--on-colour);text-decoration:none;display:block}
+.door svg.art{width:100%;height:auto;display:block;margin-bottom:14px}
+.door .dname{font-family:"Fredoka",sans-serif;font-size:32px;font-weight:700;display:block;line-height:1.05}
+.door .ddesc{font-weight:800;display:block;margin-top:8px}
+.door .dtag{display:inline-block;margin-top:14px;background:var(--card);color:var(--ink);border:3px solid var(--ink);
+  border-radius:999px;padding:4px 14px;font-weight:900;font-size:14px}
+.door.sunny{background:var(--sun)} .door.peachy{background:var(--peach)} .door.skyy{background:var(--sky)}
+.flow{margin-top:26px;background:var(--card);border:3px solid var(--ink);border-radius:32px;box-shadow:var(--shadow);overflow:hidden}
+.flow-stage{display:grid;grid-template-columns:1.15fr 1fr;min-height:380px}
+@media(max-width:820px){.flow-stage{grid-template-columns:1fr}}
+.flow-art{display:grid;place-items:center;padding:28px;transition:background .25s}
+.flow-art svg{width:min(440px,100%);height:auto}
+.flow-copy{padding:32px 30px;display:flex;flex-direction:column;justify-content:center}
+.flow-copy .stepno{font-weight:900;color:var(--muted);margin:0 0 6px}
+.flow-copy h3{font-size:clamp(28px,4.5vw,40px)}
+.flow-copy p{font-weight:700;color:var(--muted);margin:12px 0 0;font-size:1.05em}
+.flow-copy p strong{color:var(--ink)}
+.flow-nav{display:flex;align-items:center;gap:12px;padding:16px 20px;border-top:3px solid var(--ink);flex-wrap:wrap}
+.flow-dots{display:flex;gap:8px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+.fdot{width:48px;height:48px;border-radius:50%;border:3px solid var(--ink);background:var(--cell);color:var(--ink);
+  font-family:"Fredoka",sans-serif;font-weight:700;font-size:18px;box-shadow:var(--shadow-sm);
+  transition:transform .08s,box-shadow .08s}
+.fdot[aria-current="true"]{background:var(--sun);color:var(--on-colour);transform:scale(1.12)}
+.fdot:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.navbtn{border:3px solid var(--ink);border-radius:999px;background:var(--peach);color:var(--on-colour);
+  font-family:"Fredoka",sans-serif;font-weight:600;font-size:20px;padding:10px 26px;min-height:56px;box-shadow:var(--shadow-sm)}
+.navbtn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.navbtn[disabled]{opacity:.4;cursor:default}
+.flow-note{font-weight:800;color:var(--muted);margin:14px 4px 0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+@media(max-width:820px){.steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.steps{grid-template-columns:1fr}}
+.stepcard{background:var(--card);border:3px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.stepcard svg{width:100%;height:auto;display:block;margin-bottom:12px}
+.stepcard .sno{font-family:"Fredoka",sans-serif;font-weight:700;font-size:17px;color:var(--muted)}
+.stepcard h3{font-size:25px;margin:2px 0 6px}
+.stepcard p{margin:0;font-weight:700;color:var(--muted)}
+.playgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+@media(max-width:900px){.playgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.playgrid{grid-template-columns:1fr}}
+.playcard{border:3px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px;color:var(--on-colour)}
+.playcard svg{width:64px;height:64px;display:block;margin-bottom:8px}
+.playcard h3{font-size:23px}
+.playcard p{margin:5px 0 0;font-weight:800;font-size:.95em}
+.c-sun{background:var(--sun)} .c-leaf{background:var(--leaf)} .c-sky{background:var(--sky)}
+.c-berry{background:var(--berry)} .c-grape{background:var(--grape)} .c-peach{background:var(--peach)}
+.access{margin-top:26px;display:grid;grid-template-columns:1fr 1.1fr;gap:16px;align-items:stretch}
+@media(max-width:820px){.access{grid-template-columns:1fr}}
+.access-copy{background:var(--card);border:3px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+.access-copy h3{font-size:30px;margin-bottom:10px}
+.access-copy p{font-weight:700;color:var(--muted);margin:0 0 12px}
+.access-copy p strong{color:var(--ink)}
+.modebtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.modebtn{border:3px solid var(--ink);border-radius:999px;background:var(--cell);color:var(--ink);font-weight:900;
+  padding:10px 20px;min-height:52px;box-shadow:var(--shadow-sm)}
+.modebtn[aria-pressed="true"]{background:var(--peach);color:var(--on-colour)}
+.modebtn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.demo{border:3px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px;background:var(--peach);color:var(--on-colour);
+  display:flex;flex-direction:column;justify-content:center;transition:background .2s}
+.demo .demo-label{font-weight:900;margin:0 0 14px}
+.demo-pads{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.demo-pad{border:3px solid var(--ink);border-radius:18px;min-height:92px;display:grid;place-items:center;box-shadow:var(--shadow-sm)}
+.demo-pad svg{width:44px;height:44px}
+.demo.big .demo-pad{min-height:150px}.demo.big .demo-pad svg{width:72px;height:72px}
+.demo.big .demo-label{font-size:1.3em}
+.demo.calm{background:var(--cell)}
+.demo.calm .demo-pad{box-shadow:none}
+.demo.contrast{background:#000;color:#fff;border-color:#fff;box-shadow:5px 5px 0 #000}
+.demo.contrast .demo-pad{border-color:#fff;box-shadow:none}
+.demo-note{font-weight:800;margin:16px 0 0;min-height:1.5em}
+.safe{margin-top:26px;background:#201713;color:#FFF3E2;border:3px solid #201713;border-radius:32px;box-shadow:var(--shadow);padding:34px 30px}
+@media (prefers-color-scheme: dark){ .safe{background:#12090F;border-color:#FFF3E2} }
+.safe h3{font-size:clamp(30px,5vw,44px)}
+.safe .sub{font-weight:800;color:#D8BFA9;max-width:38em;margin:12px 0 24px}
+.safe-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:900px){.safe-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.safe-grid{grid-template-columns:1fr}}
+.safe-item{border:3px solid #FFF3E2;border-radius:20px;padding:18px}
+.safe-item svg{width:48px;height:48px;display:block;margin-bottom:10px}
+.safe-item h4{font-family:"Fredoka",sans-serif;font-size:22px;font-weight:600;margin:0 0 6px}
+.safe-item p{margin:0;font-weight:700;color:#E8D9C4;font-size:.97em}
+.safe-item p strong{color:#FFD526}
+.safe .fine{font-weight:700;color:#D8BFA9;margin:22px 0 0;font-size:.95em;max-width:52em}
+.lesson{margin-top:26px;display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:3px solid var(--ink);
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);background:var(--card)}
+@media(max-width:900px){.lesson{grid-template-columns:1fr}}
+.lslot{padding:20px;border-right:3px solid var(--ink)}
+.lslot:last-child{border-right:0}
+@media(max-width:900px){.lslot{border-right:0;border-bottom:3px solid var(--ink)}.lslot:last-child{border-bottom:0}}
+.lslot .ltime{font-family:"Fredoka",sans-serif;font-weight:700;font-size:19px;display:inline-block;border:3px solid var(--ink);
+  border-radius:999px;padding:2px 14px;color:var(--on-colour);margin-bottom:10px}
+.lslot h3{font-size:23px;margin-bottom:5px}
+.lslot p{margin:0;font-weight:700;color:var(--muted);font-size:.97em}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+@media(max-width:820px){.twocol{grid-template-columns:1fr}}
+.panel{background:var(--card);border:3px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+.panel h3{font-size:29px;margin-bottom:10px}
+.panel p{font-weight:700;color:var(--muted);margin:0 0 12px}
+.panel p strong{color:var(--ink)}
+.panel ul{margin:0;padding:0;list-style:none}
+.panel li{font-weight:800;padding:9px 0 9px 34px;position:relative;border-top:3px dashed var(--wash)}
+.panel li:first-child{border-top:0}
+.panel li::before{content:"";position:absolute;left:2px;top:14px;width:16px;height:16px;border:3px solid var(--ink);border-radius:50%;background:var(--sun)}
+.panel li:nth-child(2)::before{background:var(--leaf);border-radius:4px}
+.panel li:nth-child(3)::before{background:var(--sky)}
+.panel li:nth-child(4)::before{background:var(--berry);border-radius:4px;transform:rotate(45deg)}
+.panel li:nth-child(5)::before{background:var(--grape)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+@media(max-width:820px){.stats{grid-template-columns:1fr}}
+.stat{border:3px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;color:var(--on-colour)}
+.stat .num{font-family:"Fredoka",sans-serif;font-weight:700;font-size:56px;line-height:1;display:block}
+.stat p{font-weight:800;margin:10px 0 0}
+.stat .src{font-weight:900;font-size:14px;opacity:.75;display:block;margin-top:10px}
+.faq{margin-top:26px;display:grid;gap:12px}
+.faq details{background:var(--card);border:3px solid var(--ink);border-radius:20px;box-shadow:var(--shadow-sm);padding:4px 22px}
+.faq summary{font-family:"Fredoka",sans-serif;font-weight:600;font-size:22px;padding:16px 0;cursor:pointer;min-height:48px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";float:right;font-size:28px;line-height:1;color:var(--peach-deep)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{font-weight:700;color:var(--muted);margin:0 0 18px;max-width:46em}
+.faq details p strong{color:var(--ink)}
+.pilot{margin-top:56px;background:var(--sun);color:var(--on-colour);border:3px solid var(--ink);border-radius:32px;
+  box-shadow:var(--shadow);padding:40px 30px;text-align:center}
+.pilot h2{font-size:clamp(34px,6vw,54px)}
+.pilot p{font-weight:800;color:#5A4A00;max-width:38em;margin:14px auto 0;font-size:1.08em}
+.pilot .hero-ctas{margin-top:26px}
+footer{margin-top:44px;border-top:3px dashed var(--wash);padding-top:24px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+footer .fmark{font-family:"Fredoka",sans-serif;font-weight:700;font-size:26px;margin-right:auto}
+footer .fmark .dot{color:var(--peach-deep)}
+footer p{width:100%;font-weight:700;color:var(--muted);margin:6px 0 0;font-size:.95em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <a class="wordmark" href="#top">crumbs<span class="dot">.</span><small>for schools &amp; teachers</small></a>
+    <a class="chip" href="#in-class">in class</a>
+    <a class="chip" href="#just-play">just play</a>
+    <a class="chip" href="#safeguarding">safeguarding</a>
+    <a class="chip sun" href="#pilot">join the pilot</a>
+  </header>
+
+  <div class="hero" id="top">
+    <div class="crumbs-row" aria-hidden="true">
+      <svg class="crumb" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#FFD526" stroke="#201713" stroke-width="4"/><circle cx="24" cy="28" r="3.5" fill="#201713"/><circle cx="40" cy="28" r="3.5" fill="#201713"/><path d="M22 40 Q32 48 42 40" fill="none" stroke="#201713" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg class="crumb" viewBox="0 0 64 64"><path d="M32 8 L56 52 L8 52 Z" fill="#3DBE7A" stroke="#201713" stroke-width="4" stroke-linejoin="round"/><circle cx="27" cy="38" r="3.5" fill="#201713"/><circle cx="38" cy="38" r="3.5" fill="#201713"/><path d="M26 46 Q32 51 39 46" fill="none" stroke="#201713" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg class="crumb" viewBox="0 0 64 64"><rect x="9" y="9" width="46" height="46" rx="10" fill="#4AA8E0" stroke="#201713" stroke-width="4"/><circle cx="24" cy="28" r="3.5" fill="#201713"/><circle cx="40" cy="28" r="3.5" fill="#201713"/><path d="M22 40 Q32 48 42 40" fill="none" stroke="#201713" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg class="crumb" viewBox="0 0 64 64"><path d="M32 6 L56 32 L32 58 L8 32 Z" fill="#E05A7A" stroke="#201713" stroke-width="4" stroke-linejoin="round"/><circle cx="25" cy="29" r="3.5" fill="#201713"/><circle cx="39" cy="29" r="3.5" fill="#201713"/><path d="M24 39 Q32 46 40 39" fill="none" stroke="#201713" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg class="crumb" viewBox="0 0 64 64"><path d="M32 6 L39 24 L58 25 L43 37 L48 56 L32 45 L16 56 L21 37 L6 25 L25 24 Z" fill="#8B7BD8" stroke="#201713" stroke-width="4" stroke-linejoin="round"/><circle cx="26" cy="31" r="3.2" fill="#201713"/><circle cx="38" cy="31" r="3.2" fill="#201713"/><path d="M25 39 Q32 45 39 39" fill="none" stroke="#201713" stroke-width="4" stroke-linecap="round"/></svg>
+    </div>
+    <h1>music-making with<br>no wrong notes<span class="stop">.</span></h1>
+    <p class="sub">Give a child an instrument with no wrong notes and something changes. They stop worrying about getting it wrong and start choosing what to play. crumbs. is free, runs in a browser, and needs no account — the schools version is being built now, with a pilot planned for January and February 2027, for classrooms, SEND settings, libraries and community groups.</p>
+    <div class="hero-ctas">
+      <a class="bigbtn sun" href="#in-class">see it in class ↓</a>
+      <a class="bigbtn" href="#try">try the pads</a>
+    </div>
+    <div class="hero-facts">
+      <span class="fact"><b>0</b> accounts or logins</span>
+      <span class="fact"><b>0</b> adverts, chat or purchases</span>
+      <span class="fact"><b>5</b> notes, none of them wrong</span>
+      <span class="fact"><b>3 min</b> from whiteboard to whole class playing</span>
+    </div>
+    <p class="hero-note">No pupil data is collected or uploaded. Ever.</p>
+  </div>
+
+  <div class="pads" id="try">
+    <h3>tap a pad. it fits.</h3>
+    <p>Every crumb is locked to one key — five notes, C D E G A — so the notes always fit together. This is the whole idea in five pads. Sound on, tap in any order, nothing sounds wrong. Each pitch is a colour <em>and</em> a shape <em>and</em> a name, so pitch is never colour alone.</p>
+    <div class="padrow" id="padrow"></div>
+  </div>
+
+  <section aria-labelledby="doors-h">
+    <p class="kicker">two doors for pupils, one for you</p>
+    <h2 class="big" id="doors-h">where pupils start.</h2>
+    <div class="doors">
+      <a class="door sunny" href="#make-a-song">
+        <svg class="art" viewBox="0 0 320 150" aria-hidden="true">
+          <rect x="8" y="14" width="304" height="122" rx="18" fill="#FFFCF4" stroke="#201713" stroke-width="4"/>
+          <g stroke="#201713" stroke-width="3">
+            <rect x="28" y="34" width="34" height="34" rx="9" fill="#FFD526"/><rect x="72" y="34" width="34" height="34" rx="9" fill="#FFF1DC"/>
+            <rect x="116" y="34" width="34" height="34" rx="9" fill="#3DBE7A"/><rect x="160" y="34" width="34" height="34" rx="9" fill="#FFF1DC"/>
+            <rect x="204" y="34" width="34" height="34" rx="9" fill="#4AA8E0"/><rect x="248" y="34" width="34" height="34" rx="9" fill="#FFF1DC"/>
+            <rect x="28" y="80" width="34" height="34" rx="9" fill="#FFF1DC"/><rect x="72" y="80" width="34" height="34" rx="9" fill="#E05A7A"/>
+            <rect x="116" y="80" width="34" height="34" rx="9" fill="#FFF1DC"/><rect x="160" y="80" width="34" height="34" rx="9" fill="#8B7BD8"/>
+            <rect x="204" y="80" width="34" height="34" rx="9" fill="#FFF1DC"/><rect x="248" y="80" width="34" height="34" rx="9" fill="#FFD526"/>
+          </g>
+        </svg>
+        <span class="dname">make a song.</span>
+        <span class="ddesc">The hero. Six short steps, start to finished — a real piece of their own inside one lesson, and a certificate at the end.</span>
+        <span class="dtag">the main event</span>
+      </a>
+      <a class="door peachy" href="#just-play">
+        <svg class="art" viewBox="0 0 320 150" aria-hidden="true">
+          <circle cx="160" cy="75" r="58" fill="#FFFCF4" stroke="#201713" stroke-width="4"/>
+          <circle cx="138" cy="62" r="7" fill="#201713"/><circle cx="182" cy="62" r="7" fill="#201713"/>
+          <ellipse cx="160" cy="96" rx="16" ry="12" fill="#E05A7A" stroke="#201713" stroke-width="4"/>
+          <circle cx="52" cy="46" r="20" fill="#FFD526" stroke="#201713" stroke-width="4"/>
+          <path d="M268 26 L292 66 L244 66 Z" fill="#3DBE7A" stroke="#201713" stroke-width="4" stroke-linejoin="round"/>
+          <rect x="34" y="104" width="36" height="36" rx="9" fill="#4AA8E0" stroke="#201713" stroke-width="4"/>
+          <path d="M262 86 L286 110 L262 134 L238 110 Z" fill="#8B7BD8" stroke="#201713" stroke-width="4" stroke-linejoin="round"/>
+        </svg>
+        <span class="dname">just play.</span>
+        <span class="ddesc">SEND-first. Eight activities with no goal, no score and no timer — face drums, sound colours and more. No reading needed.</span>
+        <span class="dtag">no wrong answer</span>
+      </a>
+      <a class="door skyy" href="#in-class">
+        <svg class="art" viewBox="0 0 320 150" aria-hidden="true">
+          <rect x="70" y="12" width="180" height="112" rx="14" fill="#FFFCF4" stroke="#201713" stroke-width="4"/>
+          <g fill="#201713">
+            <rect x="92" y="30" width="34" height="34"/><rect x="100" y="38" width="18" height="18" fill="#FFFCF4"/><rect x="106" y="44" width="6" height="6"/>
+            <rect x="194" y="30" width="34" height="34"/><rect x="202" y="38" width="18" height="18" fill="#FFFCF4"/><rect x="208" y="44" width="6" height="6"/>
+            <rect x="92" y="82" width="34" height="34"/><rect x="100" y="90" width="18" height="18" fill="#FFFCF4"/><rect x="106" y="96" width="6" height="6"/>
+            <rect x="140" y="34" width="12" height="12"/><rect x="164" y="46" width="12" height="12"/><rect x="140" y="70" width="12" height="12"/>
+            <rect x="196" y="82" width="12" height="12"/><rect x="216" y="100" width="12" height="12"/><rect x="164" y="94" width="12" height="12"/>
+          </g>
+          <path d="M120 140 L200 140" stroke="#201713" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <span class="dname">for teachers.</span>
+        <span class="ddesc">One QR code or class code on the whiteboard and the whole class is in. No logins to hand out, no names to type.</span>
+        <span class="dtag">setup in minutes</span>
+      </a>
+    </div>
+  </section>
+
+  <section id="in-class" aria-labelledby="flow-h">
+    <p class="kicker">the illustrated workflow</p>
+    <h2 class="big" id="flow-h">from your whiteboard to every desk, in about three minutes.</h2>
+    <p class="lede">No instruments to tune, share out or pack away. No accounts to create the night before. <strong>Tap through the six steps</strong> — this is the whole setup, start to finish.</p>
+    <div class="flow">
+      <div class="flow-stage">
+        <div class="flow-art" id="flowArt"></div>
+        <div class="flow-copy">
+          <p class="stepno" id="flowStepNo"></p>
+          <h3 id="flowTitle"></h3>
+          <p id="flowText"></p>
+        </div>
+      </div>
+      <div class="flow-nav">
+        <button class="navbtn" id="flowPrev" type="button">← back</button>
+        <div class="flow-dots" id="flowDots" role="group" aria-label="Workflow steps"></div>
+        <button class="navbtn" id="flowNext" type="button">next →</button>
+      </div>
+    </div>
+    <p class="flow-note">The QR code and class code above are examples. Yours is made fresh for your class, and you stay in control of it.</p>
+  </section>
+
+  <section id="make-a-song" aria-labelledby="song-h">
+    <p class="kicker">make a song. — the hero</p>
+    <h2 class="big" id="song-h">six steps, start to finished.</h2>
+    <p class="lede">A starter groove is already loaded — a blank grid is the enemy. Underneath, the chords, bass and beat are composed to fit whatever the child taps, so the first thing they make already sounds like music. <strong>One button moves them on: that'll do.</strong> Steps can be skipped, and their own sounds are welcome at every stage.</p>
+    <div class="steps" id="songSteps"></div>
+  </section>
+
+  <section id="just-play" aria-labelledby="play-h">
+    <p class="kicker">just play. — SEND-first</p>
+    <h2 class="big" id="play-h">no goal. no score. no timer.</h2>
+    <p class="lede">Eight activities that work without reading, grip or musical knowledge. Face drums and sound colours come first because they need no reading and have no wrong answer: <strong>tap a face, hear the drum; tap a colour, hear its note.</strong> Calm by design — crumbs. starts quiet and never shouts.</p>
+    <div class="playgrid" id="playGrid"></div>
+    <div class="access">
+      <div class="access-copy">
+        <h3>access is a mode, not a separate app.</h3>
+        <p><strong>Big, Calm, Switch-scan, Dwell and High-contrast</strong> are being built to live in settings and work in every activity, not just some of them — that's the pilot promise, tested with disabled musicians. Main play targets are at least 64px where it matters.</p>
+        <p>Touch, keyboard, switches, eye gaze and face control all play the same instruments. One-switch scanning uses Space and Enter, which most switch interfaces already send.</p>
+        <p>Try the modes on the panel — this is what changes for the pupil.</p>
+        <div class="modebtns" role="group" aria-label="Preview an access mode">
+          <button class="modebtn" type="button" data-mode="standard" aria-pressed="true">standard</button>
+          <button class="modebtn" type="button" data-mode="big" aria-pressed="false">big</button>
+          <button class="modebtn" type="button" data-mode="calm" aria-pressed="false">calm</button>
+          <button class="modebtn" type="button" data-mode="contrast" aria-pressed="false">high contrast</button>
+        </div>
+      </div>
+      <div class="demo" id="demoPanel">
+        <p class="demo-label" id="demoLabel">tap a shape. hear its note.</p>
+        <div class="demo-pads">
+          <div class="demo-pad" style="background:#FFD526"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#FFFCF4" stroke="#201713" stroke-width="4"/></svg></div>
+          <div class="demo-pad" style="background:#3DBE7A"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 L54 50 L10 50 Z" fill="#FFFCF4" stroke="#201713" stroke-width="4" stroke-linejoin="round"/></svg></div>
+          <div class="demo-pad" style="background:#4AA8E0"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="11" y="11" width="42" height="42" rx="9" fill="#FFFCF4" stroke="#201713" stroke-width="4"/></svg></div>
+        </div>
+        <p class="demo-note" id="demoNote">Standard targets, gentle colour, sound starts quiet.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="safeguarding" aria-labelledby="safe-h">
+    <p class="kicker">safeguarding &amp; privacy</p>
+    <h2 class="big" id="safe-h">no pupil data leaves the device.</h2>
+    <div class="safe">
+      <h3>built so there's nothing to hand over.</h3>
+      <p class="sub">The shortest safeguarding statement is an empty one: no pupil data is collected, so no pupil work sits on a server. Here is exactly what that means in the classroom.</p>
+      <div class="safe-grid">
+        <div class="safe-item">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="22" r="12" fill="none" stroke="#FFD526" stroke-width="5"/><path d="M12 54 Q32 36 52 54" fill="none" stroke="#FFD526" stroke-width="5" stroke-linecap="round"/><path d="M10 10 L54 54" stroke="#E05A7A" stroke-width="6" stroke-linecap="round"/></svg>
+          <h4>no accounts, no names</h4>
+          <p>There is <strong>nothing to sign up for</strong> and no pupil data is collected. Pupils start straight away — no logins, no passwords on sticky notes.</p>
+        </div>
+        <div class="safe-item">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="36" rx="8" fill="none" stroke="#FFD526" stroke-width="5"/><path d="M10 16 L54 48 M54 16 L10 48" stroke="#E05A7A" stroke-width="6" stroke-linecap="round"/></svg>
+          <h4>no pupil export</h4>
+          <p>Pupil screens have <strong>no video, no file, no MIDI and no download export</strong> — and no links leading pupils elsewhere. Video invites faces, uniforms and location data, so it simply isn't there.</p>
+        </div>
+        <div class="safe-item">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="18" width="36" height="28" rx="8" fill="none" stroke="#FFD526" stroke-width="5"/><path d="M44 28 L58 20 L58 44 L44 36" fill="none" stroke="#FFD526" stroke-width="5" stroke-linejoin="round"/><circle cx="26" cy="32" r="7" fill="#4AA8E0"/></svg>
+          <h4>camera &amp; mic stay on-device</h4>
+          <p>Face drums and voice activities ask permission first, run <strong>entirely on the device</strong>, record nothing and send nothing. The camera stops the moment the pupil leaves the activity.</p>
+        </div>
+        <div class="safe-item">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="20" height="20" fill="#FFD526"/><rect x="16" y="16" width="8" height="8" fill="#201713"/><rect x="38" y="12" width="10" height="10" fill="#FFF3E2"/><rect x="12" y="38" width="10" height="10" fill="#FFF3E2"/><rect x="34" y="34" width="20" height="20" fill="#FFD526"/><rect x="40" y="40" width="8" height="8" fill="#201713"/></svg>
+          <h4>teacher-controlled way in</h4>
+          <p>The only way in is <strong>your QR code or class code</strong>, shown by you, when you choose. If you choose to share a song, it travels as a short code containing only music — never names, and only when the teacher decides.</p>
+        </div>
+        <div class="safe-item">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 26 L26 26 L40 14 L40 50 L26 38 L14 38 Z" fill="#FFD526"/><path d="M48 24 Q54 32 48 40" fill="none" stroke="#FFF3E2" stroke-width="5" stroke-linecap="round"/></svg>
+          <h4>quiet by default</h4>
+          <p>crumbs. <strong>starts quiet, caps its master level</strong> and limits peaks. A web page can't know headphone loudness, so grown-ups check the volume first — there's a maximum volume setting too.</p>
+        </div>
+        <div class="safe-item">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="none" stroke="#FFD526" stroke-width="5"/><path d="M20 20 L44 44" stroke="#E05A7A" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="32" r="4" fill="#FFF3E2"/></svg>
+          <h4>no ads, chat or purchases</h4>
+          <p>No adverts, no chat, no gallery, no trackers, no in-app purchases. <strong>Nothing to moderate</strong>, because there's nowhere for anything to be posted.</p>
+        </div>
+      </div>
+      <p class="fine">Plainly: this page is design guidance, not legal advice. Your school still does its own DPIA and filtering review, as with any tool. Schools that want no camera at all can simply stay in make a song. and the touch-based just play. activities — a no-camera touch pad plays the same notes as face drums.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="curr-h">
+    <p class="kicker">curriculum, honestly</p>
+    <h2 class="big" id="curr-h">a supplement, not a scheme.</h2>
+    <p class="lede">crumbs. sits <strong>alongside</strong> your music scheme, not instead of it. It is strongest in primary and SEND settings, where the first five minutes of music — choosing a sound, listening back, finishing something of your own — are the whole point. It does not claim to cover a curriculum, and it isn't a route to KS3 or GCSE work. What it does is remove the moment a child plays a wrong note, hears it, and decides music is for other people.</p>
+    <div class="lesson" aria-label="A 45 minute lesson">
+      <div class="lslot"><span class="ltime" style="background:var(--sun)">0–5</span><h3>listen.</h3><p>Talk about sounds everyone already knows. What would you play, if nothing could sound wrong?</p></div>
+      <div class="lslot"><span class="ltime" style="background:var(--peach)">5–15</span><h3>just play.</h3><p>Sound colours and face drums. Cause and effect, no instructions to read, everyone making sound.</p></div>
+      <div class="lslot"><span class="ltime" style="background:var(--leaf)">15–25</span><h3>play together.</h3><p>Soft chords and one-note band — large keys that always sound right together, as a whole class.</p></div>
+      <div class="lslot"><span class="ltime" style="background:var(--sky)">25–40</span><h3>make a song.</h3><p>Each pupil works through the six steps and finishes a piece of their own.</p></div>
+      <div class="lslot"><span class="ltime" style="background:var(--berry)">40–45</span><h3>playing together.</h3><p>Songs played aloud in the room, certificates handed out. Nothing uploaded, nothing to pack away.</p></div>
+    </div>
+    <div class="twocol">
+      <div class="panel">
+        <h3>what you need.</h3>
+        <ul>
+          <li>Chromebooks, iPads or older laptops — it runs in the browser, nothing to install</li>
+          <li>Headphones, checked gentle by a grown-up first</li>
+          <li>A whiteboard or screen for your QR code or class code</li>
+          <li>Works offline once loaded, so patchy wifi won't stop the lesson</li>
+          <li>No musical training — large buttons and plain words carry it</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>what teachers get in the pilot.</h3>
+        <ul>
+          <li>Lesson plans and printable worksheets, so a session runs without Dan in the room</li>
+          <li>A clear safeguarding statement for your DSL and your DPIA</li>
+          <li>Certificates — <strong>playing together.</strong> — for finished songs</li>
+          <li>Access modes in every activity: big, calm, switch-scan, dwell, high-contrast</li>
+          <li>Workshops for schools, libraries and community groups, at a day rate</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="ev-h">
+    <p class="kicker">why access comes first</p>
+    <h2 class="big" id="ev-h">the gap is real. the claims stay honest.</h2>
+    <p class="lede">For many disabled people, the problem is not talent. It is finding a suitable teacher or instrument, and being able to afford one. These figures describe that access gap — <strong>they are not evidence about crumbs. itself, and no therapeutic claims are made.</strong></p>
+    <div class="stats">
+      <div class="stat c-sun"><span class="num">52%</span><p>of disabled respondents had not found a teacher who met their needs.</p><span class="src">youth music, reshape music, 2020</span></div>
+      <div class="stat c-peach"><span class="num">25% · 67%</span><p>only 25% knew where to find an adapted instrument, and 67% said cost was a severe barrier.</p><span class="src">youth music, reshape music, 2020</span></div>
+      <div class="stat c-sky"><span class="num">2 of 83</span><p>accessible instruments in a systematic review were touchscreen-based. Touchscreens were almost entirely missing.</p><span class="src">frid, 2019 — multimodal technologies and interaction</span></div>
+    </div>
+    <p class="flow-note">The accessibility features are being built now, with co-design by disabled musicians and a school pilot to follow. The findings will be published either way — good or bad.</p>
+  </section>
+
+  <section aria-labelledby="faq-h">
+    <p class="kicker">teachers ask</p>
+    <h2 class="big" id="faq-h">the questions every school asks first.</h2>
+    <div class="faq">
+      <details>
+        <summary>What data do you collect about our pupils?</summary>
+        <p><strong>None.</strong> No accounts, no names, no uploads, no trackers. Sounds and songs stay on the device, and a song travels only as a short code containing music — which is why codes must never carry names. Your school still runs its own DPIA and filtering review, as with any tool.</p>
+      </details>
+      <details>
+        <summary>I'm not a musician. Can I still run this?</summary>
+        <p>Yes — that's the point. The five notes can't clash, a starter groove is already loaded, and one button moves each pupil on. Large buttons and plain words mean the teacher doesn't need to be a musician, and lesson plans come with the teacher materials.</p>
+      </details>
+      <details>
+        <summary>What does it cost?</summary>
+        <p><strong>The core activities are free, and stay free.</strong> A schools licence covers support, teaching materials and updates; workshops are charged at a day rate. Schools pay for help and materials, never for basic access. No subscription, no paywalled export, no accounts, no ads.</p>
+      </details>
+      <details>
+        <summary>Our policy says no cameras. Is that a problem?</summary>
+        <p>No. Face drums ask permission, process everything on the device, record nothing and stop when the pupil leaves — but a school that wants no camera at all can simply stay in make a song. and the touch-based just play. activities. A no-camera touch pad plays the same notes.</p>
+      </details>
+      <details>
+        <summary>Can pupils take their songs home?</summary>
+        <p>On pupil screens there is deliberately <strong>no video, file, MIDI or download export, and no links out</strong>. What pupils take away is the finished song played aloud in class and their <strong>playing together.</strong> certificate. Sharing beyond the classroom stays a teacher decision, through your class code.</p>
+      </details>
+      <details>
+        <summary>Does it replace our music scheme?</summary>
+        <p>No, and it doesn't claim to. crumbs. is a supplement — strongest in primary and SEND settings — for composing, listening and performing with confidence. It sits alongside your scheme; it is not a scheme, and it isn't aimed at KS3 or GCSE.</p>
+      </details>
+      <details>
+        <summary>What hardware do we need?</summary>
+        <p>Chromebooks, iPads or older laptops with a browser, headphones, and a whiteboard for the QR code or class code. Nothing to install, and it works offline once loaded.</p>
+      </details>
+    </div>
+  </section>
+
+  <div class="pilot" id="pilot">
+    <h2>help prove it in a real classroom.</h2>
+    <p>The schools version and its accessibility features are being built now, with a pilot planned for January and February 2027. The pass mark is plain: a teacher who has never seen crumbs. gets a whole class making songs in under three minutes, with no logins and no names — and can answer “what data do you collect?” in one sentence.</p>
+    <p>If your school, SEND setting, library or community group wants in — or you just want to tell Dan what would stop you using it — write to him. Feedback from teachers shapes what gets built next.</p>
+    <div class="hero-ctas">
+      <a class="bigbtn" href="mailto:dan@massivecranes.com?subject=crumbs.%20for%20schools%20—%20pilot%20and%20feedback">email dan about the pilot</a>
+      <a class="bigbtn sun" href="#in-class">see the workflow again</a>
+    </div>
+  </div>
+
+  <footer>
+    <span class="fmark">crumbs<span class="dot">.</span> for schools</span>
+    <a class="chip" href="https://dancrane78.github.io/crumbs/">crumbs. for everyone ↗</a>
+    <a class="chip" href="https://dancrane78.github.io/stage/">dan crane — write, live, social media, instruments ↗</a>
+    <p>crumbs. is made by Dan Crane — London College of Music and Media graduate, twenty-five years making music, then ten years of product design in media. These links live here, on the teacher page, only: pupil screens have no links out. Free. No accounts. No ads. No pupil data collected or uploaded.</p>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var INK="#201713";
+  var NOTES=[
+    {name:"C",freq:261.63,colour:"#FFD526",shape:'<circle cx="32" cy="32" r="24" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4"/>'},
+    {name:"D",freq:293.66,colour:"#3DBE7A",shape:'<path d="M32 10 L54 50 L10 50 Z" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/>'},
+    {name:"E",freq:329.63,colour:"#4AA8E0",shape:'<rect x="11" y="11" width="42" height="42" rx="9" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4"/>'},
+    {name:"G",freq:392.00,colour:"#E05A7A",shape:'<path d="M32 8 L56 32 L32 56 L8 32 Z" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/>'},
+    {name:"A",freq:440.00,colour:"#8B7BD8",shape:'<path d="M32 8 L38 25 L56 26 L42 37 L47 54 L32 44 L17 54 L22 37 L8 26 L26 25 Z" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/>'}
+  ];
+  var actx=null;
+  function play(freq){
+    try{
+      if(!actx){ actx=new (window.AudioContext||window.webkitAudioContext)(); }
+      if(actx.state==="suspended"){ actx.resume(); }
+      var t=actx.currentTime;
+      var osc=actx.createOscillator(), osc2=actx.createOscillator(), g=actx.createGain();
+      osc.type="sine"; osc.frequency.value=freq;
+      osc2.type="triangle"; osc2.frequency.value=freq*2;
+      var g2=actx.createGain(); g2.gain.value=0.25;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.22,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+1.1);
+      osc.connect(g); osc2.connect(g2); g2.connect(g); g.connect(actx.destination);
+      osc.start(t); osc2.start(t); osc.stop(t+1.15); osc2.stop(t+1.15);
+    }catch(e){}
+  }
+  var padrow=document.getElementById("padrow");
+  NOTES.forEach(function(n){
+    var b=document.createElement("button");
+    b.type="button"; b.className="pad"; b.style.background=n.colour;
+    b.setAttribute("aria-label","Play note "+n.name);
+    b.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true">'+n.shape+'</svg><span class="pname">'+n.name+'</span>';
+    b.addEventListener("click",function(){
+      play(n.freq);
+      b.classList.add("hit"); setTimeout(function(){b.classList.remove("hit");},160);
+    });
+    padrow.appendChild(b);
+  });
+
+  function qrSVG(){
+    var cells="", seed=7;
+    function rnd(){ seed=(seed*31+17)%97; return seed/97; }
+    for(var y=0;y<9;y++){ for(var x=0;x<9;x++){
+      var corner=(x<3&&y<3)||(x>5&&y<3)||(x<3&&y>5);
+      if(!corner && rnd()>0.52){ cells+='<rect x="'+(20+x*24)+'" y="'+(20+y*24)+'" width="22" height="22" fill="'+INK+'"/>'; }
+    }}
+    function finder(fx,fy){ return '<rect x="'+fx+'" y="'+fy+'" width="70" height="70" fill="'+INK+'"/><rect x="'+(fx+12)+'" y="'+(fy+12)+'" width="46" height="46" fill="#FFFCF4"/><rect x="'+(fx+24)+'" y="'+(fy+24)+'" width="22" height="22" fill="'+INK+'"/>'; }
+    return '<svg viewBox="0 0 256 256" role="img" aria-label="Example QR code"><rect x="4" y="4" width="248" height="248" rx="20" fill="#FFFCF4" stroke="'+INK+'" stroke-width="5"/>'+cells+finder(20,20)+finder(166,20)+finder(20,166)+'</svg>';
+  }
+  var ART={
+    board:'<svg viewBox="0 0 440 300" role="img" aria-label="Teacher page on a whiteboard"><rect x="30" y="18" width="380" height="232" rx="18" fill="#FFFCF4" stroke="'+INK+'" stroke-width="5"/><text x="56" y="78" font-family="Fredoka,sans-serif" font-weight="700" font-size="42" fill="'+INK+'">crumbs.</text><circle cx="196" cy="66" r="7" fill="#E88B4D"/><text x="56" y="116" font-family="Nunito,sans-serif" font-weight="800" font-size="21" fill="#6B584C">for schools — teacher page</text><rect x="56" y="142" width="210" height="58" rx="29" fill="#FFD526" stroke="'+INK+'" stroke-width="4"/><text x="82" y="180" font-family="Fredoka,sans-serif" font-weight="600" font-size="26" fill="'+INK+'">start my class</text><circle cx="348" cy="170" r="34" fill="#FFC9A3" stroke="'+INK+'" stroke-width="4"/><circle cx="337" cy="162" r="4" fill="'+INK+'"/><circle cx="359" cy="162" r="4" fill="'+INK+'"/><path d="M336 180 Q348 189 360 180" fill="none" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/><path d="M170 282 L270 282" stroke="'+INK+'" stroke-width="7" stroke-linecap="round"/></svg>',
+    qr:'<div style="text-align:center"><div style="width:min(240px,70vw);margin:0 auto">'+qrSVG()+'</div><p style="font-family:Fredoka,sans-serif;font-weight:700;font-size:30px;margin:14px 0 0;color:'+INK+'">or type&nbsp; <span style="background:#FFFCF4;border:3px solid '+INK+';border-radius:14px;padding:2px 16px">PLUM-482</span></p></div>',
+    scan:'<svg viewBox="0 0 440 300" role="img" aria-label="Pupils scanning the code with tablets"><rect x="36" y="66" width="150" height="196" rx="18" fill="#4AA8E0" stroke="'+INK+'" stroke-width="5"/><rect x="54" y="88" width="114" height="132" rx="10" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4"/><circle cx="111" cy="140" r="26" fill="#FFD526" stroke="'+INK+'" stroke-width="4"/><circle cx="102" cy="134" r="3.5" fill="'+INK+'"/><circle cx="120" cy="134" r="3.5" fill="'+INK+'"/><path d="M100 150 Q111 158 122 150" fill="none" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/><rect x="254" y="66" width="150" height="196" rx="18" fill="#E05A7A" stroke="'+INK+'" stroke-width="5"/><rect x="272" y="88" width="114" height="132" rx="10" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4"/><path d="M329 108 L356 158 L302 158 Z" fill="#3DBE7A" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/><path d="M196 110 Q220 92 244 110 M196 140 Q220 122 244 140" fill="none" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/></svg>',
+    phones:'<svg viewBox="0 0 440 300" role="img" aria-label="Headphones on, first sound"><circle cx="220" cy="158" r="86" fill="#FFC9A3" stroke="'+INK+'" stroke-width="5"/><path d="M134 158 Q134 52 220 52 Q306 52 306 158" fill="none" stroke="'+INK+'" stroke-width="16" stroke-linecap="round"/><rect x="108" y="138" width="44" height="76" rx="20" fill="#FFD526" stroke="'+INK+'" stroke-width="5"/><rect x="288" y="138" width="44" height="76" rx="20" fill="#FFD526" stroke="'+INK+'" stroke-width="5"/><circle cx="190" cy="150" r="7" fill="'+INK+'"/><circle cx="250" cy="150" r="7" fill="'+INK+'"/><path d="M192 188 Q220 208 248 188" fill="none" stroke="'+INK+'" stroke-width="6" stroke-linecap="round"/><circle cx="72" cy="76" r="17" fill="#3DBE7A" stroke="'+INK+'" stroke-width="4"/><path d="M368 52 L390 92 L346 92 Z" fill="#8B7BD8" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/><rect x="52" y="216" width="34" height="34" rx="9" fill="#4AA8E0" stroke="'+INK+'" stroke-width="4"/><path d="M368 208 L392 232 L368 256 L344 232 Z" fill="#E05A7A" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/></svg>',
+    song:'<svg viewBox="0 0 440 300" role="img" aria-label="Making a song in six steps"><rect x="40" y="36" width="360" height="196" rx="20" fill="#FFFCF4" stroke="'+INK+'" stroke-width="5"/><g stroke="'+INK+'" stroke-width="3.5">'+
+      [0,1,2,3,4,5].map(function(r){ return [0,1,2,3,4,5,6,7].map(function(c){
+        var on=(r*3+c*2)%7<2, cols=["#FFD526","#3DBE7A","#4AA8E0","#E05A7A","#8B7BD8","#FFC9A3"];
+        return '<rect x="'+(64+c*40)+'" y="'+(58+r*27)+'" width="32" height="21" rx="7" fill="'+(on?cols[r]:"#FFF1DC")+'"/>';
+      }).join(""); }).join("")+
+      '</g><rect x="150" y="248" width="140" height="42" rx="21" fill="#FFD526" stroke="'+INK+'" stroke-width="4"/><text x="176" y="277" font-family="Fredoka,sans-serif" font-weight="600" font-size="23" fill="'+INK+'">that’ll do →</text></svg>',
+    cert:'<svg viewBox="0 0 440 300" role="img" aria-label="Playing together certificate"><rect x="60" y="34" width="320" height="220" rx="18" fill="#FFFCF4" stroke="'+INK+'" stroke-width="5"/><circle cx="110" cy="86" r="20" fill="#FFD526" stroke="'+INK+'" stroke-width="4"/><path d="M150 66 L172 104 L128 104 Z" fill="#3DBE7A" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/><rect x="192" y="66" width="38" height="38" rx="9" fill="#4AA8E0" stroke="'+INK+'" stroke-width="4"/><path d="M268 64 L290 86 L268 108 L246 86 Z" fill="#E05A7A" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/><path d="M322 64 L328 79 L344 80 L332 90 L336 106 L322 97 L308 106 L312 90 L300 80 L316 79 Z" fill="#8B7BD8" stroke="'+INK+'" stroke-width="3.5" stroke-linejoin="round"/><text x="220" y="160" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="36" fill="'+INK+'">playing together.</text><text x="220" y="196" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="19" fill="#6B584C">I made a song with no wrong notes</text><circle cx="220" cy="232" r="17" fill="#E88B4D" stroke="'+INK+'" stroke-width="4"/><text x="220" y="240" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" fill="#FFFCF4">c.</text></svg>'
+  };
+  var FLOW=[
+    {bg:"#FFC9A3",art:ART.board,title:"open the teacher page.",text:"On your whiteboard or laptop, open crumbs. for schools and tap <strong>start my class</strong>. That's the only setup there is — no accounts to create the night before, nothing to install."},
+    {bg:"#FFD526",art:ART.qr,title:"show the code.",text:"Your class gets a <strong>QR code and a short class code</strong>, made fresh for this lesson. Put it on the whiteboard. You decide when it's shown and when the lesson ends."},
+    {bg:"#BFE7FF",art:ART.scan,title:"pupils scan, or type the code.",text:"Chromebooks, iPads, older laptops — whatever the school already has. <strong>No logins, no names, no passwords.</strong> Pupils land straight on the two doors: make a song. or just play."},
+    {bg:"#FFC9A3",art:ART.phones,title:"headphones on. first sound.",text:"crumbs. <strong>starts quiet and never shouts</strong> — check headphone volume gently first. A starter groove is already loaded, so the first tap sounds like music, not a test."},
+    {bg:"#D9F2E4",art:ART.song,title:"make the song.",text:"Six short steps with one button to move on: <strong>that'll do.</strong> Or stay in just play. — face drums, sound colours, no goal and no timer. Access modes work in every activity."},
+    {bg:"#FFE3EC",art:ART.cert,title:"play it aloud. certificate.",text:"Finished songs are <strong>played aloud in the room</strong> and every pupil leaves with a <strong>playing together.</strong> certificate. Nothing is uploaded, exported or linked out — the song lived on the device, and so does the pride."}
+  ];
+  var fi=0;
+  var artEl=document.getElementById("flowArt"), noEl=document.getElementById("flowStepNo"),
+      titleEl=document.getElementById("flowTitle"), textEl=document.getElementById("flowText"),
+      prev=document.getElementById("flowPrev"), next=document.getElementById("flowNext"),
+      dots=document.getElementById("flowDots");
+  FLOW.forEach(function(s,i){
+    var d=document.createElement("button");
+    d.type="button"; d.className="fdot"; d.textContent=String(i+1);
+    d.setAttribute("aria-label","Step "+(i+1)+": "+s.title);
+    d.addEventListener("click",function(){ fi=i; renderFlow(); });
+    dots.appendChild(d);
+  });
+  function renderFlow(){
+    var s=FLOW[fi];
+    artEl.style.background=s.bg; artEl.innerHTML=s.art;
+    noEl.textContent="step "+(fi+1)+" of "+FLOW.length;
+    titleEl.textContent=s.title; textEl.innerHTML=s.text;
+    prev.disabled=fi===0;
+    next.textContent=fi===FLOW.length-1?"start again ↺":"next →";
+    Array.prototype.forEach.call(dots.children,function(d,i){
+      if(i===fi){ d.setAttribute("aria-current","true"); } else { d.removeAttribute("aria-current"); }
+    });
+  }
+  prev.addEventListener("click",function(){ if(fi>0){ fi--; renderFlow(); } });
+  next.addEventListener("click",function(){ fi=(fi+1)%FLOW.length; renderFlow(); });
+  renderFlow();
+
+  function miniGrid(rows){
+    var cols=["#FFD526","#3DBE7A","#4AA8E0","#E05A7A","#8B7BD8"];
+    var out='<svg viewBox="0 0 320 130" aria-hidden="true"><rect x="6" y="6" width="308" height="118" rx="16" fill="#FFF1DC" stroke="'+INK+'" stroke-width="4"/>';
+    for(var r=0;r<rows;r++){ for(var c=0;c<8;c++){
+      var on=(r*5+c*3)%6<2;
+      out+='<rect x="'+(24+c*35)+'" y="'+(20+r*(96/rows))+'" width="28" height="'+Math.max(14,(84/rows)-4)+'" rx="7" fill="'+(on?cols[r%5]:"#FFFCF4")+'" stroke="'+INK+'" stroke-width="3"/>';
+    }}
+    return out+'</svg>';
+  }
+  var SONG=[
+    {n:"01",t:"pick a place.",d:"Sunny, sleepy or rainy — a starter groove is already playing. Nobody faces a blank screen.",art:miniGrid(2)},
+    {n:"02",t:"the beat.",d:"Tap the drums in. Every hit lands in time, so the groove holds however they play.",art:miniGrid(3)},
+    {n:"03",t:"bass & chords.",d:"Low notes and chords that always go together, composed underneath to fit the beat.",art:miniGrid(3)},
+    {n:"04",t:"the tune.",d:"Five notes on a friendly grid — colour, shape and name for every pitch. No wrong notes to hit.",art:miniGrid(5)},
+    {n:"05",t:"make it yours.",d:"Swap sounds, change the speed, bring in their own recordings. Use mine, start from this, or surprise me.",art:miniGrid(4)},
+    {n:"06",t:"finished. certificate.",d:"The parts come together as one song, played aloud in class, with a printed playing together. certificate to take home.",art:'<svg viewBox="0 0 320 130" aria-hidden="true"><rect x="40" y="14" width="240" height="104" rx="14" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4"/><text x="160" y="62" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="25" fill="'+INK+'">playing together.</text><circle cx="160" cy="94" r="14" fill="#E88B4D" stroke="'+INK+'" stroke-width="3.5"/><text x="160" y="101" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="15" fill="#FFFCF4">c.</text></svg>'}
+  ];
+  document.getElementById("songSteps").innerHTML=SONG.map(function(s){
+    return '<div class="stepcard">'+s.art+'<span class="sno">'+s.n+'</span><h3>'+s.t+'</h3><p>'+s.d+'</p></div>';
+  }).join("");
+
+  var face='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4"/><circle cx="23" cy="27" r="3.5" fill="'+INK+'"/><circle cx="41" cy="27" r="3.5" fill="'+INK+'"/><ellipse cx="32" cy="42" rx="8" ry="6" fill="#E05A7A" stroke="'+INK+'" stroke-width="3.5"/></svg>';
+  var shapes='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="18" cy="20" r="12" fill="#FFD526" stroke="'+INK+'" stroke-width="4"/><path d="M46 8 L60 32 L32 32 Z" fill="#3DBE7A" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/><rect x="8" y="38" width="22" height="22" rx="6" fill="#4AA8E0" stroke="'+INK+'" stroke-width="4"/><path d="M46 38 L60 52 L46 62 L34 50 Z" fill="#8B7BD8" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/></svg>';
+  var tap='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="10" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4"/><circle cx="32" cy="32" r="20" fill="none" stroke="'+INK+'" stroke-width="4"/><circle cx="32" cy="32" r="29" fill="none" stroke="'+INK+'" stroke-width="3" stroke-dasharray="5 7"/></svg>';
+  var two='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="20" cy="32" r="15" fill="#FFD526" stroke="'+INK+'" stroke-width="4"/><rect x="36" y="17" width="24" height="30" rx="8" fill="#4AA8E0" stroke="'+INK+'" stroke-width="4"/></svg>';
+  var wave='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 32 Q17 12 28 32 Q39 52 50 32 Q55 22 60 32" fill="none" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/><circle cx="17" cy="20" r="5" fill="#FFFCF4" stroke="'+INK+'" stroke-width="3.5"/></svg>';
+  var note='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="46" r="12" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4"/><path d="M36 46 L36 12 Q48 16 54 10" fill="none" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/></svg>';
+  var book='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 14 Q20 6 8 10 L8 52 Q20 48 32 56 Q44 48 56 52 L56 10 Q44 6 32 14 Z" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/><path d="M32 14 L32 56" stroke="'+INK+'" stroke-width="4"/></svg>';
+  var move='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="12" r="8" fill="#FFFCF4" stroke="'+INK+'" stroke-width="4"/><path d="M32 22 L32 40 M14 30 L50 24 M32 40 L20 58 M32 40 L46 56" fill="none" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/></svg>';
+  var PLAY=[
+    {t:"face drums.",d:"Wink, raise eyebrows, open your mouth — drums with no hands needed. Camera on-device, nothing recorded.",c:"c-peach",art:face},
+    {t:"sound colours.",d:"Tap a colour, hear its note. Simple cause and effect, no reading, no wrong answer.",c:"c-sun",art:shapes},
+    {t:"cause & effect.",d:"One big target, one satisfying sound. The first musical choice, made alone.",c:"c-leaf",art:tap},
+    {t:"choose two.",d:"Two sounds side by side. Pick one, hear the difference, pick again.",c:"c-sky",art:two},
+    {t:"calm loop.",d:"A gentle loop that never shouts. Calm by design, for settling and listening.",c:"c-grape",art:wave},
+    {t:"one-note band.",d:"Everyone holds one note; together it's a chord. Nobody can be wrong.",c:"c-berry",art:note},
+    {t:"story sounds.",d:"Sounds for the story you're telling — rain, footsteps, a door creaking open.",c:"c-peach",art:book},
+    {t:"move to music.",d:"Movement makes the music. Big gestures, gentle sounds, whole-body playing.",c:"c-sun",art:move}
+  ];
+  document.getElementById("playGrid").innerHTML=PLAY.map(function(p){
+    return '<div class="playcard '+p.c+'">'+p.art+'<h3>'+p.t+'</h3><p>'+p.d+'</p></div>';
+  }).join("");
+
+  var demo=document.getElementById("demoPanel"), demoNote=document.getElementById("demoNote"), demoLabel=document.getElementById("demoLabel");
+  var MODES={
+    standard:{cls:"",label:"tap a shape. hear its note.",note:"Standard targets, gentle colour, sound starts quiet."},
+    big:{cls:"big",label:"tap a shape. hear its note.",note:"Big mode: larger targets and words, in every activity — not a separate app."},
+    calm:{cls:"calm",label:"tap a shape. hear its note.",note:"Calm mode: quieter colours, no shadows, nothing bouncing. Calm by design."},
+    contrast:{cls:"contrast",label:"tap a shape. hear its note.",note:"High-contrast mode: pitch is still colour and shape and name — never colour alone."}
+  };
+  Array.prototype.forEach.call(document.querySelectorAll(".modebtn"),function(btn){
+    btn.addEventListener("click",function(){
+      Array.prototype.forEach.call(document.querySelectorAll(".modebtn"),function(b){ b.setAttribute("aria-pressed","false"); });
+      btn.setAttribute("aria-pressed","true");
+      var m=MODES[btn.getAttribute("data-mode")];
+      demo.className="demo"+(m.cls?" "+m.cls:"");
+      demoLabel.textContent=m.label; demoNote.textContent=m.note;
+    });
+  });
+})();
+</script>
+</body>
+</html>
