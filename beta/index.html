@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><link rel="icon" href="data:,">
+<title>dan crane. — write it. learn it. play it live.</title>
+<meta name="description" content="beta. buggy. feedback wanted. draft song., dep., ident., take., sleeve., press. and paper synth. — the real tools, as they are. write it. learn it. play it live.">
+<meta property="og:title" content="dan crane. — write it. learn it. play it live.">
+<meta property="og:description" content="beta. buggy. feedback wanted. use the real tools, break them, tell dan.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#231a15;--ink2:#2d211b;--paper:#e8e2d8;--paper2:#d9d0c2;--brick:#c98a72;--brickd:#8a5240;--line:rgba(232,226,216,.28);--peach:#f4c7a8;--peach2:#fbe3d2;--darkline:rgba(35,26,21,.28)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--ink);color:var(--paper);font-family:Jost,system-ui,sans-serif;font-weight:300;line-height:1.45;padding-bottom:calc(64px + min(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)),80px))}
+a{color:inherit}button,input,textarea{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brick);outline-offset:3px}
+.wrap{max-width:1320px;margin:auto;padding:0 clamp(18px,4vw,56px)}
+nav{position:sticky;top:0;z-index:50;background:rgba(35,26,21,.96);border-bottom:1px solid var(--line)}
+.navin{display:flex;align-items:center;gap:28px;min-height:64px}
+.logo{font-size:24px;font-weight:500;text-decoration:none;white-space:nowrap}.logo b{color:var(--brick);font-weight:500}
+.navlinks{display:flex;gap:6px;margin-left:auto}.navlinks a{text-decoration:none;padding:12px 14px;min-height:48px;display:flex;align-items:center}
+.navlinks a:hover{color:var(--brick)}
+.cta{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:13px 22px;background:var(--brick);color:var(--ink);text-decoration:none;font-weight:600;border:1px solid var(--brick)}
+.cta:hover{background:var(--paper)} .ghost{background:transparent;color:var(--paper);border-color:var(--line);font-weight:400}.ghost:hover{color:var(--ink)}
+.navcta{min-height:48px;padding:10px 16px}
+.hero{border-bottom:1px solid var(--line);background:radial-gradient(900px 500px at 85% 0%,rgba(201,138,114,.18),transparent 60%)}
+.herogrid{display:grid;grid-template-columns:1.35fr .65fr;gap:0}
+.heromain{padding:clamp(44px,7vw,96px) clamp(0px,3vw,48px) clamp(40px,6vw,72px) 0}
+.eyebrow{letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--brick)}
+h1{font-size:clamp(58px,9.5vw,138px);line-height:.92;font-weight:400;letter-spacing:-.035em;margin:18px 0 24px}
+h1 em{font-style:normal;color:var(--brick)}
+.lede{font-size:clamp(20px,2.4vw,28px);max-width:34ch;color:var(--paper2)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 18px}
+.price-line{font-size:17px}.price-line b{color:var(--brick);font-weight:600}
+.index{border-left:1px solid var(--line);padding:clamp(28px,4vw,56px) 0 clamp(28px,4vw,56px) clamp(24px,3vw,44px);align-self:stretch}
+.index h2,.sec-label{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--brick);font-weight:500}
+.doorlink{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:baseline;text-decoration:none;padding:20px 4px;border-top:1px solid var(--line);min-height:64px}
+.doorlink:last-child{border-bottom:1px solid var(--line)}
+.doorlink .num{color:var(--brick);font-size:14px}.doorlink .name{font-size:clamp(28px,3vw,40px);line-height:1}.doorlink small{display:block;color:var(--paper2);font-size:15px;margin-top:5px}.doorlink .arr{font-size:24px;color:var(--brick)}
+.doorlink:hover .name{color:var(--brick)}
+section{padding:clamp(56px,8vw,104px) 0;border-bottom:1px solid var(--line)}
+h2.big{font-size:clamp(44px,7vw,92px);line-height:.95;font-weight:400;letter-spacing:-.03em;margin:14px 0 18px}
+h2.big em{font-style:normal;color:var(--brick)} .sub{font-size:20px;color:var(--paper2);max-width:58ch}
+.paper-sec{background:var(--paper);color:var(--ink)} .paper-sec .sub{color:#4a3a32}.paper-sec h2.big em{color:var(--brickd)}.paper-sec .sec-label{color:var(--brickd)}
+/* playable */
+.playbox{margin-top:36px;border:1px solid var(--line);display:grid;grid-template-columns:1.1fr .9fr}
+.cassette{padding:clamp(20px,3vw,36px);border-right:1px solid var(--line);background:var(--ink2)}
+.tape{border:1px solid var(--line);padding:22px;background:linear-gradient(180deg,#382a23,#2a1f1a)}
+.tape-top{display:flex;justify-content:space-between;color:var(--paper2);font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+.window{margin:20px 0;border:1px solid var(--line);background:#17110e;padding:22px;display:flex;justify-content:space-between;align-items:center}
+.reel{width:92px;height:92px;border:2px solid var(--paper2);border-radius:50%;position:relative;flex:none}
+.reel:before,.reel:after{content:"";position:absolute;inset:14px;border:1px dashed var(--brick);border-radius:50%}
+.reel:after{inset:34px;background:var(--brick);border:0}
+.spinning .reel{animation:spin 2.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.tapeband{height:8px;background:var(--brick);flex:1;margin:0 18px}
+.linein{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--paper);font-size:24px;padding:14px 2px;border-radius:0}
+.linein::placeholder{color:#9c8d80}
+.writing{padding:clamp(20px,3vw,36px)}
+.writepad{width:100%;background:repeating-linear-gradient(180deg,transparent 0 39px,var(--line) 39px 40px);border:1px solid var(--line);color:var(--paper);font:inherit;font-size:22px;line-height:40px;padding:0 14px;resize:vertical;border-radius:0}
+.writepad::placeholder{color:#9c8d80}
+.helper{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 4px;color:var(--paper2);font-size:15px}.helper b{color:var(--brick);font-weight:600}
+.guest{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}
+.guest h3{font-size:28px;font-weight:500;margin:0 0 6px}.guest p{color:var(--paper2);margin:0 0 14px}
+.tracks{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
+.trackrow{display:flex;justify-content:space-between;gap:16px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:16px}.trackrow span:last-child{color:var(--paper2);font-size:14px}
+.beatrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:13px 22px;border:1px solid var(--line);color:var(--paper);cursor:pointer}
+.filebtn:hover{background:var(--paper);color:var(--ink)}
+#voicePlayback{width:100%;margin-top:14px;display:none}
+.beatpick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.beatbtn{min-height:64px;background:transparent;color:var(--paper);border:1px solid var(--line);text-align:left;padding:12px}
+.beatbtn b{display:block;font-size:19px;font-weight:500}.beatbtn span{color:var(--paper2);font-size:14px}
+.beatbtn[aria-pressed="true"]{background:var(--brick);color:var(--ink);border-color:var(--brick)}
+.beatbtn[aria-pressed="true"] span{color:var(--ink)}
+.playpads{margin-top:30px;border:1px solid var(--line);padding:clamp(18px,3vw,28px)}
+.padgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.pad{min-height:76px;background:transparent;color:var(--paper);border:1px solid var(--line);text-align:left;padding:12px}
+.pad b{display:block;font-size:20px;font-weight:500}.pad span{color:var(--paper2);font-size:14px}
+.pad.hit,.pad:hover{background:var(--brick);color:var(--ink)}.pad.hit span,.pad:hover span{color:var(--ink)}
+.faders{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+.fader{text-align:center}.track{height:110px;width:2px;background:var(--line);margin:8px auto;position:relative}
+.thumb{position:absolute;left:50%;transform:translate(-50%,-50%);width:44px;height:18px;background:var(--paper);border:0;transition:top .6s}
+.fader label{font-size:14px;color:var(--paper2)}
+.knobrow{display:flex;gap:12px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.small{color:var(--paper2);font-size:15px}
+/* journey */
+.journey{display:grid;grid-template-columns:repeat(4,1fr);margin-top:40px;border-top:1px solid var(--darkline)}
+.step{padding:24px 22px 8px 0;border-right:1px solid var(--darkline);margin-right:22px}.step:last-child{border:0}
+.step .n{color:var(--brickd);font-size:14px}.step h3{font-size:30px;font-weight:500;margin:8px 0}.step p{color:#4a3a32}
+.together{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);margin-top:48px;padding:clamp(28px,4vw,44px) 0;border-top:1px solid var(--darkline);border-bottom:1px solid var(--darkline)}
+.together h3{font-size:clamp(36px,4.5vw,58px);line-height:.98;font-weight:400;letter-spacing:-.025em;margin:10px 0 0}
+.together h3 em{font-style:normal;color:var(--brickd)}
+.together .together-copy p{color:#4a3a32;font-size:19px;margin:0 0 16px}
+.together .distance{font-size:22px;color:var(--ink);margin:24px 0 0}
+.pricing{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--darkline);margin-top:44px}
+.price{padding:26px;border-right:1px solid var(--darkline)}.price:last-child{border:0}.price.rec{background:var(--ink);color:var(--paper)}
+.price .amt{font-size:52px;line-height:1}.price h3{margin:6px 0;font-weight:500;font-size:22px}
+/* doors */
+.doorgrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);align-items:start}
+.spec{border-top:1px solid var(--line);margin-top:8px}
+.specrow{display:grid;grid-template-columns:112px 1fr auto;gap:14px;padding:18px 2px;border-bottom:1px solid var(--line);align-items:baseline;text-decoration:none;min-height:64px}
+.specrow h3{margin:0;font-size:28px;font-weight:500}.specrow p{margin:3px 0 0;color:var(--paper2)}
+.status{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--brick);overflow-wrap:break-word;padding-top:8px}
+.paper-sec .spec{border-color:var(--darkline)}.paper-sec .specrow{border-color:var(--darkline)}.paper-sec .specrow p{color:#4a3a32}.paper-sec .status{color:var(--brickd)}
+.stage-line{height:2px;background:var(--brick);margin:36px 0 14px;position:relative}
+.stage-line:before{content:"●";position:absolute;left:0;top:-13px;color:var(--brick)}
+.listen-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:36px}
+.song{border:1px solid var(--line);padding:26px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between}
+.song h3{font-size:34px;font-weight:500;margin:0}.song .playdot{width:54px;height:54px;border-radius:50%;border:1px solid var(--brick);color:var(--brick);display:grid;place-items:center;font-size:20px;background:transparent}
+.clipbox{margin-top:30px;border:1px solid var(--darkline);padding:clamp(18px,3vw,28px)}
+.clipframe{margin:18px auto 0;background:var(--ink);color:var(--paper);display:flex;flex-direction:column;justify-content:space-between;padding:22px;transition:width .35s,height .35s;max-width:100%}
+.clipframe .cf-top{display:flex;justify-content:space-between;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--brick)}
+.clipframe .cf-line{font-size:clamp(30px,4vw,46px);line-height:.98;font-weight:400}
+.clipframe .cf-line em{font-style:normal;color:var(--brick)}
+.ratio-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ratiobtn{min-height:52px;padding:12px 18px;background:transparent;color:var(--ink);border:1px solid var(--darkline)}
+.ratiobtn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+table{width:100%;border-collapse:collapse;margin-top:32px;font-size:17px}
+th,td{text-align:left;padding:16px 12px 16px 0;border-bottom:1px solid var(--darkline);vertical-align:top}
+th{font-weight:500;color:var(--brickd)}
+.principles{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:36px}
+.pr{padding:26px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.pr h3{font-size:26px;font-weight:500;margin:8px 0}.pr p{color:var(--paper2)}.pr .n{color:var(--brick)}
+.sources{margin-top:28px;color:var(--paper2);font-size:15px}.sources a{color:var(--brick)}
+.beta-strip{background:var(--brick);color:var(--ink)}
+.beta-in{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;justify-content:space-between;padding-top:12px;padding-bottom:12px;font-size:17px}
+.beta-in b{font-weight:600}.beta-in a{font-weight:600;min-height:48px;display:inline-flex;align-items:center}
+.fb-qs{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);margin:36px 0 8px}
+.fb-q{padding:24px;border-right:1px solid var(--line)}.fb-q:last-child{border:0}
+.fb-q .n{color:var(--brick);font-size:14px}.fb-q h3{font-size:28px;font-weight:500;margin:8px 0}.fb-q p{color:var(--paper2);margin:0}
+.toolrow{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:16px 2px;border-bottom:1px solid var(--line);min-height:64px}
+.toolrow h3{margin:0;font-size:28px;font-weight:500}.toolrow p{margin:3px 0 0;color:var(--paper2)}
+.toolrow a{min-height:48px;display:inline-flex;align-items:center;padding:8px 14px;text-decoration:none;border:1px solid var(--line);white-space:nowrap}
+.toolrow a.open{background:var(--brick);color:var(--ink);border-color:var(--brick);font-weight:600}
+.toolrow a:hover{background:var(--paper);color:var(--ink)}
+@media(max-width:900px){.fb-qs{grid-template-columns:1fr}.fb-q{border-right:0;border-bottom:1px solid var(--line)}.fb-q:last-child{border-bottom:0}
+.toolrow{grid-template-columns:1fr auto}.toolrow .toolmeta{grid-column:1/-1}}
+footer{padding:56px 0 40px}.footgrid{display:flex;flex-wrap:wrap;gap:18px 34px;justify-content:space-between}.footgrid a{min-height:48px;display:inline-flex;align-items:center}
+.dock{position:fixed;top:auto;left:0;right:0;bottom:0;z-index:60;background:rgba(35,26,21,.97);border-top:1px solid var(--line);display:none;padding-bottom:min(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)),80px)}
+.dockin{display:grid;grid-template-columns:repeat(4,1fr)}.dock a{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;font-size:15px}.dock a span{color:var(--brick);font-size:11px}
+@media(max-width:900px){
+ .logo{font-size:20px}.navcta{font-size:14px;padding:8px 10px;white-space:nowrap}.navin{gap:12px}.hero,.hero h1,.hero .lede{color:var(--paper)}.hero h1 em{color:var(--brick)}
+ .navlinks{display:none}.navcta{margin-left:auto}.herogrid{grid-template-columns:1fr}.index{border-left:0;border-top:1px solid var(--line);padding-left:0}
+ .playbox,.doorgrid{grid-template-columns:1fr}.cassette{border-right:0;border-bottom:1px solid var(--line)}
+ .journey,.pricing,.principles,.together{grid-template-columns:1fr}.step{border-right:0;border-bottom:1px solid var(--darkline);padding-bottom:20px}
+ .price{border-right:0;border-bottom:1px solid var(--darkline)}.dock{display:block}
+ .padgrid{grid-template-columns:repeat(2,1fr)} .reel{width:64px;height:64px}
+ table,thead,tbody,tr,th,td{display:block}thead{display:none}tr{border-bottom:1px solid var(--darkline);padding:14px 0}td{border:0;padding:4px 0}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.spinning .reel{animation:none}.thumb{transition:none}}
+</style></head>
+<body>
+<nav aria-label="main"><div class="wrap navin">
+<a class="logo" href="#top">dan crane<b>.</b></a>
+<div class="navlinks">
+<a href="#write">write.</a><a href="#live">live.</a><a href="#social">social media.</a><a href="#instruments">instruments.</a><a href="#feedback">feedback.</a>
+</div>
+<a class="cta navcta" href="https://dancrane78.github.io/draft/">finish your first song free.</a>
+</div></nav>
+<div class="beta-strip"><div class="wrap beta-in">
+<span><b>beta. buggy. feedback wanted.</b> every tool on this page is the real thing, as it is today. use it, break it, tell dan.</span>
+<a href="#feedback">send feedback →</a>
+</div></div>
+
+<header class="hero" id="top"><div class="wrap herogrid">
+<div class="heromain">
+<p class="eyebrow">song tools, by dan crane.</p>
+<h1>write it.<br><em>learn it.</em><br>play it live.</h1>
+<p class="lede">draft song. is a writing tool, not a DAW. no timelines, no plug-ins, no mixing desk to learn first. bring your own beat — or try a demo beat — write over it, demo your voice, invite a guest, learn it by heart — record it however you want — then play it live with dep.</p>
+<div class="actions">
+<a class="cta" href="https://dancrane78.github.io/draft/">finish your first song free.</a>
+<a class="cta ghost" href="#try">try it here first ↓</a>
+</div>
+<p class="price-line" style="font-size:22px;color:var(--paper)">nothing between you and creativity.</p>
+<p class="price-line"><b>first finished song free.</b> then draft £12 · dep. £19 · both £25 · guest always free · no subscription.</p>
+<p class="price-line">this is a beta. the tools are plugged in as they are — buggy, unfinished, yours to try. <a href="#feedback" style="color:var(--brick)">feedback wanted ↓</a></p>
+</div>
+<aside class="index" aria-label="index: write, live, social media, instruments">
+<h2>the index.</h2>
+<a class="doorlink" href="#write"><span class="num">01</span><span class="name">write.<small>draft song. + demo. guest always free.</small></span><span class="arr">→</span></a>
+<a class="doorlink" href="#live"><span class="num">02</span><span class="name">live.<small>dep. backing, words, live bag.</small></span><span class="arr">→</span></a>
+<a class="doorlink" href="#social"><span class="num">03</span><span class="name">social media.<small>ident. take. sleeve. press.</small></span><span class="arr">→</span></a>
+<a class="doorlink" href="#instruments"><span class="num">04</span><span class="name">instruments.<small>paper synth. and the rest, one at a time.</small></span><span class="arr">→</span></a>
+</aside>
+</div></header>
+
+<section id="try"><div class="wrap">
+<p class="sec-label">00 — Demo on the move.</p>
+<h2 class="big">don't read about it.<br><em>Try it.</em></h2>
+<p class="sub">draft is built for writing. load a beat or use demo beats if you want to try it now. press play, type the line stuck in your head or freestyle over the loop.</p>
+<div class="playbox" id="playbox">
+<div class="cassette">
+<div class="tape" id="tape">
+<div class="tape-top"><span>draft song. — writing + demo.</span><span id="counter">side a · 00:00</span></div>
+<div class="window"><div class="reel" aria-hidden="true"></div><div class="tapeband"></div><div class="reel" aria-hidden="true"></div></div>
+<label class="small" for="line">your line.</label>
+<input class="linein" id="line" type="text" placeholder="type it like you'd sing it…" autocomplete="off">
+<div class="beatrow">
+<label class="filebtn" for="beatFile">bring your own beat.</label>
+<input id="beatFile" type="file" accept="audio/*" hidden>
+<span class="small" id="beatName">your own beat is the main route. draft never makes the beat for you.</span>
+</div>
+<p class="small" style="margin:18px 0 0">or try a demo beat — just to try writing:</p>
+<div class="beatpick" id="beatpick" role="group" aria-label="demo beats to try draft out">
+<button class="beatbtn" type="button" data-beat="0" aria-pressed="true"><b>grey sunday.</b><span>demo beat · 82 bpm · dusty, slow nod</span></button>
+<button class="beatbtn" type="button" data-beat="1" aria-pressed="false"><b>night bus.</b><span>demo beat · 90 bpm · sparse, late</span></button>
+<button class="beatbtn" type="button" data-beat="2" aria-pressed="false"><b>kitchen table.</b><span>demo beat · 76 bpm · warm chords</span></button>
+<button class="beatbtn" type="button" data-beat="3" aria-pressed="false"><b>front room.</b><span>demo beat · 98 bpm · brighter, bouncier</span></button>
+</div>
+<div class="knobrow">
+<button class="cta" id="playBtn" type="button">▶ play your beat loop.</button>
+<button class="cta ghost" id="freestyleBtn" type="button">● freestyle / voice demo.</button>
+<button class="cta ghost" id="balanceBtn" type="button">auto-balance demo.</button>
+</div>
+<audio id="voicePlayback" controls aria-label="your voice demo playback"></audio>
+<p class="small" id="playStatus" role="status">cassette demo inside: eight tracks for voices over your beat. this page is the miniature.</p>
+</div></div>
+<div class="writing">
+<p class="sec-label">the writing pad.</p>
+<label class="small" for="writingPad">simply a blank page. write what you like.</label>
+<textarea class="writepad" id="writingPad" rows="4" placeholder="write it how you'd say it…"></textarea>
+<div class="helper" role="status"><span>last line: <b id="sylCount">0 syllables</b></span><span>ends on: <b id="endWord">—</b></span><span id="rhymeHint">rhyme help appears as you write if you want it — no AI writing though, the creativity is yours, not big brother's.</span></div>
+<div class="guest">
+<p class="sec-label">guest.</p>
+<h3>send it to your guest.</h3>
+<p>they hear the whole song, edit only their parts. chorus edits go live. the guest is always free.</p>
+<button class="cta ghost" id="guestBtn" type="button">copy guest invite.</button>
+<p class="small" id="guestStatus" role="status"></p>
+</div>
+<div class="tracks">
+<p class="sec-label">cassette demo. — eight tracks, voices only.</p>
+<div class="trackrow"><span>1–2 · your beat</span><span>stereo, brought by you</span></div>
+<div class="trackrow"><span>3–4 · main verse</span><span>two takes, comp the best</span></div>
+<div class="trackrow"><span>5–6 · chorus</span><span>you + guest double</span></div>
+<div class="trackrow"><span>7 · ad-libs</span><span>shared</span></div>
+<div class="trackrow"><span>8 · guest verse</span><span>free, by link or in the room</span></div>
+<div class="faders" id="faders"></div>
+<p class="small">demo levels on faders, like the old machines. auto levelling and balance, then export.</p>
+</div>
+</div></div>
+</div></section>
+
+<section class="paper-sec" id="write"><div class="wrap">
+<p class="sec-label">01 — write.</p>
+<h2 class="big">one song<br><em>at a time.</em></h2>
+<p class="sub">not a DAW, and not a feature laden monster. a simple and intuitive writing path — write it, learn it, play it live — every step hands over to the next. if you want to produce, arrange and mix, use a DAW. if you want the song written, learned and ready to play or record, do it in draft.</p>
+<div class="journey">
+<div class="step"><span class="n">step 1</span><h3>write.</h3><p>blank writing pad, your own beat (or a demo beat to try it out), rhyme and syllable help if you want it. no AI, no constraint.</p></div>
+<div class="step"><span class="n">step 2</span><h3>send a link.</h3><p>your guest hears the whole song, edits and writes their parts. the guest always free.</p></div>
+<div class="step"><span class="n">step 3</span><h3>record it if you want.</h3><p>demo it on eight voice tracks — stereo beat, two verse, two chorus, ad-libs, guest. auto levelling and balance. hear it back until it's in your bones. export.</p></div>
+<div class="step"><span class="n">step 4</span><h3>play it live.</h3><p>send the finished song to dep. and play it live, alone, without fear.</p></div>
+</div>
+<div class="together">
+<div>
+<p class="sec-label">writing together.</p>
+<h3>simple. organic.<br><em>no matter the distance.</em></h3>
+</div>
+<div class="together-copy">
+<p>draft song. is designed to make lyric writing feel like writing, not file management. a blank page, your beat looping, the words as they come. nothing between you and the line.</p>
+<p>writing with someone else should feel just as natural. send one link and your guest hears the whole song, writes their parts, and hears it in place. no bouncing files back and forth, no version twenty-seven, no wondering which chorus is the latest one.</p>
+<p class="distance">in the room. down the road. the other side of the world.<br>doesn't matter.</p>
+</div>
+</div>
+<div class="pricing" aria-label="pricing">
+<div class="price"><div class="amt">free</div><h3>first finished song.</h3><p>writing, guest, demo, export, dep. pack. all of it.</p></div>
+<div class="price"><div class="amt">£12</div><h3>draft song.</h3><p>one-off. unlimited songs after the first.</p></div>
+<div class="price"><div class="amt">£19</div><h3>dep.</h3><p>one-off. the stage player, safety never gated.</p></div>
+<div class="price rec"><div class="amt">£25</div><h3>both.</h3><p>recommended. write it. learn it. play it live. no subscription, ever. existing songs always open and export.</p></div>
+</div>
+<div class="actions"><a class="cta" href="https://dancrane78.github.io/draft/" style="background:var(--ink);color:var(--paper);border-color:var(--ink)">open draft song. →</a><a class="cta ghost" href="mailto:dan@massivecranes.com?subject=feedback%3A%20draft%20song.%20on%20%5Byour%20device%5D&body=tool%3A%20draft%20song.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A" style="color:var(--ink);border-color:var(--darkline)">feedback on draft.</a></div>
+<p class="small" style="color:#4a3a32">beta. buggy. feedback wanted. draft song. is live as it is — recording, guest link and export are being proven on real phones now. pricing above is the locked plan, not yet switched on.</p>
+</div></section>
+
+<section id="live"><div class="wrap doorgrid">
+<div>
+<p class="sec-label">02 — live.</p>
+<h2 class="big">dep.<br><em>play it live.</em></h2>
+<p class="sub">a live backing-track player for a solo vocalist or duo. stereo backing, timed words, autocue or not — however you do it, dep. supports it.</p>
+<div class="stage-line" aria-hidden="true"></div>
+<p class="small">the stage line. one song, start to finish, nothing to fall off.</p>
+<div class="actions"><a class="cta" href="https://dancrane78.github.io/stage/">open dep. →</a><a class="cta ghost" href="mailto:dan@massivecranes.com?subject=feedback%3A%20dep.%20on%20%5Byour%20device%5D&body=tool%3A%20dep.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A">feedback on dep.</a></div>
+</div>
+<div class="spec">
+<a class="specrow" href="https://dancrane78.github.io/stage/"><span class="status">beta · try it</span><span><h3>dep.</h3><p>stereo backing, timed words, autocue or not — however you do it.</p></span><span>→</span></a>
+<div class="specrow"><span class="status">inside dep.</span><span><h3>live bag.</h3><p>the bits you need on the night, in one place.</p></span><span></span></div>
+<div class="specrow"><span class="status">£19 plan</span><span><h3>free tier.</h3><p>15 songs, 2 sets. safety features never gated.</p></span><span></span></div>
+<div class="specrow"><span class="status">to prove</span><span><h3>phone + pa.</h3><p>real-room proof is the gate before anyone is charged.</p></span><span></span></div>
+</div>
+</div></section>
+
+<section class="paper-sec" id="social"><div class="wrap doorgrid">
+<div>
+<p class="sec-label">03 — social media.</p>
+<h2 class="big">make it.<br><em>post it.</em></h2>
+<p class="sub">the song is finished. now comes the sell. ident. for clips, take. for film, sleeve. for the cover, press. for the stuff you need to go with it. pull the type by hand, size it for wherever it lands.</p>
+<div class="clipbox">
+<p class="sec-label">ident. — try a shape.</p>
+<div class="clipframe" id="clipframe" style="width:min(300px,100%);height:400px">
+<div class="cf-top"><span>ident.</span><span id="cfRatio">9:16</span></div>
+<div class="cf-line">write it.<br><em>learn it.</em><br>play it live.</div>
+<div class="cf-top"><span>dan crane.</span><span>●</span></div>
+</div>
+<div class="ratio-row" role="group" aria-label="clip shape">
+<button class="ratiobtn" type="button" data-ratio="9:16" data-w="300" data-h="400" aria-pressed="true">9:16 · story / reel</button>
+<button class="ratiobtn" type="button" data-ratio="1:1" data-w="380" data-h="380" aria-pressed="false">1:1 · square</button>
+<button class="ratiobtn" type="button" data-ratio="16:9" data-w="520" data-h="293" aria-pressed="false">16:9 · wide</button>
+</div>
+<p class="small" style="color:#4a3a32">one design, every shape. in ident. you lay it out yourself — nothing corporate, nothing locked.</p>
+</div>
+<div class="actions"><a class="cta" href="https://dancrane78.github.io/ident/" style="background:var(--ink);color:var(--paper);border-color:var(--ink)">open ident. →</a><a class="cta ghost" href="mailto:dan@massivecranes.com?subject=feedback%3A%20ident.%20on%20%5Byour%20device%5D&body=tool%3A%20ident.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A" style="color:var(--ink);border-color:var(--darkline)">feedback on ident.</a></div>
+<p class="small" style="color:#4a3a32">beta. buggy. feedback wanted. ident., take., sleeve. and press. are all plugged in as they are — try them, break them, tell dan.</p>
+</div>
+<div class="spec">
+<a class="specrow" href="https://dancrane78.github.io/ident/"><span class="status">beta · try it</span><span><h3>ident.</h3><p>video clips you design by hand, sized for social media.</p></span><span>→</span></a>
+<a class="specrow" href="https://dancrane78.github.io/take/"><span class="status">beta · try it</span><span><h3>take.</h3><p>film the song. one take, framed for posting.</p></span><span>→</span></a>
+<a class="specrow" href="https://dancrane78.github.io/sleeve/"><span class="status">beta · try it</span><span><h3>sleeve.</h3><p>cover art at 3000 × 3000. import first, pull the type.</p></span><span>→</span></a>
+<a class="specrow" href="https://dancrane78.github.io/press/"><span class="status">beta · try it</span><span><h3>press.</h3><p>the stuff you need to go with it, ready to send.</p></span><span>→</span></a>
+</div>
+</div></section>
+
+<section id="instruments"><div class="wrap doorgrid">
+<div>
+<p class="sec-label">04 — instruments.</p>
+<h2 class="big">instruments<br><em>you can feel.</em></h2>
+<p class="sub">free, playable in the browser, nothing locked. VSTs and DAW import as standard. paper synth. first — the rest arrive one at a time.</p>
+<div class="actions"><a class="cta" href="https://paper-synth.dan-85a.workers.dev">play paper synth. →</a><a class="cta ghost" href="mailto:dan@massivecranes.com?subject=feedback%3A%20paper%20synth.%20on%20%5Byour%20device%5D&body=tool%3A%20paper%20synth.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A">feedback on paper.</a></div>
+<div class="playpads">
+<p class="sec-label">pads live here.</p>
+<div class="padgrid" id="padgrid"></div>
+<p class="small">touch instruments — paper, stone, scissors. pads are for playing, so they sit with the instruments. never in draft: draft is writing.</p>
+</div>
+<p class="small">beta. buggy. feedback wanted. paper synth. is live as it is, not yet proven by ear against the greats. the rest below are prototypes, earning their place one at a time.</p>
+</div>
+<div class="spec">
+<a class="specrow" href="https://paper-synth.dan-85a.workers.dev"><span class="status">beta · free</span><span><h3>paper synth.</h3><p>analogue + granular. materials you can open, tweak, move.</p></span><span>→</span></a>
+<div class="specrow"><span class="status">prototype</span><span><h3>timber.</h3><p>physical modelling, no samples. pluck, bow, breath.</p></span><span></span></div>
+<div class="specrow"><span class="status">prototype</span><span><h3>tree. / forest.</h3><p>canopy and weather. outside inside.</p></span><span></span></div>
+<div class="specrow"><span class="status">prototype</span><span><h3>choir.</h3><p>voice and synth pad. generated choir, your words.</p></span><span></span></div>
+<div class="specrow"><span class="status">prototype</span><span><h3>scissors / stone / sheet.</h3><p>sampler, drums, arranger. one shared clock.</p></span><span></span></div>
+</div>
+</div></section>
+
+<section id="feedback"><div class="wrap">
+<p class="sec-label">05 — feedback.</p>
+<h2 class="big">use it. break it.<br><em>tell me.</em></h2>
+<p class="sub">beta. buggy. feedback wanted. every tool here is plugged in as it is today — no polish, no pretending. try one properly, then send dan three honest answers. the email opens with the tool in the subject; add your device, so a bug on one phone can be found on that phone.</p>
+<div class="fb-qs">
+<div class="fb-q"><span class="n">question 1</span><h3>did you finish?</h3><p>the song, the clip, the cover — did you get to the end of the job you came for?</p></div>
+<div class="fb-q"><span class="n">question 2</span><h3>what broke?</h3><p>anything that froze, vanished, confused you or made you give up. plain words are perfect.</p></div>
+<div class="fb-q"><span class="n">question 3</span><h3>would you use it again?</h3><p>honestly. and if not, what would have to change first?</p></div>
+</div>
+<div class="spec">
+<div class="toolrow"><span class="toolmeta"><h3>draft song.</h3><p>write it. your beat, your words, your guest.</p></span><a class="open" href="https://dancrane78.github.io/draft/">open draft song. →</a><a href="mailto:dan@massivecranes.com?subject=feedback%3A%20draft%20song.%20on%20%5Byour%20device%5D&body=tool%3A%20draft%20song.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A">feedback.</a></div>
+<div class="toolrow"><span class="toolmeta"><h3>dep.</h3><p>play it live. backing, words, live bag.</p></span><a class="open" href="https://dancrane78.github.io/stage/">open dep. →</a><a href="mailto:dan@massivecranes.com?subject=feedback%3A%20dep.%20on%20%5Byour%20device%5D&body=tool%3A%20dep.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A">feedback.</a></div>
+<div class="toolrow"><span class="toolmeta"><h3>ident.</h3><p>clips you design by hand, sized for social media.</p></span><a class="open" href="https://dancrane78.github.io/ident/">open ident. →</a><a href="mailto:dan@massivecranes.com?subject=feedback%3A%20ident.%20on%20%5Byour%20device%5D&body=tool%3A%20ident.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A">feedback.</a></div>
+<div class="toolrow"><span class="toolmeta"><h3>take.</h3><p>film the song. one take, framed for posting.</p></span><a class="open" href="https://dancrane78.github.io/take/">open take. →</a><a href="mailto:dan@massivecranes.com?subject=feedback%3A%20take.%20on%20%5Byour%20device%5D&body=tool%3A%20take.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A">feedback.</a></div>
+<div class="toolrow"><span class="toolmeta"><h3>sleeve.</h3><p>cover art at 3000 × 3000. import first, pull the type.</p></span><a class="open" href="https://dancrane78.github.io/sleeve/">open sleeve. →</a><a href="mailto:dan@massivecranes.com?subject=feedback%3A%20sleeve.%20on%20%5Byour%20device%5D&body=tool%3A%20sleeve.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A">feedback.</a></div>
+<div class="toolrow"><span class="toolmeta"><h3>press.</h3><p>the stuff you need to go with it, ready to send.</p></span><a class="open" href="https://dancrane78.github.io/press/">open press. →</a><a href="mailto:dan@massivecranes.com?subject=feedback%3A%20press.%20on%20%5Byour%20device%5D&body=tool%3A%20press.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A">feedback.</a></div>
+<div class="toolrow"><span class="toolmeta"><h3>paper synth.</h3><p>analogue + granular. free, nothing locked.</p></span><a class="open" href="https://paper-synth.dan-85a.workers.dev">open paper synth. →</a><a href="mailto:dan@massivecranes.com?subject=feedback%3A%20paper%20synth.%20on%20%5Byour%20device%5D&body=tool%3A%20paper%20synth.%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A">feedback.</a></div>
+</div>
+<p class="small" style="margin-top:22px">or just write to <a href="mailto:dan@massivecranes.com?subject=feedback%3A%20the%20tools%20on%20%5Byour%20device%5D&body=tool%3A%20the%20tools%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A" style="color:var(--brick)">dan@massivecranes.com</a> — tool and device in the subject, three answers in the body. that's the whole form.</p>
+</div></section>
+
+<footer><div class="wrap">
+<div class="footgrid">
+<a class="logo" href="#top">dan crane<b>.</b></a>
+<span><a href="#write">write.</a> <a href="#live">live.</a> <a href="#social">social media.</a> <a href="#instruments">instruments.</a> <a href="#feedback">feedback.</a></span>
+<span class="small"><a href="https://dancrane78.github.io/crumbs/">crumbs for schools ↗</a> — a separate product, its own website.</span>
+</div>
+<p class="small" style="font-size:20px;color:var(--paper)">write it. learn it. play it live.</p>
+<p class="small">draft song. is a writing tool, not a DAW. local-first. export always. no account to start. beta. buggy. feedback wanted — every link goes to the real tool, as it is; prices are the locked plan, not yet switched on. <a href="mailto:dan@massivecranes.com?subject=feedback%3A%20the%20tools%20on%20%5Byour%20device%5D&body=tool%3A%20the%20tools%0Adevice%3A%20%0A%0Adid%20you%20finish%3F%0A%0Awhat%20broke%3F%0A%0Awould%20you%20use%20it%20again%3F%0A" style="color:var(--brick)">dan@massivecranes.com</a></p>
+</div></footer>
+
+<nav class="dock" aria-label="index: write, live, social media, instruments"><div class="dockin">
+<a href="#write"><span>01</span>write.</a><a href="#live"><span>02</span>live.</a><a href="#social"><span>03</span>social.</a><a href="#instruments"><span>04</span>instruments.</a>
+</div></nav>
+
+<script>
+var AC=null,master=null,playing=false,step=0,timer=null,started=0;
+function ctx(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.7;master.connect(AC.destination);}if(AC.state==='suspended')AC.resume();return AC;}
+function tone(f,t,d,type,g){var a=ctx(),o=a.createOscillator(),gn=a.createGain();o.type=type||'sine';o.frequency.value=f;gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(g||.18,t+.02);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn);gn.connect(master);o.start(t);o.stop(t+d+.05);}
+function kick(t){var a=ctx(),o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.18);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(master);o.start(t);o.stop(t+.25);}
+function hat(t){var a=ctx(),b=a.createBuffer(1,a.sampleRate*.05,a.sampleRate),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);var s=a.createBufferSource();s.buffer=b;var f=a.createBiquadFilter();f.type='highpass';f.frequency.value=7000;var g=a.createGain();g.gain.value=.12;s.connect(f);f.connect(g);g.connect(master);s.start(t);}
+var chords=[[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7],[164.8,196,246.9]];
+var demoBeats=[
+{name:'grey sunday',bpm:82,kicks:[0,7,10],hats:[2,6,10,14],bass:55,chords:chords},
+{name:'night bus',bpm:90,kicks:[0,10],hats:[4,12],bass:49,chords:[[196,246.9,293.7],[164.8,196,246.9],[174.6,220,261.6],[146.8,174.6,220]]},
+{name:'kitchen table',bpm:76,kicks:[0,8],hats:[2,6,10,14],bass:65.4,chords:[[261.6,329.6,392],[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7]]},
+{name:'front room',bpm:98,kicks:[0,6,8,14],hats:[2,6,10,14],bass:55,chords:[[220,261.6,329.6],[196,246.9,293.7],[261.6,329.6,392],[246.9,293.7,370]]}];
+var currentBeat=0;
+var pads=[['kick','the floor',function(t){kick(t)}],['hat','the tick',function(t){hat(t)}],['chord i','a minor',function(t){chords[0].forEach(function(f){tone(f,t,1.4,'triangle',.1)})}],['chord ii','f major',function(t){chords[1].forEach(function(f){tone(f,t,1.4,'triangle',.1)})}],['bass','low a',function(t){tone(55,t,.8,'sine',.3)}],['pluck','one note',function(t){tone(440,t,.5,'triangle',.16)}],['pluck','higher',function(t){tone(523.3,t,.5,'triangle',.16)}],['shimmer','paper',function(t){[880,1108.7,1318.5].forEach(function(f,i){tone(f,t+i*.07,1,'sine',.06)})}]];
+var pg=document.getElementById('padgrid');
+pads.forEach(function(p,i){var b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<b>'+p[0]+'.</b><span>'+p[1]+'</span>';b.setAttribute('aria-label','play '+p[0]);b.onclick=function(){p[2](ctx().currentTime);b.classList.add('hit');setTimeout(function(){b.classList.remove('hit')},220);};pg.appendChild(b);});
+var faders=[['beat',38],['verse',30],['chorus',22],['ad-libs',55]],fg=document.getElementById('faders'),thumbs=[];
+faders.forEach(function(f){var d=document.createElement('div');d.className='fader';d.innerHTML='<div class="track"><button type="button" class="thumb" style="top:'+f[1]+'%" aria-label="'+f[0]+' level fader"></button></div><label>'+f[0]+'.</label>';fg.appendChild(d);thumbs.push(d.querySelector('.thumb'));});
+thumbs.forEach(function(th){th.onclick=function(){var cur=parseFloat(th.style.top);th.style.top=(cur>60?25:cur+18)+'%';};});
+var playBtn=document.getElementById('playBtn'),tape=document.getElementById('tape'),status=document.getElementById('playStatus'),counter=document.getElementById('counter');
+function tick(){var a=ctx(),t=a.currentTime+.05,s=step%16,b=demoBeats[currentBeat];if(b.kicks.indexOf(s)>-1)kick(t);if(b.hats.indexOf(s)>-1)hat(t);if(s%8===0)b.chords[(step>>3)%4].forEach(function(f){tone(f,t,2.2,'triangle',.07)});if(b.kicks.indexOf(s)>-1)tone(b.bass,t,.6,'sine',.22);
+ var sec=Math.floor((Date.now()-started)/1000);counter.textContent='side a · 0'+Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);step++;}
+playBtn.onclick=function(){if(playing){clearInterval(timer);playing=false;tape.classList.remove('spinning');playBtn.textContent='▶ play your beat loop.';status.textContent='stopped. your line is still there.';}
+ else{ctx();playing=true;step=0;started=Date.now();tick();timer=setInterval(tick,Math.round(60000/demoBeats[currentBeat].bpm/2));tape.classList.add('spinning');playBtn.textContent='■ stop.';var line=document.getElementById('line').value.trim();status.textContent=line?('“'+line+'” — imagine that over this, auto-balanced.'): 'your beat, looping. write over it — or hit freestyle.';}};
+document.getElementById('balanceBtn').onclick=function(){var targets=[42,34,28,58];thumbs.forEach(function(th,i){th.style.top=targets[i]+'%';});status.textContent='auto-balanced. beat under, chorus forward, ad-libs tucked in.';};
+/* writing pad helper */
+var rhymes={home:'roam · foam · alone',night:'light · right · bright',heart:'start · apart · part',time:'rhyme · climb · line',fire:'higher · wire · desire',love:'above · enough · dove',day:'away · say · grey',free:'see · be · sea',song:'long · wrong · along',light:'night · right · bright'};
+function syllables(w){w=w.toLowerCase().replace(/[^a-z]/g,'');if(!w)return 0;var m=w.match(/[aeiouy]+/g);var n=m?m.length:1;if(w.endsWith('e')&&n>1)n--;return Math.max(1,n);}
+var wp=document.getElementById('writingPad');
+wp.addEventListener('input',function(){var lines=wp.value.split('\n').filter(function(l){return l.trim()});var last=lines.length?lines[lines.length-1].trim():'';var words=last.split(/\s+/).filter(Boolean);var total=words.reduce(function(a,w){return a+syllables(w)},0);var end=words.length?words[words.length-1].toLowerCase().replace(/[^a-z']/g,''):'';
+document.getElementById('sylCount').textContent=total+(total===1?' syllable':' syllables');
+document.getElementById('endWord').textContent=end||'—';
+document.getElementById('rhymeHint').textContent=end?(rhymes[end]?('rhymes: '+rhymes[end]):'try a near rhyme — it usually sings better.'):'rhyme help appears as you write if you want it — no AI writing though, the creativity is yours, not big brother\'s.';
+var line=document.getElementById('line');if(last&&!line.value)line.value=last;});
+/* guest invite */
+document.getElementById('guestBtn').onclick=function(){var msg='guest invite: hear the whole song, write and record your parts. the guest is always free. (miniature — the real link comes from draft song.)';var gs=document.getElementById('guestStatus');
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(msg).then(function(){gs.textContent='invite copied. send it to your guest.';},function(){gs.textContent=msg;});}else{gs.textContent=msg;}};
+/* demo beat picker */
+document.querySelectorAll('[data-beat]').forEach(function(btn){btn.onclick=function(){currentBeat=parseInt(btn.getAttribute('data-beat'),10);
+document.querySelectorAll('[data-beat]').forEach(function(x){x.setAttribute('aria-pressed',x===btn?'true':'false')});
+if(ownBeat){ownBeat=null;ownAudio.pause();}
+var b=demoBeats[currentBeat];
+document.getElementById('beatName').textContent='demo beat: '+b.name+' · '+b.bpm+' bpm — just for trying draft out. bring your own for the real song.';
+if(playing){clearInterval(timer);step=0;started=Date.now();tick();timer=setInterval(tick,Math.round(60000/b.bpm/2));status.textContent='demo beat: '+b.name+', looping. write over it.';}
+else{status.textContent='demo beat picked: '+b.name+' · '+b.bpm+' bpm. press play and write over it.';}};});
+/* own beat */
+var ownBeat=null,ownAudio=new Audio();ownAudio.loop=true;
+document.getElementById('beatFile').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;ownBeat=URL.createObjectURL(f);ownAudio.src=ownBeat;document.querySelectorAll('[data-beat]').forEach(function(x){x.setAttribute('aria-pressed','false')});document.getElementById('beatName').textContent='your beat: '+f.name+' — looping under your words.';status.textContent='beat loaded. press play and write over it.';});
+var basePlay=playBtn.onclick;
+playBtn.onclick=function(){if(ownBeat){if(playing){ownAudio.pause();playing=false;tape.classList.remove('spinning');playBtn.textContent='▶ play your beat loop.';status.textContent='stopped. your words are still there.';}
+else{ownAudio.play();playing=true;started=Date.now();tape.classList.add('spinning');playBtn.textContent='■ stop.';status.textContent='your beat, looping. write over it — or hit freestyle.';}}else{basePlay();}};
+/* freestyle / voice demo */
+var rec=null,chunks=[],recording=false,freeBtn=document.getElementById('freestyleBtn');
+freeBtn.onclick=function(){if(recording){if(rec&&rec.state!=='inactive')rec.stop();recording=false;freeBtn.textContent='● freestyle / voice demo.';return;}
+if(!playing)playBtn.onclick();
+if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder){navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=function(e){chunks.push(e.data)};rec.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});var url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||'audio/webm'}));var pb=document.getElementById('voicePlayback');pb.src=url;pb.style.display='block';status.textContent='voice demo captured. play it back — in draft it lands on the verse track.';};rec.start();recording=true;freeBtn.textContent='■ stop freestyle.';status.textContent='recording your voice over the beat. say it how it comes.';}).catch(function(){status.textContent='mic not available here — freestyle over the loop anyway. in draft, plug in or use the device mic.';});}
+else{status.textContent='mic not available here — freestyle over the loop anyway. in draft, plug in or use the device mic.';}};
+document.querySelectorAll('[data-ratio]').forEach(function(b){b.onclick=function(){var f=document.getElementById('clipframe');f.style.width='min('+b.getAttribute('data-w')+'px,100%)';f.style.height=b.getAttribute('data-h')+'px';document.getElementById('cfRatio').textContent=b.getAttribute('data-ratio');document.querySelectorAll('[data-ratio]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});};});
+</script>
+</body></html>
