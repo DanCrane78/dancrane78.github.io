@@ -40,3 +40,6 @@ not built yet (stated plainly):
 - midi clock out, audio input, drag stem to daw: not in this slice.
 - detection is tested on the synthetic fixtures only (one tempo, one key). real music accuracy is unproven; the key detector can confuse relative major/minor, which is why alternatives + correction exist.
 - cross-instrument identity (PAR-02/03/04/13) is proven on the harness route; it becomes a true two-instrument comparison when tear is the second mount.
+
+## forest (order 3, part 3 of 3) — pilot, working, unchecked
+`/forest/` mounts the same `shell.mjs`, `beat-strip.mjs`, `scale.mjs`, `recording.mjs`, `presets.mjs`, `controls.mjs`, `export.mjs`, `session.mjs`, `platform.mjs` as tear, choir, paper and timber. Forest owns only `forest/engine/` (six-tree voice + weather, canopy drawing, 12 presets, help words) and its page glue. Live tree./forest parity is not built (source not in repo).
