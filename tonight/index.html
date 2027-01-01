@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>tonight. phone preview</title><meta name="robots" content="noindex"><meta name="theme-color" content="#231a15">
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Jost;src:local("Jost")}
+:root{--paper:#e8e2d8;--ink:#231a15;--brick:#8a5240}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) 20px 40px}
+main{max-width:560px;margin:0 auto}
+h1{font-weight:500;font-size:28px;margin:8px 0 4px}
+p{margin:6px 0}
+.note{font-size:15px}
+ul{list-style:none;margin:20px 0;padding:0;border-top:1px solid var(--ink)}
+li{border-bottom:1px solid var(--ink)}
+a.r{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:8px 2px;color:var(--ink);text-decoration:none;font-size:22px}
+a.r:hover,a.r:focus-visible{color:var(--brick);outline:2px solid var(--brick);outline-offset:-2px}
+a.r small{font-size:15px}
+#qr{margin:24px 0 8px;width:200px;height:200px;background:var(--paper);border:1px solid var(--ink);padding:8px}
+#qr svg{display:block;width:100%;height:100%}
+</style></head>
+<body><main>
+<h1>tonight. phone preview</h1>
+<p class="note">staging only. not live. names are working labels. sound and feel are unproven until you try them.</p>
+<ul id="routes">
+<li><a class="r" href="../tear/">tear. <small>squelchy bass</small></a></li>
+<li><a class="r" href="../choir/">choir. <small>voices</small></a></li>
+<li><a class="r" href="../paper/">paper. <small>pilot voice</small></a></li>
+<li><a class="r" href="../timber/">timber. <small>physical model</small></a></li>
+<li><a class="r" href="../forest/">forest. <small>six trees</small></a></li>
+<li><a class="r" href="../thread/">thread. <small>scanned string</small></a></li>
+</ul>
+<p class="note">scan this page on your phone.</p>
+<div id="qr" role="img" aria-label="qr code for this page"></div>
+<p class="note" id="url"></p>
+</main>
+<script type="module">
+import qrcode from './qrcode.mjs';
+const url=location.href.split('#')[0];
+const q=qrcode(0,'M');q.addData(url);q.make();
+document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+document.getElementById('url').textContent=url;
+const s=document.querySelector('#qr svg');if(s){s.querySelectorAll('path,rect').forEach(e=>{if(e.getAttribute('fill')==='#000000'||e.getAttribute('fill')==='black')e.setAttribute('fill','#231a15')});}
+</script></body></html>
