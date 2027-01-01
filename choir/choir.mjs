@@ -8,7 +8,7 @@ import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/p
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
 import { defaultPanelState, PANELS } from '../shared/inkseam/panels.mjs';
 import { renderNotes, DEFAULTS, PARTS, VOWELS, partFor, clampNote, cleanParams } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { drawingSpec } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs';
-import { CREDIT_STRING, CREDIT_NOTES } from './engine/credit.mjs';
+import { CREDIT_STRING, CREDIT_NOTES } from './engine/credit.mjs'; import { SampleStore, vowelIndex, chunkName } from './engine/samples.mjs'; import { detectPitch } from './engine/own.mjs';
 
 const q = new URLSearchParams(location.search);
 const shell = mountShell(document.getElementById('root'), { instrument: 'choir', home: '/' }); // paper ground: the shared default
@@ -71,7 +71,18 @@ const toPos = (v, lo, hi, log) => (log ? Math.log(v / lo) / Math.log(hi / lo) : 
 const sliders = SL.map(([k, name, lo, hi, log, help]) => { const i = el('input', { type: 'range', min: 0, max: 1, step: 0.001, 'aria-label': name, 'data-testid': `p-${k}`, style: 'width:140px;min-height:44px' }); H(i, help); i.addEventListener('input', () => { params[k] = k === 'size' ? Math.round(fromPos(+i.value, lo, hi, log)) : +fromPos(+i.value, lo, hi, log).toFixed(3); apply(); }); return [k, name, lo, hi, log, i]; });
 const partSel = sel('part', ['auto', ...PARTS], 'p-part'); partSel.addEventListener('change', () => { params.part = partSel.value; apply(); }); H(partSel, 'auto picks bass, tenor, alto or soprano from the pitch');
 shell.sections.presets.append(row(query, bPrev, bNext, bSur, bAb, bSave), row(pName), list, row(lab('part', partSel)), el('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 16px' }, ...sliders.map(([, name, , , , i]) => lab(name, i))));
-function apply() { params = cleanParams(params); engine?.params(params); draw(); }
+let lastChunk = ''; function apply() { params = cleanParams(params); engine?.params(params); draw(); if (typeof source !== 'undefined' && source === 'factory') { const c = chunkName(params.part === 'auto' ? 'alto' : params.part, vowelIndex(params.vowel)); if (c !== lastChunk) { lastChunk = c; pushVoice(); } } }
+// ---- voice source: formant pad always first; factory chunk (by part + vowel, lazy) or own vocal can sing over it or instead of it. nothing loads until you choose.
+const store = new SampleStore({ decode: (b) => ctx.decodeAudioData(b) }); let source = 'pad', over = false, ownBuf = null; const srcMsg = el('p', { 'data-testid': 'voice-msg', 'aria-live': 'polite', style: 'margin:0;min-height:1.2em' });
+const srcSel = sel('voice source', ['formant pad', 'factory choir', 'own vocal'], 'voice-source'), overBtn = H(el('button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'voice-over', text: 'over the pad.' }), 'on: the sampled choir sings over the formant pad. off: instead of it');
+async function pushVoice() { const e = await ensureEngine(); if (source === 'pad') { e.sample(null); srcMsg.textContent = 'formant pad.'; return; }
+  if (source === 'own') { if (!ownBuf) { e.sample(null); srcMsg.textContent = 'own vocal: choose a recording. the formant pad sings meanwhile.'; return; } e.sample(ownBuf.data, ownBuf.sr, ownBuf.root, over); srcMsg.textContent = `own vocal, rooted on ${NOTE_NAMES[((ownBuf.root % 12) + 12) % 12]}. notes outside one octave of it are held at the limit and the part range folds them in.`; return; }
+  const part = params.part === 'auto' ? 'alto' : params.part; srcMsg.textContent = `loading ${chunkName(part, vowelIndex(params.vowel))}. the formant pad sings meanwhile.`; const b = await store.get(part, params.vowel);
+  if (!b) { e.sample(null); srcMsg.textContent = 'factory choir not available here yet. the formant pad is singing.'; return; } const m = store.manifest.chunks[chunkName(part, vowelIndex(params.vowel))]; e.sample(b.getChannelData(0).slice(), b.sampleRate, m.rootMidi ?? 60, over); srcMsg.textContent = `factory choir: ${chunkName(part, vowelIndex(params.vowel))}.`; }
+srcSel.addEventListener('change', () => { lastChunk = ''; source = ['pad', 'factory', 'own'][srcSel.selectedIndex]; pushVoice(); }); overBtn.addEventListener('click', () => { over = !over; overBtn.setAttribute('aria-pressed', String(over)); pushVoice(); });
+const ownIn = el('input', { type: 'file', accept: 'audio/*', 'aria-label': 'own vocal sample', 'data-testid': 'own-file' }); H(ownIn, 'a recording of your voice becomes the choir. held notes are pitched from it');
+ownIn.addEventListener('change', async () => { const f = ownIn.files[0]; if (!f) return; try { const a = await ctx.decodeAudioData(await f.arrayBuffer()), d = a.getChannelData(0).slice(0, a.sampleRate * 8), pc = detectPitch(d, a.sampleRate);
+  ownBuf = { data: d, sr: a.sampleRate, root: pc ? Math.round(pc.midi) : 60 }; if (!pc) srcMsg.textContent = 'no clear pitch heard, so it is rooted on c4.'; source = 'own'; srcSel.selectedIndex = 2; await pushVoice(); } catch { srcMsg.textContent = STATES.error('that recording', 'it could not be read as audio.').text; } });
 function loadPreset(i, push = true) { presetIdx = ((i % PRESETS.length) + PRESETS.length) % PRESETS.length; const p = PRESETS[presetIdx]; params = cleanParams(p.params); if (push) ab.set(p); syncSliders(); pName.textContent = `${presetIdx + 1}/${PRESETS.length} ${p.name}`; list.value = String(presetIdx); apply(); }
 function syncSliders() { for (const [k, , lo, hi, log, i] of sliders) i.value = toPos(params[k], lo, hi, log); partSel.value = params.part; }
 function fillList() { const hits = search(PRESETS, query.value); list.replaceChildren(...hits.map((p) => el('option', { value: PRESETS.indexOf(p), text: p.name }))); list.value = String(presetIdx); }
@@ -80,6 +91,7 @@ bNext.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx,
 bSur.addEventListener('click', () => loadPreset(PRESETS.indexOf(surprise(PRESETS)))); bAb.addEventListener('click', () => { const p = ab.toggle(); loadPreset(PRESETS.indexOf(p), false); });
 bSave.addEventListener('click', () => download(new Blob([serialisePreset({ ...PRESETS[presetIdx], params })], { type: 'application/json' }), `${PRESETS[presetIdx].name.replace(/ /g, '-')}.inkseam-preset.json`));
 shell.on('hotkey', (id) => { if (id === 'preset-next') loadPreset(presetIdx + 1); else if (id === 'preset-prev') loadPreset(presetIdx - 1); else if (id === 'export') wavBtn.focus(); });
+shell.sections.presets.append(row(lab('voice', srcSel), overBtn, ownIn), srcMsg);
 fillList(); loadPreset(0);
 
 // ---- 05 export (one shared export path: renderNotes -> fitToBars -> wavBytes, midiBytes, session json, manifest + loss report)
@@ -108,4 +120,4 @@ function draw() { const g = canvas.getContext('2d'), W = canvas.width, Hh = canv
   canvas.dataset.kinds = [...spec.kinds].sort().join(','); canvas.dataset.ribs = String(spec.strokes.filter((s) => s.kind === 'nave ribs').length); canvas.dataset.held = hm.join(','); }
 (function loop() { if (engine && (engine.level > 0.005 || held.size)) draw(); requestAnimationFrame(loop); })();
 if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
-window.__choir = { shell, beat, rec, panels, PANELS, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, VOWELS };
+window.__choir = { store, shell, beat, rec, panels, PANELS, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, VOWELS };
