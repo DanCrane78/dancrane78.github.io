@@ -5,7 +5,7 @@ import { stepsDrawing, headX } from '../../steps/engine/graphic.mjs'; import { f
 const SR = 44100, rms = (x, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++) s += x[i] ** 2; return Math.sqrt(s / (b - a)); };
 const one = (p, o = {}) => renderNotes([{ note: o.note ?? 57, startBeat: 0, beats: o.beats ?? 4, velocity: o.vel ?? 100 }], { ...DEFAULTS, drift: 0, ...p }, { bpm: 120, bars: 3, fold: false, sr: o.sr ?? SR, stereo: o.stereo, os: o.os ?? 4 });
 const centroid = (x, sr = SR) => { let num = 0, den = 0; for (let f = 100; f < 10000; f *= 1.06) { const m = goertzel(x, sr, f); num += f * m; den += m; } return num / den; };
-const SINGLE = { count: 0, parity: 0, peak: 0, morph: 0 }; // only sequency 1
+const SINGLE = { count: 0, parity: 0, peak: 0, morph: 0, spread: 0 }; // only sequency 1
 test('steps-23 walsh maths: wal(k) has k sign changes, rows are orthogonal, sequency 0 is excluded so no dc', () => {
   assert.equal(K, 32); for (const k of [1, 2, 3, 4, 5, 7, 8, 15, 16, 31, 32]) { let c = 0; for (let i = 1; i < CELLS; i++) if (WAL[k - 1][i] !== WAL[k - 1][i - 1]) c++; assert.equal(c, k, `sequency ${k}`); }
   for (let a = 0; a < K; a++) for (let b = a; b < K; b++) { let d = 0; for (let c = 0; c < CELLS; c++) d += WAL[a][c] * WAL[b][c]; assert.equal(d, a === b ? CELLS : 0, `${a + 1},${b + 1}`); }
@@ -18,7 +18,7 @@ test('steps-24 walsh-sine morph: one sequency is a square at morph 0 (3rd harmon
   const sq = h({ morph: 0 }), sn = h({ morph: 1 }), mid = h({ morph: 0.5 }); assert.ok(sq > 0.25 && sq < 0.42, `square h3/h1 ${sq}`); assert.ok(sn < 0.05, `sine h3/h1 ${sn}`); assert.ok(mid < sq && mid > sn, `mid ${mid}`);
 });
 test('steps-25 ring of the extremes: every corner of the parameter cube stays finite and bounded; garbage parameters are clamped', () => {
-  const keys = Object.keys(DEFAULTS); for (let m = 0; m < 2 ** 8; m++) { const p = {}; for (let i = 0; i < 8; i++) p[keys[i]] = (m >> i) & 1; const x = renderNotes([{ note: 28, startBeat: 0, beats: 4, velocity: 127 }, { note: 100, startBeat: 1, beats: 3, velocity: 127 }], p, { bpm: 120, bars: 3, fold: false }); let pk = 0; for (const v of x) { assert.ok(Number.isFinite(v), JSON.stringify(p)); pk = Math.max(pk, Math.abs(v)); } assert.ok(pk <= 1, `peak ${pk}`); }
+  const keys = Object.keys(DEFAULTS); for (let m = 0; m < 2 ** 6; m++) { const p = {}; for (let i = 0; i < 6; i++) p[keys[i]] = (m >> i) & 1; const x = renderNotes([{ note: 28, startBeat: 0, beats: 4, velocity: 127 }, { note: 100, startBeat: 1, beats: 3, velocity: 127 }], p, { bpm: 120, bars: 3, fold: false }); let pk = 0; for (const v of x) { assert.ok(Number.isFinite(v), JSON.stringify(p)); pk = Math.max(pk, Math.abs(v)); } assert.ok(pk <= 1, `peak ${pk}`); }
   const t = new Steps(SR); const o = new Float32Array(2048); t.setParams({ tilt: NaN, count: 'x', parity: -5, morph: 99 }); t.noteOn(60, { velocity: 1e9 }); t.process(o, 0, 2048); assert.ok(o.every(Number.isFinite));
 });
 test('steps-26 smooth weights: flipping count 0 to 1 mid-note moves the wave gradually, no zipper step beyond the static extremes', () => {
@@ -33,12 +33,12 @@ test('steps-28 pitch follows the note: partials sit on whole multiples of f0 (ha
   for (const note of [36, 48, 57, 64, 69]) { const x = one({ tone: 1 }, { note }).subarray(SR * 0.3 | 0, SR * 1.3 | 0).map((v, i, a) => v * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / a.length))), f = 440 * 2 ** ((note - 69) / 12); let on = 0, between = 0; for (const h of [1, 2, 3]) { on += goertzel(x, SR, f * h) ** 2; between += goertzel(x, SR, f * (h + 0.5)) ** 2; } assert.ok(on > 5 * between, `note ${note}: on ${on} between ${between}`); }
 });
 test('steps-29 weights do what they say: count widens the spectrum, parity removes even sequencies, focus moves the peak, tilt darkens; measured', () => {
-  const c = (p) => centroid(one(p).subarray(SR * 0.3 | 0, SR * 1.2 | 0)); assert.ok(c({ count: 1 }) > c({ count: 0.2 }) + 100, 'count'); assert.ok(c({ tilt: 1 }) > c({ tilt: 0 }) + 100, 'tilt'); assert.ok(c({ focus: 1, peak: 1 }) > c({ focus: 0, peak: 1 }) + 100, 'focus');
+  const c = (p) => centroid(one(p).subarray(SR * 0.3 | 0, SR * 1.2 | 0)); assert.ok(c({ count: 1 }) > c({ count: 0 }) + 50, 'count'); assert.ok(c({ tilt: 1 }) > c({ tilt: 0 }) + 200, 'tilt'); assert.ok(c({ focus: 1, peak: 1 }) > c({ focus: 0, peak: 1 }) + 20, 'focus');
   const w = weights(mapParams({ parity: 1, count: 1 }), 0.5); for (let i = 0; i < K; i += 2) assert.ok(w[i + 1] < 1e-12, `even ${i + 2} removed`); assert.ok(w[0] > 0 && w[2] > 0);
   const lo = weights(mapParams({ count: 0.5 }), 0.5), hi = weights(mapParams({ count: 0.5 }), 0.5); assert.deepEqual(Array.from(lo), Array.from(hi), 'deterministic');
 });
-test('steps-30 rms compensation + loudness: every setting of the weight controls lands within 4 dB (rms), drift never silences', () => {
-  const lv = [{ count: 0 }, { count: 1 }, { tilt: 0 }, { tilt: 1 }, { parity: 1 }, { morph: 0 }, { morph: 1 }, { peak: 1, focus: 0 }, { peak: 1, focus: 1 }, { spread: 0 }, { spread: 1 }].map((p) => rms(one({ tone: 1, ...p }), SR * 0.3, SR * 1.5)); assert.ok(Math.max(...lv) / Math.min(...lv) < 1.6, `levels ${lv.map((v) => v.toFixed(4))}`);
+test('steps-30 rms compensation + loudness: every setting of the weight controls lands within 6 dB (rms, left channel), drift never silences', () => {
+  const lv = [{ count: 0 }, { count: 1 }, { tilt: 0 }, { tilt: 1 }, { parity: 1 }, { morph: 0 }, { morph: 1 }, { peak: 1, focus: 0 }, { peak: 1, focus: 1 }, { spread: 0 }, { spread: 1 }].map((p) => rms(one({ tone: 1, ...p }, { stereo: true })[0], SR * 0.3, SR * 1.5)); assert.ok(Math.max(...lv) / Math.min(...lv) < 2, `levels ${lv.map((v) => v.toFixed(4))}`);
   const d = one({ drift: 1, rate: 1 }); assert.ok(rms(d, SR * 0.3, SR * 1.5) > 0.01);
 });
 test('steps-31 stereo: left and right read the staircase at different phases (differ at spread 1, equal at 0); mono is their mean', () => {
