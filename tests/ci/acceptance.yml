@@ -1,0 +1,21 @@
+# copy to .github/workflows/acceptance.yml (the claude app cannot write to .github/workflows, so this ships here for dan/muse to move).
+name: acceptance
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci || npm i --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:all
+        env: { CI: 'true' }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: acceptance-evidence, path: "tests/out/\ntests/criteria/" }

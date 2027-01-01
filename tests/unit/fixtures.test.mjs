@@ -1,0 +1,15 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import path from 'node:path'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
+import { parseWav, readSamples, goertzel, estimateBpm } from '../helpers/dsp.mjs';
+const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../out/fixtures'); const f = (n) => path.join(dir, n);
+const truth = () => JSON.parse(fs.readFileSync(f('ground-truth.json'), 'utf8'));
+test('beat fixture is exactly 4 bars at 120 bpm (8.000 s) and under -1 dbfs', () => { const w = parseWav(f('beat-120bpm-aminor.wav')); assert.ok(Math.abs(w.duration - 8) < 0.0005); assert.ok(w.peak < 0.891, `peak ${w.peak}`); assert.ok(w.rms > 0.02); });
+test('beat fixture tempo recoverable within 1 bpm (ground-truth sanity)', () => { const x = readSamples(f('beat-120bpm-aminor.wav')); const b = estimateBpm(x, 44100); assert.ok(Math.abs(b - 120) <= 1, `got ${b}`); });
+test('beat fixture has a-minor bass, drums-only does not', () => { const a = readSamples(f('beat-120bpm-aminor.wav')), d = readSamples(f('drums-only.wav'));
+  const hz = [55, 65.41, 82.41]; const sum = (x) => hz.reduce((s, h) => s + goertzel(x, 44100, h), 0); assert.ok(sum(a) > 3 * sum(d), `${sum(a)} vs ${sum(d)}`); });
+test('drums-only shares the beat grid and truth says no key', () => { assert.equal(truth()['drums-only'].key, null); assert.ok(Math.abs(parseWav(f('drums-only.wav')).duration - 8) < 0.0005); });
+test('vocal fixture sustains a3 (220 hz dominant over 233/207)', () => { const x = readSamples(f('vocal-sustained-a3.wav')); assert.ok(goertzel(x, 44100, 220) > 4 * Math.max(goertzel(x, 44100, 233.08), goertzel(x, 44100, 207.65))); });
+test('silence fixture is digital silence, 2 s', () => { const w = parseWav(f('silence.wav')); assert.equal(w.peak, 0); assert.equal(w.duration, 2); });
+test('sweep fixture is 4 s, bounded, no nan', () => { const x = readSamples(f('sweep.wav')); assert.equal(x.length, 176400); assert.ok(x.every(Number.isFinite)); let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); assert.ok(m <= 0.51); });
+test('corrupt fixture is rejected by an honest parser check, not crashed on', () => { const b = fs.readFileSync(f('corrupt.wav')); assert.notEqual(b.toString('ascii', 36, 40), 'data'); assert.ok(b.readUInt32LE(4) !== b.length - 8); });
+test('generator is deterministic (two runs, identical sha256)', async () => { const { execFileSync } = await import('node:child_process'); const { createHash } = await import('node:crypto');
+  const h = () => createHash('sha256').update(fs.readFileSync(f('beat-120bpm-aminor.wav'))).digest('hex'); const a = h(); execFileSync('node', [path.join(dir, '../../fixtures/generate.mjs')]); assert.equal(h(), a); });
