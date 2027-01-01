@@ -49,3 +49,7 @@ not built yet (stated plainly):
 
 ## steps. (order 4, part 2 of 4) — pilot, working, unchecked
 `/steps/` mounts the same `shell.mjs`, `beat-strip.mjs`, `scale.mjs`, `recording.mjs`, `presets.mjs`, `controls.mjs`, `export.mjs`, `session.mjs`, `hotkeys.mjs`, `platform.mjs` as thread. Nothing forked. Its own files: `steps/steps.mjs` (glue, same shape as thread's) and `steps/engine/{dsp,graphic,presets,meta,audio,worklet}`. Source use: `docs/source-use/steps.md`. Criteria: `thread-steps-turbulence-23..43`.
+
+## turbulence (order 4, part 3)
+
+`/turbulence/` mounts the same `shell.mjs`, `beat-strip.mjs`, `scale.mjs`, `recording.mjs`, `presets.mjs`, `controls.mjs`, `export.mjs`, `session.mjs`, `hotkeys.mjs`, `platform.mjs` as thread and steps. Nothing forked. Its own files: `turbulence/turbulence.mjs` (glue, same shape as steps') and `turbulence/engine/{dsp,graphic,presets,meta,audio,worklet}`. 8 presets. Source use: `docs/source-use/turbulence.md`. Criteria: `thread-steps-turbulence-44..55`. Working label only.
