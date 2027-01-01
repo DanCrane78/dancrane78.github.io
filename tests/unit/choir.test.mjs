@@ -46,3 +46,34 @@ test('choir-02 credit string: exact, in the licence file, the about page, the so
   const page = fs.readFileSync(path.join(root, 'choir/choir.mjs'), 'utf8'); assert.ok(page.includes('CREDIT_STRING')); const lic = fs.readFileSync(path.join(root, 'choir/samples/LICENCE.txt'), 'utf8'); for (const w of ['modifications', 'no endorsement', 'not exclusive']) assert.ok(lic.includes(w));
 });
 test('choir PAR-01: choir re-implements no shared module', () => { for (const f of fs.readdirSync(path.join(root, 'choir'), { recursive: true })) { if (!/\.(m?js|html)$/.test(f)) continue; const s = fs.readFileSync(path.join(root, 'choir', f), 'utf8'); assert.ok(!/const\s+SCALES\s*=|function\s+snapToScale|function\s+padToMidi|function\s+wavBytes|function\s+midiBytes|class\s+Recorder/.test(s), f); } });
+// ---- choir 2 of 2: own vocal, lazy samples
+import { detectPitch, OwnChoir, renderOwn, RATIO_RANGE } from '../../choir/engine/own.mjs'; import { SampleStore, chunkName, sha256 } from '../../choir/engine/samples.mjs'; import { VOWELS } from '../../choir/engine/dsp.mjs';
+const voiceLike = (hz, secs = 1.5) => Float32Array.from({ length: Math.round(SR * secs) }, (_, i) => { let s = 0; for (let h = 1; h <= 6; h++) s += Math.sin(2 * Math.PI * hz * h * i / SR) / h; return s * 0.3; });
+test('choir own vocal: pitch found within 0.3 semitone; silence and noise say no pitch', () => {
+  for (const hz of [110, 196, 261.63, 440]) { const p = detectPitch(voiceLike(hz), SR); assert.ok(p, `${hz}`); assert.ok(Math.abs(p.midi - (69 + 12 * Math.log2(hz / 440))) < 0.3, `${hz} -> ${p.midi}`); }
+  assert.equal(detectPitch(new Float32Array(8192), SR), null); let a = 1; const nz = Float32Array.from({ length: 8192 }, () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296 - 0.5)); assert.equal(detectPitch(nz, SR), null);
+});
+test('choir own vocal: plays at the asked pitch, ratio clamped to one octave and reported, finite, peak <= -1 dbfs after the shared limiter', () => {
+  const src = voiceLike(220), root = Math.round(69 + 12 * Math.log2(220 / 440)), v = new OwnChoir(SR, src, SR, root, { part: 'soprano', size: 4 });
+  const ok = v.noteOn(root + 5); assert.equal(ok.clamped, false); assert.ok(Math.abs(ok.ratio - 2 ** (5 / 12)) < 1e-9);
+  const hi = new OwnChoir(SR, src, SR, 40, { part: 'soprano' }).noteOn(84); assert.equal(hi.clamped, true); assert.ok(hi.ratio <= RATIO_RANGE[1] && hi.ratio >= RATIO_RANGE[0]);
+  const notes = [{ note: 57, startBeat: 0, beats: 2 }, { note: 64, startBeat: 1, beats: 3 }, { note: 5, startBeat: 0, beats: 4 }, { note: 200, startBeat: 0, beats: 4 }];
+  const x = renderOwn(src, SR, root, notes, { size: 8, gain: 1.5 }, { bpm: 120, bars: 2 }); let pk = 0; for (const s of x) { assert.ok(Number.isFinite(s)); pk = Math.max(pk, Math.abs(s)); } assert.ok(pk > 0.01 && pk < 8);
+  const fx = fitToBars(x, { bpm: 120, bars: 2 }); let fp = 0; for (const s of fx) fp = Math.max(fp, Math.abs(s)); assert.ok(db(fp) <= -1 + 1e-6, `peak ${db(fp)}`);
+  const bad = new OwnChoir(SR, Float32Array.of(NaN, Infinity, 1, -1), SR, NaN, { size: 1e9, gain: 1e9 }); bad.noteOn(60); const o = new Float32Array(2048); bad.process(o, 0, 2048); for (const s of o) assert.ok(Number.isFinite(s)); new OwnChoir(SR, new Float32Array(0), SR, 60).process(o, 0, 16);
+});
+test('choir samples: manifest covers 4 parts x 5 vowels, within budget; nothing bulky committed, and what is committed matches its hash', async () => {
+  const m = JSON.parse(fs.readFileSync(path.join(root, 'choir/samples/manifest.json'), 'utf8')); const want = PARTS.flatMap((p) => VOWELS.map((v) => `${p}-${v}`)); assert.deepEqual(Object.keys(m.chunks).sort(), want.sort());
+  let committed = 0; for (const [n, c] of Object.entries(m.chunks)) { const f = path.join(root, 'choir/samples', c.file), there = fs.existsSync(f); assert.equal(there, c.committed, `${n} committed flag`); if (there) { const b = fs.readFileSync(f); committed += b.length; assert.ok(b.length <= m.budget.perChunkBytesMax); assert.equal(await sha256(b), c.sha256, `${n} hash`); } }
+  assert.ok(committed <= m.budget.committedBytesMax, `committed ${committed}`); assert.ok(m.budget.fullPackFetchedBytesApprox > 1e8); // the full pack is fetched, never committed
+  for (const f of fs.readdirSync(path.join(root, 'choir/samples'), { recursive: true })) assert.ok(fs.statSync(path.join(root, 'choir/samples', f)).size < 2e6, `${f} too big`);
+});
+test('choir samples: lazy by part+vowel only, first use loads nothing, failure/hash mismatch/offline fall back to null (the formant pad)', async () => {
+  const bytes = new Uint8Array([1, 2, 3]).buffer, hash = await sha256(bytes), man = { chunks: { 'alto-ah': { file: 'chunks/alto-ah.ogg', sha256: hash }, 'alto-ee': { file: 'chunks/alto-ee.ogg', sha256: 'deadbeef' } } }, reqs = [];
+  const f = async (u) => { reqs.push(u.replace('http://x/', '')); return u.endsWith('manifest.json') ? { ok: true, json: async () => man } : u.includes('missing') ? { ok: false, status: 404 } : { ok: true, arrayBuffer: async () => bytes }; };
+  const st = new SampleStore({ base: 'http://x/', fetchFn: f, decode: async (b) => ({ len: b.byteLength }) }); assert.deepEqual(reqs, [], 'constructing loads nothing');
+  assert.deepEqual(await st.get('alto', 0), { len: 3 }); assert.deepEqual(reqs, ['manifest.json', 'chunks/alto-ah.ogg']); await st.get('alto', 0); assert.equal(reqs.length, 2, 'cached, no refetch');
+  assert.equal(await st.get('alto', 2), null, 'hash mismatch refused'); assert.equal(await st.get('bass', 0), null, 'not in manifest'); assert.equal(await st.get('nope', 0), null);
+  assert.ok(reqs.every((r) => r === 'manifest.json' || /^chunks\/alto-(ah|ee)\.ogg$/.test(r)), 'only requested chunks fetched'); assert.equal(chunkName('tenor', 3), 'tenor-oh');
+  const off = new SampleStore({ base: 'http://x/', fetchFn: async () => { throw new Error('offline'); }, decode: async () => 1 }); assert.equal(await off.get('alto', 0), null);
+});
