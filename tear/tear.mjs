@@ -1,0 +1,110 @@
+// tear. the instrument glue. every shared thing is imported, none is re-implemented here:
+// shell + dock + record button + hotkeys + help (shared/inkseam/shell.mjs, hotkeys.mjs), beat strip (beat-strip.mjs),
+// no wrong notes (scale.mjs), takes + undo (recording.mjs), preset file/search/ab/step (presets.mjs), export (export.mjs), session (session.mjs), pwa/credits (platform.mjs).
+import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
+import { SCALES, NOTE_NAMES, padToMidi, midiToHz } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs';
+import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
+import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
+import { renderNotes, DEFAULTS, FILTERS } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { edgeProfile } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs';
+
+const q = new URLSearchParams(location.search);
+const shell = mountShell(document.getElementById('root'), { instrument: 'tear', inverse: true, home: '/' }); // tear's one allowed difference: the ink ground
+const ctx = new (window.AudioContext || window.webkitAudioContext)(); const beat = mountBeatStrip(shell.sections.beat, { shell, audioContext: ctx });
+const H = (n, t) => shell.help.attach(n, t); const lab = (t, n) => el('label', { style: 'display:flex;gap:8px;align-items:center' }, el('span', { text: t }), n);
+const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0' }, ...k); const sel = (label, opts, test) => el('select', { 'aria-label': label, 'data-testid': test, style: 'min-height:48px;border:1px solid currentColor;background:transparent;color:inherit' }, ...opts.map((o) => el('option', { value: o, text: o, style: 'color:#231a15;background:#e8e2d8' })));
+
+// ---- state
+let engine = null, enginePromise = null, params = { ...DEFAULTS, ...PRESETS[0].params }, presetIdx = 0, octave = 2, accentOn = false, slideOn = false, freeMode = false;
+const ab = new AB(PRESETS[0]); const rec = new Recorder(); const favs = new Set();
+const bpm = () => beat.model.s.bpm || 120; const key = () => beat.model.s.key || { root: 'a', scale: 'minor' };
+const ensureEngine = () => (enginePromise ||= ctx.resume().then(() => createEngine(ctx)).then((e) => { engine = e; e.params(params); return e; }).catch((err) => { errLine.textContent = STATES.error('the sound engine', 'this browser may not support audio worklets.').text; throw err; }));
+
+// ---- 02 play: torn-sheet graphic, scale controls, pads
+const canvas = el('canvas', { width: 1200, height: 260, role: 'img', 'aria-label': 'torn paper drawing that follows the sound', 'data-testid': 'tear-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/260;display:block;border:1px solid currentColor' });
+const errLine = el('p', { class: 'ik-err', role: 'alert', style: 'min-height:0;margin:0' });
+const rootSel = sel('scale root', NOTE_NAMES, 'root'), scaleSel = sel('scale', ['minor', 'major', 'minor pentatonic', 'major pentatonic', 'dorian'], 'scale');
+const freeBtn = H(el('button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'free', text: 'no wrong notes.' }), 'on: every pad is in the key. press again to play any semitone'); freeBtn.setAttribute('aria-pressed', 'true');
+const accBtn = H(el('button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'accent', text: 'accent.' }), 'louder and brighter, with a harder filter snap'); const sldBtn = H(el('button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'slide', text: 'slide.' }), 'press a pad while holding another to glide between them with no retrigger');
+const octDn = H(el('button', { type: 'button', 'data-testid': 'oct-down', text: 'oct -' }), 'an octave lower'), octUp = H(el('button', { type: 'button', 'data-testid': 'oct-up', text: 'oct +' }), 'an octave higher'); const octLabel = el('span', { 'data-testid': 'oct', 'aria-live': 'polite' });
+const PAD_KEYS = 'asdfghjk'.split(''); const pads = PAD_KEYS.map((k, i) => el('button', { type: 'button', class: 'tear-pad', 'data-testid': `pad-${i}`, 'data-pad': i, style: 'min-height:72px;flex:1 1 20%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px' }));
+const padGrid = el('div', { role: 'group', 'aria-label': 'pads', style: 'display:flex;flex-wrap:wrap;gap:6px' }, ...pads);
+shell.sections.play.append(canvas, errLine, row(lab('root', rootSel), lab('scale', scaleSel), freeBtn), row(accBtn, sldBtn, octDn, octLabel, octUp), padGrid);
+const midiFor = (pad) => padToMidi(pad, { rootPc: NOTE_NAMES.indexOf(rootSel.value), scale: freeMode ? 'chromatic' : scaleSel.value, octave });
+const labelPads = () => { pads.forEach((p, i) => { const m = midiFor(i); p.replaceChildren(el('strong', { text: NOTE_NAMES[m % 12] }), el('small', { text: `${PAD_KEYS[i]}` })); p.setAttribute('aria-label', `pad ${i + 1}, ${NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1}`); p.dataset.midi = m; }); octLabel.textContent = `octave ${octave}`; };
+const syncKey = () => { const k = key(); rootSel.value = k.root; if (scaleSel.querySelector(`[value="${k.scale}"]`)) scaleSel.value = k.scale; labelPads(); };
+beat.model.subscribe(syncKey); syncKey();
+rootSel.addEventListener('change', labelPads); scaleSel.addEventListener('change', labelPads); octDn.addEventListener('click', () => { octave = Math.max(1, octave - 1); labelPads(); }); octUp.addEventListener('click', () => { octave = Math.min(3, octave + 1); labelPads(); });
+freeBtn.addEventListener('click', () => { freeMode = !freeMode; freeBtn.setAttribute('aria-pressed', String(!freeMode)); freeBtn.textContent = freeMode ? 'free.' : 'no wrong notes.'; labelPads(); });
+accBtn.addEventListener('click', () => { accentOn = !accentOn; accBtn.setAttribute('aria-pressed', String(accentOn)); }); sldBtn.addEventListener('click', () => { slideOn = !slideOn; sldBtn.setAttribute('aria-pressed', String(slideOn)); });
+
+// ---- transport clock (beats). follows the beat strip when it plays, otherwise a free clock at the strip's tempo.
+const beatNow = () => { const s = beat.position(); return s != null ? (s - beat.model.s.trim.start) * bpm() / 60 : ctx.currentTime * bpm() / 60; };
+
+// ---- live playing + recording
+const held = [], open = new Map(); let sounding = null;
+function padDown(i) { ensureEngine().then((e) => { if (held.includes(i)) return; const legato = slideOn && held.length > 0; held.push(i); sounding = i; pads[i].setAttribute('aria-pressed', 'true'); e.on(midiFor(i), { accent: accentOn, slide: legato }); draw();
+  if (rec.state) open.set(i, { start: beatNow(), note: midiFor(i), accent: accentOn, slide: legato }); }); }
+function padUp(i) { const k = held.indexOf(i); if (k < 0) return; held.splice(k, 1); pads[i].setAttribute('aria-pressed', 'false'); const o = open.get(i);
+  if (o) { open.delete(i); if (rec.state) rec.note(o.start, { note: o.note, beats: Math.max(0.05, beatNow() - o.start), velocity: o.accent ? 127 : 100, accent: o.accent, slide: o.slide }); }
+  if (!engine) return; if (!held.length) { engine.off(); sounding = null; } else if (sounding === i) { sounding = held[held.length - 1]; engine.on(midiFor(sounding), { slide: true, accent: false }); } }
+pads.forEach((p, i) => { p.addEventListener('pointerdown', (e) => { e.preventDefault(); p.setPointerCapture?.(e.pointerId); padDown(i); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) p.addEventListener(ev, () => padUp(i)); p.addEventListener('contextmenu', (e) => e.preventDefault());
+  p.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) padDown(i); }); p.addEventListener('keyup', (e) => { if (e.key === 'Enter') padUp(i); }); });
+document.addEventListener('keydown', (e) => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select')) return; const i = PAD_KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) padDown(i); });
+document.addEventListener('keyup', (e) => { const i = PAD_KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) padUp(i); });
+
+// ---- 03 record
+const takesEl = el('ol', { 'data-testid': 'takes', 'aria-label': 'takes', style: 'margin:0;padding-left:24px' }), recMsg = el('p', { 'data-testid': 'rec-msg', 'aria-live': 'polite', style: 'margin:0 0 8px' });
+shell.sections.record.append(recMsg, takesEl); let timer = 0;
+const finish = () => { clearInterval(timer); timer = 0; const s = rec.state; if (s) { for (const [i, o] of open) rec.note(o.start, { note: o.note, beats: Math.max(0.05, s.end - o.start), velocity: o.accent ? 127 : 100, accent: o.accent, slide: o.slide }); open.clear(); const take = rec.stop({ grid: 0.25 }); recMsg.textContent = `take ${rec.takes.length}: ${take.bars} bar${take.bars > 1 ? 's' : ''}, ${take.notes.length} notes.`; } shell.setRecordState('idle'); renderTakes(); };
+function renderTakes() { takesEl.replaceChildren(...rec.takes.map((t, i) => { const b = el('button', { type: 'button', text: 'hear.', 'data-testid': `hear-${i}` }); b.addEventListener('click', () => hear(i)); return el('li', { style: 'margin:4px 0;display:flex;gap:12px;align-items:center' }, el('span', { text: `${t.bars} bar${t.bars > 1 ? 's' : ''}, ${t.notes.length} notes` }), b); })); if (!rec.takes.length) takesEl.replaceChildren(el('li', { class: 'ik-empty', text: STATES.empty('takes').text + '. press record. and play.', style: 'list-style:none;margin-left:-24px' })); }
+shell.on('record', ({ armed, bars }) => { if (!armed) { if (rec.state) finish(); else { clearInterval(timer); shell.setRecordState('idle'); } return; } ensureEngine(); const s = rec.arm(beatNow(), bars); recMsg.textContent = `armed. recording ${bars} bar${bars > 1 ? 's' : ''} from the next bar line.`;
+  timer = setInterval(() => { const b = beatNow(); if (b >= s.end) finish(); else if (b >= s.start) { if (shell.record.dataset.state !== 'recording') { shell.setRecordState('recording'); recMsg.textContent = 'recording.'; } } }, 15); });
+shell.on('undo', () => { rec.undo(); renderTakes(); }); shell.on('redo', () => { rec.redo(); renderTakes(); }); renderTakes();
+
+// ---- 04 presets
+const query = el('input', { type: 'search', 'aria-label': 'search presets', 'data-testid': 'preset-search', placeholder: 'search 128 presets', style: 'min-height:48px;border:1px solid currentColor;background:transparent;padding:0 10px;min-width:200px' });
+const list = el('select', { size: 5, 'aria-label': 'presets', 'data-testid': 'preset-list', style: 'width:100%;max-width:360px;border:1px solid currentColor;background:transparent;color:inherit;font-size:16px' });
+const pName = el('p', { 'data-testid': 'preset-name', 'aria-live': 'polite', style: 'margin:0' });
+const bPrev = H(el('button', { type: 'button', 'data-testid': 'preset-prev', text: '←' }), 'previous preset'), bNext = H(el('button', { type: 'button', 'data-testid': 'preset-next', text: '→' }), 'next preset'), bSur = H(el('button', { type: 'button', 'data-testid': 'preset-surprise', text: 'surprise.' }), 'pick a random preset'), bAb = H(el('button', { type: 'button', 'data-testid': 'preset-ab', text: 'a/b.' }), 'swap between two presets to compare'), bSave = H(el('button', { type: 'button', 'data-testid': 'preset-save', text: 'save.' }), 'download this sound as a preset file');
+const SL = [['cutoff', 'cutoff', 60, 4000, true], ['res', 'squelch', 0, 1], ['env', 'snap', 0, 1], ['decay', 'decay', 40, 900, true], ['drive', 'drive', 0, 1], ['sub', 'sub', 0, 1], ['slide', 'slide time', 0, 400], ['accent', 'accent', 0, 1]];
+const toPos = (v, lo, hi, log) => (log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo)), fromPos = (x, lo, hi, log) => (log ? lo * (hi / lo) ** x : lo + x * (hi - lo));
+const sliders = SL.map(([k, name, lo, hi, log]) => { const i = el('input', { type: 'range', min: 0, max: 1, step: 0.001, 'aria-label': name, 'data-testid': `p-${k}`, style: 'width:140px;min-height:44px' }); H(i, `${name}`); i.addEventListener('input', () => { params[k] = +fromPos(+i.value, lo, hi, log).toFixed(3); apply(); }); return [k, lo, hi, log, i]; });
+const fSel = sel('filter', FILTERS, 'p-filter'); fSel.addEventListener('change', () => { params.filter = fSel.value; apply(); }); H(fSel, 'ladder, vowel formant or comb');
+shell.sections.presets.append(row(query, bPrev, bNext, bSur, bAb, bSave), row(pName), list, row(lab('filter', fSel)), el('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 16px' }, ...sliders.map(([k, , , , i]) => lab(k === 'res' ? 'squelch' : k === 'env' ? 'snap' : k, i))));
+function apply() { engine?.params(params); draw(); }
+function loadPreset(i, push = true) { presetIdx = ((i % PRESETS.length) + PRESETS.length) % PRESETS.length; const p = PRESETS[presetIdx]; params = { ...DEFAULTS, ...p.params }; if (push) ab.set(p); syncSliders(); pName.textContent = `${presetIdx + 1}/128 ${p.name}`; list.value = String(presetIdx); apply(); }
+function syncSliders() { for (const [k, lo, hi, log, i] of sliders) i.value = toPos(params[k], lo, hi, log); fSel.value = params.filter; }
+function fillList() { const hits = search(PRESETS, query.value); list.replaceChildren(...hits.map((p) => el('option', { value: PRESETS.indexOf(p), text: p.name }))); list.value = String(presetIdx); }
+query.addEventListener('input', fillList); list.addEventListener('change', () => loadPreset(+list.value));
+bNext.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx, 1))); bPrev.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx, -1)));
+bSur.addEventListener('click', () => loadPreset(PRESETS.indexOf(surprise(PRESETS)))); bAb.addEventListener('click', () => { const p = ab.toggle(); loadPreset(PRESETS.indexOf(p), false); });
+bSave.addEventListener('click', () => download(new Blob([serialisePreset({ ...PRESETS[presetIdx], params })], { type: 'application/json' }), `${PRESETS[presetIdx].name.replace(/ /g, '-')}.inkseam-preset.json`));
+shell.on('hotkey', (id) => { if (id === 'preset-next') loadPreset(presetIdx + 1); else if (id === 'preset-prev') loadPreset(presetIdx - 1); else if (id === 'export') wavBtn.focus(); });
+fillList(); loadPreset(0);
+
+// ---- 05 export (one shared export path: renderNotes -> fitToBars -> wavBytes, midiBytes, session json, manifest + loss report)
+function buildExport(i = rec.takes.length - 1) { const t = rec.takes[i]; if (!t) return null; const b = bpm(), k = key(), bars = t.bars, len = bars * 4;
+  const notes = t.notes.map((n) => ({ ...n, beats: Math.min(n.beats, len - n.startBeat) })).filter((n) => n.beats > 0);
+  const wav = wavBytes(fitToBars(renderNotes(notes, params, { bpm: b, bars }), { bpm: b, bars }), 44100), midi = midiBytes(notes, { bpm: b, bars });
+  const s = newSession({ name: `tear ${b}bpm`, tempo: b, key: { root: k.root, scale: k.scale, confidence: beat.model.s.keyConfidence || 0 }, beat: beat.model.toSession(), tracks: [newTrack({ instrument: 'tear', bars, clips: [newClip({ startBar: 0, bars, notes })], preset: { name: PRESETS[presetIdx].name, params } })] });
+  const nm = (ext) => exportName({ instrument: 'tear', bpm: b, root: k.root, scale: k.scale, bars, ext }); const files = [nm('wav'), nm('mid'), nm('json')];
+  return { wav, midi, session: serialise(s), manifest: manifest(s, files, ['midi carries notes only: filter, sub and accent settings stay in the wav and session']), names: { wav: files[0], midi: files[1], session: files[2] }, bars, bpm: b, notes }; }
+function download(blob, name) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+const exMsg = el('p', { 'data-testid': 'export-msg', 'aria-live': 'polite', style: 'margin:0 0 8px' });
+const mk = (text, help, test, kind) => { const b = H(el('button', { type: 'button', text, 'data-testid': test }), help); b.addEventListener('click', () => { const x = buildExport(); if (!x) { exMsg.textContent = STATES.empty('take').text + '. record one first.'; return; }
+  const mime = { wav: 'audio/wav', midi: 'audio/midi', session: 'application/json' }[kind]; download(new Blob([kind === 'session' ? x.session : x[kind]], { type: mime }), x.names[kind]); exMsg.textContent = `${x.names[kind]} saved. ${x.manifest.loss.map((l) => l.what).join('; ')}`; }); return b; };
+const wavBtn = mk('wav.', 'the last take as a wav, exactly the take length so it loops on the bar line', 'export-wav', 'wav'), midiBtn = mk('midi.', 'the last take as a midi file, exactly the take length', 'export-midi', 'midi'), sesBtn = mk('session.', 'the last take with tempo, key and sound, as an inkseam session', 'export-session', 'session');
+shell.sections.export.append(exMsg, row(wavBtn, midiBtn, sesBtn), el('details', {}, el('summary', { text: 'credits.', style: 'min-height:48px;display:flex;align-items:center;cursor:pointer' }), (() => { const d = el('div', { 'data-testid': 'credits' }); d.innerHTML = creditsHtml([...CREDITS, { item: 'tear. dsp, presets, drawing', source: 'original maths written for inkseam, see docs/source-use/tear.md', licence: 'own' }]); return d; })()));
+async function hear(i) { const x = buildExport(i); if (!x) return; await ctx.resume(); const b = ctx.createBuffer(1, x.notes.length ? fitToBars(renderNotes(x.notes, params, { bpm: x.bpm, bars: x.bars }), { bpm: x.bpm, bars: x.bars }).length : 1, 44100); b.copyToChannel(fitToBars(renderNotes(x.notes, params, { bpm: x.bpm, bars: x.bars }), { bpm: x.bpm, bars: x.bars }), 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(); }
+
+// ---- torn-sheet drawing. ink ground, brick paper. geometry from graphic.mjs, so the picture is a function of the sound.
+function draw() { const g = canvas.getContext('2d'), W = canvas.width, Hh = canvas.height, cs = getComputedStyle(shell.root), brick = cs.getPropertyValue('--brick').trim() || '#c98a72', paper = cs.getPropertyValue('--ink').trim() || '#e8e2d8', ground = cs.getPropertyValue('--paper').trim() || '#231a15';
+  const lv = Math.min(1, (engine?.level || 0) * 2), e = edgeProfile(params, 64), n = e.length - 1, subH = 0.05 + 0.18 * params.sub; g.clearRect(0, 0, W, Hh); g.fillStyle = ground; g.fillRect(0, 0, W, Hh);
+  const yAt = (i, off) => (e[i] + off + lv * 0.05 * Math.sin(i * 1.7 + performance.now() / 90)) * Hh; // the edge shivers with the live level
+  g.globalAlpha = 0.9; g.fillStyle = paper; g.beginPath(); g.moveTo(0, Hh); for (let i = 0; i <= n; i++) g.lineTo((i / n) * W, Math.min(Hh, yAt(i, subH))); g.lineTo(W, Hh); g.closePath(); g.fill(); // under-sheet: the sub, pale, shows below the tear
+  g.globalAlpha = 1; g.fillStyle = brick; g.beginPath(); g.moveTo(0, 0); for (let i = 0; i <= n; i++) g.lineTo((i / n) * W, yAt(i, 0)); g.lineTo(W, 0); g.closePath(); g.fill(); // top-sheet: brick
+  g.strokeStyle = brick; g.lineWidth = 1.5; const fibres = Math.round(params.drive * 90); for (let f = 0; f < fibres; f++) { const i = (f * 37) % n, x = (i / n) * W + ((f * 13) % 7), y = yAt(i, 0); g.beginPath(); g.moveTo(x, y); g.lineTo(x + ((f * 11) % 9) - 4, y + 6 + ((f * 5) % 14)); g.stroke(); } // fibre fuzz = drive
+  canvas.dataset.edge = e.slice(0, 8).map((v) => v.toFixed(2)).join(','); canvas.dataset.level = lv.toFixed(2); }
+(function loop() { if (engine && engine.level > 0.005) draw(); requestAnimationFrame(loop); })();
+if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
+window.__tear = { shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow };

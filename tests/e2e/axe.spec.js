@@ -11,3 +11,7 @@ test('axe shared shell + beat strip harness (enforced)', async ({ page }) => {
   await page.goto('/shared/inkseam/harness/'); await page.getByTestId('beat-file').setInputFiles(require('path').resolve(__dirname, '../out/fixtures/beat-120bpm-aminor.wav')); await expect(page.getByTestId('beat-key')).toHaveText('a minor, sure.');
   const r = await new AxeBuilder({ page }).analyze(); const bad = r.violations.filter((v) => ['critical', 'serious'].includes(v.impact)); expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
 });
+test('axe tear (enforced, beat loaded)', async ({ page }) => {
+  await page.goto('/tear/'); await page.getByTestId('beat-file').setInputFiles(require('path').resolve(__dirname, '../out/fixtures/beat-120bpm-aminor.wav')); await expect(page.getByTestId('beat-key')).toHaveText('a minor, sure.');
+  const r = await new AxeBuilder({ page }).analyze(); const bad = r.violations.filter((v) => ['critical', 'serious'].includes(v.impact)); expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+});
