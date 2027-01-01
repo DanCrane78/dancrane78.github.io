@@ -56,7 +56,7 @@ export function mountShell(root, opts = {}) {
   const { instrument = 'paper', inverse = false, home = '/', instruments = INSTRUMENTS, mac = isMac() } = opts; const doc = root.ownerDocument;
   ensureStyle(doc); const listeners = {}; const on = (n, f) => ((listeners[n] ||= []).push(f), () => { listeners[n] = listeners[n].filter((x) => x !== f); }); const emit = (n, d) => (listeners[n] || []).forEach((f) => f(d));
   const shell = el('div', { class: 'ik-shell', 'data-instrument': instrument, 'data-theme': inverse ? 'ink' : 'paper' });
-  const help = el('div', { class: 'ik-help', role: 'status', 'aria-live': 'polite', 'data-testid': 'help-line' });
+  const help = el('div', { class: 'ik-help', id: 'ik-help-desc', role: 'status', 'aria-live': 'polite', 'data-testid': 'help-line' });
   const showHelp = (t) => { help.textContent = t; }; const hideHelp = () => { help.textContent = ''; };
   const helped = (node, text) => { attachHelp(node, text, { show: showHelp, hide: hideHelp }); return node; };
   const nav = el('nav', { class: 'ik-switch', 'aria-label': 'instruments' });
