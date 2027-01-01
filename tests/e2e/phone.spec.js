@@ -7,6 +7,11 @@ for (const route of LOCAL_ROUTES) test(`phone ${route}: no horizontal overflow, 
   if (small.length) info.annotations.push({ type: 'touch-target-report', description: `${small.length} under 44px: ${small.slice(0, 8).join('; ')}` });
   // existing (pre-harness) routes report, new instrument routes enforce in their chunk: DES-04.
 });
-test('phone: sticky record bar stays visible while scrolling (enforced on instrument routes once built)', async ({ page }) => {
-  test.skip(true, 'no instrument route with a record bar on main yet; enforced from the tear chunk (tear-08)');
+const { INSTRUMENT_ROUTES } = require('./routes'); const fs = require('fs'); const path = require('path');
+for (const [name, route] of Object.entries(INSTRUMENT_ROUTES)) test(`phone ${name}: sticky record bar stays visible while scrolling, pads >= 44px (tear-08, DES-04)`, async ({ page }, info) => {
+  test.skip(!fs.existsSync(path.resolve(__dirname, '../..', route.slice(1), 'index.html')), `${route} not built yet`);
+  await page.goto(route); const rec = page.getByTestId('record'); await expect(rec).toBeVisible();
+  for (const y of [0, 400, 100000]) { await page.evaluate((v) => window.scrollTo(0, v), y); const b = await rec.boundingBox(); const vp = page.viewportSize(); expect(b.y).toBeGreaterThanOrEqual(0); expect(b.y + b.height).toBeLessThanOrEqual(vp.height + 1); expect(b.height).toBeGreaterThanOrEqual(44); }
+  const small = await page.evaluate(() => [...document.querySelectorAll('.ik-shell button,.ik-shell select,.ik-shell input:not(.ik-sr):not([type=range]),.ik-shell summary')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.width < 44 || r.height < 44); }).map((e) => e.outerHTML.slice(0, 60)));
+  expect(small).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
