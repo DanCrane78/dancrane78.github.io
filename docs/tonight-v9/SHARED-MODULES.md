@@ -46,3 +46,6 @@ not built yet (stated plainly):
 
 ## thread. (order 4, part 1 of 4) — pilot, working, unchecked
 `/thread/` mounts the same `shell.mjs`, `beat-strip.mjs`, `scale.mjs`, `recording.mjs`, `presets.mjs`, `controls.mjs`, `export.mjs`, `session.mjs`, `hotkeys.mjs`, `platform.mjs` as forest. Nothing forked. Its own files: `thread/thread.mjs` (glue) and `thread/engine/{dsp,graphic,presets,meta,audio,worklet}`. Source use: `docs/source-use/thread.md`. Not in the shell's instrument switcher (name awaiting Dan).
+
+## steps. (order 4, part 2 of 4) — pilot, working, unchecked
+`/steps/` mounts the same `shell.mjs`, `beat-strip.mjs`, `scale.mjs`, `recording.mjs`, `presets.mjs`, `controls.mjs`, `export.mjs`, `session.mjs`, `hotkeys.mjs`, `platform.mjs` as thread. Nothing forked. Its own files: `steps/steps.mjs` (glue, same shape as thread's) and `steps/engine/{dsp,graphic,presets,meta,audio,worklet}`. Source use: `docs/source-use/steps.md`. Criteria: `thread-steps-turbulence-23..43`.
