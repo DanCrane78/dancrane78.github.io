@@ -2,10 +2,10 @@
 //  the sine map is f(x) = sin(r x). iterate it: f^n(x) = f(f(...f(x))). the oscillator phase gives x0 = sin(2 pi ph) + bias/2, and the voice plays f^n(x0) for the same phase,
 //  so the wave is always exactly periodic at the note's pitch, however wild the map is. a small r (under 1) collapses to a flat line, r near 1.6 is a soft sine, and larger r folds the wave
 //  over and over: the route into turbulence. n need not be whole: the table is crossfaded between the floor(n) and ceil(n) iterates, so the iterate control never jumps.
-//  the wave is built as a 2048 point table, rebuilt once a block from smoothed r, n, bias (no per-sample sin chains). reads are linear, at 4x oversample, through a 4th order butterworth.
+//  the wave is built as a 1024 point table, rebuilt once a block from smoothed r, n, bias (no per-sample sin chains). reads are linear, at 4x oversample, through a 4th order butterworth.
 //  dc: sin is odd, so a zero bias gives no dc, but bias moves x0 off centre and dc appears. a one pole dc blocker (about 9 hz) sits on every voice, and the table mean is taken out before the level is measured.
-//  loudness: the table rms is measured each block and the gain set from it, so every setting lands at the same level. finite/denormal safe; rates are in hz/seconds so 44.1k, 48k, 96k agree.
-export const TAB = 2048, NMAX = 8;
+//  loudness: the table energy in its first 12 harmonics is measured each block and the gain set from it, so every setting lands at the same level. finite/denormal safe; rates are in hz/seconds so 44.1k, 48k, 96k agree.
+export const TAB = 1024, NMAX = 8;
 export const DEFAULTS = { drive: 0.4, iter: 0.3, bias: 0.0, fold: 0.5, tone: 0.8, spread: 0.4, atk: 0.1, rel: 0.4 };
 export const RANGES = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, [0, 1]]));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), TAU = 2 * Math.PI, mtof = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -16,18 +16,20 @@ export const mapParams = (p) => { const q = { ...DEFAULTS, ...p }; for (const k 
 // the iterate of the sine map, n iterations (n may be fractional: crossfade floor/ceil).
 export function iterate(x, r, n) { const lo = Math.floor(n), fr = n - lo; let y = x, a = x; for (let k = 1; k <= lo; k++) y = Math.sin(r * y); a = y; if (fr > 1e-9) { const b = Math.sin(r * y); return a + (b - a) * fr; } return a; }
 // one cycle of the wave. dc is removed and the rms returned, so the caller can level-match.
-export function table(r, n, bias, out = new Float64Array(TAB)) { let mean = 0; for (let i = 0; i < TAB; i++) { const x0 = Math.sin(TAU * i / TAB) + bias * 0.5; out[i] = iterate(x0, r, n); mean += out[i]; } mean /= TAB; let e = 0; for (let i = 0; i < TAB; i++) { out[i] -= mean; e += out[i] * out[i]; } return { tab: out, mean, rms: Math.sqrt(e / TAB) }; }
+const HL = 12, CS = Float64Array.from({ length: TAB }, (_, i) => Math.cos(TAU * i / TAB)), SN = Float64Array.from({ length: TAB }, (_, i) => Math.sin(TAU * i / TAB));
+// rmsLow is the energy in harmonics 1..12 only: that is what survives the tone filter at a middle pitch, so it is what the level is matched on (matching total rms made wild, bright settings quiet).
+export function table(r, n, bias, out = new Float64Array(TAB)) { let mean = 0; for (let i = 0; i < TAB; i++) { const x0 = Math.sin(TAU * i / TAB) + bias * 0.5; out[i] = iterate(x0, r, n); mean += out[i]; } mean /= TAB; let e = 0; for (let i = 0; i < TAB; i++) { out[i] -= mean; e += out[i] * out[i]; } let lowE = 0; for (let h = 1; h <= HL; h++) { let a = 0, b = 0; for (let i = 0; i < TAB; i++) { const j = (h * i) % TAB; a += out[i] * CS[j]; b += out[i] * SN[j]; } lowE += (a * a + b * b) * 2 / (TAB * TAB); } return { tab: out, mean, rms: Math.sqrt(e / TAB), rmsLow: Math.sqrt(lowE / 2) }; }
 const lowpass = (fc, fs, Q) => { const w = TAU * fc / fs, c = Math.cos(w), al = Math.sin(w) / (2 * Q), a0 = 1 + al; return [(1 - c) / 2 / a0, (1 - c) / a0, (1 - c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; };
 const bq = (c, s, o, x) => { const y = c[0] * x + c[1] * s[o] + c[2] * s[o + 1] - c[3] * s[o + 2] - c[4] * s[o + 3]; s[o + 1] = s[o]; s[o] = x; s[o + 3] = s[o + 2]; s[o + 2] = safe(y); return s[o + 2]; };
 class Voice { constructor() { this.active = false; this.age = 0; this.s = new Float64Array(16); this.lp = [0, 0]; this.dcx = [0, 0]; this.dcy = [0, 0]; }
   start(note, vel) { this.note = note; this.f0 = mtof(note); this.vel = vel; this.active = true; this.held = true; this.env = 0; this.ph = 0; this.s.fill(0); this.lp = [0, 0]; this.dcx = [0, 0]; this.dcy = [0, 0]; } }
 export class Turbulence {
   constructor(sr = 44100, params = {}, { os = 4 } = {}) { this.sr = sr; this.os = os === 1 ? 1 : 4; this.p = { ...DEFAULTS, ...params }; this.m = mapParams(this.p); this.voices = Array.from({ length: 6 }, () => new Voice()); this.tick = 0; this.level = 0;
-    this.sm = { r: this.m.r, n: this.m.n, bias: this.m.bias, tone: this.m.tone, spread: this.m.spread }; this.tabL = new Float64Array(TAB); this.tabR = new Float64Array(TAB); this.rmsL = 1; this.rmsR = 1; this.meanL = 0; this.meanR = 0; this.rebuild();
+    this.sm = { r: this.m.r, n: this.m.n, bias: this.m.bias, tone: this.m.tone, spread: this.m.spread }; this.tabL = new Float64Array(TAB); this.tabR = new Float64Array(TAB); this.rmsL = 1; this.rmsR = 1; this.meanL = 0; this.meanR = 0; this.rebuild(true);
     const fs = sr * this.os, fc = 0.42 * sr; this.bq = [lowpass(fc, fs, 0.5412), lowpass(fc, fs, 1.3066)]; this.dcR = 1 - TAU * 9 / sr; }
   setParams(p) { this.p = { ...this.p, ...p }; this.m = mapParams(this.p); }
   // the right pickup reads a second map, r moved by fold. fold 0 is the same map on both sides.
-  rebuild() { const s = this.sm, rr = s.r * (1 + 0.35 * this.m.fold * s.spread); const a = table(s.r, s.n, s.bias, this.tabL), b = table(rr, s.n, s.bias, this.tabR); this.rmsL = a.rms; this.rmsR = b.rms; this.meanL = a.mean; this.meanR = b.mean; }
+  rebuild(force = false) { const s = this.sm, L = this.last, cur = [s.r, s.n, s.bias, s.spread, this.m.fold]; if (!force && L && cur.every((v, i) => Math.abs(v - L[i]) < 2e-4)) return; this.last = cur; const rr = s.r * (1 + 0.35 * this.m.fold * s.spread); const a = table(s.r, s.n, s.bias, this.tabL), b = table(rr, s.n, s.bias, this.tabR); this.rmsL = a.rmsLow; this.rmsR = b.rmsLow; this.meanL = a.mean; this.meanR = b.mean; }
   noteOn(note, o = {}) { const v = this.voices.find((x) => !x.active) || this.voices.reduce((a, b) => (a.age < b.age ? a : b)); v.age = ++this.tick; v.start(note, clamp((o.velocity ?? 100) / 127, 0.05, 1)); }
   noteOff(note) { for (const v of this.voices) if (v.active && v.held && v.note === note) v.held = false; }
   allOff() { for (const v of this.voices) if (v.active) v.held = false; }

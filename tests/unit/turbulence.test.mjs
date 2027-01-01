@@ -22,7 +22,7 @@ test('turbulence-46 dc: bias makes a dc offset in the table, the voice output ha
 });
 test('turbulence-47 every corner of the parameter cube is finite and bounded; garbage parameters are clamped', () => {
   const keys = Object.keys(DEFAULTS); for (let m = 0; m < 2 ** keys.length; m++) { const p = {}; keys.forEach((k, i) => { p[k] = (m >> i) & 1; }); const x = renderNotes([{ note: 28, startBeat: 0, beats: 4, velocity: 127 }, { note: 100, startBeat: 1, beats: 3, velocity: 127 }], p, { bpm: 120, bars: 3, fold: false }); let pk = 0; for (const v of x) { assert.ok(Number.isFinite(v), JSON.stringify(p)); pk = Math.max(pk, Math.abs(v)); } assert.ok(pk <= 1.0001, `peak ${pk}`); }
-  const t = new Turbulence(SR); const o = new Float32Array(2048); t.setParams({ drive: NaN, iter: 'x', bias: -5, fold: 99 }); t.noteOn(60, { velocity: 1e9 }); t.process(o, 0, 2048); assert.ok(o.every(Number.isFinite));
+  const t = new Turbulence(SR); const o = new Float32Array(1024); t.setParams({ drive: NaN, iter: 'x', bias: -5, fold: 99 }); t.noteOn(60, { velocity: 1e9 }); t.process(o, 0, 1024); assert.ok(o.every(Number.isFinite));
 });
 test('turbulence-48 smooth: flipping iterate 0 to 1 mid-note moves the wave gradually, no zipper beyond the static extremes', () => {
   const run = (f) => { const t = new Turbulence(SR, { ...DEFAULTS, iter: f[0] }); t.noteOn(57, {}); const o = new Float32Array(SR * 2); for (let i = 0; i < o.length; i += 128) { if (i === 128 * 200 && f[1] !== f[0]) t.setParams({ iter: f[1] }); t.process(o, i, 128); } let m = 0; for (let i = SR * 0.3 | 0; i < o.length; i++) m = Math.max(m, Math.abs(o[i] - o[i - 1])); return m; };
@@ -33,7 +33,7 @@ test('turbulence-49 oversampling: 4x aliases less than naive 1x (energy between 
   const a1 = ali(1), a4 = ali(4); assert.ok(a4 < a1 * 0.8, `alias ratio 1x ${a1} 4x ${a4}`);
 });
 test('turbulence-50 level matched across settings, sample-rate independent, stereo pickups differ with fold', () => {
-  const lv = []; for (const p of [{ drive: 0.1, iter: 0 }, { drive: 0.5, iter: 0.4 }, { drive: 1, iter: 1 }, { drive: 0.8, iter: 0.2, bias: 1 }]) { const x = one({ ...p, tone: 0.8 }); lv.push(rms(x, SR * 0.5 | 0, SR * 1.5 | 0)); } assert.ok(Math.max(...lv) / Math.min(...lv) < 2, `levels ${lv}`);
+  const lv = []; for (const p of [{ drive: 0.1, iter: 0 }, { drive: 0.5, iter: 0.4 }, { drive: 1, iter: 1 }, { drive: 0.8, iter: 0.2, bias: 1 }]) { const x = one({ ...p, tone: 0.8 }); lv.push(rms(x, SR * 0.5 | 0, SR * 1.5 | 0)); } assert.ok(Math.max(...lv) / Math.min(...lv) < 2, `levels within 6 dB ${lv}`);
   const f = (sr) => { const x = one({ drive: 0.6, iter: 0.3 }, { sr, note: 45 }); const a = Math.round(sr * 0.4), b = Math.round(sr * 1.4), w = x.subarray(a, b).map((v, i, q) => v * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / q.length))); return goertzel(w, sr, 110) / rms(w); }; const r = [44100, 48000, 96000].map(f); assert.ok(Math.max(...r) / Math.min(...r) < 1.15, `sr ${r}`);
   const [L, R] = one({ fold: 1, spread: 1 }, { stereo: true }); let d = 0; for (let i = SR >> 1; i < SR; i++) d += Math.abs(L[i] - R[i]); assert.ok(d > 1, 'left and right differ');
   const [L0, R0] = one({ fold: 0, spread: 0 }, { stereo: true }); let d0 = 0; for (let i = SR >> 1; i < SR; i++) d0 += Math.abs(L0[i] - R0[i]); assert.ok(d0 < 1e-3, 'fold and spread 0 is mono');
@@ -46,5 +46,5 @@ test('turbulence-51 eight original presets, all non-silent and finite, unique na
 test('turbulence-52 drawing: deterministic, drive and iterate change it, brick is not drawn here, marks fade rather than pop', () => {
   const a = turbDrawing({ seed: 3, params: {} }), b = turbDrawing({ seed: 3, params: {} }); assert.equal(a.key, b.key); assert.notEqual(a.key, turbDrawing({ seed: 3, params: { drive: 0.9 } }).key); assert.notEqual(a.key, turbDrawing({ seed: 3, params: { iter: 0.9 } }).key);
   const al = (it) => turbDrawing({ seed: 1, params: { iter: it } }).strokes.filter((s) => s.kind === 'row').map((s) => s.a); const p = al(0.3), q = al(0.3005); for (let i = 0; i < p.length; i++) assert.ok(Math.abs(p[i] - q[i]) < 0.05, 'no pop');
-  assert.ok(a.strokes.every((s) => s.pts.every((pt) => pt.every(Number.isFinite)))); assert.equal(TAB, 2048);
+  assert.ok(a.strokes.every((s) => s.pts.every((pt) => pt.every(Number.isFinite)))); assert.equal(TAB, 1024);
 });
