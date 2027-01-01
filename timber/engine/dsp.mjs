@@ -11,7 +11,7 @@ const N = 12, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, f)
 // per material: ratio law, stiffness/crack, decay at the fundamental (s), how fast decay shortens with frequency (tilt), spectral slope (bright).
 const MAT = [
   { law: 'bar', t60: 0.45, tilt: 2.2, bright: 0.8 },                  // wood. close, uneven, dry
-  { law: 'bar', t60: 3.0, tilt: 0.5, bright: 0.9 },                   // glass. wide, smooth, long
+  { law: 'bar', st: 0.012, t60: 3.0, tilt: 0.5, bright: 0.9 },                   // glass. wide, smooth, long
   { law: 'string', B: 0.0004, t60: 4.0, tilt: 0.6, bright: 1.0 },     // steel. fine, regular
   { law: 'bar', crack: 0.025, t60: 1.5, tilt: 1.0, bright: 0.8 },     // ice. bar modes split by cracks
   { law: 'string', B: 0, t60: 0.8, tilt: 1.8, bright: 1.3 },          // gut. soft, few partials ring
@@ -19,7 +19,7 @@ const MAT = [
   { law: 'plate', t60: 5.0, tilt: 0.4, bright: 0.7 },                 // bronze. dense, slow
   { law: 'stone', t60: 0.25, tilt: 2.5, bright: 0.5 },                // stone. heavy, short, inharmonic
 ];
-const ratioOf = (d, k) => (d.law === 'bar' ? ((2 * k + 1) / 3) ** 2 * (1 + (d.crack || 0) * Math.sin(k * 2.3)) : d.law === 'string' ? k * Math.sqrt(1 + d.B * k * k) : d.law === 'tube' ? 2 * k - 1 : d.law === 'plate' ? k ** 1.25 + 0.2 * (k - 1) : k ** 1.5);
+const ratioOf = (d, k) => (d.law === 'bar' ? ((2 * k + 1) / 3) ** 2 * (1 + (d.crack || 0) * Math.sin(k * 2.3)) * (1 + (d.st || 0) * (k - 1)) : d.law === 'string' ? k * Math.sqrt(1 + d.B * k * k) : d.law === 'tube' ? 2 * k - 1 : d.law === 'plate' ? k ** 1.25 + 0.2 * (k - 1) : k ** 1.5);
 const TABLE = MAT.map((d) => { const ratio = [], t60 = [], amp = []; for (let k = 1; k <= N; k++) { const r = ratioOf(d, k); ratio.push(r); t60.push(d.t60 / (1 + d.tilt * 0.15 * (r - 1))); amp.push(r ** -d.bright); } return { ratio, t60, amp }; });
 // fractional material: the morph. per-mode log-ratio, log-decay and linear amplitude are interpolated between neighbours, so there is never a bitmap swap of the sound.
 export function modeTable(m) { m = clamp(+m || 0, 0, 7); const i = Math.min(6, Math.floor(m)), f = m - i, a = TABLE[i], b = TABLE[i + 1], ratio = [], t60 = [], amp = [];

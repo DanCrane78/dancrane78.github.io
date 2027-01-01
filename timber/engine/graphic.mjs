@@ -29,8 +29,6 @@ export function logDrawing({ seed = 1, material = 0, damp = 1, W = 1200, H = 320
     const inGap = (t) => gaps.some(([g0, gl]) => ((t - g0) % 6.2832 + 6.2832) % 6.2832 < gl); let run = []; const w = (i % 3 === 0 ? 1.3 : 0.9) * (0.7 + 0.3 * wgt), a = (0.35 + 0.5 * r()) * wgt;
     for (let t = 0; t <= 6.2832; t += 0.05) { if (inGap(t)) { if (run.length > 3) S('ring', run, w, a, { ring: i }); run = []; } else { const rr = R * s * fn(t); run.push([+(rc[0] + rr * Math.cos(t)).toFixed(2), +(rc[1] + rr * Math.sin(t)).toFixed(2)]); } } if (run.length > 3) S('ring', run, w, a, { ring: i });
     if (i === 3) { const t0 = r() * 6.28; S('ring', arc(rc[0], rc[1], R * s * 0.965, fn, t0, t0 + 2.4, 0.05), 0.7, 0.4 * wgt, { ring: i, split: true }); } }  // one ring splits
-  // grain: long sparse curves following the ring flow, fading out. fewer on a small screen, composition unchanged
-  const ng = Math.round(L.grain * clamp(detail, 0.6, 1)); for (let g = 0; g < ng; g++) { const s = 0.2 + 0.7 * r(), t0 = r() * 6.28, len = 1.0 + r() * 1.6, fn = blob(0.02, ph()); S('grain', arc(heart[0], heart[1], R * s, fn, t0, t0 + len, 0.08), 0.55, 0.28 + 0.2 * r(), { fade: true }); }
   // two checks from the bark toward the heart, tapered and curved, not lightning. ice = long
   for (let c = 0; c < 2; c++) { const t = dir + 0.5 + c * (2.2 + r()), pts = []; const len = R * L.crack * (0.8 + 0.4 * r()); for (let k = 0; k <= 10; k++) { const u = k / 10, rad = R * 0.97 - len * u; pts.push([+(cx + rad * Math.cos(t + 0.08 * Math.sin(u * 5 + c))).toFixed(2), +(cy + rad * Math.sin(t + 0.08 * Math.sin(u * 5 + c))).toFixed(2)]); } S('check', pts, 1.0, 0.7); }
   // heart: a tiny irregular knot, offset. brick only when a note sounds (the drawing code colours it)
@@ -38,6 +36,8 @@ export function logDrawing({ seed = 1, material = 0, damp = 1, W = 1200, H = 320
   // strings: eight, one per pad. uneven spacing, they pass behind and through the log, a little sag
   const ys = []; let acc = 0; const gaps = Array.from({ length: 8 }, () => 0.7 + r() * 0.6); const tot = gaps.reduce((x, y) => x + y, 0); for (const g of gaps) { acc += g; ys.push(+(H * 0.1 + (H * 0.8) * (acc - gaps[0] / 2) / tot).toFixed(2)); }
   const sag = ys.map(() => (r() - 0.5) * 5), strings = ys.map((y, i) => ({ y, sag: sag[i], x0: 30, x1: W - 30 }));
+  // grain (drawn last so the size bucket can never shift the composition): long sparse curves following the ring flow, fading out. fewer on a small screen, composition unchanged
+  const ng = Math.round(L.grain * clamp(detail, 0.6, 1)); for (let g = 0; g < ng; g++) { const s = 0.2 + 0.7 * r(), t0 = r() * 6.28, len = 1.0 + r() * 1.6, fn = blob(0.02, ph()); S('grain', arc(heart[0], heart[1], R * s, fn, t0, t0 + len, 0.08), 0.55, 0.28 + 0.2 * r(), { fade: true }); }
   return { W, H, cx, cy, R, heart, strokes, strings, ringWeights, ringCount: ringWeights.filter((w) => w > 0).length, key: hash(seed, Math.round(material * 20), Math.round(damp * 10), detail < 1 ? 1 : 0) };
 }
 // the exciter hint. no exciter, no mark. pluck = one string displaced (drawn live, so nothing static), bow = one long slow line at the bark edge, breath = three faint curved lines.
