@@ -12,7 +12,7 @@ export const RANGES = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, [0
 export const SIM_HZ = [100, 1600]; // simHz = 100 * 16^simhz
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), TAU = 2 * Math.PI, mtof = (n) => 440 * 2 ** ((n - 69) / 12);
 export const mapParams = (p) => { const q = { ...DEFAULTS, ...p }; for (const k in DEFAULTS) q[k] = Number.isFinite(+q[k]) ? clamp(+q[k], 0, 1) : DEFAULTS[k];
-  return { c: 0.02 + 0.42 * q.tension ** 1.5, cc: 0.0004 + 0.02 * (1 - q.tension), damp: 0.0015 + 0.09 * q.damp ** 2, simHz: SIM_HZ[0] * (SIM_HZ[1] / SIM_HZ[0]) ** q.simhz, pos: q.position, wid: 2 + 14 * q.width ** 1.3, hard: q.hardness,
+  return { c: 0.02 + 0.42 * q.tension ** 1.5, cc: 0.0004 + 0.02 * (1 - q.tension), damp: (0.0015 + 0.09 * q.damp ** 2) * 400 / (100 * 16 ** q.simhz), /* damping is in seconds: the ring settles in the same time at any sim rate */ simHz: SIM_HZ[0] * (SIM_HZ[1] / SIM_HZ[0]) ** q.simhz, pos: q.position, wid: 2 + 14 * q.width ** 1.3, hard: q.hardness,
     bow: q.bow, tone: q.tone, spread: q.spread, E0: 0.3 + 5 * q.ceiling, rel: 0.05 + 1.6 * q.rel ** 2 }; };
 // flush denormals and kill NaN/inf. called on the ring state every sim step.
 const safe = (x) => (x !== x || x === Infinity || x === -Infinity ? 0 : Math.abs(x) < 1e-20 ? 0 : x);

@@ -17,7 +17,7 @@ export function threadDrawing({ seed = 1, params = {}, W = 1200, H = 320, detail
   const ticks = Math.round((6 + 30 * p.simhz) * detail); for (let t = 0; t < 36; t++) { const a = ang(t / 36 * N), wgt = clamp(ticks - t, 0, 1); S('stitch', [[cx + Math.cos(a) * R * 1.7 * 1.42, cy + Math.sin(a) * R * 1.42], [cx + Math.cos(a) * R * 1.7 * 1.5, cy + Math.sin(a) * R * 1.5]], 0.9, 0.6 * wgt, { n: t }); }
   const ba = ang(p.position * N), bx = cx + Math.cos(ba) * R * 1.7, by = cy + Math.sin(ba) * R; for (let h = 0; h < 8; h++) { const wgt = clamp(p.bow * 8 - h, 0, 1), o = (h - 3.5) * 5; S('hatch', [[bx + o - 5, by - 9], [bx + o + 5, by + 9]], 0.8, 0.7 * wgt, { n: h }); }
   const arm = R * (0.35 + 0.6 * p.tone), sp = Math.PI * p.spread; S('guide', [[cx, cy], [cx + arm * 1.7, cy]], 0.6, 0.35); S('guide', [[cx, cy], [cx + Math.cos(sp) * arm * 1.7, cy + Math.sin(sp) * arm]], 0.6, 0.35);
-  const key = strokes.map((s) => Math.round(s.a * 100)).join(','); return { strokes, key: String(hash(key)), cx, cy, R, arm, spread: sp, W, H };
+  const key = strokes.map((s) => Math.round(s.a * 100) + ':' + Math.round(s.pts[s.pts.length >> 1][0] * 10) + ',' + Math.round(s.pts[s.pts.length >> 1][1] * 10)).join(','); return { strokes, key: String(hash(key)), cx, cy, R, arm, spread: sp, W, H };
 }
 // where a scan head is on the page for a given phase 0..1 round the ring (brick dot). arm 0 = left pick-up, 1 = right.
 export function headSpot(d, phase, which = 0) { const a = (phase + (which ? 0.5 * d.spread / Math.PI * 0.5 : 0)) * Math.PI * 2 - Math.PI / 2; return [d.cx + Math.cos(a) * d.R * 1.7, d.cy + Math.sin(a) * d.R]; }
