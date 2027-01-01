@@ -17,3 +17,9 @@ credit string (verbatim, asserted by `tests/unit/choir.test.mjs`):
 modified: trimmed, transcoded, split by part and vowel. no endorsement by the authors or thepok. not exclusive.
 
 No proprietary schematics, code, patch data or panel art were used. inkseam is a working name: staging labels only.
+
+## choir 2 of 2 additions
+
+- **own-vocal pitch** (`choir/engine/own.mjs`): normalised autocorrelation, textbook signal-processing maths, written for inkseam. equation only, nothing copied. playback is linear-interpolated resampling; the ratio is clamped to 0.5..2 and reported.
+- **factory samples** (`choir/samples/manifest.json`, `tools/choir-samples/fetch.mjs`): epic-choir by thepok, derived from VocalSet, CC BY 4.0, credit string verbatim above. modified: trimmed, transcoded, split by part and vowel. no endorsement, not exclusive.
+- **committed vs fetched**: committed = manifest, fetch script, licence. fetched by hand = the source pack (~740 MB, never committed) and the 20 trimmed chunks (bytes/sha256 in the manifest are null until fetched; `committedBytesMax` is 0 at this stage). with no chunk present the formant pad sings.
