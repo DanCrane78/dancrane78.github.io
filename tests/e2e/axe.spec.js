@@ -6,3 +6,8 @@ for (const route of LOCAL_ROUTES) test(`axe ${route}`, async ({ page }, info) =>
   require('fs').mkdirSync(__dirname + '/../out/axe', { recursive: true }); require('fs').writeFileSync(`${__dirname}/../out/axe/${route.replace(/\W/g, '_')}-${info.project.name}.json`, JSON.stringify(r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length })), null, 1));
   if (process.env.ENFORCE_AXE) expect(bad).toEqual([]);
 });
+// shared shell + beat strip are new code: zero critical/serious is enforced here, with a beat loaded so the strip is in its full state.
+test('axe shared shell + beat strip harness (enforced)', async ({ page }) => {
+  await page.goto('/shared/inkseam/harness/'); await page.getByTestId('beat-file').setInputFiles(require('path').resolve(__dirname, '../out/fixtures/beat-120bpm-aminor.wav')); await expect(page.getByTestId('beat-key')).toHaveText('a minor, sure.');
+  const r = await new AxeBuilder({ page }).analyze(); const bad = r.violations.filter((v) => ['critical', 'serious'].includes(v.impact)); expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+});

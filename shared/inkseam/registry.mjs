@@ -3,8 +3,8 @@
 // re-implementing any of these inside an instrument is a defect. parity.spec.js fails on a fork.
 // status: "built" = real code in this repo now; "stub" = file exists, contract only, throws if mounted; "named" = path and contract agreed, built in the chunk that first needs it.
 export const SHARED_MODULES = [
-  { id: 'suite-shell',   path: 'shared/inkseam/shell.mjs',       status: 'stub', owns: 'header, wordmark, instrument switcher, suite home, numbered sections, dock/record bar, breakpoints, sticky record', criteria: ['PAR-02', 'PAR-13'] },
-  { id: 'beat-strip',    path: 'shared/inkseam/beat-strip.mjs',  status: 'stub', owns: 'import, waveform, play/loop, trim, count-in, swing, tempo detect + confidence + half/double + tap + manual, key detect + alternatives + correction, drum-only = no key heard', criteria: ['PAR-03', 'PAR-04'] },
+  { id: 'suite-shell',   path: 'shared/inkseam/shell.mjs',       status: 'built', owns: 'header, wordmark, instrument switcher, suite home, numbered sections, dock/record bar, breakpoints, sticky record', criteria: ['PAR-02', 'PAR-13'] },
+  { id: 'beat-strip',    path: 'shared/inkseam/beat-strip.mjs',  status: 'built', owns: 'beat-analysis.mjs (tempo + key detection, pure). import, waveform, play/loop, trim, count-in, swing, tempo detect + confidence + half/double + tap + manual, key detect + alternatives + correction, drum-only = no key heard', criteria: ['PAR-03', 'PAR-04'] },
   { id: 'no-wrong-notes',path: 'shared/inkseam/scale.mjs',       status: 'built', owns: 'scale tables, pitch-class mapping, free mode, octave, midi-in snapping, tuning', criteria: ['PAR-05'] },
   { id: 'recording',     path: 'shared/inkseam/recording.mjs',   status: 'built', owns: 'record next bar, 1/2/4 bars, takes, overdub, quantise, undo, beat/part mixer, master limiter, autosave, crash recovery', criteria: ['PAR-06'] },
   { id: 'presets',       path: 'shared/inkseam/presets.mjs',     status: 'built', owns: 'search/tags, favourites, a/b, surprise, save/open, arrow scroll, one preset file format', criteria: ['PAR-07'] },

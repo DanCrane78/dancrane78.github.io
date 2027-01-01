@@ -1,4 +1,94 @@
-// STUB (step 0): suite shell contract only. built in the first instrument chunk that needs dom (tear/choir) so the shell is designed against a real page.
-// contract other modules can rely on now: 
-export const SHELL_CONTRACT = { sections: ['beat.', 'play.', 'record.', 'presets.', 'export.'], breakpoints: { phone: 600, tablet: 1024 }, dock: { stickyOnPhone: true, labels: ['record'] } };
-export function mountShell() { throw new Error('shell.mjs is a stub: not built yet (see docs/tonight-v9/SHARED-MODULES.md)'); }
+// suite shell (PAR-02, PAR-13). one implementation for every instrument: header, wordmark, instrument switcher, suite home,
+// numbered ruled sections, help line, and the dock with the sticky record bar. instruments only fill the section bodies.
+// allowed differences: tear passes { inverse: true } for the ink ground. nothing else changes.
+import { HOTKEYS, dropdown, match, attachHelp, isMac } from './hotkeys.mjs';
+import { ariaLabel } from './platform.mjs';
+export const SHELL_CONTRACT = { sections: ['beat.', 'play.', 'record.', 'presets.', 'export.'], breakpoints: { phone: 600, tablet: 1024 }, dock: { stickyOnPhone: true, stickyEverywhere: true, labels: ['record.'] }, bars: [1, 2, 4] };
+// staging labels only: names for thread/steps/turbulence/hide are awaiting dan and are deliberately not listed.
+export const INSTRUMENTS = [
+  { id: 'paper', label: 'paper.', href: 'https://paper-synth.dan-85a.workers.dev', live: true },
+  { id: 'tear', label: 'tear.', href: '/tear/', live: false },
+  { id: 'timber', label: 'timber.', href: '/timber/', live: false },
+  { id: 'forest', label: 'forest.', href: '/forest/', live: false },
+  { id: 'choir', label: 'choir.', href: '/choir/', live: false },
+];
+export const layoutFor = (width) => (width < SHELL_CONTRACT.breakpoints.phone ? 'phone' : width < SHELL_CONTRACT.breakpoints.tablet ? 'tablet' : 'laptop');
+
+export const STYLE = `
+.ik-shell{--paper:#e8e2d8;--ink:#231a15;--brick:#8a5240;background:var(--paper);color:var(--ink);font:400 16px/1.45 Jost,"Helvetica Neue",Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;letter-spacing:.01em}
+.ik-shell[data-theme=ink]{--paper:#231a15;--ink:#e8e2d8;--brick:#c98a72}
+.ik-shell *{box-sizing:border-box;border-radius:0;accent-color:var(--ink)}
+.ik-shell a,.ik-shell button,.ik-shell select,.ik-shell input{font:inherit;color:inherit}
+.ik-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:0 20px;border-bottom:1px solid var(--ink)}
+.ik-mark{font-weight:500;text-decoration:none;min-height:48px;display:inline-flex;align-items:center}
+.ik-switch{display:flex;flex-wrap:wrap;gap:0 4px;margin-left:auto}
+.ik-switch a,.ik-switch span{min-height:48px;min-width:48px;padding:0 10px;display:inline-flex;align-items:center;text-decoration:none}
+.ik-switch a[aria-current=page]{border-bottom:2px solid var(--brick)}
+.ik-switch span[aria-disabled=true]{text-decoration:line-through;text-decoration-thickness:1px}
+.ik-main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:0 20px 24px}
+.ik-sec{border-bottom:1px solid var(--ink);padding:14px 0 20px;display:block}
+.ik-sec>h2{font-size:16px;font-weight:500;margin:0 0 12px;display:flex;gap:12px;align-items:baseline}
+.ik-num{font-weight:400;min-width:2ch}
+.ik-dock{position:sticky;bottom:0;z-index:5;background:var(--paper);border-top:1px solid var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding:6px 20px calc(6px + env(safe-area-inset-bottom))}
+.ik-help{flex:1 0 100%;min-height:22px;font-size:14px;order:-1}
+.ik-shell select,.ik-shell input{min-height:48px;min-width:48px}
+.ik-btn,.ik-shell button{min-height:48px;min-width:48px;padding:0 16px;background:transparent;border:1px solid var(--ink);cursor:pointer}
+.ik-shell button[aria-pressed=true],.ik-shell button[aria-checked=true]{background:var(--ink);color:var(--paper)}
+.ik-rec{min-width:120px;min-height:56px;font-weight:500}
+.ik-rec[data-state=armed]{border:2px solid var(--brick);color:var(--brick);background:transparent}
+.ik-rec[data-state=armed]::before{content:"\\25CF  "}
+.ik-rec[data-state=recording]{background:var(--brick);border-color:var(--brick);color:var(--paper)}
+.ik-bars{display:inline-flex}
+.ik-bars button{margin-left:-1px}
+.ik-shell :focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+.ik-keys-list{position:fixed;inset:auto 20px 88px auto;background:var(--paper);border:1px solid var(--ink);padding:12px 16px;z-index:9;max-width:calc(100vw - 40px)}
+.ik-keys-list dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 16px}.ik-keys-list dt{font-weight:500}.ik-keys-list dd{margin:0}
+.ik-empty,.ik-err{margin:8px 0}.ik-err{border-left:2px solid var(--brick);padding-left:10px}
+@media (min-width:1024px){.ik-sec{display:grid;grid-template-columns:200px 1fr;gap:0 24px}.ik-sec>h2{margin:0}}
+@media (prefers-reduced-motion:no-preference){.ik-shell button{transition:background-color 80ms linear,color 80ms linear}}
+.ik-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+`;
+export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE; doc.head.appendChild(s); } }
+export function el(tag, attrs = {}, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v === false || v == null) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...kids); return e; }
+
+// mountShell(root, { instrument, inverse, home, instruments, mac, onHelp }) -> shell api. never call twice on one root.
+export function mountShell(root, opts = {}) {
+  const { instrument = 'paper', inverse = false, home = '/', instruments = INSTRUMENTS, mac = isMac() } = opts; const doc = root.ownerDocument;
+  ensureStyle(doc); const listeners = {}; const on = (n, f) => ((listeners[n] ||= []).push(f), () => { listeners[n] = listeners[n].filter((x) => x !== f); }); const emit = (n, d) => (listeners[n] || []).forEach((f) => f(d));
+  const shell = el('div', { class: 'ik-shell', 'data-instrument': instrument, 'data-theme': inverse ? 'ink' : 'paper' });
+  const help = el('div', { class: 'ik-help', role: 'status', 'aria-live': 'polite', 'data-testid': 'help-line' });
+  const showHelp = (t) => { help.textContent = t; }; const hideHelp = () => { help.textContent = ''; };
+  const helped = (node, text) => { attachHelp(node, text, { show: showHelp, hide: hideHelp }); return node; };
+  const nav = el('nav', { class: 'ik-switch', 'aria-label': 'instruments' });
+  for (const i of instruments) nav.append(i.id === instrument ? el('a', { href: i.href, 'aria-current': 'page', text: i.label }) : i.live ? el('a', { href: i.href, text: i.label }) : el('span', { 'aria-disabled': 'true', title: 'not built yet', text: i.label }));
+  const keysBtn = helped(el('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'ik-keys', text: 'keys.', 'data-testid': 'keys-button' }), 'show the keyboard shortcuts');
+  const head = el('header', { class: 'ik-head' }, el('a', { class: 'ik-mark', href: home, text: 'inkseam.' }), nav, keysBtn);
+  const main = el('main', { class: 'ik-main', id: 'ik-main' }); const sections = {};
+  SHELL_CONTRACT.sections.forEach((name, i) => { const id = name.replace('.', ''); const body = el('div', { class: 'ik-body', id: `ik-${id}-body` });
+    const sec = el('section', { class: 'ik-sec', id: `ik-${id}`, 'aria-labelledby': `ik-${id}-h`, 'data-section': id }, el('h2', { id: `ik-${id}-h` }, el('span', { class: 'ik-num', text: String(i + 1).padStart(2, '0') }), el('span', { text: name })), body);
+    main.append(sec); sections[id] = body; });
+  const rec = helped(el('button', { type: 'button', class: 'ik-rec', 'data-state': 'idle', 'data-testid': 'record', ...ariaLabel('record', 'record the next bar') , text: 'record.' }), HOTKEYS.find((h) => h.id === 'record').help);
+  const barBtns = SHELL_CONTRACT.bars.map((b) => helped(el('button', { type: 'button', role: 'radio', 'aria-checked': b === 1 ? 'true' : 'false', 'data-bars': b, text: `${b} bar${b > 1 ? 's' : ''}` }), `record ${b} bar${b > 1 ? 's' : ''}`));
+  const bars = el('div', { class: 'ik-bars', role: 'radiogroup', 'aria-label': 'take length' }, ...barBtns); let take = 1;
+  const undo = helped(el('button', { type: 'button', 'data-testid': 'undo', text: 'undo.' }), HOTKEYS.find((h) => h.id === 'undo').help);
+  const redo = helped(el('button', { type: 'button', 'data-testid': 'redo', text: 'redo.' }), HOTKEYS.find((h) => h.id === 'redo').help);
+  const dock = el('div', { class: 'ik-dock', role: 'toolbar', 'aria-label': 'record dock', 'data-testid': 'dock' }, help, rec, bars, undo, redo);
+  shell.append(head, main, dock); root.append(shell);
+
+  const setBars = (b) => { take = b; barBtns.forEach((x) => x.setAttribute('aria-checked', String(+x.dataset.bars === b))); emit('bars', b); };
+  barBtns.forEach((x) => x.addEventListener('click', () => setBars(+x.dataset.bars)));
+  const setRecordState = (s) => { rec.dataset.state = s; rec.setAttribute('aria-pressed', String(s !== 'idle')); rec.textContent = s === 'idle' ? 'record.' : s === 'armed' ? 'armed.' : 'recording.'; };
+  setRecordState('idle');
+  const doRecord = () => { const next = rec.dataset.state === 'idle' ? 'armed' : 'idle'; setRecordState(next); emit('record', { armed: next === 'armed', bars: take }); };
+  rec.addEventListener('click', doRecord); undo.addEventListener('click', () => emit('undo')); redo.addEventListener('click', () => emit('redo'));
+  let list = null; const toggleKeys = (open = !list) => { if (!open && list) { list.remove(); list = null; } else if (open && !list) {
+    list = el('div', { class: 'ik-keys-list', id: 'ik-keys', role: 'dialog', 'aria-label': 'keyboard shortcuts', 'data-testid': 'keys-list' }, el('dl', {}, ...dropdown(mac).flatMap((d) => [el('dt', { text: d.label }), el('dd', { text: d.help })]))); shell.append(list); }
+    keysBtn.setAttribute('aria-expanded', String(!!list)); };
+  keysBtn.addEventListener('click', () => toggleKeys());
+  const onKey = (e) => { if (e.target?.closest?.('input,textarea,select,[contenteditable]')) return; for (const h of HOTKEYS) if (match(e, h.keys)) { e.preventDefault();
+    if (h.id === 'help') toggleKeys(); else if (h.id === 'record') doRecord(); else if (h.id === 'undo') emit('undo'); else if (h.id === 'redo') emit('redo'); emit('hotkey', h.id); return; } };
+  doc.addEventListener('keydown', onKey);
+  const view = doc.defaultView; const mq = () => { shell.dataset.layout = layoutFor(view.innerWidth); }; mq(); view.addEventListener('resize', mq);
+  return { root: shell, sections, dock, record: rec, help: { show: showHelp, hide: hideHelp, attach: helped }, on, emit, setRecordState, setBars, get bars() { return take; },
+    get layout() { return shell.dataset.layout; }, destroy() { doc.removeEventListener('keydown', onKey); view.removeEventListener('resize', mq); shell.remove(); } };
+}

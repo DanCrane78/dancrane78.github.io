@@ -14,7 +14,8 @@ export const isMac = (nav = globalThis.navigator) => /mac|iphone|ipad/i.test(nav
 const CAPS = { mod: ['ctrl', '⌘'], shift: ['shift', '⇧'], arrowright: ['→', '→'], arrowleft: ['←', '←'], space: ['space', 'space'] };
 export const label = (keys, mac) => keys.split('+').map((k) => (CAPS[k] ? CAPS[k][mac ? 1 : 0] : k)).join(mac ? '' : '+');
 export function match(e, keys) { const p = keys.split('+'), key = p[p.length - 1], mod = p.includes('mod'), sh = p.includes('shift');
-  const k = e.key === ' ' ? 'space' : e.key.toLowerCase(); return k === key && (e.metaKey || e.ctrlKey) === mod && e.shiftKey === sh; }
+  const k = e.key === ' ' ? 'space' : e.key.toLowerCase(); const shOk = /^[a-z0-9]$|^space$|^arrow/.test(key) ? e.shiftKey === sh : true; // symbols like ? need shift to type, so shift is not part of their match
+  return k === key && (e.metaKey || e.ctrlKey) === mod && shOk; }
 export const dropdown = (mac = isMac()) => HOTKEYS.map((h) => ({ id: h.id, label: label(h.keys, mac), help: h.help }));
 // hover, keyboard focus and press-and-hold (touch) all show the same text via this attribute set.
 export const helpAttrs = (text) => ({ title: text, 'aria-description': text, 'data-help': text });
