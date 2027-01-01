@@ -4,8 +4,8 @@ one implementation, imported by every instrument. source of truth: `shared/inkse
 
 | module | path | status | owns |
 |---|---|---|---|
-| suite shell | shared/inkseam/shell.mjs | STUB (missing) | header, wordmark, switcher, sections, dock, breakpoints, sticky record |
-| beat strip | shared/inkseam/beat-strip.mjs | STUB (missing) | import, waveform, loop, trim, count-in, swing, tempo/key detect + correction |
+| suite shell | shared/inkseam/shell.mjs | built | header, wordmark, switcher, sections, dock, breakpoints, sticky record |
+| beat strip | shared/inkseam/beat-strip.mjs + beat-analysis.mjs (pure tempo/key detection) | built | import, waveform, loop, trim, count-in, swing, tempo/key detect + correction |
 | no wrong notes | shared/inkseam/scale.mjs | built | scales, pad mapping, snapping, free mode |
 | recording | shared/inkseam/recording.mjs | built | record 1/2/4 bars, takes, overdub, quantise, undo, limiter, autosave |
 | presets | shared/inkseam/presets.mjs | built | search, tags, favourites, a/b, surprise, file format |
@@ -17,3 +17,26 @@ one implementation, imported by every instrument. source of truth: `shared/inkse
 | platform | shared/inkseam/platform.mjs | built | pwa, favicon, credits, error/empty states, aria |
 
 allowed differences only: generative drawing, voice/engine, engine sound controls, tear ink-ground inverse, choir lazy-loading, stone pattern library.
+
+## shell + beat strip (built 1 jan 2027, stacked on step 0)
+
+how an instrument uses them (the only allowed way, see `shared/inkseam/harness/index.html`):
+
+```js
+import { mountShell } from '/shared/inkseam/shell.mjs';
+import { mountBeatStrip } from '/shared/inkseam/beat-strip.mjs';
+const shell = mountShell(root, { instrument: 'tear', inverse: true });   // inverse only for tear
+const beat = mountBeatStrip(shell.sections.beat, { shell });             // fill shell.sections.play / record / presets / export
+shell.on('record', ({ armed, bars }) => {});                              // instrument drives shell.setRecordState('idle'|'armed'|'recording')
+```
+
+shell: wordmark, instrument switcher (staging labels only, unbuilt ones shown struck out), five numbered ruled sections (beat, play, record, presets, export), sticky dock on every breakpoint (record, 1/2/4 bars, undo, redo), help line (hover, focus, press-and-hold), keys dropdown, hotkeys from `hotkeys.mjs`, `data-layout` phone/tablet/laptop from one breakpoint table, ink-ground flag for tear.
+
+beat strip: file import (picker, which is also the phone share sheet path, plus drop), waveform, play/loop, trim start/end, count-in 0/1/2 bars, swing 0..100 (`swingPosition`), tempo readout with confidence word, half, double, tap, manual; key readout with alternatives and correction; drum-only says "no key heard."; silence says "no tempo heard."; corrupt file gives an error state. `model.toSession()` is what the session and export read.
+
+not built yet (stated plainly):
+- swing is a shared value and grid position function (count-in / click / quantise). it is not applied to the imported audio itself (a file cannot be swung without time-stretching).
+- no web-share-target in a manifest (needs the pwa manifest chunk). import is the file picker and drop only.
+- midi clock out, audio input, drag stem to daw: not in this slice.
+- detection is tested on the synthetic fixtures only (one tempo, one key). real music accuracy is unproven; the key detector can confuse relative major/minor, which is why alternatives + correction exist.
+- cross-instrument identity (PAR-02/03/04/13) is proven on the harness route; it becomes a true two-instrument comparison when tear is the second mount.

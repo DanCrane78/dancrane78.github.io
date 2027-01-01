@@ -17,7 +17,7 @@ export const layoutFor = (width) => (width < SHELL_CONTRACT.breakpoints.phone ? 
 export const STYLE = `
 .ik-shell{--paper:#e8e2d8;--ink:#231a15;--brick:#8a5240;background:var(--paper);color:var(--ink);font:400 16px/1.45 Jost,"Helvetica Neue",Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;letter-spacing:.01em}
 .ik-shell[data-theme=ink]{--paper:#231a15;--ink:#e8e2d8;--brick:#c98a72}
-.ik-shell *{box-sizing:border-box;border-radius:0}
+.ik-shell *{box-sizing:border-box;border-radius:0;accent-color:var(--ink)}
 .ik-shell a,.ik-shell button,.ik-shell select,.ik-shell input{font:inherit;color:inherit}
 .ik-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:0 20px;border-bottom:1px solid var(--ink)}
 .ik-mark{font-weight:500;text-decoration:none;min-height:48px;display:inline-flex;align-items:center}
@@ -31,6 +31,7 @@ export const STYLE = `
 .ik-num{font-weight:400;min-width:2ch}
 .ik-dock{position:sticky;bottom:0;z-index:5;background:var(--paper);border-top:1px solid var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding:6px 20px calc(6px + env(safe-area-inset-bottom))}
 .ik-help{flex:1 0 100%;min-height:22px;font-size:14px;order:-1}
+.ik-shell select,.ik-shell input{min-height:48px;min-width:48px}
 .ik-btn,.ik-shell button{min-height:48px;min-width:48px;padding:0 16px;background:transparent;border:1px solid var(--ink);cursor:pointer}
 .ik-shell button[aria-pressed=true],.ik-shell button[aria-checked=true]{background:var(--ink);color:var(--paper)}
 .ik-rec{min-width:120px;min-height:56px;font-weight:500}

@@ -1,0 +1,25 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { detectTempo, detectKey, analyse } from '../../shared/inkseam/beat-analysis.mjs';
+import { BeatStripModel, swingPosition, countInClicks, confidenceWord } from '../../shared/inkseam/beat-strip.mjs';
+import { layoutFor, SHELL_CONTRACT } from '../../shared/inkseam/shell.mjs';
+import { readSamples } from '../helpers/dsp.mjs';
+const fx = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../out/fixtures'); const sr = 44100; const load = (n) => readSamples(path.join(fx, n + '.wav'));
+test('PAR-04 tempo: 120 bpm beat within 1 bpm, confident, half/double offered', () => { const t = detectTempo(load('beat-120bpm-aminor'), sr); assert.ok(Math.abs(t.bpm - 120) <= 1, String(t.bpm)); assert.ok(t.confidence >= 0.7); assert.equal(t.alternatives.length, 2); });
+test('PAR-04 key: a minor beat is heard as a minor; drums-only says no key heard', () => {
+  const k = detectKey(load('beat-120bpm-aminor'), sr); assert.deepEqual(k.key, { root: 'a', scale: 'minor' });
+  const d = detectKey(load('drums-only'), sr); assert.equal(d.key, null); assert.equal(d.reason, 'no key heard');
+  assert.equal(detectKey(load('sweep'), sr).key, null); });
+test('PAR-04 silence: no tempo, no key, no crash', () => { const s = load('silence'); assert.equal(detectTempo(s, sr).bpm, null); assert.equal(detectKey(s, sr).key, null); });
+test('PAR-04 vocal a3: a is found (alternatives offer the other mode)', () => { const k = detectKey(load('vocal-sustained-a3'), sr); assert.equal(k.key.root, 'a'); assert.ok(k.alternatives.some((a) => a.root === 'a')); });
+const ready = () => { const m = new BeatStripModel(); m.loaded({ name: 'beat.wav', channels: [load('beat-120bpm-aminor')], sampleRate: sr }); return m; };
+test('PAR-03/04 model readouts use the shared wording', () => { const m = new BeatStripModel(); assert.equal(m.tempoText, 'no beat yet.'); const r = ready(); assert.match(r.tempoText, /^1(19|20)(\.\d)? bpm, sure\.$/); assert.equal(r.keyText, 'a minor, sure.');
+  const d = new BeatStripModel(); d.loaded({ name: 'd', channels: [load('drums-only')], sampleRate: sr }); assert.equal(d.keyText, 'no key heard.'); });
+test('PAR-04 half/double, manual, tap, key correction', () => { const m = ready(); const b = m.s.bpm; m.halve(); assert.equal(m.s.bpm, Math.round(b / 2 * 10) / 10); m.double(); m.double(); assert.equal(m.s.bpmSource, 'corrected');
+  m.setBpm(98.4); assert.equal(m.tempoText, '98.4 bpm, manual.'); let t = 1000; for (let i = 0; i < 5; i++) m.tap(t += 500); assert.equal(m.s.bpm, 120); assert.equal(m.s.bpmSource, 'tap');
+  m.tap(t + 5000); m.tap(t + 5500); assert.equal(m.s.bpm, 120, 'a gap over 2s restarts the taps and two taps alone change nothing');
+  m.chooseAlternative(0); assert.equal(m.s.keySource, 'manual'); m.setKey('zz', 'minor'); assert.equal(m.s.keySource, 'manual'); m.setKey('d', 'minor'); assert.equal(m.keyText, 'd minor, manual.'); });
+test('PAR-03 trim, loop, count-in, swing are clamped and shared', () => { const m = ready(); m.setTrim(-5, 999); assert.deepEqual(m.s.trim, { start: 0, end: m.s.seconds }); m.setTrim(7.9, 7.95); assert.ok(m.s.trim.end - m.s.trim.start >= 0.25);
+  m.setCountIn(3); assert.equal(m.s.countIn, 0); m.setCountIn(2); assert.equal(m.s.countIn, 2); m.setSwing(250); assert.equal(m.s.swing, 100); assert.equal(swingPosition(0), 0.5); assert.ok(Math.abs(swingPosition(100) - 2 / 3) < 1e-9);
+  const c = countInClicks({ bpm: 120, bars: 2 }); assert.equal(c.clicks.length, 8); assert.equal(c.length, 4); assert.equal(c.clicks.filter((k) => k.accent).length, 2); m.setTrim(0, m.s.seconds); assert.ok(Math.abs(m.bars - 4) < 0.05); assert.equal(m.toSession().bpm, m.s.bpm); });
+test('corrupt / failed load ends in an error state, never a throw', () => { const m = new BeatStripModel(); m.fail('that file'); assert.equal(m.s.status, 'error'); assert.match(m.s.error, /didn't work/); m.loaded({ name: 'x', channels: [new Float32Array(10)], sampleRate: sr }); assert.equal(m.s.status, 'ready'); assert.equal(m.tempoText, 'no tempo heard.'); assert.equal(confidenceWord(0.5), 'likely'); });
+test('PAR-13 breakpoints: one table for phone, tablet, laptop', () => { assert.deepEqual([320, 599, 600, 1023, 1024, 1440].map(layoutFor), ['phone', 'phone', 'tablet', 'tablet', 'laptop', 'laptop']); assert.equal(SHELL_CONTRACT.dock.stickyEverywhere, true); });

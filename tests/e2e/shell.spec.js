@@ -1,0 +1,39 @@
+// shell + beat strip mounted for real on the harness route (PAR-02, PAR-03, PAR-04, PAR-13, DES-04).
+const { test, expect } = require('@playwright/test'); const path = require('path'); const fs = require('fs');
+const fx = path.resolve(__dirname, '../out/fixtures'); const shots = path.resolve(__dirname, '../out/screenshots'); fs.mkdirSync(shots, { recursive: true });
+const ROUTE = '/shared/inkseam/harness/';
+async function open(page, q = '') { const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); await page.goto(ROUTE + q); await expect(page.getByTestId('dock')).toBeVisible(); return errors; }
+const load = async (page, f) => { await page.getByTestId('beat-file').setInputFiles(path.join(fx, f)); };
+test('PAR-02 shell: wordmark, switcher, five numbered ruled sections, dock with record', async ({ page }, info) => { const errors = await open(page);
+  await expect(page.getByRole('link', { name: 'inkseam.' })).toBeVisible(); await expect(page.getByRole('navigation', { name: 'instruments' })).toBeVisible();
+  const heads = await page.locator('.ik-sec > h2').allInnerTexts(); expect(heads.map((h) => h.replace(/\s+/g, ' '))).toEqual(['01 beat.', '02 play.', '03 record.', '04 presets.', '05 export.']);
+  await expect(page.getByTestId('record')).toHaveText('record.'); expect(errors).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: path.join(shots, `shell-empty-${info.project.name}.png`) }); });
+test('PAR-03/04 fixture beat: tempo 120, a minor, waveform drawn, trim/loop/count-in/swing wired', async ({ page }, info) => { const errors = await open(page); await load(page, 'beat-120bpm-aminor.wav');
+  await expect(page.getByTestId('beat-tempo')).toHaveText(/^1(19|20)(\.\d)? bpm, sure\.$/); await expect(page.getByTestId('beat-key')).toHaveText('a minor, sure.');
+  const drawn = await page.getByTestId('beat-wave').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }); expect(drawn).toBeGreaterThan(500);
+  await page.getByTestId('beat-half').click(); await expect(page.getByTestId('beat-tempo')).toContainText('corrected'); await page.getByTestId('beat-double').click(); await expect(page.getByTestId('beat-bpm')).toHaveValue(/^1(19|20)/);
+  await page.getByTestId('beat-count').selectOption('1'); await page.getByTestId('beat-swing').fill('40');
+  const s = await page.evaluate(() => window.__inkseam.beat.model.s); expect(s.countIn).toBe(1); expect(s.swing).toBe(40);
+  await page.getByTestId('beat-trim-start').fill('2'); expect(await page.evaluate(() => window.__inkseam.beat.model.s.trim.start)).toBeCloseTo(2, 1);
+  await page.getByTestId('beat-key-alt-0').click(); await expect(page.getByTestId('beat-key')).toContainText('manual'); expect(errors).toEqual([]);
+  await page.screenshot({ path: path.join(shots, `shell-beat-${info.project.name}.png`), fullPage: true }); });
+test('PAR-04 drums-only says no key heard, still finds the tempo', async ({ page }) => { await open(page); await load(page, 'drums-only.wav'); await expect(page.getByTestId('beat-key')).toHaveText('no key heard.'); await expect(page.getByTestId('beat-tempo')).toContainText('bpm'); });
+test('PAR-04 silence and corrupt files end in a plain state, no page error', async ({ page }) => { const errors = await open(page); await load(page, 'silence.wav'); await expect(page.getByTestId('beat-tempo')).toHaveText('no tempo heard.'); await expect(page.getByTestId('beat-key')).toHaveText('no key heard.');
+  await load(page, 'corrupt.wav'); await expect(page.getByRole('alert')).toContainText("didn't work"); await expect(page.getByTestId('beat-play')).toBeDisabled(); expect(errors.filter((e) => !/decode|EncodingError/i.test(e))).toEqual([]); });
+test('PAR-04 tap tempo sets bpm from real taps', async ({ page }) => { await open(page); for (let i = 0; i < 5; i++) { await page.getByTestId('beat-tap').click(); await page.waitForTimeout(500); }
+  const bpm = await page.evaluate(() => window.__inkseam.beat.model.s.bpm); expect(bpm).toBeGreaterThan(105); expect(bpm).toBeLessThan(135); });
+test('PAR-03 play starts after the count-in, playhead advances, loops, stops', async ({ page }) => { await open(page); await load(page, 'beat-120bpm-aminor.wav'); await expect(page.getByTestId('beat-tempo')).toContainText('bpm');
+  await page.getByTestId('beat-play').click(); await expect(page.getByTestId('beat-play')).toHaveText('stop.'); await page.waitForTimeout(900); const a = await page.getByTestId('beat-wave').getAttribute('data-playhead'); await page.waitForTimeout(500); const b = await page.getByTestId('beat-wave').getAttribute('data-playhead');
+  expect(parseFloat(b)).toBeGreaterThan(parseFloat(a)); await page.keyboard.press('Space'); await expect(page.getByTestId('beat-play')).toHaveText('play.'); await page.keyboard.press('l'); await expect(page.getByTestId('beat-loop')).toHaveAttribute('aria-pressed', 'false'); });
+test('PAR-10/12 hotkeys, keys dropdown, hover help, record toggles armed with text and shape', async ({ page }) => { const errors = await open(page); await page.keyboard.press('Shift+?'); await expect(page.getByTestId('keys-list')).toContainText('record the next bar');
+  await page.keyboard.press('?'); await expect(page.getByTestId('keys-list')).toHaveCount(0); await page.keyboard.press('r'); await expect(page.getByTestId('record')).toHaveText('armed.'); await expect(page.getByTestId('record')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('radio', { name: '4 bars' }).click(); expect(await page.evaluate(() => window.__inkseam.shell.bars)).toBe(4); await page.getByTestId('undo').hover(); await expect(page.getByTestId('help-line')).toHaveText('undo the last take'); expect(errors).toEqual([]); });
+test('PAR-13 layout by breakpoint and sticky dock stays in view while scrolling', async ({ page }) => { await open(page); const w = page.viewportSize().width; const want = w < 600 ? 'phone' : w < 1024 ? 'tablet' : 'laptop';
+  await expect(page.locator('.ik-shell')).toHaveAttribute('data-layout', want); await page.evaluate(() => { const p = document.createElement('div'); p.style.height = '3000px'; document.querySelector('.ik-main').append(p); }); await page.evaluate(() => window.scrollTo(0, 1500));
+  const box = await page.getByTestId('record').boundingBox(); const vh = page.viewportSize().height; expect(box.y + box.height).toBeLessThanOrEqual(vh + 1); expect(box.y).toBeGreaterThanOrEqual(0); });
+test('DES-04 touch targets >= 44px on shell and beat strip (excluding hidden file input)', async ({ page }) => { await open(page); await load(page, 'beat-120bpm-aminor.wav'); await expect(page.getByTestId('beat-tempo')).toContainText('bpm');
+  const small = await page.evaluate(() => [...document.querySelectorAll('.ik-shell button,.ik-shell select,.ik-shell input:not(.ik-sr),.ik-shell a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 44 || r.width < 44); }).map((e) => (e.textContent || e.ariaLabel) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))); expect(small).toEqual([]); });
+test('tear inverse: ink ground flag swaps paper/ink/brick only', async ({ page }, info) => { await open(page, '?inverse=1&instrument=tear'); const c = await page.locator('.ik-shell').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color, getComputedStyle(e).getPropertyValue('--brick')]);
+  expect(c[0]).toBe('rgb(35, 26, 21)'); expect(c[1]).toBe('rgb(232, 226, 216)'); expect(c[2].trim()).toBe('#c98a72'); await page.screenshot({ path: path.join(shots, `shell-inverse-${info.project.name}.png`) }); });

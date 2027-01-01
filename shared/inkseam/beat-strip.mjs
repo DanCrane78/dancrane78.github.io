@@ -88,6 +88,8 @@ export function mountBeatStrip(body, opts = {}) {
   bpmIn.addEventListener('change', () => model.setBpm(parseFloat(bpmIn.value))); rootSel.addEventListener('change', () => model.setKey(rootSel.value, scaleSel.value)); scaleSel.addEventListener('change', () => model.setKey(rootSel.value, scaleSel.value));
   trimS.addEventListener('input', () => model.setTrim(+trimS.value, model.s.trim.end)); trimE.addEventListener('input', () => model.setTrim(model.s.trim.start, +trimE.value));
   countSel.addEventListener('change', () => model.setCountIn(+countSel.value)); swing.addEventListener('input', () => model.setSwing(+swing.value));
+  // shared hotkeys: the shell emits, the strip answers the same way in every instrument.
+  const offKeys = opts.shell ? opts.shell.on('hotkey', (id) => { if (id === 'play') (playing ? stop() : start()); else if (id === 'loop') model.setLoop(!model.s.loop); }) : () => {};
   render(model.s);
-  return { model, load, play: start, stop, get playing() { return playing; }, position, destroy() { stop(); off(); body.replaceChildren(); } };
+  return { model, load, play: start, stop, get playing() { return playing; }, position, destroy() { stop(); off(); offKeys(); body.replaceChildren(); } };
 }
