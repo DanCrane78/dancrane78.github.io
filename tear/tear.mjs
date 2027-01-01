@@ -30,7 +30,7 @@ const PAD_KEYS = 'asdfghjk'.split(''); const pads = PAD_KEYS.map((k, i) => el('b
 const padGrid = el('div', { role: 'group', 'aria-label': 'pads', style: 'display:flex;flex-wrap:wrap;gap:6px' }, ...pads);
 shell.sections.play.append(canvas, errLine, row(lab('root', rootSel), lab('scale', scaleSel), freeBtn), row(accBtn, sldBtn, octDn, octLabel, octUp), padGrid);
 const midiFor = (pad) => padToMidi(pad, { rootPc: NOTE_NAMES.indexOf(rootSel.value), scale: freeMode ? 'chromatic' : scaleSel.value, octave });
-const labelPads = () => { pads.forEach((p, i) => { const m = midiFor(i); p.replaceChildren(el('strong', { text: NOTE_NAMES[m % 12] }), el('small', { text: `${PAD_KEYS[i]}` })); p.setAttribute('aria-label', `pad ${i + 1}, ${NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1}`); p.dataset.midi = m; }); octLabel.textContent = `octave ${octave}`; };
+const labelPads = () => { pads.forEach((p, i) => { const m = midiFor(i); p.replaceChildren(el('strong', { text: NOTE_NAMES[m % 12] }), document.createTextNode(' '), el('small', { text: `${PAD_KEYS[i]}` })); p.setAttribute('aria-label', `${NOTE_NAMES[m % 12]} ${PAD_KEYS[i]}, pad ${i + 1}, octave ${Math.floor(m / 12) - 1}`); p.dataset.midi = m; }); octLabel.textContent = `octave ${octave}`; };
 const syncKey = () => { const k = key(); rootSel.value = k.root; if (scaleSel.querySelector(`[value="${k.scale}"]`)) scaleSel.value = k.scale; labelPads(); };
 beat.model.subscribe(syncKey); syncKey();
 rootSel.addEventListener('change', labelPads); scaleSel.addEventListener('change', labelPads); octDn.addEventListener('click', () => { octave = Math.max(1, octave - 1); labelPads(); }); octUp.addEventListener('click', () => { octave = Math.min(3, octave + 1); labelPads(); });
