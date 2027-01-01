@@ -39,7 +39,7 @@ for (const bars of [1, 2, 4]) test(`turbulence-e2e-30 record ${bars} bar${bars >
   const [dw] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-wav').click()]); const wp = path.join(ex, `turbulence-${bars}bar-${info.project.name}-${dw.suggestedFilename()}`); await dw.saveAs(wp);
   const [dm] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-midi').click()]); const mp = path.join(ex, `turbulence-${bars}bar-${info.project.name}-${dm.suggestedFilename()}`); await dm.saveAs(mp);
   const [ds] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-session').click()]); const sp = path.join(ex, `turbulence-${bars}bar-${info.project.name}-${ds.suggestedFilename()}`); await ds.saveAs(sp);
-  expect(dw.suggestedFilename()).toMatch(new RegExp(`^steps_1(19|20)bpm_a-minor_${bars}bars\\.wav$`)); const b = await page.evaluate(() => window.__turbulence.beat.model.s.bpm);
+  expect(dw.suggestedFilename()).toMatch(new RegExp(`^turbulence_1(19|20)bpm_a-minor_${bars}bars\\.wav$`)); const b = await page.evaluate(() => window.__turbulence.beat.model.s.bpm);
   const w = parseWav(wp); expect(Math.abs(w.duration - bars * 4 * 60 / b)).toBeLessThan(0.002); expect(w.peak).toBeLessThanOrEqual(0.892); expect(w.peak).toBeGreaterThan(0.02);
   const { parseMidi } = await import('../../shared/inkseam/export.mjs'); const m = parseMidi(new Uint8Array(fs.readFileSync(mp))); expect(m.endBeat).toBe(bars * 4); expect(Math.abs(m.bpm - b)).toBeLessThan(0.1); expect(m.notes.length).toBe(take.notes.length);
   const sess = JSON.parse(fs.readFileSync(sp, 'utf8')); expect(sess.tracks[0].clips[0].bars).toBe(bars); expect(sess.key.root).toBe('a'); expect(errors).toEqual([]); });
