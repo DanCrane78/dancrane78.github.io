@@ -1,0 +1,32 @@
+// 128 original tear presets, generated from eight hand-set families by a seeded generator (mulberry32). no third-party patch data.
+import { makePreset } from '../../shared/inkseam/presets.mjs';
+const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+// family: base params, and how far each may wander (fraction of range, in octaves for cutoff).
+const FAMILIES = [
+  { id: 'squelch', words: ['wet', 'rubber', 'frog', 'drip', 'gulp', 'slick', 'lick', 'bubble'], base: { filter: 'ladder', wave: 0.05, cutoff: 260, res: 0.78, env: 0.8, decay: 150, drive: 0.4, slide: 80, accent: 0.9, sub: 0.35 }, tags: ['squelch', 'acid'] },
+  { id: 'sub', words: ['floor', 'cellar', 'well', 'hum', 'tide', 'press', 'deep', 'slab'], base: { filter: 'ladder', wave: 0.0, cutoff: 150, res: 0.15, env: 0.25, decay: 300, drive: 0.05, slide: 40, accent: 0.4, sub: 1.0, osc: 0.3 }, tags: ['sub', 'clean'] },
+  { id: 'slide', words: ['glide', 'drag', 'smear', 'slope', 'skid', 'ramp', 'creep', 'lean'], base: { filter: 'ladder', wave: 0.2, cutoff: 340, res: 0.6, env: 0.5, decay: 240, drive: 0.3, slide: 190, accent: 0.7, sub: 0.5 }, tags: ['slide', 'legato'] },
+  { id: 'accent', words: ['snap', 'bite', 'spike', 'crack', 'flick', 'stab', 'nip', 'clip'], base: { filter: 'ladder', wave: 0.1, cutoff: 200, res: 0.7, env: 0.95, decay: 100, drive: 0.5, slide: 60, accent: 1.0, sub: 0.4 }, tags: ['accent', 'punch'] },
+  { id: 'vowel', words: ['mouth', 'hollow', 'breath', 'lip', 'throat', 'hum', 'sigh', 'chant'], base: { filter: 'formant', wave: 0.3, cutoff: 500, res: 0.6, env: 0.5, decay: 220, drive: 0.25, slide: 90, accent: 0.7, sub: 0.5 }, tags: ['formant', 'vowel'] },
+  { id: 'comb', words: ['wire', 'string', 'pipe', 'rail', 'tine', 'reed', 'tube', 'comb'], base: { filter: 'comb', wave: 0.0, cutoff: 220, res: 0.7, env: 0.4, decay: 260, drive: 0.2, slide: 70, accent: 0.6, sub: 0.55 }, tags: ['comb', 'metal'] },
+  { id: 'pulse', words: ['brick', 'tooth', 'square', 'block', 'knock', 'post', 'stamp', 'tile'], base: { filter: 'ladder', wave: 0.9, pw: 0.3, cutoff: 300, res: 0.5, env: 0.6, decay: 190, drive: 0.35, slide: 70, accent: 0.8, sub: 0.6 }, tags: ['pulse', 'hollow'] },
+  { id: 'rasp', words: ['tear', 'rip', 'grit', 'fibre', 'frayed', 'burr', 'scrape', 'husk'], base: { filter: 'ladder', wave: 0.0, cutoff: 700, res: 0.45, env: 0.7, decay: 120, drive: 0.95, slide: 50, accent: 0.8, sub: 0.3 }, tags: ['drive', 'rasp'] },
+];
+export const RANGES = { cutoff: [60, 4000], res: [0, 1], env: [0, 1], decay: [40, 900], drive: [0, 1], slide: [0, 400], accent: [0, 1], sub: [0, 1], wave: [0, 1] };
+export function buildPresets() {
+  const list = [], used = new Set(); let n = 0;
+  for (const [fi, f] of FAMILIES.entries()) for (let i = 0; i < 16; i++) {
+    const r = rng(1000 * (fi + 1) + i * 7 + 13), w = f.words[i % 8]; const sfx = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][Math.floor(i / 8) * 4 + (i % 4)] || String(i);
+    const p = { ...f.base }; const wander = i === 0 ? 0 : 0.18 + 0.02 * i; // first in each family is the reference patch
+    for (const k of ['res', 'env', 'drive', 'accent', 'wave', 'sub']) p[k] = Math.min(RANGES[k][1], Math.max(RANGES[k][0], (p[k] ?? 0.3) + (r() - 0.5) * wander * 2 * (k === 'sub' && f.id === 'sub' ? 0.2 : 1)));
+    p.cutoff = Math.min(RANGES.cutoff[1], Math.max(RANGES.cutoff[0], p.cutoff * 2 ** ((r() - 0.5) * wander * 6)));
+    p.decay = Math.min(RANGES.decay[1], Math.max(RANGES.decay[0], p.decay * 2 ** ((r() - 0.5) * wander * 3))); p.slide = Math.max(0, Math.min(400, p.slide * 2 ** ((r() - 0.5) * wander * 3)));
+    if (p.osc == null) p.osc = 1; p.pw = f.base.pw ?? 0.5; p.vowel = r();
+    if (f.id === 'vowel' || f.id === 'comb') { if (i > 11) p.filter = 'ladder'; }
+    let name = `${w} ${sfx}`; while (used.has(name)) name += ' b'; used.add(name); n++;
+    for (const k of Object.keys(p)) if (typeof p[k] === 'number') p[k] = Math.round(p[k] * 1000) / 1000;
+    list.push(makePreset({ name, instrument: 'tear', tags: [...f.tags, i === 0 ? 'reference' : 'variation'], params: p }));
+  }
+  return list;
+}
+export const PRESETS = buildPresets();
