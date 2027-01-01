@@ -1,0 +1,5 @@
+// offline shell for choir. cache-first for its own files, network for everything else. bump V to update.
+const V = 'choir-1'; const FILES = ['./', './choir.mjs', './engine/dsp.mjs', './engine/presets.mjs', './engine/graphic.mjs', './engine/worklet.js', './engine/audio.mjs', './engine/credit.mjs', './about/', './favicon.svg', '../shared/inkseam/shell.mjs', '../shared/inkseam/beat-strip.mjs', '../shared/inkseam/beat-analysis.mjs', '../shared/inkseam/scale.mjs', '../shared/inkseam/recording.mjs', '../shared/inkseam/presets.mjs', '../shared/inkseam/export.mjs', '../shared/inkseam/session.mjs', '../shared/inkseam/hotkeys.mjs', '../shared/inkseam/platform.mjs'];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', (e) => { const u = new URL(e.request.url); if (u.origin !== location.origin) return; e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request))); });
