@@ -6,7 +6,7 @@ async function open(page) { const errors = []; page.on('pageerror', (e) => error
 const A_MINOR = [9, 11, 0, 2, 4, 5, 7]; const G = (page) => page.getByTestId('timber-graphic');
 test('timber-13 shared shell, five sections, favicon, pwa, credits, working label', async ({ page }, info) => { const errors = await open(page);
   expect((await page.locator('.ik-sec > h2').allInnerTexts()).map((h) => h.replace(/\s+/g, ' '))).toEqual(['01 beat.', '02 play.', '03 record.', '04 presets.', '05 export.']);
-  await expect(page.getByTestId('working-label')).toHaveText('timber. working, unchecked.'); await expect(page.getByTestId('beat-file')).toBeAttached();
+  await expect(page.getByTestId('working-label')).toHaveText('split wood. working, unchecked.'); await expect(page.getByTestId('beat-file')).toBeAttached();
   await expect(page.getByTestId('credits')).toBeHidden(); await page.getByText('credits.').click(); await expect(page.getByTestId('credits')).toContainText('original');
   expect(await page.locator('link[rel=icon]').getAttribute('href')).toBe('favicon.svg'); expect((await (await page.request.get('/timber/manifest.webmanifest')).json()).display).toBe('standalone');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: path.join(shots, `timber-empty-${info.project.name}.png`), fullPage: true }); expect(errors).toEqual([]); });

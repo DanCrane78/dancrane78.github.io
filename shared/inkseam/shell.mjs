@@ -4,13 +4,17 @@
 import { HOTKEYS, dropdown, match, attachHelp, isMac } from './hotkeys.mjs';
 import { mountSoundState, SOUND_STYLE } from './audio-unlock.mjs'; import { ariaLabel } from './platform.mjs'; import { mountRack, RACK_STYLE } from './rack.mjs'; import { PLAYBAR_STYLE, mountPlayBar } from './playbar.mjs';
 export const SHELL_CONTRACT = { sections: ['beat.', 'play.', 'record.', 'presets.', 'export.'], breakpoints: { phone: 600, tablet: 1024 }, dock: { stickyOnPhone: true, stickyEverywhere: true, labels: ['record.'] }, bars: [1, 2, 4] };
-// staging labels only: names for thread/steps/turbulence/hide are awaiting dan and are deliberately not listed.
+// working labels. every built instrument is listed and linked; nothing is struck through. (timber's user-facing name is split wood; the id and route stay timber.)
 export const INSTRUMENTS = [
-  { id: 'paper', label: 'paper.', href: 'https://paper-synth.dan-85a.workers.dev', live: true },
-  { id: 'tear', label: 'tear.', href: '/tear/', live: false },
-  { id: 'timber', label: 'timber.', href: '/timber/', live: false },
-  { id: 'forest', label: 'forest.', href: '/forest/', live: false },
-  { id: 'choir', label: 'choir.', href: '/choir/', live: false },
+  { id: 'paper', label: 'paper.', href: '/paper/', live: true },
+  { id: 'tear', label: 'tear.', href: '/tear/', live: true },
+  { id: 'choir', label: 'choir.', href: '/choir/', live: true },
+  { id: 'timber', label: 'split wood.', href: '/timber/', live: true },
+  { id: 'forest', label: 'forest.', href: '/forest/', live: true },
+  { id: 'thread', label: 'thread.', href: '/thread/', live: true },
+  { id: 'steps', label: 'steps.', href: '/steps/', live: true },
+  { id: 'turbulence', label: 'turbulence.', href: '/turbulence/', live: true },
+  { id: 'stone', label: 'stone.', href: '/stone/', live: true },
 ];
 export const layoutFor = (width) => (width < SHELL_CONTRACT.breakpoints.phone ? 'phone' : width < SHELL_CONTRACT.breakpoints.tablet ? 'tablet' : 'laptop');
 
