@@ -2,7 +2,7 @@
 // numbered ruled sections, help line, and the dock with the sticky record bar. instruments only fill the section bodies.
 // allowed differences: tear passes { inverse: true } for the ink ground. nothing else changes.
 import { HOTKEYS, dropdown, match, attachHelp, isMac } from './hotkeys.mjs';
-import { ariaLabel } from './platform.mjs'; import { mountRack, RACK_STYLE } from './rack.mjs';
+import { mountSoundState, SOUND_STYLE } from './audio-unlock.mjs'; import { ariaLabel } from './platform.mjs'; import { mountRack, RACK_STYLE } from './rack.mjs';
 export const SHELL_CONTRACT = { sections: ['beat.', 'play.', 'record.', 'presets.', 'export.'], breakpoints: { phone: 600, tablet: 1024 }, dock: { stickyOnPhone: true, stickyEverywhere: true, labels: ['record.'] }, bars: [1, 2, 4] };
 // staging labels only: names for thread/steps/turbulence/hide are awaiting dan and are deliberately not listed.
 export const INSTRUMENTS = [
@@ -88,7 +88,7 @@ export const STYLE = `
 .ik-rack p{font-size:14px}
 .ik-surface{touch-action:none;cursor:grab}.ik-surface:active{cursor:grabbing}
 `;
-export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE + RACK_STYLE; doc.head.appendChild(s); } }
+export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE + RACK_STYLE + SOUND_STYLE; doc.head.appendChild(s); } }
 export function el(tag, attrs = {}, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v === false || v == null) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...kids); return e; }
 
 // mountShell(root, { instrument, inverse, home, instruments, mac, onHelp }) -> shell api. never call twice on one root.
@@ -102,7 +102,7 @@ export function mountShell(root, opts = {}) {
   const nav = el('nav', { class: 'ik-switch', 'aria-label': 'instruments' });
   for (const i of instruments) nav.append(i.id === instrument ? el('a', { href: i.href, 'aria-current': 'page', text: i.label }) : i.live ? el('a', { href: i.href, text: i.label }) : el('span', { 'aria-disabled': 'true', title: 'not built yet', text: i.label }));
   const keysBtn = helped(el('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'ik-keys', text: 'keys.', 'data-testid': 'keys-button' }), 'show the keyboard shortcuts');
-  const head = el('header', { class: 'ik-head' }, el('a', { class: 'ik-mark', href: home, text: 'inkseam.' }), nav, keysBtn);
+  const soundBtn = mountSoundState(doc, helped); const head = el('header', { class: 'ik-head' }, el('a', { class: 'ik-mark', href: home, text: 'inkseam.' }), nav, soundBtn, keysBtn);
   const main = el('main', { class: 'ik-main', id: 'ik-main' }); const sections = {};
   SHELL_CONTRACT.sections.forEach((name, i) => { const id = name.replace('.', ''); const body = el('div', { class: 'ik-body', id: `ik-${id}-body` });
     const sec = el('section', { class: 'ik-sec', id: `ik-${id}`, 'aria-labelledby': `ik-${id}-h`, 'data-section': id }, el('h2', { id: `ik-${id}-h` }, el('span', { class: 'ik-num', text: String(i + 1).padStart(2, '0') }), el('span', { text: name })), body);
