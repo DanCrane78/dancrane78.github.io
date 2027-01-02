@@ -4,14 +4,14 @@
 //   lorenz 1963:  x' = s(y-x), y' = x(r-z)-y, z' = xy-bz          (s=10, r=28, b=8/3)
 //   rossler 1976: x' = -y-z,  y' = x+ay,      z' = b+z(x-c)       (a=b=0.2, c=5.7)
 //   chua 1983, dimensionless: x' = k(y-x-f(x)), y' = x-y+z, z' = -by, f(x) = m1 x + (m0-m1)(|x+1|-|x-1|)/2   (k=15.6, b=28, m0=-8/7, m1=-5/7)
-import { SHIFT_RANGE, DIFFUSE_RANGE, SPACE_RANGE } from './effects.mjs';
+import { SHIFT_RANGE, DIFFUSE_RANGE, SPACE_RANGE, rackSnapshot, applySnapshot } from './effects.mjs';
 const clampN = (v, lo, hi, d) => Math.min(hi, Math.max(lo, Number.isFinite(+v) ? +v : d));
 export const CHAOS_RANGE = { rate: [0.05, 4], depth: [0, 1], smooth: [0.05, 2] };
 export const CHAOS_DEFAULTS = { system: 'lorenz', rate: 0.5, depth: 0.5, smooth: 0.3 };
 export const H = 0.005; // model-time step, fixed, so the shape is the same at any sample rate or frame rate
 export const SYSTEMS = {
-  lorenz: { label: 'lorenz', x0: [1, 1, 1], scale: [18, 24, 14], mid: [0, 0, 25], f: ([x, y, z]) => [10 * (y - x), x * (28 - z) - y, x * y - (8 / 3) * z], speed: 1 },
-  rossler: { label: 'rossler', x0: [1, 1, 0.5], scale: [11, 11, 12], mid: [1, -1, 12], f: ([x, y, z]) => [-y - z, x + 0.2 * y, 0.2 + z * (x - 5.7)], speed: 5 },
+  lorenz: { label: 'lorenz', x0: [1, 1, 1], scale: [18, 24, 14], mid: [0, 0, 23], f: ([x, y, z]) => [10 * (y - x), x * (28 - z) - y, x * y - (8 / 3) * z], speed: 1 },
+  rossler: { label: 'rossler', x0: [1, 1, 0.5], scale: [11, 11, 8], mid: [1, -1, 4], f: ([x, y, z]) => [-y - z, x + 0.2 * y, 0.2 + z * (x - 5.7)], speed: 5 },
   chua: { label: 'chua', x0: [0.7, 0, 0], scale: [2.6, 0.5, 3.6], mid: [0, 0, 0], f: ([x, y, z]) => { const g = -5 / 7 * x + (-8 / 7 + 5 / 7) * 0.5 * (Math.abs(x + 1) - Math.abs(x - 1)); return [15.6 * (y - x - g), x - y + z, -28 * y]; }, speed: 1 },
 };
 export class Attractor {
@@ -51,7 +51,7 @@ export function resetChaos() { att = new Attractor(slot.system); sm = [0, 0, 0];
 // modulated params for a rack stage. returns the same object when chaos is off (true bypass); otherwise a copy with offsets, always clamped to the control's own range.
 export function modulate(stage, params) { if (!chaosActive()) return params; const out = { ...params }; let i = 0;
   for (const [id, t] of Object.entries(TARGETS)) { const amt = slot.routes[id] || 0, ax = i++ % 3; if (t.stage !== stage || !amt) continue; const base = params[t.key], [lo, hi] = t.range, m = sm[ax] * amt * slot.depth;
-    out[t.key] = clampN(t.octaves ? base * 2 ** (m * t.octaves) : base + m * t.span, lo, hi, base); }
+    out[t.key] = clampN(t.octaves ? base * 2 ** (m * t.octaves) : base + m * t.span, lo, hi, lo); }
   return out; }
 export function modulatedMacros() { let i = 0; const res = []; for (const [id] of Object.entries(TARGETS)) i++; for (const [id, m] of macros) { const amt = slot.routes[id] || 0, ax = i++ % 3; if (!amt || !chaosActive()) continue; res.push([id, m, clampN(m.get() + sm[ax] * amt * slot.depth * m.span, m.range[0], m.range[1], m.get())]); } return res; }
 // offline render for tests and the drawing: n control ticks of dt seconds, returns the three smoothed axes.
@@ -77,3 +77,6 @@ export const CHAOS_HELP = 'a chaotic attractor, a curve that never repeats, slow
 // the drawing: the attractor's own butterfly (x against z), traced by the same maths, heavier as depth rises. deterministic.
 export function chaosDrawing({ system = 'lorenz', rate = 0.5, depth = 0.5, on = false, routes = {} }) { const a = new Attractor(system, 1), pts = []; for (let i = 0; i < 1400; i++) { const v = a.advance(0.02, 1); if (i > 100 && i % 2 === 0) pts.push([v[0], v[2]]); }
   return { system, on, pts, weight: 0.2 + 0.8 * depth, routed: Object.values(routes).filter((v) => v).length, speed: rate }; }
+// the whole rack for the session and preset files: shift., diffuse., space. and chaos. together.
+export const fullRackSnapshot = () => ({ ...rackSnapshot(), chaos: chaosSnapshot() });
+export function applyFullRackSnapshot(s) { applySnapshot(s); if (s?.chaos) applyChaosSnapshot(s.chaos); }

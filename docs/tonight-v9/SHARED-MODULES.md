@@ -64,3 +64,6 @@ not built yet (stated plainly):
 ### space. (order 5 part 3)
 
 `shared/inkseam/effects.mjs` also holds space.: velvet-noise reverb (16-group sparse +/-1 tables, size up to 0.3 s, 60 to 3000 pulses a second, rt60 decay, loudness-normalised) plus a tuned tanh feedback resonator. Third stage in `rack.mjs` (shift > diffuse > space), worklet `ik-space`, hotkey `v`, same panel pattern, presets (8), save/open, session snapshot and dry-render loss note. Tests: `tests/unit/space.test.mjs`, `tests/e2e/space.spec.js`, criteria effects-38..45. Wet+dry stem export is still carried. chaos is the only slot left.
+
+## chaos. (effects part 4)
+`shared/inkseam/chaos.mjs` (attractors, routes, presets, snapshot) is mounted in the same rack panel by `rack.mjs`, hotkey `b`. It is a modulation source: the rack asks `modulate(stage, params)` for shift., diffuse. and space. params; off means the same object comes back (true bypass) and no timer runs. `registerMacro()` lets an instrument expose a macro; none registered yet. Session: `fullRackSnapshot()` / `applyFullRackSnapshot()`.
