@@ -58,6 +58,35 @@ export const STYLE = `
 .ik-shell input[type=range]:focus-visible::-webkit-slider-thumb{border-color:var(--brick);outline:2px solid var(--brick);outline-offset:2px}
 .ik-shell input[type=range]:focus-visible{outline:none}
 .ik-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* D1 fix: three colours only. hairlines, no boxes, no paper blocks. brick = small marks for active / armed / recording. native controls restyled. */
+.ik-shell{color-scheme:light}.ik-shell[data-theme=ink]{color-scheme:dark}
+.ik-btn,.ik-shell button{display:inline-flex;align-items:center;justify-content:center;gap:0;border:0;border-bottom:1px solid var(--ink);background:transparent;color:var(--ink);padding:0 12px;text-transform:none}
+.ik-shell button:hover{border-bottom-color:var(--brick)}
+.ik-shell button[aria-pressed=true],.ik-shell button[aria-checked=true]{background:transparent;color:var(--ink)}
+.ik-shell button[aria-pressed=true]::before,.ik-shell button[aria-checked=true]::before{content:"";width:6px;height:6px;background:var(--brick);margin-right:8px;flex:none}
+.ik-shell button[data-pad],.ik-shell button[data-testid^=pad-],.ik-shell button.tear-pad{border:1px solid var(--ink);border-bottom-width:1px}
+.ik-shell button[data-pad][aria-pressed=true],.ik-shell button[data-testid^=pad-][aria-pressed=true],.ik-shell button.tear-pad[aria-pressed=true]{border-bottom:3px solid var(--brick)}
+.ik-shell button[data-pad][aria-pressed=true]::before,.ik-shell button[data-testid^=pad-][aria-pressed=true]::before,.ik-shell button.tear-pad[aria-pressed=true]::before{display:none}
+.ik-bars button{margin-left:0}
+.ik-rec{border-bottom:1px solid var(--ink)}
+.ik-rec[data-state=armed]{border:0;border-bottom:2px solid var(--brick);color:var(--ink);background:transparent}
+.ik-rec[data-state=armed]::before{content:"\25CF";color:var(--brick);margin-right:8px;width:auto;height:auto;background:none}
+.ik-rec[data-state=recording]{background:transparent;border:0;border-bottom:3px solid var(--brick);color:var(--ink)}
+.ik-rec[data-state=recording]::before{content:"\25CF";color:var(--brick);margin-right:8px;width:auto;height:auto;background:none}
+.ik-shell select,.ik-shell input:not([type=range]):not([type=file]):not([type=checkbox]):not([type=radio]){-webkit-appearance:none;appearance:none;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--ink);padding:0 6px}
+.ik-shell select[size]{min-height:0;padding:4px 0}
+.ik-shell input::placeholder{color:var(--ink);opacity:.6}
+.ik-shell option{background:var(--paper)!important;color:var(--ink)!important}
+.ik-shell select[size] option{padding:3px 6px}
+.ik-shell select[size] option:checked{background:var(--paper) linear-gradient(var(--paper),var(--paper))!important;color:var(--brick)!important;font-weight:500}
+.ik-shell select[size] option:checked::before{content:"\25AA  "}
+.ik-shell input[type=file]{border:0;background:transparent;color:var(--ink);font-size:14px;min-height:48px;padding:0}
+.ik-shell input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:0 12px;min-height:48px;margin-right:10px;cursor:pointer;text-transform:lowercase}
+.ik-shell summary{color:var(--ink)}
+.ik-rack{border-top:1px solid var(--ink)}.ik-rack>div{padding:2px 20px 6px!important;border-top:0!important;border-bottom:1px solid var(--ink)}
+.ik-rack canvas{max-height:44px!important;border-top:0!important;margin-top:4px}
+.ik-rack p{font-size:14px}
+.ik-surface{touch-action:none;cursor:grab}.ik-surface:active{cursor:grabbing}
 `;
 export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE + RACK_STYLE; doc.head.appendChild(s); } }
 export function el(tag, attrs = {}, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v === false || v == null) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...kids); return e; }
@@ -84,7 +113,7 @@ export function mountShell(root, opts = {}) {
   const undo = helped(el('button', { type: 'button', 'data-testid': 'undo', text: 'undo.' }), HOTKEYS.find((h) => h.id === 'undo').help);
   const redo = helped(el('button', { type: 'button', 'data-testid': 'redo', text: 'redo.' }), HOTKEYS.find((h) => h.id === 'redo').help);
   const dock = el('div', { class: 'ik-dock', role: 'toolbar', 'aria-label': 'record dock', 'data-testid': 'dock' }, help, rec, bars, undo, redo);
-  const rack = mountRack({ doc, help: helped }); shell.append(head, main, rack.el, dock); root.append(shell); // effects rack: one mount for every instrument. shift. hotkey is handled below.
+  root.append(shell); const rack = mountRack({ doc, help: helped }); shell.append(head, main, rack.el, dock); // effects rack: one mount for every instrument. shift. hotkey is handled below.
 
   const setBars = (b) => { take = b; barBtns.forEach((x) => x.setAttribute('aria-checked', String(+x.dataset.bars === b))); emit('bars', b); };
   barBtns.forEach((x) => x.addEventListener('click', () => setBars(+x.dataset.bars)));

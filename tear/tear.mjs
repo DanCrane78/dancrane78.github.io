@@ -11,7 +11,7 @@ const q = new URLSearchParams(location.search);
 const shell = mountShell(document.getElementById('root'), { instrument: 'tear', inverse: true, home: '/' }); // tear's one allowed difference: the ink ground
 const ctx = new (window.AudioContext || window.webkitAudioContext)(); const beat = mountBeatStrip(shell.sections.beat, { shell, audioContext: ctx });
 const H = (n, t) => shell.help.attach(n, t); const lab = (t, n) => el('label', { style: 'display:flex;gap:8px;align-items:center' }, el('span', { text: t }), n);
-const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0' }, ...k); const sel = (label, opts, test) => el('select', { 'aria-label': label, 'data-testid': test, style: 'min-height:48px;border:1px solid currentColor;background:transparent;color:inherit' }, ...opts.map((o) => el('option', { value: o, text: o, style: 'color:#231a15;background:#e8e2d8' })));
+const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0' }, ...k); const sel = (label, opts, test) => el('select', { 'aria-label': label, 'data-testid': test, style: 'min-height:48px' }, ...opts.map((o) => el('option', { value: o, text: o })));
 
 // ---- state
 let engine = null, enginePromise = null, params = { ...DEFAULTS, ...PRESETS[0].params }, presetIdx = 0, octave = 2, accentOn = false, slideOn = false, freeMode = false;
@@ -62,8 +62,8 @@ shell.on('record', ({ armed, bars }) => { if (!armed) { if (rec.state) finish();
 shell.on('undo', () => { rec.undo(); renderTakes(); }); shell.on('redo', () => { rec.redo(); renderTakes(); }); renderTakes();
 
 // ---- 04 presets
-const query = el('input', { type: 'search', 'aria-label': 'search presets', 'data-testid': 'preset-search', placeholder: 'search 128 presets', style: 'min-height:48px;border:1px solid currentColor;background:transparent;padding:0 10px;min-width:200px' });
-const list = el('select', { size: 5, 'aria-label': 'presets', 'data-testid': 'preset-list', style: 'width:100%;max-width:360px;border:1px solid currentColor;background:transparent;color:inherit;font-size:16px' });
+const query = el('input', { type: 'search', 'aria-label': 'search presets', 'data-testid': 'preset-search', placeholder: 'search 128 presets', style: 'min-height:48px;min-width:200px' });
+const list = el('select', { size: 5, 'aria-label': 'presets', 'data-testid': 'preset-list', style: 'width:100%;max-width:360px;font-size:16px' });
 const pName = el('p', { 'data-testid': 'preset-name', 'aria-live': 'polite', style: 'margin:0' });
 const bPrev = H(el('button', { type: 'button', 'data-testid': 'preset-prev', text: '←' }), 'previous preset'), bNext = H(el('button', { type: 'button', 'data-testid': 'preset-next', text: '→' }), 'next preset'), bSur = H(el('button', { type: 'button', 'data-testid': 'preset-surprise', text: 'surprise.' }), 'pick a random preset'), bAb = H(el('button', { type: 'button', 'data-testid': 'preset-ab', text: 'a/b.' }), 'swap between two presets to compare'), bSave = H(el('button', { type: 'button', 'data-testid': 'preset-save', text: 'save.' }), 'download this sound as a preset file');
 const SL = [['cutoff', 'cutoff', 60, 4000, true], ['res', 'squelch', 0, 1], ['env', 'snap', 0, 1], ['decay', 'decay', 40, 900, true], ['drive', 'drive', 0, 1], ['sub', 'sub', 0, 1], ['slide', 'slide time', 0, 400], ['accent', 'accent', 0, 1]];

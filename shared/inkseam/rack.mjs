@@ -54,7 +54,7 @@ export function mountRack({ doc, help }) { const S = EFFECT_SLOTS.shift; let idx
   const canvas = h(doc, 'canvas', { width: 900, height: 120, role: 'img', 'aria-label': 'two combs of lines: the original partials in ink, and the same partials moved by the shift in hz', 'data-testid': 'shift-drawing', style: 'width:100%;height:auto;max-height:120px;display:block;border-top:1px solid currentColor' });
   const row = (...k) => h(doc, 'div', { style: 'display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0' }, ...k);
   det.append(sum, h(doc, 'div', { style: 'padding:8px 20px 12px' }, h(doc, 'p', { text: S.label, style: 'margin:0;font-weight:500' }), row(btn, sel, save, file), row(lab('shift', hz), lab('mix', mix), lab('guard', guard), read), canvas));
-  const css = (v, f) => getComputedStyle(det.closest('.ik-shell') || det).getPropertyValue(v).trim() || f;
+  const css = (v, f) => getComputedStyle(det.closest('.ik-shell') || doc.querySelector('.ik-shell') || det).getPropertyValue(v).trim() || f;
   function draw() { const s = shiftSlot(), d = shiftDrawing({ hz: s.hz, mix: s.mix, guard: s.guard, on: !s.bypass }), c = canvas.getContext('2d'), W = canvas.width, Hh = canvas.height, px = (f) => 20 + (f / d.span) * (W - 40);
     c.fillStyle = css('--paper', '#e8e2d8'); c.fillRect(0, 0, W, Hh); const ink = css('--ink', '#231a15'), brick = css('--brick', '#8a5240'); c.lineCap = 'butt';
     c.strokeStyle = ink; c.globalAlpha = 0.25; c.lineWidth = 1; c.beginPath(); c.moveTo(px(d.guard), 6); c.lineTo(px(d.guard), Hh - 6); c.stroke();
