@@ -4,6 +4,7 @@
 // what differs: the hide-ripple drawing, the kit + membrane voice (stone/engine/dsp.mjs), the pattern library and stone's own sound controls. clean-room from the textbook wave equation, see docs/source-use/stone-hide.md.
 import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '../shared/inkseam/controls.mjs';
+import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
 import { renderNotes, DEFAULTS, RANGES, PADS } from './engine/dsp.mjs'; import { PATTERNS, patternNotes } from './engine/patterns.mjs'; import { PRESETS } from './engine/presets.mjs'; import { stoneDrawing } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
@@ -98,6 +99,7 @@ function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]
   g.globalAlpha = 1; const c = canvas.dataset; c.sounding = String(sounding.length); c.key = String(d.key); c.seed = String(seed); c.ripples = String(d.strokes.filter((x) => x.kind === 'ripple' && x.a > 0.3).length); c.ticks = String(d.strokes.filter((x) => x.kind === 'tick').reduce((a, x) => a + x.a, 0).toFixed(2)); c.wires = String(d.strokes.filter((x) => x.kind === 'wire' && x.a > 0.05).length); c.gel = String(d.strokes.filter((x) => x.kind === 'gel').length); c.paste = String(d.strokes.filter((x) => x.kind === 'paste').length); }
 (function loop() { draw(); requestAnimationFrame(loop); })();
 patBtn.addEventListener('click', () => { const p = PATTERNS[+patList.value], bars = shell.bars; rec.takes.push({ bars, beatsPerBar: p.beats, timeSig: [p.num, p.den], notes: patternNotes(p, bars) }); rec.undone = []; renderTakes(); const total = bars * p.beats; patMsg.textContent = `take ${rec.takes.length}: ${p.name}, ${bars} bar${bars > 1 ? 's' : ''}, ${total} beats, ${p.hits.length * bars} hits.`; });
+const ddPre = presetDropdown(document, { label: 'presets', testid: 'preset-dropdown', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__stone = { PADS, PATTERNS, shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, draw, geom };
 
