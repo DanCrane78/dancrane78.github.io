@@ -6,12 +6,13 @@ import { renderShift, renderDiffuse, renderSpace, SHIFT_PRESETS, DIFFUSE_PRESETS
 import { renderMagnet, MAGNET_PRESETS } from '../../shared/inkseam/magnet.mjs'; import { renderThroat, THROAT_PRESETS } from '../../shared/inkseam/throat.mjs';
 import { renderTiles, TILES_PRESETS } from '../../shared/inkseam/tiles.mjs'; import { renderPlace, PLACE_PRESETS } from '../../shared/inkseam/place.mjs';
 const SR = 44100, FLOOR_DB = -40, TEAR_SUB_HI_DB = -26; // floors are audibility, not loudness matching
-export const TABLE = [];
+export const TABLE = []; const ALL = [];
 test('every instrument preset renders finite, audible sound on a first tap (total and above 160 hz)', async () => {
   for (const s of await instrumentSets()) { let silent = 0; const bad = [];
     for (const p of s.presets) for (const m of s.pitches) { let o = s.render(p, m); if (Array.isArray(o)) o = o[0]; const a = audible(o, SR, { from: 0, len: SR >> 1 });
       const floor = s.name === 'tear' && p.tags?.includes('sub') && m >= 45 ? TEAR_SUB_HI_DB : FLOOR_DB; if (!Number.isFinite(a.total) || a.totalDb < FLOOR_DB || a.hiDb < floor) { silent++; bad.push(`${p.name}@${m} total ${a.totalDb.toFixed(1)} hi ${a.hiDb.toFixed(1)}`); } }
-    console.log(`preset-audible ${s.name}: presets ${s.presets.length}, silent or phone-inaudible ${silent}`); assert.deepEqual(bad, [], `${s.name}: ` + bad.slice(0, 6).join('; ')); } });
+    console.log(`preset-audible ${s.name}: presets ${s.presets.length}, silent or phone-inaudible ${silent}`); ALL.push(...bad.map((b) => `${s.name}: ${b}`)); }
+  assert.deepEqual(ALL, [], ALL.length + ' silent/inaudible: ' + ALL.slice(0, 40).join('; ')); });
 test('tear "cellar six" (sub family) keeps energy a phone speaker can play', async () => {
   const s = (await instrumentSets())[0], p = s.presets.find((x) => x.name === 'cellar six'); assert.ok(p, 'cellar six exists');
   for (const m of [45, 57]) { const a = audible(s.render(p, m), SR, { from: 0, len: SR >> 1 }); assert.ok(a.hiDb > TEAR_SUB_HI_DB, `hi ${a.hiDb.toFixed(1)} at ${m}`); } });
