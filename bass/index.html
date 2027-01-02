@@ -233,7 +233,7 @@ function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout
 /* ---------- settings: the same names and ranges as the drum machine's bass, so a line moves between them unchanged ---------- */
 const SCALES={major:{n:'major (happy)',s:[0,2,4,5,7,9,11]},minor:{n:'minor (sad)',s:[0,2,3,5,7,8,10]},dorian:{n:'dorian (cool)',s:[0,2,3,5,7,9,10]},mixo:{n:'mixolydian (bluesy)',s:[0,2,4,5,7,9,10]},lydian:{n:'lydian (dreamy)',s:[0,2,4,6,7,9,11]},phrygian:{n:'phrygian (spooky)',s:[0,1,3,5,7,8,10]},harm:{n:'harmonic minor (mysterious)',s:[0,2,3,5,7,8,11]}};
 const MINORISH=/^(minor|dorian|phrygian|harm)$/;
-const MODELS=[['sub','smooth sub'],['b808','808 boom'],['analog','buzzy'],['reese','reese'],['pluck','pluck'],['fm','fm bell'],['ebass','electric bass'],['hollow','hollowbody guitar']];
+const MODELS=[['sub','smooth sub'],['b808','long boom'],['analog','buzzy'],['reese','reese'],['pluck','pluck'],['fm','fm bell'],['ebass','electric bass'],['hollow','hollowbody guitar']];
 /* the last two are recordings: model -> instrument in /sounds/, how far up it plays, its level, and the synth that stands in while it loads */
 const BSMP={ebass:{id:'ebass',up:0,g:2.2,alt:'sub'},hollow:{id:'hollow',up:12,g:1.35,alt:'pluck'}};
 const smpReady=()=>{const sp=BSMP[S.model];return sp&&window.crSamples?crSamples.load(sp.id).then(()=>true,()=>false):Promise.resolve(true)};
@@ -263,7 +263,7 @@ const GROOVES={
  'walk':[[0,0,3],[4,2,3],[8,4,3],[12,5,3]],
  'gallop':[[0,0,1,0,1],[3,0,1],[4,0,1],[6,0,1],[8,4,1,0,1],[11,4,1],[12,3,1],[14,2,1]],
  'funky':[[0,0,1,0,1],[3,0,1],[6,7,1],[7,4,1,1],[10,0,1],[11,2,1],[14,4,1,1]],
- '808 glide':[[0,0,6],[6,4,4,1],[10,3,2,1],[12,0,4,1]],
+ 'long glide':[[0,0,6],[6,4,4,1],[10,3,2,1],[12,0,4,1]],
  'acid':[[0,0,1,0,1],[1,0,1],[2,7,1,1],[3,0,1],[5,2,1,1,1],[6,0,1],[8,4,1,0,1],[9,3,1,1],[10,0,1],[12,-2,1,0,1],[13,0,1,1],[14,7,1,1]],
  'drone':[[0,0,16]]};
 const DEFAULT={key:0,scale:'minor',oct:1,model:'sub',cut:26,res:0,rel:55,drive:22,glide:70,wob:0,wdep:.6,bpm:76,swing:60,vol:.8,steps:16,mode:'note',follow:true,sound:'hippo',groove:'front room',bl:null,drums:true};
