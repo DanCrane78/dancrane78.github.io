@@ -51,7 +51,10 @@ export const STYLE = `@font-face{font-family:Jost;src:url(${new URL('./fonts/jos
 .ik-keys-list{position:fixed;inset:auto 20px 88px auto;background:var(--paper);border:1px solid var(--ink);padding:12px 16px;z-index:9;max-width:calc(100vw - 40px)}
 .ik-keys-list dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 16px}.ik-keys-list dt{font-weight:500}.ik-keys-list dd{margin:0}
 .ik-empty,.ik-err{margin:8px 0}.ik-err{border-left:2px solid var(--brick);padding-left:10px}
-@media (min-width:1024px){.ik-sec{display:grid;grid-template-columns:200px 1fr;gap:0 24px}.ik-sec>h2{margin:0}}
+@media (min-width:1024px){.ik-sec{display:grid;grid-template-columns:132px 1fr;gap:0 24px}.ik-sec>h2{margin:0}
+/* a laptop is wide and not tall: the beat sits in three lines so the drawing and the pads are on the first screen. */
+.ik-beat{display:flex;flex-wrap:wrap;align-items:center;gap:2px 32px}.ik-beat>div,.ik-beat>p{margin:0!important}.ik-beat>canvas{flex:1 1 420px;width:0!important;min-width:0;height:56px!important}.ik-beat>[data-testid=beat-status]{flex:0 1 auto}
+.ik-dock{flex-wrap:nowrap}.ik-dock .ik-help{order:9;flex:1 1 0;min-width:0;text-align:right;padding-left:24px}}
 @media (prefers-reduced-motion:no-preference){.ik-shell button{transition:background-color 80ms linear,color 80ms linear}}
 /* D1: pullable controls. a range is a hairline thread with a square pull tab, not a plain slider. same hand for every instrument. */
 .ik-shell input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:48px;padding:0;margin:0;cursor:grab;touch-action:pan-y}
@@ -95,7 +98,7 @@ export const STYLE = `@font-face{font-family:Jost;src:url(${new URL('./fonts/jos
 .ik-rack p{font-size:14px}
 /* the preset list stands under its button, not beside it. on a phone the instruments are one line that slides, so the page starts where the playing does. */
 .ik-shell [data-testid=preset-list]{display:block;margin-top:8px}
-@media (max-width:599px){.ik-head{padding-right:0}.ik-switch{order:3;flex:1 0 100%;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ik-switch::-webkit-scrollbar{display:none}.ik-switch a,.ik-switch span{flex:none;scroll-snap-align:center}.ik-head>.ik-mark{margin-right:auto}.ik-dock{padding-left:12px;padding-right:12px;gap:0 2px}.ik-shell .ik-dock button{padding:0 6px;min-width:44px}.ik-shell .ik-dock .ik-rec{min-width:76px}}
+@media (max-width:599px){.ik-head{padding-right:0;gap:0 12px}.ik-head>button:last-of-type{margin-right:16px}.ik-switch{order:3;flex:1 0 100%;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ik-switch::-webkit-scrollbar{display:none}.ik-switch a,.ik-switch span{flex:none;scroll-snap-align:center}.ik-head>.ik-mark{margin-right:auto}.ik-dock{padding-left:12px;padding-right:12px;gap:0 2px}.ik-shell .ik-dock button{padding:0 6px;min-width:44px}.ik-shell .ik-dock .ik-rec{min-width:76px}}
 .ik-surface{touch-action:none;cursor:grab}.ik-surface:active{cursor:grabbing}
 `;
 export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE + RACK_STYLE + SOUND_STYLE + PLAYBAR_STYLE; doc.head.appendChild(s); } }
