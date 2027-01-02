@@ -7,7 +7,7 @@ import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '
 import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
-import { renderNotes, DEFAULTS, RANGES, PADS } from './engine/dsp.mjs'; import { PATTERNS, patternNotes } from './engine/patterns.mjs'; import { PRESETS } from './engine/presets.mjs'; import { stoneDrawing } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
+import { renderNotes, DEFAULTS, RANGES, PADS } from './engine/dsp.mjs'; import { PATTERNS, patternNotes } from './engine/patterns.mjs'; import { PRESETS } from './engine/presets.mjs'; import { stoneDrawing } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs'; import { mountGrid } from './grid-ui.mjs';
 
 export const STONE_LABEL = 'working, unchecked'; const q = new URLSearchParams(location.search);
 const shell = mountShell(document.getElementById('root'), { instrument: 'stone', inverse: false, home: '/' });
@@ -29,13 +29,13 @@ const padGrid = el('div', { role: 'group', 'aria-label': 'drums', style: 'displa
 pads.forEach((p, i) => { p.replaceChildren(el('strong', { text: PADS[i].name }), document.createTextNode(' '), el('small', { text: PAD_KEYS[i] })); p.setAttribute('aria-label', `${PADS[i].name} ${PAD_KEYS[i]}, drum ${i + 1}`); p.dataset.midi = PADS[i].midi; });
 const patList = el('select', { 'aria-label': 'patterns', 'data-testid': 'pattern-list', size: 1, style: 'min-height:48px;max-width:100%;border:1px solid currentColor;background:transparent;color:inherit;border-radius:0' }, ...PATTERNS.map((p, i) => el('option', { value: i, text: `${p.name}, ${p.beats} beats`, style: 'color:#231a15;background:#e8e2d8' })));
 const patBtn = H(el('button', { type: 'button', 'data-testid': 'pattern-take', text: 'pattern to take.' }), 'put the chosen pattern into a take as long as the bars you picked in the dock, ready to export'), patMsg = el('p', { 'data-testid': 'pattern-msg', 'aria-live': 'polite', style: 'margin:0' });
-H(patList, HELP.pattern);
-shell.sections.play.append(canvas, working, errLine, padGrid, row(patList, patBtn), patMsg);
+const patGrid = H(el('button', { type: 'button', 'data-testid': 'pattern-grid', text: 'pattern to steps.' }), 'open the chosen pattern in the step grid, where you can change it'); H(patList, HELP.pattern);
+shell.sections.play.append(canvas, working, errLine, padGrid, row(patList, patGrid, patBtn), patMsg);
 const midiFor = (pad) => PADS[pad].midi; const labelPads = () => {};
 function syncUi() { draw(true); }
 
 // ---- playing + recording. a note sounds while its pad is held, then fades by the release time.
-const beatNow = () => { const s = beat.position(); return s != null ? (s - beat.model.s.trim.start) * bpm() / 60 : ctx.currentTime * bpm() / 60; };
+const beatNow = () => { const g = steps?.beats; if (g != null && !beat.playing) return g; const s = beat.position(); return s != null ? (s - beat.model.s.trim.start) * bpm() / 60 : ctx.currentTime * bpm() / 60; };
 const held = new Set(), open = new Map(), vib = new Map(); // vib: pad -> { t0, held }
 function padDown(i) { ensureEngine().then((e) => { if (held.has(i)) return; held.add(i); lastPad = i; lastStrike = performance.now(); pads[i].setAttribute('aria-pressed', 'true'); e.on(midiFor(i), { velocity: 100 }); vib.set(i, { t0: performance.now(), held: true }); if (rec.state) open.set(i, { start: beatNow(), note: midiFor(i) }); draw(); }); }
 function padUp(i) { if (!held.has(i)) return; held.delete(i); pads[i].setAttribute('aria-pressed', 'false'); engine?.off(midiFor(i)); const v = vib.get(i); if (v) { v.held = false; v.tOff = performance.now(); } const o = open.get(i);
@@ -45,6 +45,11 @@ pads.forEach((p, i) => { p.addEventListener('pointerdown', (e) => { e.preventDef
 document.addEventListener('keydown', (e) => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select')) return; const i = PAD_KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) padDown(i); });
 document.addEventListener('keyup', (e) => { const i = PAD_KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) padUp(i); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { [...held].forEach(padUp); engine?.alloff(); } });
+
+// ---- the step grid: drums only, its own clock, the same engine and the same takes.
+function strikePad(i, level = 2) { ensureEngine().then((e) => { e.on(midiFor(i), { velocity: [0, 58, 96, 124][level] }); lastPad = i; lastStrike = performance.now(); vib.set(i, { t0: performance.now(), held: false, tOff: performance.now() }); draw(true); }); }
+const steps = mountGrid({ body: shell.sections.play, before: patList.parentElement, shell, ctx, beat, bpm, ensure: ensureEngine, strike: strikePad, toTake: (t) => { rec.add(t); renderTakes(); return rec.takes.length; } });
+patGrid.addEventListener('click', () => { const p = PATTERNS[+patList.value], cells = PADS.map(() => new Array(p.steps).fill(0)); for (const h of p.hits) cells[PADS.findIndex((x) => x.midi === h.note)][h.step] = h.velocity >= 105 ? 3 : h.velocity >= 72 ? 2 : 1; steps.load({ name: p.name, metre: [p.num, p.den], bars: 1, cells }); });
 
 // ---- 03 record
 const takesEl = el('ol', { 'data-testid': 'takes', 'aria-label': 'takes', style: 'margin:0;padding-left:24px' }), recMsg = el('p', { 'data-testid': 'rec-msg', 'aria-live': 'polite', style: 'margin:0 0 8px' }); shell.sections.record.append(recMsg, takesEl); let timer = 0;
@@ -82,7 +87,7 @@ function download(blob, name) { const a = el('a', { href: URL.createObjectURL(bl
 const exMsg = el('p', { 'data-testid': 'export-msg', 'aria-live': 'polite', style: 'margin:0 0 8px' });
 const mk = (text, help, test, kind) => { const b = H(el('button', { type: 'button', text, 'data-testid': test }), help); b.addEventListener('click', () => { const x = buildExport(); if (!x) { exMsg.textContent = STATES.empty('take').text + '. record one first.'; return; } const mime = { wav: 'audio/wav', midi: 'audio/midi', session: 'application/json' }[kind]; download(new Blob([kind === 'session' ? x.session : x[kind]], { type: mime }), x.names[kind]); exMsg.textContent = `${x.names[kind]} saved. ${x.manifest.loss.map((l) => l.what).join('; ')}`; }); return b; };
 const wavBtn = mk('wav.', 'the last take as a wav, exactly the take length so it loops on the bar line', 'export-wav', 'wav'), midiBtn = mk('midi.', 'the last take as a midi file, exactly the take length', 'export-midi', 'midi'), sesBtn = mk('session.', 'the last take with tempo, key and sound, as an inkseam session', 'export-session', 'session');
-shell.sections.export.append(el('p', { text: 'last take, quick.', style: 'margin:28px 0 0' }), exMsg, row(wavBtn, midiBtn, sesBtn), el('details', {}, el('summary', { text: 'credits.', style: 'min-height:48px;display:flex;align-items:center;cursor:pointer' }), (() => { const d = el('div', { 'data-testid': 'credits' }); d.innerHTML = creditsHtml([...CREDITS, { item: 'stone. drum kit, 2d hide voice, 128 presets, 128 patterns, ripple drawing', source: 'original maths from the textbook wave equation and its finite difference stencil, see docs/source-use/stone-hide.md. no samples, no datasets', licence: 'own' }]); return d; })()));
+shell.sections.export.append(el('p', { text: 'last take, quick.', style: 'margin:28px 0 0' }), exMsg, row(wavBtn, midiBtn, sesBtn), el('details', {}, el('summary', { text: 'credits.', style: 'min-height:48px;display:flex;align-items:center;cursor:pointer' }), (() => { const d = el('div', { 'data-testid': 'credits' }); d.innerHTML = creditsHtml([...CREDITS, { item: 'stone. drum kit, 2d hide voice, 128 presets, 128 patterns, step grid and 12 grooves, ripple drawing', source: 'original maths from the textbook wave equation and its finite difference stencil, see docs/source-use/stone-hide.md. no samples, no datasets', licence: 'own' }]); return d; })()));
 const sheet = mountExportSheet(shell.sections.export, { shell, beat, rec, instrument: 'stone', dsp: new URL('./engine/dsp.mjs', import.meta.url).href, params: () => params, sound: () => PRESETS[presetIdx].name, key: key, drums: true }); // the one shared export sheet
 async function hear(i) { const x = buildExport(i); if (!x) return; await ctx.resume(); const f = fitToBars(renderNotes(x.notes, params, { bpm: x.bpm, bars: x.bars, beatsPerBar: x.bpb }), { bpm: x.bpm, bars: x.bars, beatsPerBar: x.bpb }), b = ctx.createBuffer(1, f.length, 44100); b.copyToChannel(f, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(); }
 
@@ -102,7 +107,7 @@ function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]
 patBtn.addEventListener('click', () => { const p = PATTERNS[+patList.value], bars = shell.bars; rec.add({ bars, beatsPerBar: p.beats, timeSig: [p.num, p.den], notes: patternNotes(p, bars) }); renderTakes(); const total = bars * p.beats; patMsg.textContent = `take ${rec.takes.length}: ${p.name}, ${bars} bar${bars > 1 ? 's' : ''}, ${total} beats, ${p.hits.length * bars} hits.`; });
 const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
-window.__stone = { sheet, PADS, PATTERNS, shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, draw, geom };
+window.__stone = { steps, sheet, PADS, PATTERNS, shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, draw, geom };
 
 // playback: build the engine at load (worklet load works on a suspended context) so the first tap only has to resume it. resume itself is done by the shared unlock in the shell.
 setTimeout(() => { ensureEngine().catch(() => {}); }, 0);

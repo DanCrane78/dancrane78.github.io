@@ -9,3 +9,8 @@
 - drawing: seeded ink marks written for inkseam (round hide, ripples from the strike point, rim ticks for the kit, patches for gel and paste, wire lines, pickup ticks). no third-party art.
 - known limits: the edge is a staircase (a clamped rim, not a smooth circle). the wav and midi are mono (mean of the two pickups), midi carries hits only. brushes from the sliders sit at fixed spots on the hide; manual brush placement exists in the engine (`addBrush`) but has no page control yet. curated dataset patterns are not shipped (see above). sound by ear and on a real iPhone are unproven.
 - name: stone. is a working label, staging only. no announce, logo or domain.
+
+## steps. the drum step sequencer
+eight drums by up to 32 steps, one, two or four bars, four patterns. twelve starting grooves were written by hand for it; no dataset, midi file or other person's groove is in there.
+swing is counted in ticks, 96 to the beat, the convention of the classic hardware sampling drum machines: the second sixteenth of each pair sits on tick 24 (50%) to 36 (75%) of 48. only that published arithmetic is used. it is not a copy of any machine's timing jitter, and no product is named in the instrument.
+strikes are sent to the audio worklet ahead of time with their exact time, and placed on their sample. the take and the midi file use the same numbers.
