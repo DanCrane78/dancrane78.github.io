@@ -20,7 +20,7 @@ const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;al
 let engine = null, enginePromise = null, params = cleanParams(PRESETS[0].params), presetIdx = 0, octave = 3, freeMode = false;
 const ab = new AB(PRESETS[0]); const rec = new Recorder(); const panels = defaultPanelState(); // panels: shared slot order + defaults. the dsp lands in its own slice (blocked-by-later-chunk)
 const bpm = () => beat.model.s.bpm || 120; const key = () => beat.model.s.key || { root: 'a', scale: 'minor' };
-const ensureEngine = () => (enginePromise ||= ctx.resume().then(() => createEngine(ctx)).then((e) => { engine = e; e.params(params); return e; }).catch((err) => { errLine.textContent = STATES.error('the sound engine', 'this browser may not support audio worklets.').text; throw err; }));
+const ensureEngine = () => (enginePromise ||= createEngine(ctx).then((e) => { engine = e; e.params(params); return e; }).catch((err) => { errLine.textContent = STATES.error('the sound engine', 'this browser may not support audio worklets.').text; throw err; }));
 
 // ---- 02 play
 const canvas = el('canvas', { width: 1200, height: 360, role: 'img', 'aria-label': 'cathedral arches drawn in ink from the sound', 'data-testid': 'choir-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/360;display:block;border:1px solid currentColor' });
@@ -121,3 +121,6 @@ function draw() { const g = canvas.getContext('2d'), W = canvas.width, Hh = canv
 (function loop() { if (engine && (engine.level > 0.005 || held.size)) draw(); requestAnimationFrame(loop); })();
 if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__choir = { store, shell, beat, rec, panels, PANELS, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, VOWELS };
+
+// playback: build the engine at load (worklet load works on a suspended context) so the first tap only has to resume it. resume itself is done by the shared unlock in the shell.
+setTimeout(() => { ensureEngine().catch(() => {}); }, 0);

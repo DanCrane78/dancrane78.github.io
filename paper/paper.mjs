@@ -17,7 +17,7 @@ const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;al
 // ---- state. one object so mode/key/crush/bend/preset round-trip untouched when the mode flips.
 const st = { key: C.sanitiseKey(LS.get('key'), DEFAULT_KEY), keySource: LS.get('key') ? 'manual' : 'default', crush: 0, range: C.clampRange(LS.get('range', 2)), wheel: 0, preset: 0, modified: false, held: new Map() };
 const api = { level: 0 }; const mode = new C.ModeState('synth'); let node = null, nodePromise = null; const post = (m) => node?.port.postMessage(m);
-const ensure = () => (nodePromise ||= ctx.resume().then(() => ctx.audioWorklet.addModule(new URL('./engine/worklet.js', import.meta.url))).then(() => { node = new AudioWorkletNode(ctx, 'paper-pilot', { numberOfInputs: 0, outputChannelCount: [2] }); let lv = 0; node.port.onmessage = ({ data }) => { api.level = data.level; };
+const ensure = () => (nodePromise ||= Promise.resolve().then(() => ctx.audioWorklet.addModule(new URL('./engine/worklet.js', import.meta.url))).then(() => { node = new AudioWorkletNode(ctx, 'paper-pilot', { numberOfInputs: 0, outputChannelCount: [2] }); let lv = 0; node.port.onmessage = ({ data }) => { api.level = data.level; };
   const g = ctx.createGain(); g.gain.value = 0.9; node.connect(g); g.connect(rackInput(ctx)); post({ t: 'set', p: { ...PRESETS[st.preset].params, crush: st.crush } }); post({ t: 'bend', semis: C.wheelToSemis(st.wheel, st.range) }); return node; }).catch(() => { errLine.textContent = 'the sound engine could not start. this browser may not support audio worklets.'; }));
 
 // ---- top: synth | vocoder switch, same place and size in both modes, first thing in the page
@@ -98,3 +98,6 @@ if (navigator.requestMIDIAccess) navigator.requestMIDIAccess().then((m) => { con
 labelPads(); loadPreset(0); mSynth.setAttribute('aria-label', C.modeWords('synth')); bendTo(0);
 if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 Object.assign(api, { st, mode, beat, shell, PRESETS, helpMode, ensure, releaseAll, setKey, get node() { return node; }, drops }); window.__paper = api;
+
+// playback: build the engine at load; resume is done by the shared unlock in the shell.
+setTimeout(() => { ensure().catch(() => {}); }, 0);
