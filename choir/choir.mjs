@@ -12,7 +12,7 @@ import { renderNotes, DEFAULTS, PARTS, VOWELS, partFor, clampNote, cleanParams }
 import { CREDIT_STRING, CREDIT_NOTES } from './engine/credit.mjs'; import { SampleStore, vowelIndex, chunkName } from './engine/samples.mjs'; import { detectPitch } from './engine/own.mjs';
 
 const q = new URLSearchParams(location.search);
-const shell = mountShell(document.getElementById('root'), { instrument: 'choir', home: '/' }); // paper ground: the shared default
+const shell = mountShell(document.getElementById('root'), { instrument: 'choir' }); // paper ground: the shared default
 const ctx = new (window.AudioContext || window.webkitAudioContext)(); const beat = mountBeatStrip(shell.sections.beat, { shell, audioContext: ctx });
 const H = (n, t) => shell.help.attach(n, t); const lab = (t, n) => el('label', { style: 'display:flex;gap:8px;align-items:center' }, el('span', { text: t }), n);
 const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0' }, ...k); const sel = (label, opts, test) => el('select', { 'aria-label': label, 'data-testid': test, style: 'min-height:48px;border:1px solid currentColor;background:transparent;color:inherit' }, ...opts.map((o) => el('option', { value: o, text: o, style: 'color:#231a15;background:#e8e2d8' })));
@@ -114,7 +114,7 @@ const wavBtn = mk('wav.', 'the last take as a wav, exactly the take length so it
 shell.sections.export.append(el('p', { text: 'last take, quick.', style: 'margin:28px 0 0' }), exMsg, row(wavBtn, midiBtn, sesBtn), el('details', {}, el('summary', { text: 'credits.', style: 'min-height:48px;display:flex;align-items:center;cursor:pointer' }), (() => { const d = el('div', { 'data-testid': 'credits' });
   d.innerHTML = creditsHtml([...CREDITS, { item: 'choir. formant voice, presets, arches drawing', source: 'original maths written for inkseam, see docs/source-use/choir.md', licence: 'own' }]);
   d.append(el('p', { 'data-testid': 'credit-string', text: CREDIT_STRING }), el('p', { text: CREDIT_NOTES.join(' ') }), el('p', {}, el('a', { href: 'about/', text: 'about and credits.' }))); return d; })()));
-const sheet = mountExportSheet(shell.sections.export, { shell, beat, rec, instrument: 'choir', dsp: new URL('./engine/dsp.mjs', import.meta.url).href, params: () => params, sound: () => PRESETS[presetIdx].name, key: () => ({ root: rootSel.value, scale: scaleSel.value }) }); // the one shared export sheet
+const sheet = mountExportSheet(shell.sections.export, { shell, beat, rec, instrument: 'choir', dsp: new URL('./engine/dsp.mjs', import.meta.url).href, params: () => params, set: (q) => { if (!q) return; const i = PRESETS.findIndex((x) => x.name === q.sound); if (i >= 0) loadPreset(i); params = { ...params, ...q.params }; syncSliders(); apply(); }, sound: () => PRESETS[presetIdx].name, key: () => ({ root: rootSel.value, scale: scaleSel.value }) }); // the one shared export sheet
 async function hear(i) { const x = buildExport(i); if (!x) return; await ctx.resume(); const d = fitToBars(renderNotes(x.notes, params, { bpm: x.bpm, bars: x.bars }), { bpm: x.bpm, bars: x.bars }); const b = ctx.createBuffer(1, d.length, 44100); b.copyToChannel(d, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(); }
 
 // ---- cathedral arches. paper ground, ink hairlines, brick for sounding notes only. geometry from graphic.mjs: the picture is a function of the sound.

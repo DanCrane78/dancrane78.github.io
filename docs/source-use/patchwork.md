@@ -1,0 +1,11 @@
+# patchwork. source-use log (working, unchecked)
+
+- name: patchwork. is a working label. no announce, logo or domain.
+- sounds: none of its own. each part is played by that instrument's own engine, from its own files.
+- parts: twelve patches written by hand for this page. no samples, no transcriptions.
+- sheet. is part of this page. /sheet/ sends you here.
+- drawings: the quilt and the ruled sheet are original canvas drawings.
+- player: original code. one class plays live and writes the stems.
+- font: jost, sil open font licence 1.1, in shared/inkseam/fonts.
+- offline: one store for the whole suite (shared/inkseam/suite-sw.js). after any edit run `npm run offline`; it rewrites the file list and the version.
+- not proven: a real iphone or ipad (install, no signal, sound after a lock), safari, real daws, and anything judged by ear.

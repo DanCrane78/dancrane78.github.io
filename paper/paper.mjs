@@ -8,7 +8,7 @@ export const PAPER_VERSION = '0.34.0-pilot'; // BUG-001: shown in #version, neve
 const DEFAULT_KEY = { root: 'c', mode: 'major' }; // pilot default. the live default is unknown until the live source is read (stated in the report).
 const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('paper.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('paper.' + k, JSON.stringify(v)); } catch {} } };
 
-const q = new URLSearchParams(location.search); const shell = mountShell(document.getElementById('root'), { instrument: 'paper', inverse: false, home: '/' });
+const q = new URLSearchParams(location.search); const shell = mountShell(document.getElementById('root'), { instrument: 'paper', inverse: false });
 const ctx = new (window.AudioContext || window.webkitAudioContext)(); const beat = mountBeatStrip(shell.sections.beat, { shell, audioContext: ctx });
 const helpMode = { on: false }; const H = (n, id) => { n.dataset.helpId = id; shell.help.attach(n, C.HELP[id]); n.setAttribute('aria-describedby', 'ik-help-desc'); return n; };
 const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0' }, ...k); const box = 'min-height:48px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;padding:0 12px;';
@@ -70,7 +70,7 @@ const bpm = () => beat.model.s.bpm || 120, rec = new Recorder(), params = () => 
 async function hear(i) { const t = rec.takes[i]; if (!t) return; await ctx.resume(); const f = renderNotes(t.notes, params(), { bpm: bpm(), bars: t.bars, sr: ctx.sampleRate }), b = ctx.createBuffer(1, f.length, ctx.sampleRate); b.copyToChannel(f, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(rackInput(ctx)); s.start(); }
 const tk = mountTakes({ shell, rec, beatNow, ensure, hear });
 shell.sections.export.append(el('p', { 'data-testid': 'export-msg', text: 'the bend wheel is not recorded yet, so it is not in a take. crush and the preset are.' }), el('p', { 'data-testid': 'version', id: 'version', text: `version ${PAPER_VERSION}` }));
-const sheet = mountExportSheet(shell.sections.export, { shell, beat, rec, instrument: 'paper', dsp: new URL('./engine/voice.mjs', import.meta.url).href, params, sound: () => PRESETS[st.preset].name, key: () => ({ root: st.key.root, scale: st.key.mode }) });
+const sheet = mountExportSheet(shell.sections.export, { shell, beat, rec, instrument: 'paper', dsp: new URL('./engine/voice.mjs', import.meta.url).href, params, set: (q, k) => { if (q) { const i = PRESETS.findIndex((x) => x.name === q.sound); if (q.params.crush != null) { st.crush = q.params.crush; crushIn.value = st.crush; crushOut.textContent = C.crushWords(st.crush); } if (i >= 0) loadPreset(i); } setKey({ root: k.root, mode: /minor|dorian/.test(k.scale) ? 'minor' : 'major' }, 'beat'); }, sound: () => PRESETS[st.preset].name, key: () => ({ root: st.key.root, scale: st.key.mode }) });
 
 // ---- 04 presets: arrows (shared arrowAction), prev/next buttons, position in words, wrap stated
 const pName = el('p', { 'data-testid': 'preset-name', 'aria-live': 'polite', style: 'margin:0' }); const bPrev = H(el('button', { type: 'button', 'data-testid': 'preset-prev', text: '←', style: box + 'min-width:56px' }), 'preset-prev'), bNext = H(el('button', { type: 'button', 'data-testid': 'preset-next', text: '→', style: box + 'min-width:56px' }), 'preset-next'); H(pName, 'preset-name');

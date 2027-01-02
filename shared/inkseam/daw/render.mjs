@@ -9,7 +9,7 @@ export function throughRack([l, r], rack, sr) { for (const { name, params } of r
     for (let p = 0; p < total; p += 128) { if (name === 'pocket') fx.frame = p % n; // pocket. counts from bar one on every turn
       for (let i = 0; i < 128; i++) { const k = (p + i) % n; a[i] = l[k]; b[i] = r[k]; } fx.process(a, b, x, y, 128); for (let i = 0; i < 128; i++) { const k = p + i - n - lat; if (k >= 0 && k < n) { ol[k] = x[i]; or[k] = y[i]; } } } l = ol; r = or; } return [l, r]; }
 export function renderTake(take, { bpm, sr, frames, totalBeats, rack }, renderNotes) { let ch;
-  if (take.channels) ch = pair(take.channels).map((c) => { const o = new Float32Array(frames); o.set(c.subarray(0, frames)); return o; });
+  if (take.channels) { const fit = (c) => { if (c.length === frames) return c; const o = new Float32Array(frames); o.set(c.subarray(0, frames)); return o; }, [a, b] = pair(take.channels), x = fit(a); ch = [x, a === b ? x : fit(b)]; }
   else if (!take.notes.length) ch = [new Float32Array(frames), new Float32Array(frames)];
   else ch = pair(renderNotes(take.notes, take.params, { bpm, bars: 1, beatsPerBar: totalBeats, sr, stereo: true, ...take.renderOptions })).map((c) => { if (c.length === frames) return c; const o = new Float32Array(frames); o.set(c.subarray(0, frames)); return o; });
   return rack?.length && take.effects !== false ? throughRack(ch, rack, sr) : ch; }

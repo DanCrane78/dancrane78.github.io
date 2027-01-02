@@ -1,5 +1,5 @@
 // turns slips of a sound into something to play. the pads, the takes and every export read their audio from here, so they cannot disagree.
-import { shape } from '../../shared/inkseam/stretch.mjs'; import { slipEnd } from './chop.mjs';
+import { shape } from '../../shared/inkseam/stretch.mjs'; import { slipEnd, keyShift } from './chop.mjs'; import { NOTE_NAMES } from '../../shared/inkseam/scale.mjs';
 export const FIRST_NOTE = 36; export const gainOf = (velocity) => Math.pow(Math.min(127, Math.max(1, velocity)) / 100, 1.4);
 // kit = { material: { channels, sr, bpm, id }, slips, end, fit: { ratio, semis, mode }, bpm }. extra = { semis, length } from the pad that was pressed.
 const cache = new Map(); let bytes = 0;
@@ -14,3 +14,5 @@ export function renderNotes(notes, kit, { bpm, totalBeats, sr = 44100, only = nu
   return kit.material.channels.length > 1 ? [L, R] : [L]; }
 // the strip as it was, played by its own slips, at the song's tempo.
 export function laidOut(kit) { const spb = 60 / kit.material.bpm * kit.material.sr, from = kit.slips[0].start, total = (kit.end - from) / spb, bars = Math.max(1, Math.round(total / 4 + 0.35)); return { bars, notes: kit.slips.map((s, i) => ({ slip: i, note: FIRST_NOTE + i, startBeat: (s.start - from) / spb, beats: Math.max(0.05, (slipEnd(kit.slips, i, kit.end) - s.start) / spb), velocity: 100 })).filter((x) => x.startBeat < bars * 4) }; }
+// a cut { mat, slips, end, fitTempo, fitKey, mode } fitted to a song.
+export const fitKit = (s, { bpm, key }) => ({ material: s.mat, slips: s.slips, end: s.end, fit: { ratio: s.fitTempo ? s.mat.bpm / bpm : 1, semis: s.fitKey ? keyShift(s.mat.key, key, NOTE_NAMES) : 0, mode: s.mode } });

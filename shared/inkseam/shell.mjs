@@ -6,6 +6,7 @@ import { mountSoundState, SOUND_STYLE } from './audio-unlock.mjs'; import { aria
 export const SHELL_CONTRACT = { sections: ['beat.', 'play.', 'record.', 'presets.', 'export.'], breakpoints: { phone: 600, tablet: 1024 }, dock: { stickyOnPhone: true, stickyEverywhere: true, labels: ['record.'] }, bars: [1, 2, 4] };
 // working labels. every built instrument is listed and linked; nothing is struck through. (timber's user-facing name is split wood; the id and route stay timber.)
 export const INSTRUMENTS = [
+  { id: 'patchwork', label: 'patchwork.', href: '/patchwork/', live: true },
   { id: 'paper', label: 'paper.', href: '/paper/', live: true },
   { id: 'tear', label: 'tear.', href: '/tear/', live: true },
   { id: 'choir', label: 'choir.', href: '/choir/', live: true },
@@ -20,7 +21,7 @@ export const INSTRUMENTS = [
 ];
 export const layoutFor = (width) => (width < SHELL_CONTRACT.breakpoints.phone ? 'phone' : width < SHELL_CONTRACT.breakpoints.tablet ? 'tablet' : 'laptop');
 
-export const STYLE = `
+export const STYLE = `@font-face{font-family:Jost;src:url(${new URL('./fonts/jost.woff2', import.meta.url).href}) format('woff2');font-weight:100 900;font-display:swap}
 .ik-shell{--paper:#e8e2d8;--ink:#231a15;--brick:#8a5240;background:var(--paper);color:var(--ink);font:400 16px/1.45 Jost,"Helvetica Neue",Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;letter-spacing:.01em}
 .ik-shell[data-theme=ink]{--paper:#231a15;--ink:#e8e2d8;--brick:#c98a72}
 .ik-shell *{box-sizing:border-box;border-radius:0;accent-color:var(--ink)}
@@ -92,6 +93,9 @@ export const STYLE = `
 .ik-rack{border-top:1px solid var(--ink)}.ik-rack>div{padding:2px 20px 6px!important;border-top:0!important;border-bottom:1px solid var(--ink)}
 .ik-rack canvas{max-height:44px!important;border-top:0!important;margin-top:4px}
 .ik-rack p{font-size:14px}
+/* the preset list stands under its button, not beside it. on a phone the instruments are one line that slides, so the page starts where the playing does. */
+.ik-shell [data-testid=preset-list]{display:block;margin-top:8px}
+@media (max-width:599px){.ik-head{padding-right:0}.ik-switch{order:3;flex:1 0 100%;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ik-switch::-webkit-scrollbar{display:none}.ik-switch a,.ik-switch span{flex:none;scroll-snap-align:center}.ik-head>.ik-mark{margin-right:auto}.ik-dock{padding-left:12px;padding-right:12px;gap:0 2px}.ik-shell .ik-dock button{padding:0 6px;min-width:44px}.ik-shell .ik-dock .ik-rec{min-width:76px}}
 .ik-surface{touch-action:none;cursor:grab}.ik-surface:active{cursor:grabbing}
 `;
 export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE + RACK_STYLE + SOUND_STYLE + PLAYBAR_STYLE; doc.head.appendChild(s); } }
@@ -99,7 +103,7 @@ export function el(tag, attrs = {}, ...kids) { const e = document.createElement(
 
 // mountShell(root, { instrument, inverse, home, instruments, mac, onHelp }) -> shell api. never call twice on one root.
 export function mountShell(root, opts = {}) {
-  const { instrument = 'paper', inverse = false, home = '/', instruments = INSTRUMENTS, mac = isMac() } = opts; const doc = root.ownerDocument;
+  const { instrument = 'paper', inverse = false, home = globalThis.navigator?.standalone || globalThis.matchMedia?.('(display-mode: standalone)').matches ? '/patchwork/' : '/', instruments = INSTRUMENTS, mac = isMac() } = opts; const doc = root.ownerDocument;
   ensureStyle(doc); const listeners = {}; const on = (n, f) => ((listeners[n] ||= []).push(f), () => { listeners[n] = listeners[n].filter((x) => x !== f); }); const emit = (n, d) => (listeners[n] || []).forEach((f) => f(d));
   const shell = el('div', { class: 'ik-shell', 'data-instrument': instrument, 'data-theme': inverse ? 'ink' : 'paper' });
   const help = el('div', { class: 'ik-help', id: 'ik-help-desc', role: 'status', 'aria-live': 'polite', 'data-testid': 'help-line' });
@@ -134,7 +138,7 @@ export function mountShell(root, opts = {}) {
   const onKey = (e) => { if (e.target?.closest?.('input,textarea,select,[contenteditable]')) return; for (const h of HOTKEYS) if (match(e, h.keys)) { e.preventDefault();
     if (h.id === 'help') toggleKeys(); else if (h.id === 'record') doRecord(); else if (h.id === 'undo') emit('undo'); else if (h.id === 'redo') emit('redo'); else if (h.id === 'shift') rack.toggle(); else if (h.id === 'diffuse') rack.toggleDiffuse(); else if (h.id === 'space') rack.toggleSpace(); else if (h.id === 'chaos') rack.toggleChaos(); else if (['bloom', 'pocket', 'peel', 'unmix'].includes(h.id)) rack.toggleBus(h.id); else if (h.id === 'tiles') rack.toggleTiles(); else if (h.id === 'magnet') rack.toggleMagnet(); else if (h.id === 'throat') rack.toggleThroat(); else if (h.id === 'place') rack.togglePlace(); emit('hotkey', h.id); return; } };
   doc.addEventListener('keydown', onKey);
-  const view = doc.defaultView; const playbar = mountPlayBar({ shell, playBody: sections.play, dock, view}); const mq = () => { shell.dataset.layout = layoutFor(view.innerWidth); }; mq(); view.addEventListener('resize', mq);
+  const view = doc.defaultView; const playbar = mountPlayBar({ shell, playBody: sections.play, dock, view}); const mq = () => { shell.dataset.layout = layoutFor(view.innerWidth); }; mq(); view.addEventListener('resize', mq); { const here = nav.querySelector('[aria-current]'); if (here) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - 20; }
   return { root: shell, sections, dock, record: rec, help: { show: showHelp, hide: hideHelp, attach: helped }, rack, on, emit, setRecordState, setBars, get bars() { return take; },
     get layout() { return shell.dataset.layout; }, destroy() { playbar.destroy(); doc.removeEventListener('keydown', onKey); view.removeEventListener('resize', mq); shell.remove(); } };
 }
