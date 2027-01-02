@@ -17,7 +17,7 @@ const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;al
 let engine = null, enginePromise = null, params = { ...DEFAULTS, ...PRESETS[0].params }, presetIdx = 0, seed = 7, lastPad = 0, lastStrike = -1e9;
 const ab = new AB(PRESETS[0]); const rec = new Recorder();
 const bpm = () => beat.model.s.bpm || 120; const key = () => beat.model.s.key || { root: 'a', scale: 'minor' };
-const ensureEngine = () => (enginePromise ||= ctx.resume().then(() => createEngine(ctx)).then((e) => { engine = e; e.params(params); return e; }).catch((err) => { errLine.textContent = STATES.error('the sound engine', 'this browser may not support audio worklets.').text; throw err; }));
+const ensureEngine = () => (enginePromise ||= createEngine(ctx).then((e) => { engine = e; e.params(params); return e; }).catch((err) => { errLine.textContent = STATES.error('the sound engine', 'this browser may not support audio worklets.').text; throw err; }));
 
 // ---- 02 play: the hide drawing, eight drum pads, the pattern library. every pad is a drum, so there are no wrong notes to make.
 const canvas = el('canvas', { width: 1200, height: 320, role: 'img', 'aria-label': 'a round drum skin drawn in ink with ripples spreading from where it is struck, that follow the sound', 'data-testid': 'stone-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/320;display:block;border:1px solid currentColor' });
@@ -100,3 +100,6 @@ function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]
 patBtn.addEventListener('click', () => { const p = PATTERNS[+patList.value], bars = shell.bars; rec.takes.push({ bars, beatsPerBar: p.beats, timeSig: [p.num, p.den], notes: patternNotes(p, bars) }); rec.undone = []; renderTakes(); const total = bars * p.beats; patMsg.textContent = `take ${rec.takes.length}: ${p.name}, ${bars} bar${bars > 1 ? 's' : ''}, ${total} beats, ${p.hits.length * bars} hits.`; });
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__stone = { PADS, PATTERNS, shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, draw, geom };
+
+// playback: build the engine at load (worklet load works on a suspended context) so the first tap only has to resume it. resume itself is done by the shared unlock in the shell.
+setTimeout(() => { ensureEngine().catch(() => {}); }, 0);
