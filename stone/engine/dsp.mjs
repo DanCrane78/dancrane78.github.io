@@ -70,7 +70,7 @@ export class Stone {
   allBrushes() { return [...this.brushes, ...this.extra]; } refreshBrushes() { for (const v of this.voices) if (v.active && v.skin) v.skin.setBrushes(this.allBrushes()); }
   noteOn(note, o = {}) { const pi = padOfNote(note); if (pi < 0) return; const pad = PADS[pi], vel = clamp((o.velocity ?? 100) / 127, 0.05, 1), v = this.voices.find((x) => !x.active) || this.voices.reduce((a, b) => (a.age < b.age ? a : b));
     v.age = ++this.tick; v.active = true; v.pad = pad; v.kit = kitBuffer(pad.id, this.sr); v.kpos = 0; v.kg = kitGain(o.velocity ?? 100); v.skin = null; this.lastHit = { pad: pi, vel };
-    if (this.m.blend > 0) { const m = this.m, s = new Skin(this.sr, pad, m, this.allBrushes()); s.strike(vel); v.skin = s; v.sg = kitRms(pad.id, this.sr) / skinRms(this.sr, pad, m) * kitGain(o.velocity ?? 100) / Math.max(0.05, vel) * vel; // level-matched to the kit at this velocity
+    if (this.m.blend > 0) { const m = this.m, s = new Skin(this.sr, pad, m, this.allBrushes()); s.strike(vel); v.skin = s; v.sg = kitRms(pad.id, this.sr) / skinRms(this.sr, pad, m) * kitGain(o.velocity ?? 100) / vel; // level-matched to the kit at this velocity
       const fs = this.sr; v.sh = [bandpass(clamp(s.f0 * 2.3, 60, fs * 0.4), fs, 12), bandpass(clamp(s.f0 * 0.62, 40, fs * 0.4), fs, 4)]; v.env = 0; v.hp = 0; } }
   noteOff() {} allOff() { for (const v of this.voices) v.active = false; }
   process(out, start, len, outR = null) { const m = this.m, bl = m.blend, dr = m.drive, gd = 1 + 9 * dr, a = 1 - Math.exp(-1 / (0.0005 * this.sr)), r = 1 - Math.exp(-1 / (0.06 * this.sr)); let acc = 0;
