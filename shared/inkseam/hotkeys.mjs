@@ -10,6 +10,7 @@ export const HOTKEYS = [
   { id: 'export', keys: 'mod+e', help: 'open the export sheet' },
   { id: 'shift', keys: 'x', help: 'switch shift. on or off' },
   { id: 'diffuse', keys: 'c', help: 'switch diffuse. on or off' },
+  { id: 'space', keys: 'v', help: 'switch space. on or off' },
   { id: 'help', keys: '?', help: 'show these keys' },
 ];
 export const isMac = (nav = globalThis.navigator) => /mac|iphone|ipad/i.test(nav?.platform || nav?.userAgent || '');
