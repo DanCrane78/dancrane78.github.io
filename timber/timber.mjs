@@ -4,7 +4,7 @@
 // what differs: the ring drawing, the physical-model voice, and timber's own sound controls (material, exciter, pos, bright, damp, pressure, attack).
 import { mountExportSheet } from '../shared/inkseam/export-sheet.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { SCALES, NOTE_NAMES, padToMidi } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '../shared/inkseam/controls.mjs';
-import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
+import { presetDropdown } from '../shared/inkseam/dropdown.mjs'; import { makePlayable } from '../shared/inkseam/drawing-play.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
 import { renderNotes, DEFAULTS, EXCITERS, MATERIALS, materialName } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { logDrawing, exciterHint, stringY } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
@@ -106,6 +106,11 @@ function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]
   g.globalAlpha = 1; const c = canvas.dataset; c.rings = String(d.ringCount); c.material = materialName(params.material); c.exciter = params.exciter; c.sounding = String(sounding.length); c.key = String(d.key); c.seed = String(seed); }
 (function loop() { draw(); requestAnimationFrame(loop); })();
 const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
+
+// the drawing is playable the shared way (drawing-play.mjs): touch a string to strike it, drag across the grain to bend the material, up and down to press harder. the sliders stay underneath.
+{ const pressIn = sliders.find((x) => x[0] === 'pressure')[3]; makePlayable(canvas, matIn, pressIn, { name: 'split wood rings' }); let dragPad = -1;
+  const padAt = (e) => { const r = canvas.getBoundingClientRect(); return Math.max(0, Math.min(pads.length - 1, Math.floor((e.clientX - r.left) / r.width * pads.length))); };
+  canvas.addEventListener('pointerdown', (e) => { dragPad = padAt(e); padDown(dragPad); }); for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { if (dragPad >= 0) { padUp(dragPad); dragPad = -1; } }); }
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__timber = { sheet, shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, MATERIALS, draw, geom };
 

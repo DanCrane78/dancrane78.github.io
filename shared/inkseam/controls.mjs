@@ -13,6 +13,8 @@ export const HELP = {
   bend: 'pitch bend. drag up or down to bend every note. let go and it springs back to centre.',
   'bend-range': 'bend range. how far the wheel bends, in semitones. two is gentle, twelve is a whole octave.',
   crush: 'crush. roughens the whole sound. left is clean, middle is crushed, right is broken and lo-fi.',
+  bloom: 'bloom. how far the ink drop opens, and how bright the note is. drag across the drawing to pull it.',
+  feather: 'feather. how long the drop soaks away after you let go. drag up the drawing for a longer soak.',
   'preset-prev': 'previous sound. the left arrow key does the same.',
   'preset-next': 'next sound. the right arrow key does the same. it wraps round at the end.',
   'preset-name': 'the sound playing now, with its place in the list.',
