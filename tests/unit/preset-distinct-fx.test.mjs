@@ -15,13 +15,13 @@ const X = note();
 const one = (y) => describe(y, SR);
 const stereo = ([l, r]) => { const a = one(l), b = one(r); return { shape: [...a.shape, ...b.shape], env: [...a.env, ...b.env], level: (a.level + b.level) / 2 }; };
 const SETS = [
-  ['shift', SHIFT_PRESETS, (p) => one(renderShift(X, p, SR)), 1.5], ['diffuse', DIFFUSE_PRESETS, (p) => one(renderDiffuse(X, p, SR, SR)), 1.5], ['space', SPACE_PRESETS, (p) => one(renderSpace(X, p, SR, SR)), 1.5],
+  ['shift', SHIFT_PRESETS, (p) => one(renderShift(X, p, SR)), 1.5], ['diffuse', DIFFUSE_PRESETS, (p) => one(renderDiffuse(X, p, SR, 1)), 1.5], ['space', SPACE_PRESETS, (p) => one(renderSpace(X, p, SR, 1)), 1.5],
   ['tiles', TILES_PRESETS, (p) => one(renderTiles(X, p, SR, 0)), 1.0], ['magnet', MAGNET_PRESETS, (p) => one(renderMagnet(X, p, SR, 0)), 1.0], ['throat', THROAT_PRESETS, (p) => one(renderThroat(X, p, SR, 0)), 1.0],
   ['place', PLACE_PRESETS, (p) => stereo(renderPlace(X, p, SR, 0)), 1.0],
 ];
 export const REPORT = [];
 for (const [name, list, fn, min] of SETS) test(`${name}. presets: ${list.length} rendered, no two near-identical`, () => {
-  assert.equal(new Set(list.map((p) => p.name)).size, list.length, 'names are unique'); const d = list.map(fn); const bad = nearPairs(d, list.map((p) => p.name), min);
+  assert.equal(new Set(list.map((p) => p.name)).size, list.length, 'names are unique'); const d = list.map(fn); const bad = nearPairs(d, list.map((p) => p.name), min); const all = nearPairs(d, list.map((p) => p.name), 1e9).sort((a, b) => a[2] - b[2]); console.log(`closest ${name} pair: ${JSON.stringify(all[0])}`);
   console.log(`preset-distinct ${name}: presets ${list.length}, near-identical pairs ${bad.length}`); assert.deepEqual(bad, [], `near-identical ${name} presets: ` + JSON.stringify(bad));
 });
 test('chaos. presets: distinct control trajectories on the routed targets', () => {
