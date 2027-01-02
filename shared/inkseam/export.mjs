@@ -15,10 +15,10 @@ export function wavBytes(samples, sr = 44100) {
 }
 const vlq = (n) => { const o = [n & 127]; while ((n >>= 7)) o.unshift((n & 127) | 128); return o; };
 // notes: [{note, startBeat, beats, velocity}] -> format 0 midi, 480 ppq, tempo + time signature, length padded to exactly `bars`.
-export function midiBytes(notes, { bpm, bars, beatsPerBar = 4, ppq = 480 }) {
+export function midiBytes(notes, { bpm, bars, beatsPerBar = 4, ppq = 480, timeSig = null }) { // timeSig [num, den] writes the written metre (7/8, 13/16); length stays bars * beatsPerBar quarter notes exactly.
   const ev = []; for (const n of notes) { ev.push([Math.round(n.startBeat * ppq), 1, n.note, n.velocity ?? 100]); ev.push([Math.round((n.startBeat + n.beats) * ppq), 0, n.note, 0]); }
   ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const t = [0, 0xff, 0x51, 3, ...(() => { const u = Math.round(60e6 / bpm); return [u >> 16 & 255, u >> 8 & 255, u & 255]; })(), 0, 0xff, 0x58, 4, beatsPerBar, 2, 24, 8];
+  const t = [0, 0xff, 0x51, 3, ...(() => { const u = Math.round(60e6 / bpm); return [u >> 16 & 255, u >> 8 & 255, u & 255]; })(), 0, 0xff, 0x58, 4, ...(timeSig ? [timeSig[0], Math.round(Math.log2(timeSig[1])), 24, 8] : [beatsPerBar, 2, 24, 8])];
   let last = 0; for (const [tick, on, note, vel] of ev) { t.push(...vlq(tick - last), on ? 0x90 : 0x80, note, vel); last = tick; }
   t.push(...vlq(Math.max(0, bars * beatsPerBar * ppq - last)), 0xff, 0x2f, 0);
   const h = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, ppq >> 8, ppq & 255], len = t.length;
