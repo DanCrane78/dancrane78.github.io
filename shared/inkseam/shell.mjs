@@ -70,16 +70,16 @@ export const STYLE = `
 .ik-bars button{margin-left:0}
 .ik-rec{border-bottom:1px solid var(--ink)}
 .ik-rec[data-state=armed]{border:0;border-bottom:2px solid var(--brick);color:var(--ink);background:transparent}
-.ik-rec[data-state=armed]::before{content:"\25CF";color:var(--brick);margin-right:8px;width:auto;height:auto;background:none}
+.ik-rec[data-state=armed]::before{content:"\\25CF";color:var(--brick);margin-right:8px;width:auto;height:auto;background:none}
 .ik-rec[data-state=recording]{background:transparent;border:0;border-bottom:3px solid var(--brick);color:var(--ink)}
-.ik-rec[data-state=recording]::before{content:"\25CF";color:var(--brick);margin-right:8px;width:auto;height:auto;background:none}
+.ik-rec[data-state=recording]::before{content:"\\25CF";color:var(--brick);margin-right:8px;width:auto;height:auto;background:none}
 .ik-shell select,.ik-shell input:not([type=range]):not([type=file]):not([type=checkbox]):not([type=radio]){-webkit-appearance:none;appearance:none;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--ink);padding:0 6px}
 .ik-shell select[size]{min-height:0;padding:4px 0}
 .ik-shell input::placeholder{color:var(--ink);opacity:.6}
 .ik-shell option{background:var(--paper)!important;color:var(--ink)!important}
 .ik-shell select[size] option{padding:3px 6px}
 .ik-shell select[size] option:checked{background:var(--paper) linear-gradient(var(--paper),var(--paper))!important;color:var(--brick)!important;font-weight:500}
-.ik-shell select[size] option:checked::before{content:"\25AA  "}
+.ik-shell select[size] option:checked::before{content:"\\25AA  "}
 .ik-shell input[type=file]{border:0;background:transparent;color:var(--ink);font-size:14px;min-height:48px;padding:0}
 .ik-shell input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:0 12px;min-height:48px;margin-right:10px;cursor:pointer;text-transform:lowercase}
 .ik-shell summary{color:var(--ink)}
