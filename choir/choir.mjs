@@ -1,5 +1,5 @@
 // choir. the instrument glue. every shared thing is imported, none is re-implemented here:
-// shell + dock + record button + hotkeys + help (shell.mjs, hotkeys.mjs), beat strip (beat-strip.mjs), no wrong notes (scale.mjs), takes + undo (recording.mjs),
+// shell + dock + record button + hotkeys + help (shell.mjs, hotkeys.mjs), beat strip (beat-strip.mjs), in key (scale.mjs), takes + undo (recording.mjs),
 // preset file/search/ab/step (presets.mjs), export (export.mjs), session (session.mjs), pwa/credits (platform.mjs), panel slots (panels.mjs).
 // choir's own: the formant voice (engine/), the arches drawing (engine/graphic.mjs), its sound controls, and (next slice) sample lazy-loading.
 import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
@@ -27,7 +27,7 @@ const ensureEngine = () => (enginePromise ||= createEngine(ctx).then((e) => { en
 const canvas = el('canvas', { width: 1200, height: 360, role: 'img', 'aria-label': 'cathedral arches drawn in ink from the sound', 'data-testid': 'choir-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/360;display:block;border:1px solid currentColor' });
 const errLine = el('p', { class: 'ik-err', role: 'alert', style: 'min-height:0;margin:0' }), clampLine = el('p', { 'data-testid': 'clamp-msg', 'aria-live': 'polite', style: 'margin:0;min-height:0' });
 const rootSel = sel('scale root', NOTE_NAMES, 'root'), scaleSel = sel('scale', ['minor', 'major', 'minor pentatonic', 'major pentatonic', 'dorian'], 'scale');
-const freeBtn = H(el('button', { type: 'button', 'aria-pressed': 'true', 'data-testid': 'free', text: 'no wrong notes.' }), 'on: every pad is in the key. press again to play any semitone');
+const freeBtn = H(el('button', { type: 'button', 'aria-pressed': 'true', 'data-testid': 'free', text: 'in key.' }), 'on: every pad is in the key. press again to play any semitone');
 const octDn = H(el('button', { type: 'button', 'data-testid': 'oct-down', text: 'oct -' }), 'an octave lower'), octUp = H(el('button', { type: 'button', 'data-testid': 'oct-up', text: 'oct +' }), 'an octave higher'); const octLabel = el('span', { 'data-testid': 'oct', 'aria-live': 'polite' });
 const PAD_KEYS = 'asdfghjk'.split(''); const pads = PAD_KEYS.map((k, i) => el('button', { type: 'button', class: 'choir-pad', 'data-testid': `pad-${i}`, 'data-pad': i, style: 'min-height:72px;flex:1 1 20%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px' }));
 const padGrid = el('div', { role: 'group', 'aria-label': 'pads', style: 'display:flex;flex-wrap:wrap;gap:6px' }, ...pads);
@@ -37,7 +37,7 @@ const labelPads = () => { pads.forEach((p, i) => { const m = midiFor(i); p.repla
 const syncKey = () => { const k = key(); rootSel.value = k.root; if (scaleSel.querySelector(`[value="${k.scale}"]`)) scaleSel.value = k.scale; labelPads(); };
 beat.model.subscribe(syncKey); syncKey();
 rootSel.addEventListener('change', labelPads); scaleSel.addEventListener('change', labelPads); octDn.addEventListener('click', () => { octave = Math.max(1, octave - 1); labelPads(); }); octUp.addEventListener('click', () => { octave = Math.min(5, octave + 1); labelPads(); });
-freeBtn.addEventListener('click', () => { freeMode = !freeMode; freeBtn.setAttribute('aria-pressed', String(!freeMode)); freeBtn.textContent = freeMode ? 'free.' : 'no wrong notes.'; labelPads(); });
+freeBtn.addEventListener('click', () => { freeMode = !freeMode; freeBtn.setAttribute('aria-pressed', String(!freeMode)); freeBtn.textContent = freeMode ? 'free.' : 'in key.'; labelPads(); });
 
 const beatNow = () => { const s = beat.position(); return s != null ? (s - beat.model.s.trim.start) * bpm() / 60 : ctx.currentTime * bpm() / 60; };
 

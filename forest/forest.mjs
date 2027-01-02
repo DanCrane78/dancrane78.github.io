@@ -1,5 +1,5 @@
 // forest. working name, unchecked. the instrument glue. every shared thing is imported, none is re-implemented here:
-// shell + dock + record button + hotkeys + help (shell.mjs), beat strip (beat-strip.mjs), no wrong notes (scale.mjs), takes + undo (recording.mjs),
+// shell + dock + record button + hotkeys + help (shell.mjs), beat strip (beat-strip.mjs), in key (scale.mjs), takes + undo (recording.mjs),
 // preset file/search/ab/step (presets.mjs), arrow preset scroll + position words (controls.mjs), export (export.mjs), session (session.mjs), pwa/credits (platform.mjs).
 // what differs: the canopy drawing, the six-tree voice, and forest's own sound controls (tree, rain, wind, sun, mist, energy). PILOT voice, not the live tree./forest source.
 import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
@@ -24,7 +24,7 @@ const ensureEngine = () => (enginePromise ||= createEngine(ctx).then((e) => { en
 const canvas = el('canvas', { width: 1200, height: 320, role: 'img', 'aria-label': 'six trees drawn in ink, with weather, that follow the sound', 'data-testid': 'forest-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/320;display:block;border:1px solid currentColor' });
 const errLine = el('p', { class: 'ik-err', role: 'alert', style: 'min-height:0;margin:0' }), working = el('p', { 'data-testid': 'working-label', style: 'margin:0;font-size:0.85em', text: `forest. ${FOREST_LABEL}.` });
 const rootSel = sel('scale root', NOTE_NAMES, 'root'), scaleSel = sel('scale', ['minor', 'major', 'minor pentatonic', 'major pentatonic', 'dorian'], 'scale');
-const freeBtn = H(el('button', { type: 'button', 'aria-pressed': 'true', 'data-testid': 'free', text: 'no wrong notes.' }), 'on: every pad is in the key. press again to play any semitone');
+const freeBtn = H(el('button', { type: 'button', 'aria-pressed': 'true', 'data-testid': 'free', text: 'in key.' }), 'on: every pad is in the key. press again to play any semitone');
 const octDn = H(el('button', { type: 'button', 'data-testid': 'oct-down', text: 'oct -' }), 'an octave lower'), octUp = H(el('button', { type: 'button', 'data-testid': 'oct-up', text: 'oct +' }), 'an octave higher'), octLabel = el('span', { 'data-testid': 'oct', 'aria-live': 'polite' });
 const exBtns = TREES.map((x, ti) => { const b = H(el('button', { type: 'button', 'aria-pressed': 'false', 'data-testid': `tree-${x}`, text: `${x}.` }), HELP.tree); b.addEventListener('click', () => { params.tree = ti; apply(); syncUi(); }); return [x, b]; });
 const treeName_ = el('strong', { 'data-testid': 'tree-name', 'aria-live': 'polite' });
@@ -35,7 +35,7 @@ const midiFor = (pad) => padToMidi(pad, { rootPc: NOTE_NAMES.indexOf(rootSel.val
 const labelPads = () => { pads.forEach((p, i) => { const m = midiFor(i); p.replaceChildren(el('strong', { text: NOTE_NAMES[m % 12] }), document.createTextNode(' '), el('small', { text: PAD_KEYS[i] })); p.setAttribute('aria-label', `${NOTE_NAMES[m % 12]} ${PAD_KEYS[i]}, branch ${i + 1}, octave ${Math.floor(m / 12) - 1}`); p.dataset.midi = m; }); octLabel.textContent = `octave ${octave}`; };
 const syncKey = () => { const k = key(); rootSel.value = k.root; if (scaleSel.querySelector(`[value="${k.scale}"]`)) scaleSel.value = k.scale; labelPads(); }; beat.model.subscribe(syncKey); syncKey();
 rootSel.addEventListener('change', labelPads); scaleSel.addEventListener('change', labelPads); octDn.addEventListener('click', () => { octave = Math.max(2, octave - 1); labelPads(); }); octUp.addEventListener('click', () => { octave = Math.min(4, octave + 1); labelPads(); });
-freeBtn.addEventListener('click', () => { freeMode = !freeMode; freeBtn.setAttribute('aria-pressed', String(!freeMode)); freeBtn.textContent = freeMode ? 'free.' : 'no wrong notes.'; labelPads(); });
+freeBtn.addEventListener('click', () => { freeMode = !freeMode; freeBtn.setAttribute('aria-pressed', String(!freeMode)); freeBtn.textContent = freeMode ? 'free.' : 'in key.'; labelPads(); });
 function syncUi() { exBtns.forEach(([x, b]) => b.setAttribute('aria-pressed', String(treeName(params.tree) === x))); treeName_.textContent = treeName(params.tree) + '.'; draw(true); }
 
 // ---- playing + recording. a string sounds while its pad is held; a pluck rings on after release.

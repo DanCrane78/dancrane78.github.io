@@ -13,6 +13,6 @@ export const HELP = {
   wires: 'wires. snare wires that buzz when the hide moves. on the drums that have them.',
   drive: 'drive. pushes the hide into soft clipping. zero is clean.',
   pick: 'pickups. how far apart the left and right pickups sit on the hide.',
-  pad: 'hit to play this drum. every pad is a drum, so there are no wrong notes.',
+  pad: 'hit to play this drum. every pad is a drum, so every hit is in key.',
   pattern: 'a pattern. an odd metre groove written for this instrument.',
 };

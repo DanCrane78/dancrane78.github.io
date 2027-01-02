@@ -1,4 +1,4 @@
-// throat. (utility part 3): cepstral formant and quefrency processor in the one shared rack. working name, staging only.
+// throat. (utility part 3): cepstral formant and quefrency processor in the one shared rack. working name, beta.
 // maths, clean-room from free published sources (no code copied): a. m. noll, "cepstrum pitch determination" (1967) and oppenheim and schafer, "discrete-time signal processing" (homomorphic analysis, the real cepstrum);
 //   the lifter (cepstral window) idea is in the same texts. everything below is written from those equations:
 //   frame x -> hann window -> fft X. log magnitude L[k] = ln|X[k]|. real cepstrum c[n] = ifft(L). a voice or a note is the pitch (fast ripple in L, a spike in c at the pitch period) times the body (slow curve in L, the low quefrency part of c).

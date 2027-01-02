@@ -1,5 +1,5 @@
 // stone. working, unchecked. the instrument glue. every shared thing is imported, none is re-implemented here:
-// shell + dock + record button + hotkeys + help (shell.mjs), beat strip (beat-strip.mjs), no wrong notes (scale.mjs), takes + undo (recording.mjs),
+// shell + dock + record button + hotkeys + help (shell.mjs), beat strip (beat-strip.mjs), in key (scale.mjs), takes + undo (recording.mjs),
 // preset file/search/ab/step (presets.mjs), arrow preset scroll + position words (controls.mjs), export (export.mjs), session (session.mjs), pwa/credits (platform.mjs).
 // what differs: the hide-ripple drawing, the kit + membrane voice (stone/engine/dsp.mjs), the pattern library and stone's own sound controls. clean-room from the textbook wave equation, see docs/source-use/stone-hide.md.
 import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
@@ -20,7 +20,7 @@ const ab = new AB(PRESETS[0]); const rec = new Recorder();
 const bpm = () => beat.model.s.bpm || 120; const key = () => beat.model.s.key || { root: 'a', scale: 'minor' };
 const ensureEngine = () => (enginePromise ||= createEngine(ctx).then((e) => { engine = e; e.params(params); return e; }).catch((err) => { errLine.textContent = STATES.error('the sound engine', 'this browser may not support audio worklets.').text; throw err; }));
 
-// ---- 02 play: the hide drawing, eight drum pads, the pattern library. every pad is a drum, so there are no wrong notes to make.
+// ---- 02 play: the hide drawing, eight drum pads, the pattern library. every pad is a drum, so every hit is in key.
 const canvas = el('canvas', { width: 1200, height: 320, role: 'img', 'aria-label': 'a round drum skin drawn in ink with ripples spreading from where it is struck, that follow the sound', 'data-testid': 'stone-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/320;display:block;border:1px solid currentColor' });
 const errLine = el('p', { class: 'ik-err', role: 'alert', style: 'min-height:0;margin:0' }), working = el('p', { 'data-testid': 'working-label', style: 'margin:0;font-size:0.85em', text: `stone. ${STONE_LABEL}.` });
 const PAD_KEYS = 'asdfghjk'.split('');

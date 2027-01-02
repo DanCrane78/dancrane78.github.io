@@ -1,4 +1,4 @@
-// tiles. (utility part 1): wavelet-packet transient and tone shaper in the one shared rack. working name, staging only.
+// tiles. (utility part 1): wavelet-packet transient and tone shaper in the one shared rack. working name, beta.
 // maths, clean-room from free published sources (no code copied): s. mallat, "a theory for multiresolution signal decomposition" (1989); i. daubechies, "orthonormal bases of compactly supported wavelets" (1988): the 4-tap filter is (1+r3, 3+r3, 3-r3, 1-r3)/(4 r2), the 2-tap is the haar pair;
 //   the stationary (undecimated, "a trous") transform of g. nason and b. silverman (1995): nothing is decimated, the filters are stretched by 2^j instead, so a moving control never changes which samples are kept and nothing wobbles.
 //   analysis: L[n] = sum h[k] x[n - k s], H[n] = sum g[k] x[n - k s], g[k] = (-1)^k h[K-1-k], s = 2^j. synthesis: y[n - (K-1)s] = 1/2 sum h[k] L[n - (K-1-k)s] + g[k] H[n - (K-1-k)s]. perfect reconstruction because |H|^2 + |G|^2 = 2 (tested).

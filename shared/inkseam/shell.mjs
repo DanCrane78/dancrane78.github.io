@@ -4,13 +4,17 @@
 import { HOTKEYS, dropdown, match, attachHelp, isMac } from './hotkeys.mjs';
 import { mountSoundState, SOUND_STYLE } from './audio-unlock.mjs'; import { ariaLabel } from './platform.mjs'; import { mountRack, RACK_STYLE } from './rack.mjs'; import { PLAYBAR_STYLE, mountPlayBar } from './playbar.mjs';
 export const SHELL_CONTRACT = { sections: ['beat.', 'play.', 'record.', 'presets.', 'export.'], breakpoints: { phone: 600, tablet: 1024 }, dock: { stickyOnPhone: true, stickyEverywhere: true, labels: ['record.'] }, bars: [1, 2, 4] };
-// staging labels only: names for thread/steps/turbulence/hide are awaiting dan and are deliberately not listed.
+// every built instrument is a normal working link. beta labels, working names.
 export const INSTRUMENTS = [
-  { id: 'paper', label: 'paper.', href: 'https://paper-synth.dan-85a.workers.dev', live: true },
-  { id: 'tear', label: 'tear.', href: '/tear/', live: false },
-  { id: 'timber', label: 'timber.', href: '/timber/', live: false },
-  { id: 'forest', label: 'forest.', href: '/forest/', live: false },
-  { id: 'choir', label: 'choir.', href: '/choir/', live: false },
+  { id: 'paper', label: 'paper.', name: 'paper', href: '/paper/', live: true },
+  { id: 'tear', label: 'tear.', name: 'tear', href: '/tear/', live: true },
+  { id: 'timber', label: 'split wood.', name: 'split wood', href: '/timber/', live: true },
+  { id: 'forest', label: 'forest.', name: 'forest', href: '/forest/', live: true },
+  { id: 'choir', label: 'choir.', name: 'choir', href: '/choir/', live: true },
+  { id: 'thread', label: 'thread.', name: 'thread', href: '/thread/', live: true },
+  { id: 'steps', label: 'steps.', name: 'steps', href: '/steps/', live: true },
+  { id: 'turbulence', label: 'turbulence.', name: 'turbulence', href: '/turbulence/', live: true },
+  { id: 'stone', label: 'stone.', name: 'stone', href: '/stone/', live: true },
 ];
 export const layoutFor = (width) => (width < SHELL_CONTRACT.breakpoints.phone ? 'phone' : width < SHELL_CONTRACT.breakpoints.tablet ? 'tablet' : 'laptop');
 
@@ -24,7 +28,6 @@ export const STYLE = `
 .ik-switch{display:flex;flex-wrap:wrap;gap:0 4px;margin-left:auto}
 .ik-switch a,.ik-switch span{min-height:48px;min-width:48px;padding:0 10px;display:inline-flex;align-items:center;text-decoration:none}
 .ik-switch a[aria-current=page]{border-bottom:2px solid var(--brick)}
-.ik-switch span[aria-disabled=true]{text-decoration:line-through;text-decoration-thickness:1px}
 .ik-main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:0 20px 24px}
 .ik-sec{border-bottom:1px solid var(--ink);padding:14px 0 20px;display:block}
 .ik-sec>h2{font-size:16px;font-weight:500;margin:0 0 12px;display:flex;gap:12px;align-items:baseline}
@@ -95,14 +98,15 @@ export function el(tag, attrs = {}, ...kids) { const e = document.createElement(
 export function mountShell(root, opts = {}) {
   const { instrument = 'paper', inverse = false, home = '/', instruments = INSTRUMENTS, mac = isMac() } = opts; const doc = root.ownerDocument;
   ensureStyle(doc); const listeners = {}; const on = (n, f) => ((listeners[n] ||= []).push(f), () => { listeners[n] = listeners[n].filter((x) => x !== f); }); const emit = (n, d) => (listeners[n] || []).forEach((f) => f(d));
+  try { doc.title = ((instruments.find((x) => x.id === instrument) || { name: instrument }).name) + '. beta'; } catch (e) { /* title is cosmetic */ }
   const shell = el('div', { class: 'ik-shell', 'data-instrument': instrument, 'data-theme': inverse ? 'ink' : 'paper' });
   const help = el('div', { class: 'ik-help', id: 'ik-help-desc', role: 'status', 'aria-live': 'polite', 'data-testid': 'help-line' });
   const showHelp = (t) => { help.textContent = t; }; const hideHelp = () => { help.textContent = ''; };
   const helped = (node, text) => { attachHelp(node, text, { show: showHelp, hide: hideHelp }); return node; };
   const nav = el('nav', { class: 'ik-switch', 'aria-label': 'instruments' });
-  for (const i of instruments) nav.append(i.id === instrument ? el('a', { href: i.href, 'aria-current': 'page', text: i.label }) : i.live ? el('a', { href: i.href, text: i.label }) : el('span', { 'aria-disabled': 'true', title: 'not built yet', text: i.label }));
+  for (const i of instruments) nav.append(i.id === instrument ? el('a', { href: i.href, 'aria-current': 'page', text: i.label }) : el('a', { href: i.href, text: i.label }));
   const keysBtn = helped(el('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'ik-keys', text: 'keys.', 'data-testid': 'keys-button' }), 'show the keyboard shortcuts');
-  const soundBtn = mountSoundState(doc, helped); const head = el('header', { class: 'ik-head' }, el('a', { class: 'ik-mark', href: home, text: 'inkseam.' }), nav, soundBtn, keysBtn);
+  const soundBtn = mountSoundState(doc, helped); const head = el('header', { class: 'ik-head' }, el('a', { class: 'ik-mark', href: home, 'data-testid': 'header-name', text: (instruments.find((x) => x.id === instrument) || { label: instrument + '.' }).label }), nav, soundBtn, keysBtn);
   const main = el('main', { class: 'ik-main', id: 'ik-main' }); const sections = {};
   SHELL_CONTRACT.sections.forEach((name, i) => { const id = name.replace('.', ''); const body = el('div', { class: 'ik-body', id: `ik-${id}-body` });
     const sec = el('section', { class: 'ik-sec', id: `ik-${id}`, 'aria-labelledby': `ik-${id}-h`, 'data-section': id }, el('h2', { id: `ik-${id}-h` }, el('span', { class: 'ik-num', text: String(i + 1).padStart(2, '0') }), el('span', { text: name })), body);

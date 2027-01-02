@@ -1,4 +1,4 @@
-// place. (utility part 4): binaural pinna-notch and itd panner in the one shared rack. working name, staging only.
+// place. (utility part 4): binaural pinna-notch and itd panner in the one shared rack. working name, beta.
 // maths, clean-room from free published sources (no code, figures or tables copied, no measured hrtf dataset shipped):
 //   rayleigh, duplex theory (1907): a source to one side reaches the near ear first and louder, and the head shadows the far ear's high end.
 //   woodworth, spherical head: itd = (a / c) * (theta + sin theta), a = head radius (8.75 cm default), c = 343 m/s, theta = azimuth 0..pi/2. kuhn (1977) shows the low-frequency version is larger; the plain woodworth value is used.

@@ -5,7 +5,7 @@ const ROUTE = '/shared/inkseam/harness/';
 async function open(page, q = '') { const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); await page.goto(ROUTE + q); await expect(page.getByTestId('dock')).toBeVisible(); return errors; }
 const load = async (page, f) => { await page.getByTestId('beat-file').setInputFiles(path.join(fx, f)); };
 test('PAR-02 shell: wordmark, switcher, five numbered ruled sections, dock with record', async ({ page }, info) => { const errors = await open(page);
-  await expect(page.getByRole('link', { name: 'inkseam.' })).toBeVisible(); await expect(page.getByRole('navigation', { name: 'instruments' })).toBeVisible();
+  await expect(page.getByTestId('header-name')).toBeVisible(); await expect(page.getByRole('navigation', { name: 'instruments' })).toBeVisible();
   const heads = await page.locator('.ik-sec > h2').allInnerTexts(); expect(heads.map((h) => h.replace(/\s+/g, ' '))).toEqual(['01 beat.', '02 play.', '03 record.', '04 presets.', '05 export.']);
   await expect(page.getByTestId('record')).toHaveText('record.'); expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

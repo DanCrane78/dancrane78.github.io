@@ -1,4 +1,4 @@
-// timber. working, unchecked. on the shared shell + beat strip + controls, mounted for real (timber-forest-12..17). the physical-model maths is measured in tests/unit/timber.test.mjs.
+// split wood. working, unchecked. on the shared shell + beat strip + controls, mounted for real (timber-forest-12..17). the physical-model maths is measured in tests/unit/timber.test.mjs.
 const { test, expect } = require('@playwright/test'); const path = require('path'); const fs = require('fs');
 const out = path.resolve(__dirname, '../out'); const fx = path.join(out, 'fixtures'), shots = path.join(out, 'screenshots'), ex = path.join(out, 'exports'); fs.mkdirSync(shots, { recursive: true }); fs.mkdirSync(ex, { recursive: true });
 const { parseWav } = require('../helpers/audio.cjs');
@@ -6,7 +6,7 @@ async function open(page) { const errors = []; page.on('pageerror', (e) => error
 const A_MINOR = [9, 11, 0, 2, 4, 5, 7]; const G = (page) => page.getByTestId('timber-graphic');
 test('timber-13 shared shell, five sections, favicon, pwa, credits, working label', async ({ page }, info) => { const errors = await open(page);
   expect((await page.locator('.ik-sec > h2').allInnerTexts()).map((h) => h.replace(/\s+/g, ' '))).toEqual(['01 beat.', '02 play.', '03 record.', '04 presets.', '05 export.']);
-  await expect(page.getByTestId('working-label')).toHaveText('timber. working, unchecked.'); await expect(page.getByTestId('beat-file')).toBeAttached();
+  await expect(page.getByTestId('working-label')).toHaveText('split wood. working, unchecked.'); await expect(page.getByTestId('beat-file')).toBeAttached();
   await expect(page.getByTestId('credits')).toBeHidden(); await page.getByText('credits.').click(); await expect(page.getByTestId('credits')).toContainText('original');
   expect(await page.locator('link[rel=icon]').getAttribute('href')).toBe('favicon.svg'); expect((await (await page.request.get('/timber/manifest.webmanifest')).json()).display).toBe('standalone');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: path.join(shots, `timber-empty-${info.project.name}.png`), fullPage: true }); expect(errors).toEqual([]); });
@@ -36,7 +36,7 @@ for (const bars of [1, 2, 4]) test(`timber-14 record ${bars} bar${bars > 1 ? 's'
   const [dw] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-wav').click()]); const wp = path.join(ex, `timber-${bars}bar-${info.project.name}-${dw.suggestedFilename()}`); await dw.saveAs(wp);
   const [dm] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-midi').click()]); const mp = path.join(ex, `timber-${bars}bar-${info.project.name}-${dm.suggestedFilename()}`); await dm.saveAs(mp);
   const [ds] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-session').click()]); const sp = path.join(ex, `timber-${bars}bar-${info.project.name}-${ds.suggestedFilename()}`); await ds.saveAs(sp);
-  expect(dw.suggestedFilename()).toMatch(new RegExp(`^timber_1(19|20)bpm_a-minor_${bars}bars\\.wav$`)); const b = await page.evaluate(() => window.__timber.beat.model.s.bpm);
+  expect(dw.suggestedFilename()).toMatch(new RegExp(`^split-wood_1(19|20)bpm_a-minor_${bars}bars\\.wav$`)); const b = await page.evaluate(() => window.__timber.beat.model.s.bpm);
   const w = parseWav(wp); expect(Math.abs(w.duration - bars * 4 * 60 / b)).toBeLessThan(0.002); expect(w.peak).toBeLessThanOrEqual(0.892); expect(w.peak).toBeGreaterThan(0.02);
   const { parseMidi } = await import('../../shared/inkseam/export.mjs'); const m = parseMidi(new Uint8Array(fs.readFileSync(mp))); expect(m.endBeat).toBe(bars * 4); expect(Math.abs(m.bpm - b)).toBeLessThan(0.1); expect(m.notes.length).toBe(take.notes.length);
   const sess = JSON.parse(fs.readFileSync(sp, 'utf8')); expect(sess.tracks[0].clips[0].bars).toBe(bars); expect(sess.key.root).toBe('a'); expect(errors).toEqual([]); });
