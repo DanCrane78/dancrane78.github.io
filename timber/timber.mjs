@@ -4,6 +4,7 @@
 // what differs: the ring drawing, the physical-model voice, and timber's own sound controls (material, exciter, pos, bright, damp, pressure, attack).
 import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { SCALES, NOTE_NAMES, padToMidi } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '../shared/inkseam/controls.mjs';
+import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
 import { renderNotes, DEFAULTS, EXCITERS, MATERIALS, materialName } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { logDrawing, exciterHint, stringY } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
@@ -103,6 +104,7 @@ function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]
   const any = sounding.length > 0; if (any) { g.globalAlpha = 0.9; g.fillStyle = brick; g.beginPath(); const hx = d.heart[0], hy = d.heart[1]; for (let k = 0; k < 7; k++) { const t = k / 7 * 6.2832, rr = 4.5 + 1.4 * Math.sin(k * 2.1); const x = hx + rr * Math.cos(t), y = hy + rr * Math.sin(t); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); }
   g.globalAlpha = 1; const c = canvas.dataset; c.rings = String(d.ringCount); c.material = materialName(params.material); c.exciter = params.exciter; c.sounding = String(sounding.length); c.key = String(d.key); c.seed = String(seed); }
 (function loop() { draw(); requestAnimationFrame(loop); })();
+const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__timber = { shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, MATERIALS, draw, geom };
 

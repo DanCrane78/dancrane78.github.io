@@ -4,6 +4,7 @@
 // what differs: the map drawing, the sine-map voice (turbulence/engine/dsp.mjs), and turbulence's own sound controls. clean-room from the textbook sine map, see docs/source-use/turbulence.md.
 import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { SCALES, NOTE_NAMES, padToMidi } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '../shared/inkseam/controls.mjs';
+import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
 import { renderNotes, DEFAULTS, RANGES } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { turbDrawing, headX } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
@@ -98,6 +99,7 @@ function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]
   g.strokeStyle = brick; g.lineWidth = 2; for (const [i, v] of sounding) { const hz = 440 * 2 ** ((midiFor(i) - 69) / 12), ph = reduce.matches ? i / 8 : (now / 1000 * hz / 220 + i / 8) % 1, x = headX(d, ph); g.globalAlpha = v.held ? 0.9 : 0.45; g.beginPath(); g.moveTo(x, d.top - 6); g.lineTo(x, d.bottom + 4); g.stroke(); }
   g.globalAlpha = 1; const c = canvas.dataset; c.sounding = String(sounding.length); c.key = String(d.key); c.seed = String(seed); c.rows = String(d.strokes.filter((x) => x.kind === 'row' && x.a > 0.05).length); c.bias = String(d.strokes.find((x) => x.kind === 'bias').a.toFixed(3)); }
 (function loop() { draw(); requestAnimationFrame(loop); })();
+const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__turbulence = { shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, draw, geom };
 

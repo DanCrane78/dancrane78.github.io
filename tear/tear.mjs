@@ -3,6 +3,7 @@
 // no wrong notes (scale.mjs), takes + undo (recording.mjs), preset file/search/ab/step (presets.mjs), export (export.mjs), session (session.mjs), pwa/credits (platform.mjs).
 import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { SCALES, NOTE_NAMES, padToMidi, midiToHz } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs';
+import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
 import { renderNotes, DEFAULTS, FILTERS } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { edgeProfile } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs';
@@ -80,6 +81,7 @@ bNext.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx,
 bSur.addEventListener('click', () => loadPreset(PRESETS.indexOf(surprise(PRESETS)))); bAb.addEventListener('click', () => { const p = ab.toggle(); loadPreset(PRESETS.indexOf(p), false); });
 bSave.addEventListener('click', () => download(new Blob([serialisePreset({ ...PRESETS[presetIdx], params })], { type: 'application/json' }), `${PRESETS[presetIdx].name.replace(/ /g, '-')}.inkseam-preset.json`));
 shell.on('hotkey', (id) => { if (id === 'preset-next') loadPreset(presetIdx + 1); else if (id === 'preset-prev') loadPreset(presetIdx - 1); else if (id === 'export') wavBtn.focus(); });
+const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 fillList(); loadPreset(0);
 
 // ---- 05 export (one shared export path: renderNotes -> fitToBars -> wavBytes, midiBytes, session json, manifest + loss report)

@@ -4,6 +4,7 @@
 // what differs: the ring drawing, the scanned-synthesis voice (thread/engine/dsp.mjs), and thread's own sound controls. clean-room from published equations, see docs/source-use/thread.md.
 import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { SCALES, NOTE_NAMES, padToMidi } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '../shared/inkseam/controls.mjs';
+import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
 import { renderNotes, DEFAULTS, RANGES } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { threadDrawing, headSpot } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
@@ -98,6 +99,7 @@ function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]
   g.fillStyle = brick; for (const [i, v] of sounding) { const hz = 440 * 2 ** ((midiFor(i) - 69) / 12), ph = reduce.matches ? i / 8 : (now / 1000 * hz / 220 + i / 8) % 1, k = v.held ? 1 : 0.5; for (const which of [0, 1]) { const [x, y] = headSpot(d, ph, which); g.globalAlpha = 0.9; g.beginPath(); g.arc(x, y, (which ? 3 : 5) * k + 1, 0, 6.2832); g.fill(); } }
   g.globalAlpha = 1; const c = canvas.dataset; c.sounding = String(sounding.length); c.key = String(d.key); c.seed = String(seed); c.strands = String(d.strokes.filter((x) => x.kind === 'strand' && x.a > 0).length); c.stitches = String(d.strokes.filter((x) => x.kind === 'stitch' && x.a > 0).length); c.hatch = String(d.strokes.filter((x) => x.kind === 'hatch' && x.a > 0).length); }
 (function loop() { draw(); requestAnimationFrame(loop); })();
+const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__thread = { shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, draw, geom };
 

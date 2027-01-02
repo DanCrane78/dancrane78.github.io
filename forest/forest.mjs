@@ -4,6 +4,7 @@
 // what differs: the canopy drawing, the six-tree voice, and forest's own sound controls (tree, rain, wind, sun, mist, energy). PILOT voice, not the live tree./forest source.
 import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { SCALES, NOTE_NAMES, padToMidi } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '../shared/inkseam/controls.mjs';
+import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
 import { renderNotes, DEFAULTS, TREES, treeName } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { canopyDrawing, leafSpot } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
@@ -100,6 +101,7 @@ function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]
   g.fillStyle = brick; for (const [i, v] of sounding) { const [x, y] = leafSpot(d, i), sway = reduce.matches ? 0 : params.wind * 3 * Math.sin(now / 400 + i), k = v.held ? 1 : 0.5; g.globalAlpha = 0.9; g.beginPath(); g.ellipse(x + sway, y, 6 * k + 2, 3.5 * k + 1, -0.5 + i * 0.3, 0, 6.2832); g.fill(); }
   g.globalAlpha = 1; const c = canvas.dataset; c.trees = String(d.trees.length); c.tree = treeName(params.tree); c.sounding = String(sounding.length); c.key = String(d.key); c.seed = String(seed); c.rain = String(d.strokes.filter((x) => x.kind === 'rain').length); }
 (function loop() { draw(); requestAnimationFrame(loop); })();
+const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__forest = { shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, TREES, draw, geom };
 
