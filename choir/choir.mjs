@@ -2,7 +2,7 @@
 // shell + dock + record button + hotkeys + help (shell.mjs, hotkeys.mjs), beat strip (beat-strip.mjs), no wrong notes (scale.mjs), takes + undo (recording.mjs),
 // preset file/search/ab/step (presets.mjs), export (export.mjs), session (session.mjs), pwa/credits (platform.mjs), panel slots (panels.mjs).
 // choir's own: the formant voice (engine/), the arches drawing (engine/graphic.mjs), its sound controls, and (next slice) sample lazy-loading.
-import { mountExportSheet } from '../shared/inkseam/export-sheet.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
+import { pullable } from '../shared/inkseam/pull.mjs'; import { mountExportSheet } from '../shared/inkseam/export-sheet.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { NOTE_NAMES, padToMidi } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs';
 import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
@@ -85,7 +85,10 @@ const ownIn = el('input', { type: 'file', accept: 'audio/*', 'aria-label': 'own 
 ownIn.addEventListener('change', async () => { const f = ownIn.files[0]; if (!f) return; try { const a = await ctx.decodeAudioData(await f.arrayBuffer()), d = a.getChannelData(0).slice(0, a.sampleRate * 8), pc = detectPitch(d, a.sampleRate);
   ownBuf = { data: d, sr: a.sampleRate, root: pc ? Math.round(pc.midi) : 60 }; if (!pc) srcMsg.textContent = 'no clear pitch heard, so it is rooted on c4.'; source = 'own'; srcSel.selectedIndex = 2; await pushVoice(); } catch { srcMsg.textContent = STATES.error('that recording', 'it could not be read as audio.').text; } });
 function loadPreset(i, push = true) { presetIdx = ((i % PRESETS.length) + PRESETS.length) % PRESETS.length; const p = PRESETS[presetIdx]; params = cleanParams(p.params); if (push) ab.set(p); syncSliders(); pName.textContent = `${presetIdx + 1}/${PRESETS.length} ${p.name}`; list.value = String(presetIdx); apply(); }
+// pull the arches: left and right sets the vowel, up and down sets how many singers. same sliders underneath, so it is one path.
+function pullParam(k) { const s = sliders.find((z) => z[0] === k), [, , lo, hi, log] = s; return { get: () => toPos(params[k], lo, hi, log), set: (v) => { params[k] = k === 'size' ? Math.round(fromPos(v, lo, hi, log)) : +fromPos(v, lo, hi, log).toFixed(3); syncSliders(); apply(); } }; }
 function syncSliders() { for (const [k, , lo, hi, log, i] of sliders) i.value = toPos(params[k], lo, hi, log); partSel.value = params.part; }
+pullable(canvas, { x: pullParam('vowel'), y: pullParam('size'), label: 'pull it: left and right sets the vowel, up and down sets how many singers' }); H(canvas, 'pull the arches. left and right sets the vowel, up and down sets how many singers');
 function fillList() { const hits = search(PRESETS, query.value); list.replaceChildren(...hits.map((p) => el('option', { value: PRESETS.indexOf(p), text: p.name }))); list.value = String(presetIdx); }
 query.addEventListener('input', fillList); list.addEventListener('change', () => loadPreset(+list.value));
 bNext.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx, 1))); bPrev.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx, -1)));
