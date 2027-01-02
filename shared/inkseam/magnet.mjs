@@ -1,4 +1,4 @@
-// magnet. (utility part 2): preisach hysteresis tape/core saturator in the one shared rack. working name, staging only.
+// magnet. (utility part 2): preisach hysteresis tape/core saturator in the one shared rack. working name.
 // maths, clean-room from free published sources (no code copied): f. preisach, "uber die magnetische nachwirkung" (1935); i. d. mayergoyz, "mathematical models of hysteresis" (1986, the hysteron picture);
 //   the model is a weighted sum of relay hysterons. hysteron i has an "up" threshold a_i and a "down" threshold b_i, b_i < a_i. state s_i = +1 when x >= a_i, -1 when x <= b_i, and it HOLDS in between.
 //   output y = sum mu_i s_i with sum mu_i = 1, so |y| <= 1 always. the output depends on the history of the input, not only its level: the same level gives different outputs on the way up and on the way down.

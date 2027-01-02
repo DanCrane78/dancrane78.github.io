@@ -6,7 +6,7 @@ one implementation, imported by every instrument. source of truth: `shared/inkse
 |---|---|---|---|
 | suite shell | shared/inkseam/shell.mjs | built | header, wordmark, switcher, sections, dock, breakpoints, sticky record |
 | beat strip | shared/inkseam/beat-strip.mjs + beat-analysis.mjs (pure tempo/key detection) | built | import, waveform, loop, trim, count-in, swing, tempo/key detect + correction |
-| no wrong notes | shared/inkseam/scale.mjs | built | scales, pad mapping, snapping, free mode |
+| in key | shared/inkseam/scale.mjs | built | scales, pad mapping, snapping, free mode |
 | recording | shared/inkseam/recording.mjs | built | record 1/2/4 bars, takes, overdub, quantise, undo, limiter, autosave |
 | presets | shared/inkseam/presets.mjs | built | search, tags, favourites, a/b, surprise, file format |
 | session | shared/inkseam/session.mjs | built | canonical session model, also the DAW export source (DAW-01) |

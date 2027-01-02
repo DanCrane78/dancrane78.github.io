@@ -5,6 +5,7 @@ export const PLAYBAR_PHONE = 600;
 export const PLAYBAR_STYLE = `@media (max-width:${PLAYBAR_PHONE}px){
 .ik-shell[data-playbar=on] [data-playbar-group]{position:fixed;left:0;right:0;bottom:var(--ik-dock-h,72px);z-index:4;background:var(--paper);border-top:1px solid var(--ink);padding:6px max(12px,env(safe-area-inset-left)) 6px max(12px,env(safe-area-inset-right));margin:0;gap:4px;max-height:34vh;overflow:hidden}
 .ik-shell[data-playbar=on] [data-playbar-group] button{min-height:48px!important;flex:1 1 22%!important;min-width:48px}
+.ik-shell[data-playbar=on] .ik-help{height:2.9em;min-height:2.9em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 .ik-shell[data-playbar=on] .ik-rack{margin-bottom:calc(var(--ik-bar-h,0px) + 8px)}
 }`;
 // finds the pad group inside the play section (the parent of the [data-pad] buttons, or of chord/pad test ids) and keeps two css variables: dock height and bar height.
