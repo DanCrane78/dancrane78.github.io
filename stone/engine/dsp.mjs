@@ -69,12 +69,14 @@ export class Stone {
   addBrush(b) { this.extra.push(b); this.refreshBrushes(); } clearBrushes() { this.extra = []; this.brushes = []; this.refreshBrushes(); }
   allBrushes() { return [...this.brushes, ...this.extra]; } refreshBrushes() { for (const v of this.voices) if (v.active && v.skin) v.skin.setBrushes(this.allBrushes()); }
   noteOn(note, o = {}) { const pi = padOfNote(note); if (pi < 0) return; const pad = PADS[pi], vel = clamp((o.velocity ?? 100) / 127, 0.05, 1), v = this.voices.find((x) => !x.active) || this.voices.reduce((a, b) => (a.age < b.age ? a : b));
-    v.age = ++this.tick; v.active = true; v.pad = pad; v.kit = kitBuffer(pad.id, this.sr); v.kpos = 0; v.kg = kitGain(o.velocity ?? 100); v.skin = null; this.lastHit = { pad: pi, vel };
+    v.age = ++this.tick; v.active = true; v.pad = pad; v.kit = kitBuffer(pad.id, this.sr); v.kpos = 0; v.kg = kitGain(o.velocity ?? 100); v.skin = null; v.guest = this.guests?.[pi] || null; this.lastHit = { pad: pi, vel }; if (v.guest) { v.kit = v.guest[0]; return; }
     if (this.m.blend > 0) { const m = this.m, s = new Skin(this.sr, pad, m, this.allBrushes()); s.strike(vel); v.skin = s; v.sg = kitRms(pad.id, this.sr) / skinRms(this.sr, pad, m) * kitGain(o.velocity ?? 100) / vel; // level-matched to the kit at this velocity
       const fs = this.sr; v.sh = [bandpass(clamp(s.f0 * 2.3, 60, fs * 0.4), fs, 12), bandpass(clamp(s.f0 * 0.62, 40, fs * 0.4), fs, 4)]; v.env = 0; v.hp = 0; } }
+  // a guest is a whole stereo hit made elsewhere (hollow). it takes the pad's place: no skin, no kit, only its own velocity.
+  setGuests(list) { this.guests = list || null; }
   noteOff() {} allOff() { for (const v of this.voices) v.active = false; }
   process(out, start, len, outR = null) { const m = this.m, bl = m.blend, dr = m.drive, gd = 1 + 9 * dr, a = 1 - Math.exp(-1 / (0.0005 * this.sr)), r = 1 - Math.exp(-1 / (0.06 * this.sr)); let acc = 0;
-    for (const v of this.voices) { if (!v.active) continue; const s = v.skin;
+    for (const v of this.voices) { if (!v.active) continue; const s = v.skin; if (v.guest) { const [gl, gr] = v.guest, g = v.kg, n = Math.min(len, gl.length - v.kpos); for (let i = 0; i < n; i++) { const x = gl[v.kpos + i] * g, y = gr[v.kpos + i] * g; if (outR) { out[start + i] += x; outR[start + i] += y; } else out[start + i] += (x + y) / 2; acc += x * x; } v.kpos += n; if (v.kpos >= gl.length) v.active = false; continue; }
       for (let i = 0; i < len; i++) { let kit = 0; if (v.kpos < v.kit.length) kit = v.kit[v.kpos++] * v.kg; let l = kit * (1 - bl), rr = l;
         if (s && bl > 0) { let pl = 0, pr = 0; if (s.active) { const pv = s.step(); pl = pv[0] * v.sg; pr = pv[1] * v.sg; }
           const mid = 0.5 * (pl + pr); let sh = 0; if (m.shell > 0.001) sh = m.shell * 1.6 * (runBp(v.sh[0], mid) + 0.8 * runBp(v.sh[1], mid));
@@ -86,9 +88,9 @@ export class Stone {
     for (let i = 0; i < len; i++) { out[start + i] = clip(out[start + i]); if (outR) outR[start + i] = clip(outR[start + i]); } this.level = Math.sqrt(acc / Math.max(1, len)); }
 }
 // offline: same class, same maths. mono = mean of the two pickups. bar-exact for any metre: beatsPerBar may be fractional (13/16 is 3.25). the tail folds onto the bar line.
-export function renderNotes(notes, params, { bpm = 120, bars = 1, sr = 44100, beatsPerBar = 4, fold = true, stereo = false, brushes = [] } = {}) {
+export function renderNotes(notes, params, { bpm = 120, bars = 1, sr = 44100, beatsPerBar = 4, fold = true, stereo = false, brushes = [], guests = null } = {}) {
   const spb = 60 / bpm * sr, n = Math.round(bars * beatsPerBar * spb), tailN = fold ? Math.round(sr * 3.0) : 0, total = n + tailN, L = new Float32Array(total), R = new Float32Array(total);
-  const ev = notes.map((x) => ({ at: Math.round(x.startBeat * spb), x })).sort((a, b) => a.at - b.at); const t = new Stone(sr, params); for (const b of brushes) t.addBrush(b); let pos = 0;
+  const ev = notes.map((x) => ({ at: Math.round(x.startBeat * spb), x })).sort((a, b) => a.at - b.at); const t = new Stone(sr, params); t.setGuests(guests); for (const b of brushes) t.addBrush(b); let pos = 0;
   const run = (a, b) => { for (let s = a; s < b; s += 128) { const l = Math.min(128, b - s); t.process(L, s, l, R); } };
   for (const e of ev) { const at = Math.min(total, e.at); if (at > pos) { run(pos, at); pos = at; } t.noteOn(e.x.note, { velocity: e.x.velocity }); } if (pos < total) run(pos, total);
   const fin = (a) => { if (!fold) return a; const r = a.slice(0, n); for (let i = 0; i < tailN; i++) r[i % n] += a[n + i]; return r; }; if (stereo) return [fin(L), fin(R)]; const mono = new Float32Array(total); for (let i = 0; i < total; i++) mono[i] = 0.5 * (L[i] + R[i]); return fin(mono);

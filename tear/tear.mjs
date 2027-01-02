@@ -1,7 +1,7 @@
 // tear. the instrument glue. every shared thing is imported, none is re-implemented here:
 // shell + dock + record button + hotkeys + help (shared/inkseam/shell.mjs, hotkeys.mjs), beat strip (beat-strip.mjs),
 // no wrong notes (scale.mjs), takes + undo (recording.mjs), preset file/search/ab/step (presets.mjs), export (export.mjs), session (session.mjs), pwa/credits (platform.mjs).
-import { mountExportSheet } from '../shared/inkseam/export-sheet.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
+import { pullable } from '../shared/inkseam/pull.mjs'; import { mountExportSheet } from '../shared/inkseam/export-sheet.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { SCALES, NOTE_NAMES, padToMidi, midiToHz } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs';
 import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
@@ -75,6 +75,9 @@ shell.sections.presets.append(row(query, bPrev, bNext, bSur, bAb, bSave), row(pN
 function apply() { engine?.params(params); draw(); }
 function loadPreset(i, push = true) { presetIdx = ((i % PRESETS.length) + PRESETS.length) % PRESETS.length; const p = PRESETS[presetIdx]; params = { ...DEFAULTS, ...p.params }; if (push) ab.set(p); syncSliders(); pName.textContent = `${presetIdx + 1}/128 ${p.name}`; list.value = String(presetIdx); apply(); }
 function syncSliders() { for (const [k, lo, hi, log, i] of sliders) i.value = toPos(params[k], lo, hi, log); fSel.value = params.filter; }
+// pull the torn sheet: up and down moves the tear (cutoff), left and right tightens it (squelch). same sliders underneath, so it is one path.
+const slOf = (k) => sliders.find((s) => s[0] === k); const pullParam = (k) => { const [, lo, hi, log] = slOf(k); return { get: () => toPos(params[k], lo, hi, log), set: (v) => { params[k] = +fromPos(v, lo, hi, log).toFixed(3); syncSliders(); apply(); } }; };
+pullable(canvas, { x: pullParam('res'), y: pullParam('cutoff'), label: 'pull it: up and down moves the tear (cutoff), left and right sets the squelch', onPull: () => {} }); H(canvas, 'pull the torn sheet. up and down moves the tear, left and right sets the squelch');
 function fillList() { const hits = search(PRESETS, query.value); list.replaceChildren(...hits.map((p) => el('option', { value: PRESETS.indexOf(p), text: p.name }))); list.value = String(presetIdx); }
 query.addEventListener('input', fillList); list.addEventListener('change', () => loadPreset(+list.value));
 bNext.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx, 1))); bPrev.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx, -1)));

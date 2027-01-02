@@ -1,9 +1,9 @@
 const { test, expect } = require('@playwright/test');
 const ROUTES = ['tear', 'choir', 'paper', 'timber', 'forest', 'thread'];
-test('tonight hub: nine links, qr drawn, no errors', async ({ page }) => {
+test('tonight hub: ten links, qr drawn, no errors', async ({ page }) => {
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto('/tonight/');
-  await expect(page.locator('#routes a')).toHaveCount(9);
+  await expect(page.locator('#routes a')).toHaveCount(10);
   await expect(page.locator('#qr svg')).toBeVisible();
   await expect(page.locator('#url')).toContainText('/tonight/');
   expect(errs).toEqual([]);

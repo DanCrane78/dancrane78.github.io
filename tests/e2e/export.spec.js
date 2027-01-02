@@ -1,6 +1,6 @@
 // DAW-05, 06, 15, 17, 18, 19: the one export sheet in every instrument, on desktop and phone.
 const { test, expect } = require('@playwright/test'); const fs = require('fs'); const AxeBuilder = require('@axe-core/playwright').default; const daw = require('../helpers/daw.cjs');
-const ROUTES = ['tear', 'choir', 'paper', 'timber', 'forest', 'thread', 'steps', 'turbulence', 'stone'];
+const ROUTES = ['tear', 'choir', 'paper', 'timber', 'forest', 'thread', 'steps', 'turbulence', 'stone', 'hollow'];
 const open = async (page, r) => { await page.goto(`/${r}/`); await page.waitForFunction((k) => window['__' + k]?.sheet, r); }; const fill = (page, r, n = 2) => page.evaluate(([k, c]) => { const a = window['__' + k]; for (let i = 0; i < c; i++) a.rec.add({ bars: 1, notes: [{ note: k === 'stone' ? 36 : 57, startBeat: 0, beats: 1, velocity: 100 }] }); a.sheet.refresh(); }, [r, n]);
 test.describe('export sheet', () => {
   let shape = null;
