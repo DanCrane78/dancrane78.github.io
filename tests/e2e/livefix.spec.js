@@ -1,10 +1,10 @@
 // smoke: nav lists every built instrument (none disabled), header + title carry the right name, no banned wording, existing routes load.
 const { test, expect } = require('@playwright/test');
-const NAMES = { tear: 'tear.', choir: 'choir.', paper: 'paper.', timber: 'split wood.', forest: 'forest.', thread: 'thread.', steps: 'steps.', turbulence: 'turbulence.', stone: 'stone.', hollow: 'hollow.' };
+const NAMES = { tear: 'tear.', choir: 'choir.', paper: 'paper.', timber: 'split wood.', forest: 'forest.', thread: 'thread.', steps: 'steps.', turbulence: 'turbulence.', stone: 'stone.', hollow: 'hollow.', scissors: 'scissors.' };
 for (const [id, label] of Object.entries(NAMES)) test(`livefix ${id}: nav complete, name right, wording clean`, async ({ page }) => {
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(`/${id}/`); await page.getByTestId('pad-0').or(page.getByTestId('chord-0')).first().waitFor({ timeout: 15000 });
-  const nav = page.locator('nav.ik-switch'); await expect(nav.locator('a')).toHaveCount(10); await expect(nav.locator('[aria-disabled]')).toHaveCount(0);
+  const nav = page.locator('nav.ik-switch'); await expect(nav.locator('a')).toHaveCount(11); await expect(nav.locator('[aria-disabled]')).toHaveCount(0);
   await expect(nav.locator('a[aria-current=page]')).toHaveText(label);
   expect((await page.title()).toLowerCase()).toContain(label.replace('.', ''));
   const text = (await page.locator('body').innerText()).toLowerCase();

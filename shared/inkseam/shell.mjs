@@ -16,6 +16,7 @@ export const INSTRUMENTS = [
   { id: 'turbulence', label: 'turbulence.', href: '/turbulence/', live: true },
   { id: 'stone', label: 'stone.', href: '/stone/', live: true },
   { id: 'hollow', label: 'hollow.', href: '/hollow/', live: true },
+  { id: 'scissors', label: 'scissors.', href: '/scissors/', live: true },
 ];
 export const layoutFor = (width) => (width < SHELL_CONTRACT.breakpoints.phone ? 'phone' : width < SHELL_CONTRACT.breakpoints.tablet ? 'tablet' : 'laptop');
 
