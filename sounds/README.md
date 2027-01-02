@@ -69,7 +69,7 @@ they are listed here so this page covers every sound the tools can load.
 
 | pack | licence | credit | source |
 |---|---|---|---|
-| TR-808 · Michael Fischer (CC0) | CC0 1.0 (public domain) | Michael Fischer, via TidalCycles | https://github.com/tidalcycles/sounds-tr808-fischer |
+| Long Boom · Michael Fischer (CC0) | CC0 1.0 (public domain) | Michael Fischer, via TidalCycles | https://github.com/tidalcycles/sounds-tr808-fischer |
 | Recorded percussion · VCSL (CC0) | CC0 1.0 (public domain) | Versilian Studios (Versilian Community Sample Library) | https://github.com/sgossner/VCSL |
 | Virtuosity jazz kit (CC0) | CC0 1.0 (public domain) | Austin McMahon, recorded at Virtuosity Musical Instruments, Boston | https://github.com/sfzinstruments/virtuosity_drums |
 | Big Rusty Drums · Karoryfer (CC0) | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.big-rusty-drums |
@@ -87,7 +87,7 @@ they are listed here so this page covers every sound the tools can load.
 
 facekit plays four of them as its real kits, from the same copies: big room (big rusty drums), garage (unruly), dry (swirly) and studio (sonic pi acoustic).
 
-make a song. plays four of these packs as its drum kits, from the copies in `/drums/packs/`: big room (big rusty drums), 808 (tr-808, with its long kick), club (sonic pi club) and punchy (uzu).
+make a song. plays four of these packs as its drum kits, from the copies in `/drums/packs/`: big room (big rusty drums), long boom (the tr808 folder, with its long kick), club (sonic pi club) and punchy (uzu).
 
 every pack listed is public domain (cc0 or the unlicense). the DrumGizmo kits (cc by 4.0), the AVL kits (cc by-sa 3.0)
 and Sam's Sonor kit (cc by-sa 4.0) were taken out on 18 december 2026, because they aren't, and their files were deleted from the site on 20 december 2026. sounds already put on

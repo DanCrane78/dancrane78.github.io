@@ -6,7 +6,7 @@ every pack here is public domain (CC0 or the Unlicense): no credit is needed, an
 
 | Pack | Folder | Licence | Credit | Source |
 |---|---|---|---|---|
-| TR-808 · Michael Fischer (CC0) | `tr808/` | CC0 1.0 (public domain) | Michael Fischer, via TidalCycles | https://github.com/tidalcycles/sounds-tr808-fischer |
+| Long Boom · Michael Fischer (CC0) | `tr808/` | CC0 1.0 (public domain) | Michael Fischer, via TidalCycles | https://github.com/tidalcycles/sounds-tr808-fischer |
 | Recorded percussion · VCSL (CC0) | `vcsl/` | CC0 1.0 (public domain) | Versilian Studios (Versilian Community Sample Library) | https://github.com/sgossner/VCSL |
 | Virtuosity jazz kit (CC0) | `virtuosity/` | CC0 1.0 (public domain) | Austin McMahon, recorded at Virtuosity Musical Instruments, Boston | https://github.com/sfzinstruments/virtuosity_drums |
 | Big Rusty Drums · Karoryfer (CC0) | `bigrusty/` | CC0 1.0 (public domain) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.big-rusty-drums |

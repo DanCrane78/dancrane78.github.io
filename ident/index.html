@@ -991,8 +991,10 @@ async function make(){const M=await encoder().catch(e=>{throw e});const q=C.q===
  prog(0,'reading the sound…');const buf=await mix();prog(.02,'starting the video…');
  let vcodec=null;for(const c of ['avc','vp9']){try{if(await M.canEncodeVideo(c,{width:OW,height:OH}))vcodec=c}catch(e){}if(vcodec)break}
  if(!vcodec||typeof VideoEncoder==='undefined')return realtime(OW,OH,fps,buf);
+ /* a browser that can't make aac sound itself (firefox, mostly) makes a webm, which has free sound of its own. a canvas has no sound, so it stays an mp4 */
+ if(vcodec==='avc'&&range().mode!=='canvas'&&!(await M.canEncodeAudio('aac').catch(()=>false)))vcodec=(await M.canEncodeVideo('vp9',{width:OW,height:OH}).catch(()=>false))?'vp9':null;
+ if(!vcodec)return realtime(OW,OH,fps,buf);
  const mp4=vcodec==='avc';let acodec=mp4?'aac':'opus';
- if(mp4&&!(await M.canEncodeAudio('aac').catch(()=>false))){$('#eStat').textContent='getting the sound encoder…';await loadScript('/ident/vendor/mediabunny-aac-encoder.min.js');window.MediabunnyAacEncoder.registerAacEncoder()}
  if(!mp4&&!(await M.canEncodeAudio('opus').catch(()=>false)))throw new Error("this browser can't make video files. try chrome, edge or safari.");
  const out=new M.Output({format:mp4?new M.Mp4OutputFormat({fastStart:'in-memory'}):new M.WebMOutputFormat(),target:new M.BufferTarget()});
  const oc=document.createElement('canvas');oc.width=OW;oc.height=OH;const ox=oc.getContext('2d',{alpha:false});
