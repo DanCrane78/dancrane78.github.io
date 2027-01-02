@@ -3,13 +3,19 @@
 import { EFFECT_SLOTS, SHIFT_PRESETS, SHIFT_RANGE, shiftParams, shiftRoute, shiftSlot, setShift, toggleShift, onRackChange, applySnapshot, parseShiftPreset, shiftDrawing,
   DIFFUSE_PRESETS, DIFFUSE_RANGE, diffuseParams, diffuseRoute, diffuseSlot, setDiffuse, toggleDiffuse, parseDiffusePreset, diffuseDrawing,
   SPACE_PRESETS, SPACE_RANGE, spaceParams, spaceRoute, spaceSlot, setSpace, toggleSpace, parseSpacePreset, spaceDrawing } from './effects.mjs';
+import { CHAOS_PRESETS, CHAOS_RANGE, SYSTEMS, chaosSlot, setChaos, toggleChaos, chaosActive, tick, chaosValue, modulate, modulatedMacros, targetList, onChaosChange, parseChaosPreset, applyChaosPreset, chaosDrawing, CHAOS_HELP, fullRackSnapshot, applyFullRackSnapshot, TARGETS } from './chaos.mjs';
 // chain: input -> shift. stage -> mid -> diffuse. stage -> destination. each stage is either the bare bypass gain or the worklet; never both for long, and the worklet is disconnected after the fade.
 const ctxs = new Map(); const FADE = 0.03;
-const STAGES = { shift: { proc: 'ik-shift', route: shiftRoute, params: shiftParams }, diffuse: { proc: 'ik-diffuse', route: diffuseRoute, params: diffuseParams }, space: { proc: 'ik-space', route: spaceRoute, params: spaceParams } };
+const STAGES = { shift: { proc: 'ik-shift', route: shiftRoute, params: () => modulate('shift', shiftParams()) }, diffuse: { proc: 'ik-diffuse', route: diffuseRoute, params: () => modulate('diffuse', diffuseParams()) }, space: { proc: 'ik-space', route: spaceRoute, params: () => modulate('space', spaceParams()) } };
 export function rackInput(ctx) { let r = ctxs.get(ctx); if (r) return r.input;
   const input = ctx.createGain(), mid = ctx.createGain(), mid2 = ctx.createGain(); r = { ctx, input, loading: null, st: {} }; ctxs.set(ctx, r);
   const mk = (name, inN, outN) => { const by = ctx.createGain(); inN.connect(by); by.connect(outN); return (r.st[name] = { name, inN, outN, by, fx: null, fxG: null, mode: 'bypass', linked: false, frames: 0, error: null }); };
   mk('shift', input, mid); mk('diffuse', mid, mid2); mk('space', mid2, ctx.destination); onRackChange(() => Object.values(r.st).forEach((t) => sync(r, t))); return input; }
+// chaos ticks at 25 hz while it is on and routed; off means no timer and no offsets, so params reach the effects exactly as set. the ticker is shared by every rack.
+let timer = null, last = 0; const applyMacros = () => { for (const [, m, v] of modulatedMacros()) { try { m.set(v); } catch {} } };
+function chaosTick() { const now = Date.now(), dt = Math.min(0.25, (now - last) / 1000 || 0.04); last = now; tick(dt); for (const r of ctxs.values()) Object.values(r.st).forEach((t) => sync(r, t)); applyMacros(); }
+function chaosSync() { if (typeof setInterval === 'undefined') return; if (chaosActive() && !timer) { last = Date.now(); timer = setInterval(chaosTick, 40); } else if (!chaosActive() && timer) { clearInterval(timer); timer = null; for (const r of ctxs.values()) Object.values(r.st).forEach((t) => sync(r, t)); } }
+onChaosChange(chaosSync);
 const load = (r) => (r.loading ||= r.ctx.audioWorklet.addModule(new URL('./effects-worklet.js', import.meta.url)).catch((e) => { for (const t of Object.values(r.st)) t.error = String(e); r.loading = null; }));
 const node = (r, t) => { if (t.fx) return; t.fx = new AudioWorkletNode(r.ctx, STAGES[t.name].proc, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' }); t.fx.port.onmessage = ({ data }) => { t.frames = data.frames; };
   t.fxG = r.ctx.createGain(); t.fxG.gain.value = 0; t.fx.connect(t.fxG); t.fxG.connect(t.outN); };
@@ -21,7 +27,7 @@ async function sync(r, t) { const S = STAGES[t.name], want = S.route(); if (t.fx
     setTimeout(() => { if (t.mode === 'bypass' && t.linked) { try { t.inN.disconnect(t.fx); } catch {} t.linked = false; } }, 400); } } // after the fade the effect node is out of the path
 const one = (t) => ({ mode: t.mode, inPath: t.linked, frames: t.frames, error: t.error });
 export const rackStatus = () => [...ctxs.values()].map((r) => ({ ...one(r.st.shift), diffuse: one(r.st.diffuse), space: one(r.st.space) })); // flat fields are shift., as before
-if (typeof window !== 'undefined') window.__inkRack = { status: rackStatus, slot: shiftSlot, diffuse: diffuseSlot, space: spaceSlot };
+if (typeof window !== 'undefined') window.__inkRack = { chaos: () => ({ ...chaosSlot(), running: !!timer, value: chaosValue() }), status: rackStatus, slot: shiftSlot, diffuse: diffuseSlot, space: spaceSlot };
 
 // ---- the panel. shell.mjs mounts it once for every instrument: same labels, help, hotkey and defaults everywhere.
 const h = (doc, tag, a = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(a)) k === 'text' ? (n.textContent = v) : n.setAttribute(k, v); n.append(...kids); return n; };
@@ -101,6 +107,34 @@ export function mountRack({ doc, help }) { const S = EFFECT_SLOTS.shift; let idx
   xSave.addEventListener('click', () => { const s = spaceSlot(), o = { spacePreset: 1, name: xIdx >= 0 ? SPACE_PRESETS[xIdx].name : xName, tags: [] }; for (const [id] of XS) o[id] = s[id]; const blob = new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), a = h(doc, 'a', { href: URL.createObjectURL(blob), download: `space_${Math.round(s.size * 1000)}ms.json` }); doc.body.append(a); a.click(); a.remove(); });
   xFile.addEventListener('change', async () => { const f = xFile.files?.[0]; if (!f) return; try { const { name: nm, tags, ...p } = parseSpacePreset(await f.text()); xName = nm; xOwn(); setSpace(p); det.removeAttribute('data-error'); } catch { det.setAttribute('data-error', 'true'); xRead.textContent = 'that file is not a space. preset.'; } });
   onRackChange(xUi); xUi();
-  onRackChange(ui); ui(); return { el: det, toggle: () => toggleShift(), toggleDiffuse: () => toggleDiffuse(), toggleSpace: () => toggleSpace(), draw, applySnapshot };
+  // ---- chaos. section: same controls, help, presets, save and open as the other three. it moves the others; it makes no sound itself.
+  const cBtn = help(h(doc, 'button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'chaos-toggle', text: 'chaos. off' }), CHAOS_HELP); let cIdx = -1, cName = 'untitled';
+  const cSys = help(h(doc, 'select', { 'aria-label': 'chaos attractor', 'data-testid': 'chaos-system' }, ...Object.entries(SYSTEMS).map(([k, v]) => h(doc, 'option', { value: k, text: v.label }))), 'which attractor: lorenz is smooth and lopsided, rossler spirals, chua jumps between two wings');
+  const cSl = (id, label, step, tip) => { const i = h(doc, 'input', { type: 'range', min: CHAOS_RANGE[id][0], max: CHAOS_RANGE[id][1], step, 'aria-label': label, 'data-testid': `chaos-${id}`, style: 'width:140px' }); help(i, tip); return i; };
+  const cIn = { rate: cSl('rate', 'chaos rate', 0.01, 'how fast the attractor runs. slow is a drift, fast is a flutter'), depth: cSl('depth', 'chaos depth', 0.01, 'how far it pushes every route. zero means nothing moves'), smooth: cSl('smooth', 'chaos smoothing', 0.01, 'how much the movement is smoothed, in seconds. more is gentler') };
+  const cRoutes = h(doc, 'div', { style: 'display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0', 'data-testid': 'chaos-routes' }); const rIn = {};
+  const buildRoutes = () => { for (const [id, t] of targetList()) if (!rIn[id]) { const i = h(doc, 'input', { type: 'range', min: -1, max: 1, step: 0.01, 'aria-label': `chaos to ${t.label}`, 'data-testid': `chaos-route-${id}`, style: 'width:120px' }); help(i, `how much chaos moves ${t.label}. minus moves it the other way, zero leaves it alone`);
+      i.addEventListener('input', () => { setChaos({ routes: { [id]: +i.value } }); cOwn(); }); rIn[id] = i; cRoutes.append(lab(t.label, i)); } };
+  const cRead = h(doc, 'output', { 'data-testid': 'chaos-read', 'aria-live': 'off' });
+  const cSel = help(h(doc, 'select', { 'aria-label': 'chaos presets', 'data-testid': 'chaos-preset' }, h(doc, 'option', { value: '-1', text: 'your own' }), ...CHAOS_PRESETS.map((p, i) => h(doc, 'option', { value: i, text: p.name }))), 'pick a starting point, then move anything');
+  const cSave = help(h(doc, 'button', { type: 'button', 'data-testid': 'chaos-save', text: 'save.' }), 'save these settings as a file'); const cFile = help(h(doc, 'input', { type: 'file', accept: 'application/json,.json', 'aria-label': 'open a chaos preset', 'data-testid': 'chaos-open' }), 'open a saved chaos. file');
+  const cCanvas = h(doc, 'canvas', { width: 900, height: 120, role: 'img', 'aria-label': 'the attractor drawn as one hand drawn line that loops round two wings and never repeats', 'data-testid': 'chaos-drawing', style: 'width:100%;height:auto;max-height:120px;display:block;border-top:1px solid currentColor' });
+  det.append(h(doc, 'div', { style: 'padding:8px 20px 12px;border-top:1px solid var(--ink)' }, h(doc, 'p', { text: 'chaos.', style: 'margin:0;font-weight:500' }), row(cBtn, cSel, cSave, cFile), row(lab('attractor', cSys), lab('rate', cIn.rate), lab('depth', cIn.depth), lab('smooth', cIn.smooth), cRead), cRoutes, cCanvas));
+  const cCache = {}; function cDraw() { const s = chaosSlot(), key = s.system, d = chaosDrawing({ system: key, rate: s.rate, depth: s.depth, on: !s.bypass, routes: s.routes }), c = cCanvas.getContext('2d'), W = cCanvas.width, Hh = cCanvas.height;
+    c.fillStyle = css('--paper', '#e8e2d8'); c.fillRect(0, 0, W, Hh); const ink = css('--ink', '#231a15'), brick = css('--brick', '#8a5240'); c.lineJoin = 'round'; c.lineWidth = 0.6 + 1.2 * d.weight; c.strokeStyle = ink; c.globalAlpha = 0.3 + 0.55 * d.weight; c.beginPath();
+    d.pts.forEach(([x, z], j) => { const px = W / 2 + x * (W * 0.42), py = Hh / 2 - z * (Hh * 0.42); j ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke();
+    if (d.on) { const v = chaosValue(); c.globalAlpha = 1; c.fillStyle = brick; c.fillRect(W / 2 + v[0] * (W * 0.42) - 2, Hh / 2 - v[2] * (Hh * 0.42) - 2, 4, 4); } c.globalAlpha = 1;
+    cCanvas.dataset.on = String(d.on); cCanvas.dataset.system = s.system; cCanvas.dataset.points = String(d.pts.length); cCanvas.dataset.routed = String(d.routed); }
+  function cUi() { const s = chaosSlot(); buildRoutes(); cBtn.setAttribute('aria-pressed', String(!s.bypass)); cBtn.textContent = s.bypass ? 'chaos. off' : 'chaos. on'; if (cSys.value !== s.system) cSys.value = s.system; for (const k of ['rate', 'depth', 'smooth']) if (+cIn[k].value !== s[k]) cIn[k].value = s[k];
+    for (const [id, i] of Object.entries(rIn)) { const v = s.routes[id] || 0; if (+i.value !== v) i.value = v; }
+    cRead.textContent = `${s.system}, rate ${s.rate.toFixed(2)}, depth ${Math.round(s.depth * 100)}, smooth ${s.smooth.toFixed(2)} s${Object.values(s.routes).some((v) => v) ? '' : ', nothing routed'}`;
+    det.dataset.on = String(!shiftSlot().bypass || !diffuseSlot().bypass || !spaceSlot().bypass || !s.bypass); cDraw(); }
+  const cOwn = () => { cIdx = -1; cSel.value = '-1'; };
+  cBtn.addEventListener('click', () => toggleChaos()); cSys.addEventListener('change', () => { setChaos({ system: cSys.value }); cOwn(); }); for (const k of ['rate', 'depth', 'smooth']) cIn[k].addEventListener('input', () => { setChaos({ [k]: +cIn[k].value }); cOwn(); });
+  cSel.addEventListener('change', () => { cIdx = +cSel.value; if (cIdx >= 0) { const p = CHAOS_PRESETS[cIdx]; cName = p.name; applyChaosPreset(p); } });
+  cSave.addEventListener('click', () => { const s = chaosSlot(), blob = new Blob([JSON.stringify({ system: s.system, name: cIdx >= 0 ? CHAOS_PRESETS[cIdx].name : cName, tags: [], rate: s.rate, depth: s.depth, smooth: s.smooth, routes: Object.fromEntries(Object.entries(s.routes).filter(([k]) => k in TARGETS)) }, null, 1)], { type: 'application/json' }), a = h(doc, 'a', { href: URL.createObjectURL(blob), download: `chaos_${s.system}.json` }); doc.body.append(a); a.click(); a.remove(); });
+  cFile.addEventListener('change', async () => { const f = cFile.files?.[0]; if (!f) return; try { const p = parseChaosPreset(await f.text()); cName = p.name; cOwn(); applyChaosPreset(p); det.removeAttribute('data-error'); } catch { det.setAttribute('data-error', 'true'); cRead.textContent = 'that file is not a chaos. preset.'; } });
+  onChaosChange(cUi); cUi(); setInterval?.call(globalThis, () => { if (chaosActive()) cDraw(); }, 200);
+  onRackChange(ui); ui(); return { el: det, toggle: () => toggleShift(), toggleDiffuse: () => toggleDiffuse(), toggleSpace: () => toggleSpace(), toggleChaos: () => toggleChaos(), draw, applySnapshot: applyFullRackSnapshot, snapshot: fullRackSnapshot };
 }
 export const RACK_STYLE = `.ik-rack{border-top:1px solid var(--ink)}.ik-rack>summary{min-height:48px;display:flex;align-items:center;padding:0 20px;cursor:pointer;font-weight:500;list-style:none}.ik-rack>summary::-webkit-details-marker{display:none}.ik-rack>summary::after{content:"+";margin-left:auto}.ik-rack[open]>summary::after{content:"-"}.ik-rack[data-on=true]>summary{border-left:3px solid var(--brick)}.ik-rack[data-error=true] output{border-left:2px solid var(--brick);padding-left:8px}`;
