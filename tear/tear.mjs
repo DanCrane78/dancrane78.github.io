@@ -97,14 +97,25 @@ const wavBtn = mk('wav.', 'the last take as a wav, exactly the take length so it
 shell.sections.export.append(exMsg, row(wavBtn, midiBtn, sesBtn), el('details', {}, el('summary', { text: 'credits.', style: 'min-height:48px;display:flex;align-items:center;cursor:pointer' }), (() => { const d = el('div', { 'data-testid': 'credits' }); d.innerHTML = creditsHtml([...CREDITS, { item: 'tear. dsp, presets, drawing', source: 'original maths written for inkseam, see docs/source-use/tear.md', licence: 'own' }]); return d; })()));
 async function hear(i) { const x = buildExport(i); if (!x) return; await ctx.resume(); const b = ctx.createBuffer(1, x.notes.length ? fitToBars(renderNotes(x.notes, params, { bpm: x.bpm, bars: x.bars }), { bpm: x.bpm, bars: x.bars }).length : 1, 44100); b.copyToChannel(fitToBars(renderNotes(x.notes, params, { bpm: x.bpm, bars: x.bars }), { bpm: x.bpm, bars: x.bars }), 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(); }
 
-// ---- torn-sheet drawing. ink ground, brick paper. geometry from graphic.mjs, so the picture is a function of the sound.
+// ---- torn-sheet drawing (D1). ink ground, paper hairlines, brick only while a note sounds. geometry from graphic.mjs, so the picture is a function of the sound.
+// every mark maps to one thing: the torn edge = cutoff (height) + squelch (raggedness); the second edge = sub (how far the under-sheet shows);
+// fibres bridging the two edges = drive (how many); a fibre stretches with the live level and snaps (drops away) past the snap point = env;
+// ink bleed = short hairline wisps below the edge, more of them with squelch and level. brick = the one fibre about to snap, and only while sounding.
 function draw() { const g = canvas.getContext('2d'), W = canvas.width, Hh = canvas.height, cs = getComputedStyle(shell.root), brick = cs.getPropertyValue('--brick').trim() || '#c98a72', paper = cs.getPropertyValue('--ink').trim() || '#e8e2d8', ground = cs.getPropertyValue('--paper').trim() || '#231a15';
-  const lv = Math.min(1, (engine?.level || 0) * 2), e = edgeProfile(params, 64), n = e.length - 1, subH = 0.05 + 0.18 * params.sub; g.clearRect(0, 0, W, Hh); g.fillStyle = ground; g.fillRect(0, 0, W, Hh);
-  const yAt = (i, off) => (e[i] + off + lv * 0.05 * Math.sin(i * 1.7 + performance.now() / 90)) * Hh; // the edge shivers with the live level
-  g.globalAlpha = 0.9; g.fillStyle = paper; g.beginPath(); g.moveTo(0, Hh); for (let i = 0; i <= n; i++) g.lineTo((i / n) * W, Math.min(Hh, yAt(i, subH))); g.lineTo(W, Hh); g.closePath(); g.fill(); // under-sheet: the sub, pale, shows below the tear
-  g.globalAlpha = 1; g.fillStyle = brick; g.beginPath(); g.moveTo(0, 0); for (let i = 0; i <= n; i++) g.lineTo((i / n) * W, yAt(i, 0)); g.lineTo(W, 0); g.closePath(); g.fill(); // top-sheet: brick
-  g.strokeStyle = brick; g.lineWidth = 1.5; const fibres = Math.round(params.drive * 90); for (let f = 0; f < fibres; f++) { const i = (f * 37) % n, x = (i / n) * W + ((f * 13) % 7), y = yAt(i, 0); g.beginPath(); g.moveTo(x, y); g.lineTo(x + ((f * 11) % 9) - 4, y + 6 + ((f * 5) % 14)); g.stroke(); } // fibre fuzz = drive
-  canvas.dataset.edge = e.slice(0, 8).map((v) => v.toFixed(2)).join(','); canvas.dataset.level = lv.toFixed(2); }
+  const lv = Math.min(1, (engine?.level || 0) * 2), e = edgeProfile(params, 64), n = e.length - 1, subH = 0.05 + 0.18 * params.sub, t = performance.now();
+  g.clearRect(0, 0, W, Hh); g.fillStyle = ground; g.fillRect(0, 0, W, Hh); g.lineCap = 'round'; g.lineJoin = 'round';
+  const yAt = (i, off) => Math.min(Hh - 2, (e[Math.max(0, Math.min(n, i))] + off + lv * 0.035 * Math.sin(i * 1.7 + t / 90)) * Hh), xAt = (i) => (i / n) * W;
+  const edge = (off, w) => { g.lineWidth = w; g.beginPath(); for (let i = 0; i <= n; i++) { const x = xAt(i), y = yAt(i, off); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); };
+  g.strokeStyle = paper; edge(0, 1.4); edge(subH, 0.9); // the tear, and the under-sheet edge
+  const r = (k) => { let h = Math.imul(k + 1, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h >>> 0) / 4294967296; };
+  const fibres = Math.round(4 + params.drive * 44), snapAt = 0.25 + 0.6 * (1 - Math.min(1, params.env ?? 0.5)); let worst = -1, worstS = 0;
+  g.lineWidth = 0.7; for (let f = 0; f < fibres; f++) { const i = Math.round(r(f) * n), x0 = xAt(i) + (r(f + 99) - 0.5) * 6, y0 = yAt(i, 0), y1 = yAt(i, subH), stretch = lv * (0.6 + 0.8 * r(f + 7)); // 0..1.4
+    if (stretch > snapAt + 0.55 * r(f + 3)) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (r(f + 5) - 0.5) * 8, y0 + (y1 - y0) * 0.22); g.stroke(); continue; } // snapped: two short stubs only
+    const sag = (r(f + 11) - 0.5) * 16 * (1 - Math.min(1, stretch)), mx = x0 + sag, my = (y0 + y1) / 2 + (y1 - y0) * 0.1 * Math.sin(t / 160 + f);
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x0 + (r(f + 13) - 0.5) * 5, y1); g.stroke(); if (stretch > worstS) { worstS = stretch; worst = f; } }
+  const wisps = Math.round(params.res * 40 * (0.3 + lv)); g.lineWidth = 0.6; for (let w = 0; w < wisps; w++) { const i = Math.round(r(w + 401) * n), x = xAt(i) + (r(w + 17) - 0.5) * 10, y = yAt(i, subH), len = 4 + 26 * r(w + 23) * (0.3 + lv); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r(w + 29) - 0.5) * 8, Math.min(Hh - 1, y + len)); g.stroke(); } // ink bleed
+  if (lv > 0.02 && worst >= 0) { const i = Math.round(r(worst) * n), x = xAt(i) + (r(worst + 99) - 0.5) * 6, y0 = yAt(i, 0), y1 = yAt(i, subH); g.strokeStyle = brick; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + (r(worst + 5) - 0.5) * 6, y0 + (y1 - y0) * Math.min(1, worstS)); g.stroke(); } // brick: the fibre about to snap, while sounding
+  canvas.dataset.edge = e.slice(0, 8).map((v) => v.toFixed(2)).join(','); canvas.dataset.level = lv.toFixed(2); canvas.dataset.fibres = String(fibres); }
 (function loop() { if (engine && engine.level > 0.005) draw(); requestAnimationFrame(loop); })();
 if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__tear = { shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow };

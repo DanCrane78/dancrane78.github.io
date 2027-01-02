@@ -46,6 +46,17 @@ export const STYLE = `
 .ik-empty,.ik-err{margin:8px 0}.ik-err{border-left:2px solid var(--brick);padding-left:10px}
 @media (min-width:1024px){.ik-sec{display:grid;grid-template-columns:200px 1fr;gap:0 24px}.ik-sec>h2{margin:0}}
 @media (prefers-reduced-motion:no-preference){.ik-shell button{transition:background-color 80ms linear,color 80ms linear}}
+/* D1: pullable controls. a range is a hairline thread with a square pull tab, not a plain slider. same hand for every instrument. */
+.ik-shell input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:48px;padding:0;margin:0;cursor:grab;touch-action:pan-y}
+.ik-shell input[type=range]:active{cursor:grabbing}
+.ik-shell input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
+.ik-shell input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+.ik-shell input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:28px;margin-top:-14px;background:var(--paper);border:1px solid var(--ink);border-radius:0;box-shadow:none}
+.ik-shell input[type=range]::-moz-range-thumb{width:12px;height:26px;background:var(--paper);border:1px solid var(--ink);border-radius:0}
+.ik-shell input[type=range]:active::-webkit-slider-thumb{background:var(--ink)}
+.ik-shell input[type=range]:active::-moz-range-thumb{background:var(--ink)}
+.ik-shell input[type=range]:focus-visible::-webkit-slider-thumb{border-color:var(--brick);outline:2px solid var(--brick);outline-offset:2px}
+.ik-shell input[type=range]:focus-visible{outline:none}
 .ik-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 `;
 export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE + RACK_STYLE; doc.head.appendChild(s); } }
