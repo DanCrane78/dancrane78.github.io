@@ -1,5 +1,5 @@
 // written by npm run offline. do not edit by hand.
-self.SUITE = { v: 18, hash: '6362ac9d77cbaece', files: [
+self.SUITE = { v: 20, hash: '8759f4761a49def7', files: [
   '/choir/about/',
   '/choir/choir.mjs',
   '/choir/engine/audio.mjs',
@@ -35,7 +35,11 @@ self.SUITE = { v: 18, hash: '6362ac9d77cbaece', files: [
   '/hollow/',
   '/hollow/manifest.webmanifest',
   '/paper/engine/graphic.mjs',
+  '/paper/engine/paper.wasm',
+  '/paper/engine/params.gen.mjs',
+  '/paper/engine/presets.gen.mjs',
   '/paper/engine/presets.mjs',
+  '/paper/engine/synth.mjs',
   '/paper/engine/voice.mjs',
   '/paper/engine/worklet.js',
   '/paper/favicon.svg',
