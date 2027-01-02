@@ -23,4 +23,4 @@ export const SHARED_MODULES = [
   { id: 'effects',       path: 'shared/inkseam/effects.mjs',      status: 'built', owns: 'shift. (hilbert single-sideband hz shifter, LR4 low-end guard) and diffuse. (four modulated allpass, feedback chain) pure dsp, rack state, presets, session + manifest hooks; rack.mjs = routing + panel mounted by the shell, effects-worklet.js = the worklet. diffuse/space/chaos are named slots, not built', criteria: ['PAR-11', 'effects-06..20'] },
   { id: 'platform',      path: 'shared/inkseam/platform.mjs',    status: 'built', owns: 'pwa install/offline/update, favicon, credits page, error/empty states, aria labels', criteria: ['PAR-12'] },
 ];
-export const ALLOWED_DIFFERENCES = ['generative drawing', 'voice/engine', 'engine sound controls', 'tear ink-ground inverse', 'choir sample lazy-loading', 'stone pattern library'];
+export const ALLOWED_DIFFERENCES = ['generative drawing', 'voice/engine', 'engine sound controls', 'tear ink-ground inverse', 'choir sample lazy-loading', 'stone pattern library', 'hollow objects and boxes'];
