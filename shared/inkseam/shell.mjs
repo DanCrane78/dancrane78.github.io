@@ -30,7 +30,7 @@ export const STYLE = `
 .ik-sec>h2{font-size:16px;font-weight:500;margin:0 0 12px;display:flex;gap:12px;align-items:baseline}
 .ik-num{font-weight:400;min-width:2ch}
 .ik-dock{position:sticky;bottom:0;z-index:5;background:var(--paper);border-top:1px solid var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding:6px 20px calc(6px + env(safe-area-inset-bottom))}
-.ik-help{flex:1 0 100%;min-height:22px;font-size:14px;order:-1}
+.ik-help{flex:1 0 100%;min-height:40px;max-height:40px;overflow:hidden;line-height:1.4;font-size:14px;order:-1}
 .ik-shell select,.ik-shell input{min-height:48px;min-width:48px}
 .ik-btn,.ik-shell button{min-height:48px;min-width:48px;padding:0 16px;background:transparent;border:1px solid var(--ink);cursor:pointer}
 .ik-shell button[aria-pressed=true],.ik-shell button[aria-checked=true]{background:var(--ink);color:var(--paper)}
