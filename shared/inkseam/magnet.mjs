@@ -30,7 +30,7 @@ const cache = new Map();
 export function magnetMatch(p) { const key = `${p.warmth}|${p.memory}|${p.bias}|${p.count}|${p.spread}`; if (cache.has(key)) return cache.get(key);
   const H = hysterons(p), c = new Core(), g = drive(p.warmth), N = 1200; let e = 0, m = 0, dc = 0; const ys = new Float64Array(N);
   for (let i = 0; i < N; i++) { ys[i] = c.step(REF_AMP * g * Math.sin(2 * Math.PI * i / 400) + p.bias, H); } for (let i = 400; i < N; i++) dc += ys[i]; dc /= N - 400; for (let i = 400; i < N; i++) { e += (ys[i] - dc) ** 2; m += (REF_AMP * Math.sin(2 * Math.PI * i / 400)) ** 2; }
-  const r = Math.min(3, Math.max(0.3, Math.sqrt(m / Math.max(e, 1e-12)))); if (cache.size > 200) cache.clear(); cache.set(key, r); return r; }
+  const r = Math.min(3, Math.max(0.05, Math.sqrt(m / Math.max(e, 1e-12)))); if (cache.size > 200) cache.clear(); cache.set(key, r); return r; }
 export class MagnetStage {
   constructor(sr = 48000, params = {}) { this.sr = sr; this.p = { ...MAGNET_DEFAULTS }; this.t = { ...MAGNET_DEFAULTS }; this.c = [new Core(), new Core()]; this.lp = [lowpass(0.45 * sr, 4 * sr), lowpass(0.45 * sr, 4 * sr)]; this.prev = [0, 0]; this.dcx = [0, 0]; this.dcy = [0, 0]; this.k = 1 - Math.exp(-1 / (0.02 * sr));
     this.mix = null; this.setParams(params); this.p = { ...this.t }; this.mix = this.p.mix; this.H = hysterons(this.p); this.comp = magnetMatch(this.p); this.tick = 0; this.hp = Math.exp(-2 * Math.PI * 10 / sr); }
