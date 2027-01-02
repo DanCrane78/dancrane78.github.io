@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "acceptance criteria",
+  "type": "object",
+  "required": [
+    "tool",
+    "version",
+    "criteria"
+  ],
+  "properties": {
+    "tool": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "statement",
+          "type",
+          "severity",
+          "test"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z]+-[0-9]+$"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "static",
+              "unit-dsp",
+              "e2e",
+              "audio",
+              "export",
+              "phone",
+              "accessibility",
+              "performance",
+              "dan-phone",
+              "parity",
+              "source",
+              "design"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "blocker",
+              "major",
+              "minor"
+            ]
+          },
+          "test": {
+            "type": "string"
+          },
+          "threshold": {
+            "type": "string"
+          },
+          "wired": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

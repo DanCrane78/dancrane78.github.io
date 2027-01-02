@@ -1,0 +1,282 @@
+{
+  "criteria": [
+    {
+      "evidence": null,
+      "id": "DAW-01",
+      "severity": "blocker",
+      "statement": "canonical beat/part session round-trips through session json with tracks, clips, midi, tempo, time signature, key, markers and unknown fields preserved",
+      "status": "not-run",
+      "test": "tests/daw/canonical-session.spec.js",
+      "threshold": "deep-equal musical fields; unknown fields preserved",
+      "type": "unit-dsp",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-02",
+      "severity": "blocker",
+      "statement": "universal bundle contains bar-exact wav stems, mix, midi, session json and manifest, and is always offered as fallback",
+      "status": "not-run",
+      "test": "tests/daw/universal-bundle.spec.js",
+      "threshold": "all named entries present and non-empty",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-03",
+      "severity": "blocker",
+      "statement": "exported wav stems are bar-exact at the session tempo with first transient on the bar line",
+      "status": "not-run",
+      "test": "tests/daw/wav-alignment.spec.js",
+      "threshold": "duration within 5 ms of bars x beats x 60/bpm; first transient within 10 ms; peak <= -1 dbfs",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-04",
+      "severity": "blocker",
+      "statement": "exported midi carries tempo and time-signature metadata and notes match the recorded part in pitch, tick position, duration and velocity",
+      "status": "not-run",
+      "test": "tests/daw/midi.spec.js",
+      "threshold": "tempo exact; note list deep-equal",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-05",
+      "severity": "blocker",
+      "statement": "same export sheet and format choices appear in every instrument, scissors and sheet, with hover/help and hotkeys",
+      "status": "not-run",
+      "test": "tests/daw/export-sheet-parity.spec.js",
+      "threshold": "parity inventory complete on desktop and phone widths",
+      "type": "e2e",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-06",
+      "severity": "blocker",
+      "statement": "beat guide is excluded by default and included only when the user explicitly ticks include beat",
+      "status": "not-run",
+      "test": "tests/daw/beat-inclusion.spec.js",
+      "threshold": "default bundle has no beat audio; ticked bundle has exactly one beat reference",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-07",
+      "severity": "major",
+      "statement": "file names carry title, bpm and key; duplicate and unicode track names are sanitised without collisions and originals kept in manifest",
+      "status": "not-run",
+      "test": "tests/daw/filenames.spec.js",
+      "threshold": "no duplicate entries; bpm and key present in bundle name",
+      "type": "unit-dsp",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-08",
+      "severity": "blocker",
+      "statement": "reaper export parses as rpp with tempo, markers, tracks, items at bar positions and relative media paths, bundled with stems and midi",
+      "status": "not-run",
+      "test": "tests/daw/reaper-rpp.spec.js",
+      "threshold": "track/clip counts match session; zero absolute paths; zero missing media references",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-09",
+      "severity": "blocker",
+      "statement": "dawproject export is a valid zip with project.xml, metadata.xml and audio; xml is well-formed and carries tempo, tracks, clips and notes",
+      "status": "not-run",
+      "test": "tests/daw/dawproject.spec.js",
+      "threshold": "schema validation passes where tooling allows; counts match session; loss report present",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-10",
+      "severity": "blocker",
+      "statement": "ableton export is a zipped project folder whose als is gzip xml with audio and midi tracks, tempo and relative sample paths; full and lite sets are produced over 8 tracks and ui labels it beta",
+      "status": "not-run",
+      "test": "tests/daw/ableton-als.spec.js",
+      "threshold": "gzip and xml parse; lite set <= 8 tracks; zero absolute sample paths",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-11",
+      "severity": "blocker",
+      "statement": "logic/pro tools bundle contains a structurally valid aaf audio arrangement plus separate midi and stems, with no claim that aaf carries midi or plug-ins",
+      "status": "not-run",
+      "test": "tests/daw/aaf-bundle.spec.js",
+      "threshold": "aaf structure parses; clip positions match bars; midi and stems present",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-12",
+      "severity": "major",
+      "statement": "fl studio export is a stems and midi bundle laid out for fl import and makes no native flp claim in ui or website copy",
+      "status": "not-run",
+      "test": "tests/daw/fl-bundle.spec.js",
+      "threshold": "stems and midi present; zero flp files; zero native-project claims",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-13",
+      "severity": "major",
+      "statement": "every bundle manifest lists exporter version, format, files with sizes and hashes, tempo, key, track/clip counts and a plain loss report",
+      "status": "not-run",
+      "test": "tests/daw/manifest.spec.js",
+      "threshold": "hashes recompute equal; loss report non-empty for every format",
+      "type": "export",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-14",
+      "severity": "blocker",
+      "statement": "exports are deterministic and safe: sorted entries, no absolute paths, no path traversal, no executable content",
+      "status": "not-run",
+      "test": "tests/daw/bundle-safety.spec.js",
+      "threshold": "two runs byte-identical where format allows; zero unsafe entries",
+      "type": "static",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-15",
+      "severity": "blocker",
+      "statement": "corrupt session, oversize export and user cancel fail plainly, leave the session untouched, present no partial file as finished and offer the universal bundle",
+      "status": "not-run",
+      "test": "tests/daw/export-failures.spec.js",
+      "threshold": "session deep-equal after failure; error names format and reason",
+      "type": "e2e",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-16",
+      "severity": "blocker",
+      "statement": "no daw logos, icons, copied artwork, gpl code or implied endorsement ships; compatibility wording and credits are present",
+      "status": "not-run",
+      "test": "tests/daw/licence-strings.spec.js",
+      "threshold": "blocked asset/code scan clean; credits present",
+      "type": "static",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-17",
+      "severity": "blocker",
+      "statement": "phone export completes offline and reaches share sheet or files download without upload or account",
+      "status": "not-run",
+      "test": "tests/daw/phone-export.spec.js",
+      "threshold": "emulated phone export downloads; real iphone share remains dan test",
+      "type": "phone",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-18",
+      "severity": "major",
+      "statement": "export sheet passes accessibility scan with labelled controls, visible focus and touch targets at least 44 px",
+      "status": "not-run",
+      "test": "tests/daw/export-accessibility.spec.js",
+      "threshold": "axe zero critical/serious",
+      "type": "accessibility",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-19",
+      "severity": "major",
+      "statement": "large session export stays within stated time and memory budget and reports progress with cancel",
+      "status": "not-run",
+      "test": "tests/daw/export-performance.spec.js",
+      "threshold": "budget stated in evidence and met on throttled profile",
+      "type": "performance",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-20",
+      "severity": "blocker",
+      "statement": "reaper project opens in current reaper with no missing-media dialog, clips at bar 1, tempo/key correct and audio in time",
+      "status": "not-run",
+      "test": "evidence/daw/reaper-open.md",
+      "threshold": "daw version, date, tester and screenshot recorded",
+      "type": "dan-phone",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-21",
+      "severity": "blocker",
+      "statement": "dawproject opens in cubase 14+, studio one 6.5+ and bitwig 5+ with tracks, clips, notes, tempo and audio correct",
+      "status": "not-run",
+      "test": "evidence/daw/dawproject-open.md",
+      "threshold": "each daw version, date, tester and screenshot recorded; unopened daw stays unclaimed",
+      "type": "dan-phone",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-22",
+      "severity": "blocker",
+      "statement": "ableton set opens in live 11 and live 12, full and lite, with audio and midi tracks, tempo and scenes/arrangement correct",
+      "status": "not-run",
+      "test": "evidence/daw/ableton-open.md",
+      "threshold": "both live versions evidenced before beta label is removed",
+      "type": "dan-phone",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-23",
+      "severity": "blocker",
+      "statement": "aaf bundle imports into current logic pro and pro tools with audio positions and volume automation correct; midi imports alongside",
+      "status": "not-run",
+      "test": "evidence/daw/aaf-open.md",
+      "threshold": "both daws evidenced; unopened daw stays unclaimed",
+      "type": "dan-phone",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-24",
+      "severity": "major",
+      "statement": "fl studio stems and midi bundle imports into current fl studio in time with patterns from midi",
+      "status": "not-run",
+      "test": "evidence/daw/fl-import.md",
+      "threshold": "fl version, date, tester and screenshot recorded",
+      "type": "dan-phone",
+      "wired": false
+    },
+    {
+      "evidence": null,
+      "id": "DAW-25",
+      "severity": "blocker",
+      "statement": "dan exports one real beat/part session from his phone and the part lands in time against the original beat in his daw",
+      "status": "not-run",
+      "test": "evidence/daw/dan-phone-to-daw.md",
+      "threshold": "dan pass recorded; automated green alone never passes this",
+      "type": "dan-phone",
+      "wired": false
+    }
+  ],
+  "date": "2027-01-01",
+  "tool": "daw-exports",
+  "version": "tonight-master-v8"
+}
