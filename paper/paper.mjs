@@ -2,10 +2,8 @@
 // shell + dock + help line (shell.mjs), beat strip (beat-strip.mjs), key/bend/arrows/help/crush/mode (controls.mjs), presets step (presets.mjs).
 // what differs: the drawing (ink drops), the pilot voice, and these controls. the live paper 0.33.0 engine is NOT in this repo and is untouched.
 import { rackInput } from '../shared/inkseam/rack.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs'; import { midiToHz } from '../shared/inkseam/scale.mjs';
-import * as C from '../shared/inkseam/controls.mjs'; import { registerPwa } from '../shared/inkseam/platform.mjs'; import { splodge, hash } from './engine/graphic.mjs';
+import * as C from '../shared/inkseam/controls.mjs'; import { registerPwa } from '../shared/inkseam/platform.mjs'; import { splodge, hash } from './engine/graphic.mjs'; import { PRESETS } from './engine/presets.mjs';
 export const PAPER_VERSION = '0.34.0-pilot'; // BUG-001: shown in #version, never blank. the live bundle's own #version is empty in the served html.
-const MATERIALS = ['paper', 'linen', 'timber', 'slate', 'brick', 'concrete', 'steel', 'copper', 'marble', 'gravel', 'sand', 'clay']; // live paper's 12 materials; pilot settings below are mine
-const PRESETS = MATERIALS.map((name, i) => ({ name, params: { cutoff: 500 + i * 260, detune: 0.002 + (i % 4) * 0.002, attack: 0.01 + (i % 3) * 0.03, release: 0.15 + (i % 5) * 0.08 } }));
 const DEFAULT_KEY = { root: 'c', mode: 'major' }; // pilot default. the live default is unknown until the live source is read (stated in the report).
 const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('paper.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('paper.' + k, JSON.stringify(v)); } catch {} } };
 
