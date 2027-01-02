@@ -3,6 +3,7 @@
 import { EFFECT_SLOTS, SHIFT_PRESETS, SHIFT_RANGE, shiftParams, shiftRoute, shiftSlot, setShift, toggleShift, onRackChange, applySnapshot, parseShiftPreset, shiftDrawing,
   DIFFUSE_PRESETS, DIFFUSE_RANGE, diffuseParams, diffuseRoute, diffuseSlot, setDiffuse, toggleDiffuse, parseDiffusePreset, diffuseDrawing,
   SPACE_PRESETS, SPACE_RANGE, spaceParams, spaceRoute, spaceSlot, setSpace, toggleSpace, parseSpacePreset, spaceDrawing } from './effects.mjs';
+import { mountDrawingPlay } from './drawing-play.mjs';
 import { TILES_RANGE, TILES_PRESETS, TILES_HELP, TILE_NAMES, tilesSlot, tilesRoute, tilesParams, setTiles, toggleTiles, onTilesChange, parseTilesPreset, tilesDrawing } from './tiles.mjs';
 import { MAGNET_RANGE, MAGNET_PRESETS, MAGNET_HELP, magnetSlot, magnetRoute, magnetParams, setMagnet, toggleMagnet, onMagnetChange, parseMagnetPreset, magnetDrawing } from './magnet.mjs';
 import { PLACE_RANGE, PLACE_PRESETS, PLACE_HELP, placeSlot, placeRoute, placeParams, setPlace, togglePlace, onPlaceChange, parsePlacePreset, placeDrawing, DRAW_X, DRAW_Y } from './place.mjs';
@@ -260,6 +261,7 @@ export function mountRack({ doc, help }) { const S = EFFECT_SLOTS.shift; let idx
   // one shared on / bypass / off control per effect, and one bypass all for the page: same words and place for every instrument.
   for (const n of FX_NAMES) { const tb = det.querySelector(`[data-testid="${n}-toggle"]`); if (tb) mountFxMode(doc, n, tb, help); }
   const all = h(doc, 'div', { style: 'padding:8px 20px 0;display:flex', 'data-testid': 'rack-all' }); all.append(mountBypassAll(doc, help)); sum.insertAdjacentElement('afterend', all);
+  mountDrawingPlay(det); // every rack drawing is playable by hand: drag across and up to move its two main macros
   onRackChange(ui); ui(); return { el: det, toggle: () => toggleShift(), toggleDiffuse: () => toggleDiffuse(), toggleSpace: () => toggleSpace(), toggleChaos: () => toggleChaos(), toggleTiles: () => toggleTiles(), toggleMagnet: () => toggleMagnet(), toggleThroat: () => toggleThroat(), togglePlace: () => togglePlace(), draw, applySnapshot: applyFullRackSnapshot, snapshot: fullRackSnapshot };
 }
 export const RACK_STYLE = FX_STYLE + `.ik-rack{border-top:1px solid var(--ink)}.ik-rack>summary{min-height:48px;display:flex;align-items:center;padding:0 20px;cursor:pointer;font-weight:500;list-style:none}.ik-rack>summary::-webkit-details-marker{display:none}.ik-rack>summary::after{content:"+";margin-left:auto}.ik-rack[open]>summary::after{content:"-"}.ik-rack[data-on=true]>summary{border-left:3px solid var(--brick)}.ik-rack[data-error=true] output{border-left:2px solid var(--brick);padding-left:8px}`;
