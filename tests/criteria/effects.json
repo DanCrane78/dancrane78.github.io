@@ -1,507 +1,567 @@
 {
-  "tool": "effects",
-  "date": "2027-01-01",
-  "criteria": [
-    {
-      "id": "effects-01",
-      "statement": "shift hz accuracy",
-      "severity": "blocker",
-      "status": "not-run",
-      "evidence": null,
-      "type": "dan-phone",
-      "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
-      "wired": false
-    },
-    {
-      "id": "effects-02",
-      "statement": "diffuse bounded",
-      "severity": "blocker",
-      "status": "not-run",
-      "evidence": null,
-      "type": "dan-phone",
-      "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
-      "wired": false
-    },
-    {
-      "id": "effects-03",
-      "statement": "space velvet density",
-      "severity": "blocker",
-      "status": "not-run",
-      "evidence": null,
-      "type": "dan-phone",
-      "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
-      "wired": false
-    },
-    {
-      "id": "effects-04",
-      "statement": "chaos routings bounded",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "dan-phone",
-      "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
-      "wired": false
-    },
-    {
-      "id": "effects-05",
-      "statement": "bypass null loudness matched",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "audio",
-      "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
-      "wired": false
-    },
-    {
-      "id": "effects-06",
-      "statement": "shift moves a tone by the offset in hz (+-400, 44.1k and 48k), opposite sideband at least 40 db down",
-      "severity": "blocker",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-07",
-      "statement": "shift low-end guard: 60 hz sub and kick keep their level and do not smear",
-      "severity": "blocker",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-08",
-      "statement": "shift mix 0 is the dry signal sample-aligned; hz 0 keeps level",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-09",
-      "statement": "shift loudness within 1.5 db of dry across hz and material",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-10",
-      "statement": "shift smoothing (no click on hz or mix jump), finite and bounded output, nan and denormal safe",
-      "severity": "blocker",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-11",
-      "statement": "shift sample-rate independence 44.1k 48k 96k",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-12",
-      "statement": "shift range +-400 hz clamps; rack starts bypassed; off/amount 0/mix 0 leave no node in the path",
-      "severity": "blocker",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-13",
-      "statement": "effects state round-trips through the session snapshot; shift presets open, tweak, save; junk refused",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-14",
-      "statement": "shift drawing data deterministic, only partials above the guard move",
-      "severity": "minor",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-15",
-      "statement": "shift stereo channels share one phase track",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/effects.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-16",
-      "statement": "one shared rack mounted by the shell in every instrument: off by default, hotkey x, hover help, same controls, no console errors",
-      "severity": "blocker",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/effects.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-17",
-      "statement": "shift on puts the worklet in the path and processing; off takes it out (true bypass) in a real page",
-      "severity": "blocker",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/effects.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-18",
-      "statement": "shift drawing on paper/ink/brick: at least 55 percent paper, brick only while on and under 4 percent; sliders and presets move it",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/effects.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-19",
-      "statement": "shift save/open preset, junk refused plainly, session carries effects state, manifest says the wav is dry when shift is on",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/effects.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-20",
-      "statement": "stem export wet + dry: not built in the shared export layer yet (carried). sound by ear and real iphone (dan)",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "dan-phone",
-      "test": "dan phone test",
-      "wired": false
-    },
-    {
-      "id": "effects-21",
-      "statement": "diffuse allpass chain keeps level at feedback 0 (programme noise within 1.5 db)",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-22",
-      "statement": "diffuse tail decays and feedback loop is stable at 0.5/0.7/0.85; more feedback rings longer",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-23",
-      "statement": "diffuse no runaway or clipping at macro 1 feedback 0.85 for loud, dc and nan input",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-24",
-      "statement": "diffuse musical range first: under 25 cents to macro 0.8, extreme end over 100 cents, measured on a tone",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-25",
-      "statement": "diffuse loudness within 3 db of dry across feedback and macro",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-26",
-      "statement": "diffuse mix 0 is dry exactly and sample aligned",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-27",
-      "statement": "diffuse smoothing: no click on macro or mix jump",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-28",
-      "statement": "diffuse sample-rate independence at 44.1k, 48k, 96k",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-29",
-      "statement": "diffuse stereo opposite lfo phase, deterministic, finite",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-30",
-      "statement": "diffuse state off by default, true bypass routes, clamps, snapshot round-trips, shift untouched",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-31",
-      "statement": "diffuse presets open, tweak, save; junk refused",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-32",
-      "statement": "diffuse drawing data deterministic, echoes follow feedback",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/diffuse.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-33",
-      "statement": "diffuse same rack in every instrument: off by default, hotkey c (not d: d is a pad key) and button, hover help, no errors",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/diffuse.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-34",
-      "statement": "diffuse chain with shift: worklet in path when on, out of path when off, shift unaffected (true bypass each)",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/diffuse.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-35",
-      "statement": "diffuse drawing on paper/ink/brick: at least 55 percent paper, brick under 4 percent and only while on; presets and sliders move it",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/diffuse.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-36",
-      "statement": "diffuse save/open preset, junk refused plainly, session carries diffuse state, manifest says wav is dry",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/diffuse.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-37",
-      "statement": "diffuse: stem export wet + dry not in the shared export layer (carried from shift). sound by ear and real iphone (dan)",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "dan-phone",
-      "test": "dan phone test",
-      "wired": false
-    },
-    {
-      "id": "effects-38",
-      "statement": "space velvet table: pulses are +1/-1 only, one per grid cell, count = size x density, deterministic; grain under 300 per second, smooth 1500-3000",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/space.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-39",
-      "statement": "space loudness: noise in gives noise out within 1.5 db across size, density and decay (mix 1, ring 0)",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/space.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-40",
-      "statement": "space decay: impulse tail falls with shorter decay; finite and bounded at extremes, nan/inf safe, sample-rate independent (44.1k/48k/96k tail time)",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/space.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-41",
-      "statement": "space resonator: tuned ring peaks at the tune hz, bounded at ring 0.92, off at ring 0",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/space.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-42",
-      "statement": "space state: off by default, true bypass, snapshot round-trips, presets open/tweak/save and junk refused, smoothing (size change no step over 0.5)",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/space.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-43",
-      "statement": "space same section in every instrument, off by default, hotkey v, hover help, chain shift>diffuse>space each in path only while on",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/space.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-44",
-      "statement": "space drawing: at least 55 percent paper, brick under 4 percent and only while on; density and ring move it; save/open preset, session carries space",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/space.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-45",
-      "statement": "space: stem export wet + dry not in the shared export layer (carried). sound by ear, cpu on a real iphone (dan)",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "dan-phone",
-      "test": "dan phone test",
-      "wired": false
-    },
-    {
-      "id": "effects-46",
-      "statement": "chaos attractors: lorenz, rossler and chua integrate with rk4, stay finite and bounded in (-1,1), move, are deterministic and never repeat exactly",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/chaos.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-47",
-      "statement": "chaos modulation: off, depth 0 or nothing routed returns params untouched (true bypass); on moves only the routed targets, always inside each control range; same trace at any tick rate",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/chaos.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-48",
-      "statement": "chaos safety: extreme rate and depth, NaN and huge params stay finite and in range; registered instrument macros move only while on; presets and session snapshot round trip",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "unit-dsp",
-      "test": "tests/unit/chaos.test.mjs",
-      "wired": true
-    },
-    {
-      "id": "effects-49",
-      "statement": "chaos same section in every instrument, off by default, hotkey b, hover help, routes, presets; timer runs only while on and routed; shift. hz really moves",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "e2e",
-      "test": "tests/e2e/chaos.spec.js",
-      "wired": true
-    },
-    {
-      "id": "effects-50",
-      "statement": "chaos: sound by ear, whether slow drift is lush and fast is musical, cpu on a real iphone (dan)",
-      "severity": "major",
-      "status": "not-run",
-      "evidence": null,
-      "type": "dan-phone",
-      "test": "dan phone test",
-      "wired": false
-    }
-  ],
-  "version": "1"
+ "tool": "effects",
+ "date": "2027-01-01",
+ "criteria": [
+  {
+   "id": "effects-01",
+   "statement": "shift hz accuracy",
+   "severity": "blocker",
+   "status": "not-run",
+   "evidence": null,
+   "type": "dan-phone",
+   "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
+   "wired": false
+  },
+  {
+   "id": "effects-02",
+   "statement": "diffuse bounded",
+   "severity": "blocker",
+   "status": "not-run",
+   "evidence": null,
+   "type": "dan-phone",
+   "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
+   "wired": false
+  },
+  {
+   "id": "effects-03",
+   "statement": "space velvet density",
+   "severity": "blocker",
+   "status": "not-run",
+   "evidence": null,
+   "type": "dan-phone",
+   "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
+   "wired": false
+  },
+  {
+   "id": "effects-04",
+   "statement": "chaos routings bounded",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "dan-phone",
+   "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
+   "wired": false
+  },
+  {
+   "id": "effects-05",
+   "statement": "bypass null loudness matched",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "audio",
+   "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
+   "wired": false
+  },
+  {
+   "id": "effects-06",
+   "statement": "shift moves a tone by the offset in hz (+-400, 44.1k and 48k), opposite sideband at least 40 db down",
+   "severity": "blocker",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-07",
+   "statement": "shift low-end guard: 60 hz sub and kick keep their level and do not smear",
+   "severity": "blocker",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-08",
+   "statement": "shift mix 0 is the dry signal sample-aligned; hz 0 keeps level",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-09",
+   "statement": "shift loudness within 1.5 db of dry across hz and material",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-10",
+   "statement": "shift smoothing (no click on hz or mix jump), finite and bounded output, nan and denormal safe",
+   "severity": "blocker",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-11",
+   "statement": "shift sample-rate independence 44.1k 48k 96k",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-12",
+   "statement": "shift range +-400 hz clamps; rack starts bypassed; off/amount 0/mix 0 leave no node in the path",
+   "severity": "blocker",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-13",
+   "statement": "effects state round-trips through the session snapshot; shift presets open, tweak, save; junk refused",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-14",
+   "statement": "shift drawing data deterministic, only partials above the guard move",
+   "severity": "minor",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-15",
+   "statement": "shift stereo channels share one phase track",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/effects.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-16",
+   "statement": "one shared rack mounted by the shell in every instrument: off by default, hotkey x, hover help, same controls, no console errors",
+   "severity": "blocker",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/effects.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-17",
+   "statement": "shift on puts the worklet in the path and processing; off takes it out (true bypass) in a real page",
+   "severity": "blocker",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/effects.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-18",
+   "statement": "shift drawing on paper/ink/brick: at least 55 percent paper, brick only while on and under 4 percent; sliders and presets move it",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/effects.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-19",
+   "statement": "shift save/open preset, junk refused plainly, session carries effects state, manifest says the wav is dry when shift is on",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/effects.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-20",
+   "statement": "stem export wet + dry: not built in the shared export layer yet (carried). sound by ear and real iphone (dan)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "dan-phone",
+   "test": "dan phone test",
+   "wired": false
+  },
+  {
+   "id": "effects-21",
+   "statement": "diffuse allpass chain keeps level at feedback 0 (programme noise within 1.5 db)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-22",
+   "statement": "diffuse tail decays and feedback loop is stable at 0.5/0.7/0.85; more feedback rings longer",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-23",
+   "statement": "diffuse no runaway or clipping at macro 1 feedback 0.85 for loud, dc and nan input",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-24",
+   "statement": "diffuse musical range first: under 25 cents to macro 0.8, extreme end over 100 cents, measured on a tone",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-25",
+   "statement": "diffuse loudness within 3 db of dry across feedback and macro",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-26",
+   "statement": "diffuse mix 0 is dry exactly and sample aligned",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-27",
+   "statement": "diffuse smoothing: no click on macro or mix jump",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-28",
+   "statement": "diffuse sample-rate independence at 44.1k, 48k, 96k",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-29",
+   "statement": "diffuse stereo opposite lfo phase, deterministic, finite",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-30",
+   "statement": "diffuse state off by default, true bypass routes, clamps, snapshot round-trips, shift untouched",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-31",
+   "statement": "diffuse presets open, tweak, save; junk refused",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-32",
+   "statement": "diffuse drawing data deterministic, echoes follow feedback",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/diffuse.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-33",
+   "statement": "diffuse same rack in every instrument: off by default, hotkey c (not d: d is a pad key) and button, hover help, no errors",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/diffuse.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-34",
+   "statement": "diffuse chain with shift: worklet in path when on, out of path when off, shift unaffected (true bypass each)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/diffuse.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-35",
+   "statement": "diffuse drawing on paper/ink/brick: at least 55 percent paper, brick under 4 percent and only while on; presets and sliders move it",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/diffuse.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-36",
+   "statement": "diffuse save/open preset, junk refused plainly, session carries diffuse state, manifest says wav is dry",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/diffuse.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-37",
+   "statement": "diffuse: stem export wet + dry not in the shared export layer (carried from shift). sound by ear and real iphone (dan)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "dan-phone",
+   "test": "dan phone test",
+   "wired": false
+  },
+  {
+   "id": "effects-38",
+   "statement": "space velvet table: pulses are +1/-1 only, one per grid cell, count = size x density, deterministic; grain under 300 per second, smooth 1500-3000",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/space.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-39",
+   "statement": "space loudness: noise in gives noise out within 1.5 db across size, density and decay (mix 1, ring 0)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/space.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-40",
+   "statement": "space decay: impulse tail falls with shorter decay; finite and bounded at extremes, nan/inf safe, sample-rate independent (44.1k/48k/96k tail time)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/space.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-41",
+   "statement": "space resonator: tuned ring peaks at the tune hz, bounded at ring 0.92, off at ring 0",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/space.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-42",
+   "statement": "space state: off by default, true bypass, snapshot round-trips, presets open/tweak/save and junk refused, smoothing (size change no step over 0.5)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/space.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-43",
+   "statement": "space same section in every instrument, off by default, hotkey v, hover help, chain shift>diffuse>space each in path only while on",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/space.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-44",
+   "statement": "space drawing: at least 55 percent paper, brick under 4 percent and only while on; density and ring move it; save/open preset, session carries space",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/space.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-45",
+   "statement": "space: stem export wet + dry not in the shared export layer (carried). sound by ear, cpu on a real iphone (dan)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "dan-phone",
+   "test": "dan phone test",
+   "wired": false
+  },
+  {
+   "id": "effects-46",
+   "statement": "chaos attractors: lorenz, rossler and chua integrate with rk4, stay finite and bounded in (-1,1), move, are deterministic and never repeat exactly",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/chaos.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-47",
+   "statement": "chaos modulation: off, depth 0 or nothing routed returns params untouched (true bypass); on moves only the routed targets, always inside each control range; same trace at any tick rate",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/chaos.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-48",
+   "statement": "chaos safety: extreme rate and depth, NaN and huge params stay finite and in range; registered instrument macros move only while on; presets and session snapshot round trip",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "unit-dsp",
+   "test": "tests/unit/chaos.test.mjs",
+   "wired": true
+  },
+  {
+   "id": "effects-49",
+   "statement": "chaos same section in every instrument, off by default, hotkey b, hover help, routes, presets; timer runs only while on and routed; shift. hz really moves",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/chaos.spec.js",
+   "wired": true
+  },
+  {
+   "id": "effects-50",
+   "statement": "chaos: sound by ear, whether slow drift is lush and fast is musical, cpu on a real iphone (dan)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "dan-phone",
+   "test": "dan phone test",
+   "wired": false
+  },
+  {
+   "id": "shared-ux-01",
+   "statement": "every effect and processor on every instrument has the same shared on / bypass / off control in the same place and words, with radio states for screen readers, by mouse, touch and keyboard",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/ux.spec.js",
+   "wired": true
+  },
+  {
+   "id": "shared-ux-02",
+   "statement": "bypass and off keep the settings and take the effect out of the audio path so dry sound passes unchanged; a preset change never turns a bypassed or off effect back on",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/ux.spec.js",
+   "wired": true
+  },
+  {
+   "id": "shared-ux-03",
+   "statement": "bypass all on every instrument page bypasses every effect in one tap and a second tap restores each previous on/bypass/off state exactly",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/ux.spec.js",
+   "wired": true
+  },
+  {
+   "id": "shared-ux-04",
+   "statement": "phone: the pads/chords/keys surface sticks at the bottom above the record dock while presets and effects scroll; safe area respected, dock reachable, last controls not covered, first tap still makes sound",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/ux.spec.js",
+   "wired": true
+  },
+  {
+   "id": "shared-ux-05",
+   "statement": "desktop layout does not regress: the play surface is not fixed",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "e2e",
+   "test": "tests/e2e/ux.spec.js",
+   "wired": true
+  },
+  {
+   "id": "shared-ux-06",
+   "statement": "sound and feel by ear on a real iphone: bypass has no click or level jump, the play bar feels right under the thumb with the safe area and home bar, and the dock is comfortable (dan)",
+   "severity": "major",
+   "status": "not-run",
+   "evidence": null,
+   "type": "dan-phone",
+   "test": "dan phone test",
+   "wired": false
+  }
+ ],
+ "version": "1"
 }

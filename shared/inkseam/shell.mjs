@@ -2,7 +2,7 @@
 // numbered ruled sections, help line, and the dock with the sticky record bar. instruments only fill the section bodies.
 // allowed differences: tear passes { inverse: true } for the ink ground. nothing else changes.
 import { HOTKEYS, dropdown, match, attachHelp, isMac } from './hotkeys.mjs';
-import { mountSoundState, SOUND_STYLE } from './audio-unlock.mjs'; import { ariaLabel } from './platform.mjs'; import { mountRack, RACK_STYLE } from './rack.mjs';
+import { mountSoundState, SOUND_STYLE } from './audio-unlock.mjs'; import { ariaLabel } from './platform.mjs'; import { mountRack, RACK_STYLE } from './rack.mjs'; import { PLAYBAR_STYLE, mountPlayBar } from './playbar.mjs';
 export const SHELL_CONTRACT = { sections: ['beat.', 'play.', 'record.', 'presets.', 'export.'], breakpoints: { phone: 600, tablet: 1024 }, dock: { stickyOnPhone: true, stickyEverywhere: true, labels: ['record.'] }, bars: [1, 2, 4] };
 // staging labels only: names for thread/steps/turbulence/hide are awaiting dan and are deliberately not listed.
 export const INSTRUMENTS = [
@@ -88,7 +88,7 @@ export const STYLE = `
 .ik-rack p{font-size:14px}
 .ik-surface{touch-action:none;cursor:grab}.ik-surface:active{cursor:grabbing}
 `;
-export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE + RACK_STYLE + SOUND_STYLE; doc.head.appendChild(s); } }
+export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE + RACK_STYLE + SOUND_STYLE + PLAYBAR_STYLE; doc.head.appendChild(s); } }
 export function el(tag, attrs = {}, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v === false || v == null) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...kids); return e; }
 
 // mountShell(root, { instrument, inverse, home, instruments, mac, onHelp }) -> shell api. never call twice on one root.
@@ -128,7 +128,7 @@ export function mountShell(root, opts = {}) {
   const onKey = (e) => { if (e.target?.closest?.('input,textarea,select,[contenteditable]')) return; for (const h of HOTKEYS) if (match(e, h.keys)) { e.preventDefault();
     if (h.id === 'help') toggleKeys(); else if (h.id === 'record') doRecord(); else if (h.id === 'undo') emit('undo'); else if (h.id === 'redo') emit('redo'); else if (h.id === 'shift') rack.toggle(); else if (h.id === 'diffuse') rack.toggleDiffuse(); else if (h.id === 'space') rack.toggleSpace(); else if (h.id === 'chaos') rack.toggleChaos(); else if (h.id === 'tiles') rack.toggleTiles(); else if (h.id === 'magnet') rack.toggleMagnet(); else if (h.id === 'throat') rack.toggleThroat(); else if (h.id === 'place') rack.togglePlace(); emit('hotkey', h.id); return; } };
   doc.addEventListener('keydown', onKey);
-  const view = doc.defaultView; const mq = () => { shell.dataset.layout = layoutFor(view.innerWidth); }; mq(); view.addEventListener('resize', mq);
+  const view = doc.defaultView; const playbar = mountPlayBar({ shell, playBody: sections.play, dock, view}); const mq = () => { shell.dataset.layout = layoutFor(view.innerWidth); }; mq(); view.addEventListener('resize', mq);
   return { root: shell, sections, dock, record: rec, help: { show: showHelp, hide: hideHelp, attach: helped }, rack, on, emit, setRecordState, setBars, get bars() { return take; },
-    get layout() { return shell.dataset.layout; }, destroy() { doc.removeEventListener('keydown', onKey); view.removeEventListener('resize', mq); shell.remove(); } };
+    get layout() { return shell.dataset.layout; }, destroy() { playbar.destroy(); doc.removeEventListener('keydown', onKey); view.removeEventListener('resize', mq); shell.remove(); } };
 }
