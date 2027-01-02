@@ -51,6 +51,156 @@
       "type": "audio",
       "test": "tests/e2e/effects.spec.js (planned, built in the effects chunk)",
       "wired": false
+    },
+    {
+      "id": "effects-06",
+      "statement": "shift moves a tone by the offset in hz (+-400, 44.1k and 48k), opposite sideband at least 40 db down",
+      "severity": "blocker",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-07",
+      "statement": "shift low-end guard: 60 hz sub and kick keep their level and do not smear",
+      "severity": "blocker",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-08",
+      "statement": "shift mix 0 is the dry signal sample-aligned; hz 0 keeps level",
+      "severity": "major",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-09",
+      "statement": "shift loudness within 1.5 db of dry across hz and material",
+      "severity": "major",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-10",
+      "statement": "shift smoothing (no click on hz or mix jump), finite and bounded output, nan and denormal safe",
+      "severity": "blocker",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-11",
+      "statement": "shift sample-rate independence 44.1k 48k 96k",
+      "severity": "major",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-12",
+      "statement": "shift range +-400 hz clamps; rack starts bypassed; off/amount 0/mix 0 leave no node in the path",
+      "severity": "blocker",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-13",
+      "statement": "effects state round-trips through the session snapshot; shift presets open, tweak, save; junk refused",
+      "severity": "major",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-14",
+      "statement": "shift drawing data deterministic, only partials above the guard move",
+      "severity": "minor",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-15",
+      "statement": "shift stereo channels share one phase track",
+      "severity": "major",
+      "status": "not-run",
+      "evidence": null,
+      "type": "unit-dsp",
+      "test": "tests/unit/effects.test.mjs",
+      "wired": true
+    },
+    {
+      "id": "effects-16",
+      "statement": "one shared rack mounted by the shell in every instrument: off by default, hotkey x, hover help, same controls, no console errors",
+      "severity": "blocker",
+      "status": "not-run",
+      "evidence": null,
+      "type": "e2e",
+      "test": "tests/e2e/effects.spec.js",
+      "wired": true
+    },
+    {
+      "id": "effects-17",
+      "statement": "shift on puts the worklet in the path and processing; off takes it out (true bypass) in a real page",
+      "severity": "blocker",
+      "status": "not-run",
+      "evidence": null,
+      "type": "e2e",
+      "test": "tests/e2e/effects.spec.js",
+      "wired": true
+    },
+    {
+      "id": "effects-18",
+      "statement": "shift drawing on paper/ink/brick: at least 55 percent paper, brick only while on and under 4 percent; sliders and presets move it",
+      "severity": "major",
+      "status": "not-run",
+      "evidence": null,
+      "type": "e2e",
+      "test": "tests/e2e/effects.spec.js",
+      "wired": true
+    },
+    {
+      "id": "effects-19",
+      "statement": "shift save/open preset, junk refused plainly, session carries effects state, manifest says the wav is dry when shift is on",
+      "severity": "major",
+      "status": "not-run",
+      "evidence": null,
+      "type": "e2e",
+      "test": "tests/e2e/effects.spec.js",
+      "wired": true
+    },
+    {
+      "id": "effects-20",
+      "statement": "stem export wet + dry: not built in the shared export layer yet (carried). sound by ear and real iphone (dan)",
+      "severity": "major",
+      "status": "not-run",
+      "evidence": null,
+      "type": "dan-phone",
+      "test": "dan phone test",
+      "wired": false
     }
   ],
   "version": "1"

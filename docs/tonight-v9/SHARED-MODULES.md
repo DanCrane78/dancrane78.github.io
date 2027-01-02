@@ -53,3 +53,6 @@ not built yet (stated plainly):
 ## turbulence (order 4, part 3)
 
 `/turbulence/` mounts the same `shell.mjs`, `beat-strip.mjs`, `scale.mjs`, `recording.mjs`, `presets.mjs`, `controls.mjs`, `export.mjs`, `session.mjs`, `hotkeys.mjs`, `platform.mjs` as thread and steps. Nothing forked. Its own files: `turbulence/turbulence.mjs` (glue, same shape as steps') and `turbulence/engine/{dsp,graphic,presets,meta,audio,worklet}`. 8 presets. Source use: `docs/source-use/turbulence.md`. Criteria: `thread-steps-turbulence-44..55`. Working label only.
+
+## shift. (order 5, part 1 of 4) — working, unchecked
+`shared/inkseam/effects.mjs` is pure dsp and rack state (shift. built; diffuse, space, chaos are named slots from `panels.mjs`, not built). `rack.mjs` does the web audio routing and the panel; `effects-worklet.js` is the worklet. `shell.mjs` mounts the panel once, so every instrument gets it identically. Instruments only replace `out.connect(ctx.destination)` with `out.connect(rackInput(ctx))` in their engine audio file. Hotkey `x`. The effects state is added to every serialised session (`sessionExtras`) and the manifest notes that the wav is dry while shift. is on (`lossHooks`). Carried: wet + dry stem export, takes auditioned with "hear." play dry. Source-use: `docs/source-use/shift.md`.

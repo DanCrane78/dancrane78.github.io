@@ -35,5 +35,7 @@ export function parseMidi(b) { // minimal reader used by tests (parse-back)
 // filename carries bpm + key: tear_120bpm_a-minor_4bars.wav
 export function exportName({ instrument, bpm, root, scale, bars, ext }) { return `${instrument}_${Math.round(bpm)}bpm_${root}-${scale.replace(/ /g, '-')}_${bars}bars.${ext}`; }
 // manifest + loss report: anything the target cannot carry is listed, never silently dropped.
-export function manifest(session, files, lost = []) { return { inkseamExport: 1, tempo: session.tempo, key: session.key, files, loss: lost.map((l) => ({ what: l, note: 'not carried by this format' })) }; }
+// modules register a function returning extra loss notes (the effects rack says the wav is dry when shift. is on).
+export const lossHooks = [];
+export function manifest(session, files, lost = []) { return { inkseamExport: 1, tempo: session.tempo, key: session.key, files, loss: [...lost, ...lossHooks.flatMap((f) => f(session) || [])].map((l) => ({ what: l, note: 'not carried by this format' })) }; }
 export { NOTE_NAMES };

@@ -1,7 +1,7 @@
 // paper synth. controls pilot. every shared thing is imported, none is re-implemented here:
 // shell + dock + help line (shell.mjs), beat strip (beat-strip.mjs), key/bend/arrows/help/crush/mode (controls.mjs), presets step (presets.mjs).
 // what differs: the drawing (ink drops), the pilot voice, and these controls. the live paper 0.33.0 engine is NOT in this repo and is untouched.
-import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs'; import { midiToHz } from '../shared/inkseam/scale.mjs';
+import { rackInput } from '../shared/inkseam/rack.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs'; import { midiToHz } from '../shared/inkseam/scale.mjs';
 import * as C from '../shared/inkseam/controls.mjs'; import { registerPwa } from '../shared/inkseam/platform.mjs'; import { splodge, hash } from './engine/graphic.mjs';
 export const PAPER_VERSION = '0.34.0-pilot'; // BUG-001: shown in #version, never blank. the live bundle's own #version is empty in the served html.
 const MATERIALS = ['paper', 'linen', 'timber', 'slate', 'brick', 'concrete', 'steel', 'copper', 'marble', 'gravel', 'sand', 'clay']; // live paper's 12 materials; pilot settings below are mine
@@ -18,7 +18,7 @@ const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;al
 const st = { key: C.sanitiseKey(LS.get('key'), DEFAULT_KEY), keySource: LS.get('key') ? 'manual' : 'default', crush: 0, range: C.clampRange(LS.get('range', 2)), wheel: 0, preset: 0, modified: false, held: new Map() };
 const api = { level: 0 }; const mode = new C.ModeState('synth'); let node = null, nodePromise = null; const post = (m) => node?.port.postMessage(m);
 const ensure = () => (nodePromise ||= ctx.resume().then(() => ctx.audioWorklet.addModule(new URL('./engine/worklet.js', import.meta.url))).then(() => { node = new AudioWorkletNode(ctx, 'paper-pilot', { numberOfInputs: 0, outputChannelCount: [2] }); let lv = 0; node.port.onmessage = ({ data }) => { api.level = data.level; };
-  const g = ctx.createGain(); g.gain.value = 0.9; node.connect(g); g.connect(ctx.destination); post({ t: 'set', p: { ...PRESETS[st.preset].params, crush: st.crush } }); post({ t: 'bend', semis: C.wheelToSemis(st.wheel, st.range) }); return node; }).catch(() => { errLine.textContent = 'the sound engine could not start. this browser may not support audio worklets.'; }));
+  const g = ctx.createGain(); g.gain.value = 0.9; node.connect(g); g.connect(rackInput(ctx)); post({ t: 'set', p: { ...PRESETS[st.preset].params, crush: st.crush } }); post({ t: 'bend', semis: C.wheelToSemis(st.wheel, st.range) }); return node; }).catch(() => { errLine.textContent = 'the sound engine could not start. this browser may not support audio worklets.'; }));
 
 // ---- top: synth | vocoder switch, same place and size in both modes, first thing in the page
 const mSynth = H(el('button', { type: 'button', 'data-testid': 'mode-synth', 'aria-pressed': 'true', text: 'synth.', style: box + 'flex:1;min-height:48px' }), 'mode-synth'), mVoc = H(el('button', { type: 'button', 'data-testid': 'mode-vocoder', 'aria-pressed': 'false', text: 'vocoder.', style: box + 'flex:1;min-height:48px' }), 'mode-vocoder');
