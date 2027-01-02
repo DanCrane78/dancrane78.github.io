@@ -1,5 +1,5 @@
 // written by npm run offline. do not edit by hand.
-self.SUITE = { v: 12, hash: '7e8f86bf599b6376', files: [
+self.SUITE = { v: 15, hash: '0ef4cfc47f2c894c', files: [
   '/choir/about/',
   '/choir/choir.mjs',
   '/choir/engine/audio.mjs',
@@ -61,6 +61,7 @@ self.SUITE = { v: 12, hash: '7e8f86bf599b6376', files: [
   '/patchwork/',
   '/patchwork/install.mjs',
   '/patchwork/manifest.webmanifest',
+  '/patchwork/mix-ui.mjs',
   '/patchwork/patchwork.mjs',
   '/patchwork/quilt-ui.mjs',
   '/patchwork/seq-ui.mjs',
@@ -109,6 +110,8 @@ self.SUITE = { v: 12, hash: '7e8f86bf599b6376', files: [
   '/shared/inkseam/hotkeys.mjs',
   '/shared/inkseam/loudness.mjs',
   '/shared/inkseam/magnet.mjs',
+  '/shared/inkseam/master-worklet.js',
+  '/shared/inkseam/master.mjs',
   '/shared/inkseam/own-loops-worker.js',
   '/shared/inkseam/own-loops.mjs',
   '/shared/inkseam/panels.mjs',

@@ -6,6 +6,7 @@
 - sheet. is part of this page. /sheet/ sends you here.
 - drawings: the quilt and the ruled sheet are original canvas drawings.
 - player: original code. one class plays live and writes the stems.
+- mix and master: see `patchwork-mix.md`.
 - font: jost, sil open font licence 1.1, in shared/inkseam/fonts.
 - offline: one store for the whole suite (shared/inkseam/suite-sw.js). after any edit run `npm run offline`; it rewrites the file list and the version.
 - not proven: a real iphone or ipad (install, no signal, sound after a lock), safari, real daws, and anything judged by ear.
