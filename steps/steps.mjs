@@ -4,7 +4,7 @@
 // what differs: the staircase drawing, the walsh voice (steps/engine/dsp.mjs), and steps's own sound controls. clean-room from textbook walsh maths, see docs/source-use/steps.md.
 import { mountExportSheet } from '../shared/inkseam/export-sheet.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { SCALES, NOTE_NAMES, padToMidi } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '../shared/inkseam/controls.mjs';
-import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
+import { makePlayable } from '../shared/inkseam/drawing-play.mjs'; import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
 import { renderNotes, DEFAULTS, RANGES } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { stepsDrawing, headX } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
@@ -101,6 +101,11 @@ function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]
   g.globalAlpha = 1; const c = canvas.dataset; c.sounding = String(sounding.length); c.key = String(d.key); c.seed = String(seed); c.rows = String(d.strokes.filter((x) => x.kind === 'row' && x.a > 0.05).length); c.wander = String(d.strokes.find((x) => x.kind === 'wander').a.toFixed(3)); }
 (function loop() { draw(); requestAnimationFrame(loop); })();
 const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
+// the drawing is playable by hand, the same shared way the rack drawings are: drag across = focus, up = morph; a touch also sounds the pad under it and lets go.
+{ let lastPad = 0; const pick = (e) => { const r = canvas.getBoundingClientRect(); lastPad = Math.min(pads.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / (r.width || 1)) * pads.length))); };
+  canvas.addEventListener('pointerdown', pick, true);
+  const sx = sliders.find((s) => s[0] === 'focus')?.[3], sy = sliders.find((s) => s[0] === 'morph')?.[3];
+  makePlayable(canvas, sx, sy, { name: 'steps drawing', tap: () => { const i = lastPad; padDown(i); const off = () => { padUp(i); canvas.removeEventListener('pointerup', off); canvas.removeEventListener('pointercancel', off); }; canvas.addEventListener('pointerup', off); canvas.addEventListener('pointercancel', off); } }); }
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__steps = { sheet, shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, draw, geom };
 
