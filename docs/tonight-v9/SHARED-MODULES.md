@@ -70,3 +70,6 @@ not built yet (stated plainly):
 
 ## tiles. (utility part 1)
 `shared/inkseam/tiles.mjs` (stationary wavelet-packet dsp, `utility/tiles` slot, presets, snapshot, drawing) is mounted in the same rack panel by `rack.mjs`, hotkey `t`, worklet `ik-tiles`. It is the first stage in the chain: tiles > shift > diffuse > space. Macros (punch, weight) and mix are on the panel; tile gains, threshold and freeze are folded under `depth.`. Off, mix 0 or nothing changed leaves no node in the path. The snapshot goes in `fullRackSnapshot()` as `tiles`. Not built: wet + dry stem export (carried from the effects), magnet, throat, place. Source log: `docs/source-use/tiles.md`.
+
+## magnet. (utility part 2)
+`shared/inkseam/magnet.mjs` (preisach hysteresis dsp, `utility/magnet` slot, presets, snapshot, drawing) is mounted in the same rack panel by `rack.mjs`, hotkey `m`, worklet `ik-magnet`. Chain: tiles > magnet > shift > diffuse > space. Macros (warmth, memory) and mix are on the panel; hysteron count, spread and bias are folded under `depth.`. Off, mix 0 or nothing set leaves no node in the path. The snapshot goes in `fullRackSnapshot()` as `magnet`. Not built: wet + dry stem export (carried), throat, place. Source log: `docs/source-use/magnet.md`.
