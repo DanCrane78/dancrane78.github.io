@@ -4,6 +4,7 @@
 //   lorenz 1963:  x' = s(y-x), y' = x(r-z)-y, z' = xy-bz          (s=10, r=28, b=8/3)
 //   rossler 1976: x' = -y-z,  y' = x+ay,      z' = b+z(x-c)       (a=b=0.2, c=5.7)
 //   chua 1983, dimensionless: x' = k(y-x-f(x)), y' = x-y+z, z' = -by, f(x) = m1 x + (m0-m1)(|x+1|-|x-1|)/2   (k=15.6, b=28, m0=-8/7, m1=-5/7)
+import { tilesSnapshot, applyTilesSnapshot } from './tiles.mjs';
 import { SHIFT_RANGE, DIFFUSE_RANGE, SPACE_RANGE, rackSnapshot, applySnapshot } from './effects.mjs';
 const clampN = (v, lo, hi, d) => Math.min(hi, Math.max(lo, Number.isFinite(+v) ? +v : d));
 export const CHAOS_RANGE = { rate: [0.05, 4], depth: [0, 1], smooth: [0.05, 2] };
@@ -78,5 +79,5 @@ export const CHAOS_HELP = 'a chaotic attractor, a curve that never repeats, slow
 export function chaosDrawing({ system = 'lorenz', rate = 0.5, depth = 0.5, on = false, routes = {} }) { const a = new Attractor(system, 1), pts = []; for (let i = 0; i < 1400; i++) { const v = a.advance(0.02, 1); if (i > 100 && i % 2 === 0) pts.push([v[0], v[2]]); }
   return { system, on, pts, weight: 0.2 + 0.8 * depth, routed: Object.values(routes).filter((v) => v).length, speed: rate }; }
 // the whole rack for the session and preset files: shift., diffuse., space. and chaos. together.
-export const fullRackSnapshot = () => ({ ...rackSnapshot(), chaos: chaosSnapshot() });
-export function applyFullRackSnapshot(s) { applySnapshot(s); if (s?.chaos) applyChaosSnapshot(s.chaos); }
+export const fullRackSnapshot = () => ({ ...rackSnapshot(), chaos: chaosSnapshot(), tiles: tilesSnapshot() });
+export function applyFullRackSnapshot(s) { applySnapshot(s); if (s?.chaos) applyChaosSnapshot(s.chaos); if (s?.tiles) applyTilesSnapshot(s.tiles); }

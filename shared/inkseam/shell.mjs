@@ -86,7 +86,7 @@ export function mountShell(root, opts = {}) {
     keysBtn.setAttribute('aria-expanded', String(!!list)); };
   keysBtn.addEventListener('click', () => toggleKeys());
   const onKey = (e) => { if (e.target?.closest?.('input,textarea,select,[contenteditable]')) return; for (const h of HOTKEYS) if (match(e, h.keys)) { e.preventDefault();
-    if (h.id === 'help') toggleKeys(); else if (h.id === 'record') doRecord(); else if (h.id === 'undo') emit('undo'); else if (h.id === 'redo') emit('redo'); else if (h.id === 'shift') rack.toggle(); else if (h.id === 'diffuse') rack.toggleDiffuse(); else if (h.id === 'space') rack.toggleSpace(); else if (h.id === 'chaos') rack.toggleChaos(); emit('hotkey', h.id); return; } };
+    if (h.id === 'help') toggleKeys(); else if (h.id === 'record') doRecord(); else if (h.id === 'undo') emit('undo'); else if (h.id === 'redo') emit('redo'); else if (h.id === 'shift') rack.toggle(); else if (h.id === 'diffuse') rack.toggleDiffuse(); else if (h.id === 'space') rack.toggleSpace(); else if (h.id === 'chaos') rack.toggleChaos(); else if (h.id === 'tiles') rack.toggleTiles(); emit('hotkey', h.id); return; } };
   doc.addEventListener('keydown', onKey);
   const view = doc.defaultView; const mq = () => { shell.dataset.layout = layoutFor(view.innerWidth); }; mq(); view.addEventListener('resize', mq);
   return { root: shell, sections, dock, record: rec, help: { show: showHelp, hide: hideHelp, attach: helped }, rack, on, emit, setRecordState, setBars, get bars() { return take; },
