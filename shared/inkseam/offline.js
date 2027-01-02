@@ -1,5 +1,5 @@
 // written by npm run offline. do not edit by hand.
-self.SUITE = { v: 15, hash: '0ef4cfc47f2c894c', files: [
+self.SUITE = { v: 18, hash: '6362ac9d77cbaece', files: [
   '/choir/about/',
   '/choir/choir.mjs',
   '/choir/engine/audio.mjs',
@@ -52,6 +52,7 @@ self.SUITE = { v: 15, hash: '0ef4cfc47f2c894c', files: [
   '/patchwork/engine/render-worker.js',
   '/patchwork/engine/render.mjs',
   '/patchwork/engine/session.mjs',
+  '/patchwork/engine/song.mjs',
   '/patchwork/engine/worklet.js',
   '/patchwork/favicon.svg',
   '/patchwork/icons/apple-180.png',
@@ -66,6 +67,7 @@ self.SUITE = { v: 15, hash: '0ef4cfc47f2c894c', files: [
   '/patchwork/quilt-ui.mjs',
   '/patchwork/seq-ui.mjs',
   '/patchwork/sheet-ui.mjs',
+  '/patchwork/song-ui.mjs',
   '/scissors/engine/audio.mjs',
   '/scissors/engine/chop.mjs',
   '/scissors/engine/graphic.mjs',
