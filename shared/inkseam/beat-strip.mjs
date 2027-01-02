@@ -3,7 +3,7 @@
 // BeatStripModel is pure (node-testable); mountBeatStrip adds the dom + audio. analysis lives in beat-analysis.mjs.
 import { analyse, TEMPO_RANGE } from './beat-analysis.mjs';
 import { STATES } from './platform.mjs';
-import { ensureStyle, el } from './shell.mjs';
+import { ensureStyle, el } from './shell.mjs'; import { setBusClock } from './pocket.mjs';
 export const BEAT_STRIP_CONTRACT = { tempoRange: TEMPO_RANGE, halfDouble: true, drumsOnlyKey: null, corruptFile: 'error state, never crash', countInBars: [0, 1, 2], swingRange: [0, 100], minTrimSec: 0.25 };
 export const NOTE_ROOTS = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b']; export const SCALE_CHOICES = ['major', 'minor'];
 export const BPM_LIMITS = [20, 400]; const clampBpm = (v) => Math.max(BPM_LIMITS[0], Math.min(BPM_LIMITS[1], Math.round(v * 10) / 10));
@@ -91,5 +91,6 @@ export function mountBeatStrip(body, opts = {}) {
   // shared hotkeys: the shell emits, the strip answers the same way in every instrument.
   const offKeys = opts.shell ? opts.shell.on('hotkey', (id) => { if (id === 'play') (playing ? stop() : start()); else if (id === 'loop') model.setLoop(!model.s.loop); }) : () => {};
   render(model.s);
+  setBusClock(() => { const p = position(), b = model.s.bpm || 120; return { bpm: b, beat: p == null ? null : (p - model.s.trim.start) * b / 60 }; });
   return { model, load, play: start, stop, get playing() { return playing; }, get buffer() { return model.s.status === 'ready' ? buffer : null; }, position, destroy() { stop(); off(); offKeys(); body.replaceChildren(); } };
 }

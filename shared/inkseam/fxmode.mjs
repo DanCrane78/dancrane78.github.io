@@ -4,8 +4,9 @@
 import { shiftSlot, toggleShift, diffuseSlot, toggleDiffuse, spaceSlot, toggleSpace, onRackChange } from './effects.mjs';
 import { tilesSlot, toggleTiles, onTilesChange } from './tiles.mjs'; import { magnetSlot, toggleMagnet, onMagnetChange } from './magnet.mjs';
 import { throatSlot, toggleThroat, onThroatChange } from './throat.mjs'; import { placeSlot, togglePlace, onPlaceChange } from './place.mjs'; import { chaosSlot, toggleChaos, onChaosChange } from './chaos.mjs';
+import { BUS, BUS_NAMES } from './bus.mjs';
 export const FX_MODES = ['on', 'bypass', 'off'];
-export const FX = { tiles: [tilesSlot, toggleTiles], magnet: [magnetSlot, toggleMagnet], throat: [throatSlot, toggleThroat], place: [placeSlot, togglePlace], shift: [shiftSlot, toggleShift], diffuse: [diffuseSlot, toggleDiffuse], space: [spaceSlot, toggleSpace], chaos: [chaosSlot, toggleChaos] };
+export const FX = { tiles: [tilesSlot, toggleTiles], magnet: [magnetSlot, toggleMagnet], throat: [throatSlot, toggleThroat], place: [placeSlot, togglePlace], shift: [shiftSlot, toggleShift], diffuse: [diffuseSlot, toggleDiffuse], space: [spaceSlot, toggleSpace], ...Object.fromEntries(BUS_NAMES.map((n) => [n, [BUS[n].slot, BUS[n].toggle]])), chaos: [chaosSlot, toggleChaos] };
 export const FX_NAMES = Object.keys(FX);
 const chosen = {}; // name -> 'bypass' | 'off' while the effect is not on. an effect that is on has no entry.
 let saved = null; const subs = new Set();
@@ -21,7 +22,7 @@ export const bypassAllActive = () => saved !== null;
 export function bypassAll() { if (saved) { const s = saved; saved = null; for (const n of FX_NAMES) setFxMode(n, s[n], true); notify(); return false; }
   saved = fxModes(); for (const n of FX_NAMES) if (saved[n] === 'on') setFxMode(n, 'bypass', true); notify(); return true; }
 export const onFxMode = (f) => { subs.add(f); return () => subs.delete(f); };
-for (const on of [onRackChange, onTilesChange, onMagnetChange, onThroatChange, onPlaceChange, onChaosChange]) on(() => { for (const n of FX_NAMES) if (!FX[n][0]().bypass) delete chosen[n]; Promise.resolve().then(notify); }); // after the panels' own listeners, so the toggle text is ours
+for (const on of [onRackChange, onTilesChange, onMagnetChange, onThroatChange, onPlaceChange, onChaosChange, ...BUS_NAMES.map((n) => BUS[n].onChange)]) on(() => { for (const n of FX_NAMES) if (!FX[n][0]().bypass) delete chosen[n]; Promise.resolve().then(notify); }); // after the panels' own listeners, so the toggle text is ours
 
 export const FX_HELP = { on: 'on. the effect is working on the sound', bypass: 'bypass. the sound passes through untouched and the settings are kept, so you can hear with and without', off: 'off. taken out of the chain and not using any processing. the settings are kept', all: 'bypass all. one tap bypasses every effect on this page, a second tap puts each one back exactly as it was' };
 export const FX_STYLE = `.ik-fxmode{display:inline-flex;align-items:stretch}.ik-fxmode button{min-width:48px;padding:0 10px}.ik-fxmode button[aria-checked=true]{border-bottom:2px solid var(--ink)}.ik-fxmode[data-mode=on] button[aria-checked=true]::before{content:"";width:6px;height:6px;background:var(--brick);margin-right:6px;flex:none}.ik-fxmode[data-mode=bypass] button[aria-checked=true]{border-bottom:2px solid var(--brick)}.ik-fxall{margin:0 0 0 auto}`;
