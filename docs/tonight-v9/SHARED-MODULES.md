@@ -67,3 +67,6 @@ not built yet (stated plainly):
 
 ## chaos. (effects part 4)
 `shared/inkseam/chaos.mjs` (attractors, routes, presets, snapshot) is mounted in the same rack panel by `rack.mjs`, hotkey `b`. It is a modulation source: the rack asks `modulate(stage, params)` for shift., diffuse. and space. params; off means the same object comes back (true bypass) and no timer runs. `registerMacro()` lets an instrument expose a macro; none registered yet. Session: `fullRackSnapshot()` / `applyFullRackSnapshot()`.
+
+## tiles. (utility part 1)
+`shared/inkseam/tiles.mjs` (stationary wavelet-packet dsp, `utility/tiles` slot, presets, snapshot, drawing) is mounted in the same rack panel by `rack.mjs`, hotkey `t`, worklet `ik-tiles`. It is the first stage in the chain: tiles > shift > diffuse > space. Macros (punch, weight) and mix are on the panel; tile gains, threshold and freeze are folded under `depth.`. Off, mix 0 or nothing changed leaves no node in the path. The snapshot goes in `fullRackSnapshot()` as `tiles`. Not built: wet + dry stem export (carried from the effects), magnet, throat, place. Source log: `docs/source-use/tiles.md`.
