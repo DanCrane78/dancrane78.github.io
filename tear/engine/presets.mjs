@@ -4,7 +4,7 @@ const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(
 // family: base params, and how far each may wander (fraction of range, in octaves for cutoff).
 const FAMILIES = [
   { id: 'squelch', words: ['wet', 'rubber', 'frog', 'drip', 'gulp', 'slick', 'lick', 'bubble'], base: { filter: 'ladder', wave: 0.05, cutoff: 260, res: 0.78, env: 0.8, decay: 150, drive: 0.4, slide: 80, accent: 0.9, sub: 0.35 }, tags: ['squelch', 'wet'] },
-  { id: 'sub', words: ['floor', 'cellar', 'well', 'hum', 'tide', 'press', 'deep', 'slab'], base: { filter: 'ladder', wave: 0.0, cutoff: 150, res: 0.15, env: 0.25, decay: 300, drive: 0.05, slide: 40, accent: 0.4, sub: 1.0, osc: 0.3 }, tags: ['sub', 'clean'] },
+  { id: 'sub', words: ['floor', 'cellar', 'well', 'hum', 'tide', 'press', 'deep', 'slab'], base: { filter: 'ladder', wave: 0.0, cutoff: 700, res: 0.15, env: 0.25, decay: 300, drive: 0.05, slide: 40, accent: 0.4, sub: 0.7, osc: 0.85 }, tags: ['sub', 'clean'] },
   { id: 'slide', words: ['glide', 'drag', 'smear', 'slope', 'skid', 'ramp', 'creep', 'lean'], base: { filter: 'ladder', wave: 0.2, cutoff: 340, res: 0.6, env: 0.5, decay: 240, drive: 0.3, slide: 190, accent: 0.7, sub: 0.5 }, tags: ['slide', 'legato'] },
   { id: 'accent', words: ['snap', 'bite', 'spike', 'crack', 'flick', 'stab', 'nip', 'clip'], base: { filter: 'ladder', wave: 0.1, cutoff: 200, res: 0.7, env: 0.95, decay: 100, drive: 0.5, slide: 60, accent: 1.0, sub: 0.4 }, tags: ['accent', 'punch'] },
   { id: 'vowel', words: ['mouth', 'hollow', 'breath', 'lip', 'throat', 'hum', 'sigh', 'chant'], base: { filter: 'formant', wave: 0.3, cutoff: 500, res: 0.6, env: 0.5, decay: 220, drive: 0.25, slide: 90, accent: 0.7, sub: 0.5 }, tags: ['formant', 'vowel'], n: 8 },
@@ -26,7 +26,8 @@ export function buildPresets() {
       for (const k of ['res', 'env', 'drive', 'accent', 'wave', 'sub']) { const w = WIN[k] * (k === 'sub' && f.id === 'sub' ? 0.5 : 1); p[k] = Math.min(RANGES[k][1], Math.max(RANGES[k][0], (p[k] ?? 0.3) + slot(k) * w)); }
       p.cutoff = Math.min(RANGES.cutoff[1], Math.max(RANGES.cutoff[0], p.cutoff * 2 ** (slot('cutoff') * 3.4)));
       p.decay = Math.min(RANGES.decay[1], Math.max(RANGES.decay[0], p.decay * 2 ** (slot('decay') * 2.6))); p.slide = Math.max(0, Math.min(400, p.slide * 2 ** (slot('slide') * 3)));
-      if (f.id === 'sub') { p.osc = Math.min(1, Math.max(0.05, 0.05 + ((i * 5 + 9) % 16 + r()) / 16 * 0.95)); p.wave = Math.min(1, ((i * 5 + 1) % 16) / 15); p.res = Math.min(0.85, ((i * 3 + 2) % 16) / 15 * 0.85); }
+      if (f.id === 'sub') { p.osc = Math.min(1, Math.max(0.05, 0.05 + ((i * 5 + 9) % 16 + r()) / 16 * 0.95)); p.wave = Math.min(1, ((i * 5 + 1) % 16) / 15); p.res = Math.min(0.85, ((i * 3 + 2) % 16) / 15 * 0.85); p.osc = Math.max(p.osc, 0.85); p.cutoff = Math.max(p.cutoff, 700); p.sub = Math.min(p.sub, 0.7); } // phone speakers roll off under ~160 hz: the sub family keeps a filtered oscillator above the sub sine so it is audible there, not only felt.
+
     }
     if (f.id === 'robot') { p.filter = ['formant', 'comb', 'ladder', 'formant'][i % 4]; if (i) { p.res = Math.min(0.96, Math.max(0.6, p.res + 0.1)); p.env = Math.max(0.6, p.env); p.drive = Math.max(0.45, p.drive); } }
     if (p.osc == null) p.osc = 1; p.pw = f.base.pw ?? 0.5; p.vowel = r();
