@@ -76,3 +76,6 @@ test('axe shared effects rack with tiles on, depth open (enforced)', async ({ pa
 test('axe shared effects rack with magnet on, depth open (enforced)', async ({ page }) => {
   await page.goto('/forest/'); await page.getByTestId('rack-summary').click(); await page.getByTestId('magnet-toggle').click(); await page.getByTestId('magnet-depth').locator('summary').click(); const r = await new AxeBuilder({ page }).analyze(); const bad = r.violations.filter((v) => ['critical', 'serious'].includes(v.impact)); expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 80)).join(' | ')}`)).toEqual([]);
 });
+test('axe shared effects rack with throat on, depth open (enforced)', async ({ page }) => {
+  await page.goto('/forest/'); await page.getByTestId('rack-summary').click(); await page.getByTestId('throat-toggle').click(); await page.getByTestId('throat-depth').locator('summary').click(); const r = await new AxeBuilder({ page }).analyze(); const bad = r.violations.filter((v) => ['critical', 'serious'].includes(v.impact)); expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 80)).join(' | ')}`)).toEqual([]);
+});
