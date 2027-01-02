@@ -4,10 +4,10 @@
 // what differs: the ring drawing, the physical-model voice, and timber's own sound controls (material, exciter, pos, bright, damp, pressure, attack).
 import { mountExportSheet } from '../shared/inkseam/export-sheet.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { SCALES, NOTE_NAMES, padToMidi } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '../shared/inkseam/controls.mjs';
-import { presetDropdown } from '../shared/inkseam/dropdown.mjs'; import { makePlayable } from '../shared/inkseam/drawing-play.mjs';
+import { mountMidiIn } from '../shared/inkseam/midi-in.mjs'; import { presetDropdown } from '../shared/inkseam/dropdown.mjs'; import { makePlayable } from '../shared/inkseam/drawing-play.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
 import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
-import { renderNotes, DEFAULTS, EXCITERS, MATERIALS, materialName } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { logDrawing, exciterHint, stringY } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
+import { renderNotes, DEFAULTS, EXCITERS, MATERIALS, materialName } from './engine/dsp.mjs'; import { PRESETS } from './engine/presets.mjs'; import { logDrawing, exciterHint, stringY, ringAt } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
 
 export const TIMBER_LABEL = 'working, unchecked'; const q = new URLSearchParams(location.search);
 const shell = mountShell(document.getElementById('root'), { instrument: 'timber', inverse: false });
@@ -21,7 +21,7 @@ const bpm = () => beat.model.s.bpm || 120; const key = () => beat.model.s.key ||
 const ensureEngine = () => (enginePromise ||= createEngine(ctx).then((e) => { engine = e; e.params(params); return e; }).catch((err) => { errLine.textContent = STATES.error('the sound engine', 'this browser may not support audio worklets.').text; throw err; }));
 
 // ---- 02 play: the ring drawing, exciter, material, pads
-const canvas = el('canvas', { width: 1200, height: 320, role: 'img', 'aria-label': 'a split log end drawn in ink that follows the sound', 'data-testid': 'timber-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/320;display:block;border:1px solid currentColor' });
+const canvas = el('canvas', { width: 1200, height: 320, role: 'img', 'aria-label': 'a split log end drawn in ink that follows the sound. tap a ring to pluck it', 'data-testid': 'timber-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/320;display:block;border:1px solid currentColor' });
 const errLine = el('p', { class: 'ik-err', role: 'alert', style: 'min-height:0;margin:0' }), working = el('p', { 'data-testid': 'working-label', style: 'margin:0;font-size:0.85em', text: `split wood. ${TIMBER_LABEL}.` });
 const rootSel = sel('scale root', NOTE_NAMES, 'root'), scaleSel = sel('scale', ['minor', 'major', 'minor pentatonic', 'major pentatonic', 'dorian'], 'scale');
 const freeBtn = H(el('button', { type: 'button', 'aria-pressed': 'true', 'data-testid': 'free', text: 'in key.' }), 'on: every pad is in the key. press again to play any semitone');
@@ -41,7 +41,7 @@ function syncUi() { exBtns.forEach(([x, b]) => b.setAttribute('aria-pressed', St
 
 // ---- playing + recording. a string sounds while its pad is held; a pluck rings on after release.
 const beatNow = () => { const s = beat.position(); return s != null ? (s - beat.model.s.trim.start) * bpm() / 60 : ctx.currentTime * bpm() / 60; };
-const held = new Set(), open = new Map(), vib = new Map(); // vib: pad -> { t0, held }
+const midiHeld = new Set(), held = new Set(), open = new Map(), vib = new Map(); // vib: pad -> { t0, held }
 function padDown(i) { ensureEngine().then((e) => { if (held.has(i)) return; held.add(i); pads[i].setAttribute('aria-pressed', 'true'); e.on(midiFor(i), { velocity: 100 }); vib.set(i, { t0: performance.now(), held: true }); if (rec.state) open.set(i, { start: beatNow(), note: midiFor(i) }); draw(); }); }
 function padUp(i) { if (!held.has(i)) return; held.delete(i); pads[i].setAttribute('aria-pressed', 'false'); engine?.off(midiFor(i)); const v = vib.get(i); if (v) { v.held = false; v.tOff = performance.now(); } const o = open.get(i);
   if (o) { open.delete(i); if (rec.state) rec.note(o.start, { note: o.note, beats: Math.max(0.05, beatNow() - o.start), velocity: 100 }); } }
@@ -93,15 +93,16 @@ async function hear(i) { const x = buildExport(i); if (!x) return; await ctx.res
 
 // ---- the drawing. geometry is cached per seed+material+damp+size bucket; only the sounding strings and the heart move. ink on paper, brick only for what sounds.
 const cache = new Map(); const geom = () => { const d = logDrawing({ seed, material: params.material, damp: params.damp, detail: innerWidth < 700 ? 0.7 : 1 }); const k = d.key; if (!cache.has(k)) { if (cache.size > 40) cache.clear(); cache.set(k, d); } return cache.get(k); };
-const reduce = matchMedia('(prefers-reduced-motion: reduce)'); let dirty = true;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)'); let dirty = true, wasSounding = false;
 function stroke(g, s, col, alphaMul = 1) { const n = s.pts.length; if (n < 2) return; g.strokeStyle = col; for (let i = 1; i < n; i++) { const u = i / (n - 1), tp = s.kind === 'heart' ? 1 : Math.max(0.25, Math.sin(Math.PI * u) ** 0.5); g.globalAlpha = s.a * alphaMul * (s.fade ? Math.sin(Math.PI * u) : 1); g.lineWidth = s.w * tp; g.beginPath(); g.moveTo(s.pts[i - 1][0], s.pts[i - 1][1]); g.lineTo(s.pts[i][0], s.pts[i][1]); g.stroke(); } if (s.closed) { g.beginPath(); g.moveTo(s.pts[n - 1][0], s.pts[n - 1][1]); g.lineTo(s.pts[0][0], s.pts[0][1]); g.stroke(); } }
-function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]) => v.held || performance.now() - (v.tOff || 0) < (params.exciter === 'pluck' ? 1800 : 400)); if (!force && !sounding.length && !dirty) return; dirty = false;
+function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]) => v.held || performance.now() - (v.tOff || 0) < (params.exciter === 'pluck' ? 1800 : 400)); if (wasSounding && !sounding.length) dirty = true; wasSounding = sounding.length > 0; /* one last clean frame so the drawing settles to stillness */ if (!force && !sounding.length && !dirty) return; dirty = false;
   const g = canvas.getContext('2d'), W = canvas.width, Hh = canvas.height, cs = getComputedStyle(shell.root), ink = cs.getPropertyValue('--ink').trim() || '#231a15', paper = cs.getPropertyValue('--paper').trim() || '#e8e2d8', brick = cs.getPropertyValue('--brick').trim() || '#8a5240', d = geom(), now = performance.now();
   g.clearRect(0, 0, W, Hh); g.fillStyle = paper; g.fillRect(0, 0, W, Hh); g.lineCap = 'round'; g.lineJoin = 'round';
   // strings first, so the log is drawn over them. a string is brick only while its pad sounds.
   d.strings.forEach((s, i) => { const v = vib.get(i); const live = v && (v.held || now - (v.tOff || 0) < (params.exciter === 'pluck' ? 1800 : 400)); const amp = live ? (reduce.matches ? 0 : (params.exciter === 'pluck' ? 5 * Math.exp(-(now - v.t0) / (900 * params.damp)) : v.held ? 3 : 3 * Math.exp(-(now - v.tOff) / 120))) : 0;
     g.strokeStyle = live ? brick : ink; g.globalAlpha = live ? 0.9 : 0.22 + 0.06 * (i % 3); g.lineWidth = live ? 1.1 : 0.6; g.beginPath(); for (let x = s.x0; x <= s.x1; x += 24) { const y = stringY(s, x, amp, now / 22); x === s.x0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); });
-  for (const s of d.strokes) stroke(g, s, ink, s.kind === 'hint' ? 1 : 1); for (const s of exciterHint(params.exciter, d, params.pressure)) stroke(g, s, ink);
+  const liveAmp = (pad) => { const v = vib.get(pad); if (!v || !(v.held || now - (v.tOff || 0) < (params.exciter === 'pluck' ? 1800 : 400))) return 0; return reduce.matches ? 0 : (params.exciter === 'pluck' ? Math.exp(-(now - v.t0) / (700 * params.damp)) : v.held ? 0.5 : 0.5 * Math.exp(-(now - v.tOff) / 120)); };
+  for (const s of d.strokes) { const a = s.kind === 'ring' ? liveAmp(d.ringPad[s.ring]) : 0; if (a > 0.02) { const wob = { ...s, pts: s.pts.map(([x, y], k) => [x + 2.2 * a * Math.sin(now / 40 + k * 0.7), y + 2.2 * a * Math.cos(now / 47 + k * 0.6)]), a: Math.min(1, s.a + 0.4) }; stroke(g, wob, brick); } else stroke(g, s, ink); } for (const s of exciterHint(params.exciter, d, params.pressure)) stroke(g, s, ink);
   // strike ripples: each strike sends two thin rings outward from the heart through the rings, fading by age (time only, no random). brick only while it rings. still under reduced motion.
   for (const [, v] of sounding) { const age = (now - v.t0) / 1000; if (!(age >= 0 && age < 1.6)) continue; for (let k = 0; k < 2; k++) { const a2 = age - k * 0.22; if (a2 <= 0) continue; const rr = d.R * (0.08 + 0.95 * (1 - Math.exp(-a2 * 1.8)) * (reduce.matches ? 0.5 : 1)); g.globalAlpha = Math.max(0, 0.7 * (1 - a2 / 1.4)); g.strokeStyle = brick; g.lineWidth = 0.8; g.beginPath(); g.arc(d.heart[0], d.heart[1], rr, 0, 6.2832); g.stroke(); } }
   const any = sounding.length > 0; if (any) { g.globalAlpha = 0.9; g.fillStyle = brick; g.beginPath(); const hx = d.heart[0], hy = d.heart[1]; for (let k = 0; k < 7; k++) { const t = k / 7 * 6.2832, rr = 4.5 + 1.4 * Math.sin(k * 2.1); const x = hx + rr * Math.cos(t), y = hy + rr * Math.sin(t); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); }
@@ -111,8 +112,15 @@ const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset'
 
 // the drawing is playable the shared way (drawing-play.mjs): touch a string to strike it, drag across the grain to bend the material, up and down to press harder. the sliders stay underneath.
 { const pressIn = sliders.find((x) => x[0] === 'pressure')[3]; makePlayable(canvas, matIn, pressIn, { name: 'split wood rings' }); let dragPad = -1;
-  const padAt = (e) => { const r = canvas.getBoundingClientRect(); return Math.max(0, Math.min(pads.length - 1, Math.floor((e.clientX - r.left) / r.width * pads.length))); };
-  canvas.addEventListener('pointerdown', (e) => { dragPad = padAt(e); padDown(dragPad); }); for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { if (dragPad >= 0) { padUp(dragPad); dragPad = -1; } }); }
+  // tap a ring to pluck it: the nearest ring picks the string (outer low, inner high). drag to another ring and it moves on; across and up also bend material and pressure (makePlayable).
+  const padAt = (e) => { const r = canvas.getBoundingClientRect(); return ringAt(geom(), (e.clientX - r.left) / r.width * canvas.width, (e.clientY - r.top) / r.height * canvas.height).pad; };
+  canvas.addEventListener('pointerdown', (e) => { dragPad = padAt(e); padDown(dragPad); });
+  canvas.addEventListener('pointermove', (e) => { if (dragPad < 0 || !(e.buttons || e.pointerType === 'touch')) return; const n = padAt(e); if (n !== dragPad) { padUp(dragPad); dragPad = n; padDown(n); } });
+  for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { if (dragPad >= 0) { padUp(dragPad); dragPad = -1; } }); }
+// midi in (shared): notes play the strings at their own pitch, channel pressure sets pressure, pitch bend morphs the material a little and springs back.
+{ const base = () => +matIn.value; let m0 = null; const midiMsg = el('p', { 'data-testid': 'midi-msg', style: 'margin:0;font-size:0.85em' }); shell.sections.play.append(midiMsg);
+  window.__timberMidi = mountMidiIn({ say: (s) => { midiMsg.textContent = s; }, noteOn: (n, v) => ensureEngine().then((e) => { e.on(n, { velocity: v }); midiHeld.add(n); }), noteOff: (n) => { engine?.off(n); midiHeld.delete(n); },
+    pressure: (p) => { params.pressure = p; apply(); }, bend: (b) => { if (m0 === null) m0 = base(); params.material = Math.min(7, Math.max(0, m0 + b * 1.5)); apply(); syncUi(); if (Math.abs(b) < 0.02) m0 = null; } }); }
 fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
 window.__timber = { sheet, shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, MATERIALS, draw, geom };
 

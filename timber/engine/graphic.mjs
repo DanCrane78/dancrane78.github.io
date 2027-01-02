@@ -23,9 +23,9 @@ export function logDrawing({ seed = 1, material = 0, damp = 1, W = 1200, H = 320
   const bark2 = r() * 6.28; S('bark', arc(cx, cy, R * 1.02, barkFn, bark2, bark2 + 1.5, 0.05), 0.9, 0.5); // second line only where the bark thickens
   // rings: up to 11 are generated, count crossfades in by weight so a morph never pops
   const heart = [cx + Math.cos(dir) * R * 0.09, cy + Math.sin(dir) * R * 0.09]; let sAcc = 0; const sizes = []; for (let i = 0; i < 11; i++) { sAcc += 1 + (r() - 0.5) * 2 * L.uneven; sizes.push(sAcc); }
-  const gapScale = 0.7 + 0.3 * clamp(damp, 0.3, 3); const ringWeights = [];
+  const ringGeo = []; const gapScale = 0.7 + 0.3 * clamp(damp, 0.3, 3); const ringWeights = [];
   for (let i = 0; i < 11; i++) { const wgt = clamp(L.rings - i, 0, 1); ringWeights.push(wgt); if (wgt <= 0) continue; const s = 0.14 + 0.78 * sizes[i] / sAcc, drift = 0.09 * R * (1 - s) * (0.3 + r() * 0.7), rc = [cx + Math.cos(dir) * drift, cy + Math.sin(dir) * drift], fn = blob(0.02 + r() * 0.02, ph());
-    const broken = i === 2 || i === 5 || r() < 0.25; const gaps = []; if (broken) { const n = 1 + (r() < 0.4 ? 1 : 0); for (let g = 0; g < n; g++) gaps.push([r() * 6.28, (0.22 + r() * 0.4) * gapScale]); }
+    ringGeo[i] = { c: rc, r: R * s }; const broken = i === 2 || i === 5 || r() < 0.25; const gaps = []; if (broken) { const n = 1 + (r() < 0.4 ? 1 : 0); for (let g = 0; g < n; g++) gaps.push([r() * 6.28, (0.22 + r() * 0.4) * gapScale]); }
     const inGap = (t) => gaps.some(([g0, gl]) => ((t - g0) % 6.2832 + 6.2832) % 6.2832 < gl); let run = []; const w = (i % 3 === 0 ? 1.3 : 0.9) * (0.7 + 0.3 * wgt), a = (0.35 + 0.5 * r()) * wgt;
     for (let t = 0; t <= 6.2832; t += 0.05) { if (inGap(t)) { if (run.length > 3) S('ring', run, w, a, { ring: i }); run = []; } else { const rr = R * s * fn(t); run.push([+(rc[0] + rr * Math.cos(t)).toFixed(2), +(rc[1] + rr * Math.sin(t)).toFixed(2)]); } } if (run.length > 3) S('ring', run, w, a, { ring: i });
     if (i === 3) { const t0 = r() * 6.28; S('ring', arc(rc[0], rc[1], R * s * 0.965, fn, t0, t0 + 2.4, 0.05), 0.7, 0.4 * wgt, { ring: i, split: true }); } }  // one ring splits
@@ -38,10 +38,18 @@ export function logDrawing({ seed = 1, material = 0, damp = 1, W = 1200, H = 320
   const sag = ys.map(() => (r() - 0.5) * 5), strings = ys.map((y, i) => ({ y, sag: sag[i], x0: 30, x1: W - 30 }));
   // grain (drawn last so the size bucket can never shift the composition): long sparse curves following the ring flow, fading out. fewer on a small screen, composition unchanged
   const ng = Math.round(L.grain * clamp(detail, 0.6, 1)); for (let g = 0; g < ng; g++) { const s = 0.2 + 0.7 * r(), t0 = r() * 6.28, len = 1.0 + r() * 1.6, fn = blob(0.02, ph()); S('grain', arc(heart[0], heart[1], R * s, fn, t0, t0 + len, 0.08), 0.55, 0.28 + 0.2 * r(), { fade: true }); }
-  return { W, H, cx, cy, R, heart, strokes, strings, ringWeights, ringCount: ringWeights.filter((w) => w > 0).length, key: hash(seed, Math.round(material * 20), Math.round(damp * 10), detail < 1 ? 1 : 0) };
+  // oak rays: fine straight lines running out from the heart toward the bark, wood only (fade out as the material leaves wood). bark ticks: short cuts across the bark edge. drawn last so nothing earlier moves.
+  const rayW = clamp(1 - material, 0, 1), nRay = Math.round(9 * rayW); for (let k = 0; k < nRay; k++) { const t = r() * 6.28, a0 = R * (0.18 + 0.2 * r()), a1 = R * (0.55 + 0.35 * r()); S('ray', [0, 1, 2, 3, 4].map((u) => [+(heart[0] + Math.cos(t) * (a0 + (a1 - a0) * u / 4)).toFixed(2), +(heart[1] + Math.sin(t) * (a0 + (a1 - a0) * u / 4)).toFixed(2)]), 0.5, 0.22 * rayW, { fade: true }); }
+  for (let k = 0; k < 14; k++) { const t = r() * 6.28, rr = R * barkFn(t), len = R * (0.03 + 0.04 * r()); S('tick', [[+(cx + rr * Math.cos(t)).toFixed(2), +(cy + rr * Math.sin(t)).toFixed(2)], [+(cx + (rr - len) * Math.cos(t + 0.05)).toFixed(2), +(cy + (rr - len) * Math.sin(t + 0.05)).toFixed(2)]], 0.7, 0.5); }
+  // which string each ring plays: outer rings are low, inner rings high. ring spacing is the pitch spacing. (pad 0 = lowest = outermost.)
+  const live = ringGeo.map((g, i) => ({ g, i })).filter((o) => ringWeights[o.i] > 0).sort((a, b) => b.g.r - a.g.r), ringPad = {}; live.forEach((o, k) => { ringPad[o.i] = Math.min(7, Math.floor(k * 8 / live.length)); });
+  return { ringGeo, ringPad, W, H, cx, cy, R, heart, strokes, strings, ringWeights, ringCount: ringWeights.filter((w) => w > 0).length, key: hash(seed, Math.round(material * 20), Math.round(damp * 10), detail < 1 ? 1 : 0) };
 }
 // the exciter hint. no exciter, no mark. pluck = one string displaced (drawn live, so nothing static), bow = one long slow line at the bark edge, breath = three faint curved lines.
 export function exciterHint(exciter, d, pressure = 0.6) { if (exciter === 'bow') { const t0 = 0.4, pts = arc(d.cx, d.cy, d.R * 1.1, () => 1, t0, t0 + 1.2 + pressure * 1.2, 0.06); return [{ kind: 'hint', pts, w: 0.8 + pressure * 1.4, a: 0.45 }]; }
   if (exciter === 'breath') return [0, 1, 2].map((i) => ({ kind: 'hint', pts: Array.from({ length: 12 }, (_, k) => [d.cx + d.R * 1.25 + k * 14, d.cy - 40 + i * 40 + 10 * Math.sin(k * 0.6 + i)]), w: 0.6, a: 0.12 + pressure * 0.3 })); return []; }
 // a string's displaced shape while it sounds: amplitude follows the note's level, the phase is a function of time only (no random).
 export const stringY = (s, x, amp, phase) => s.y + s.sag * Math.sin(Math.PI * (x - s.x0) / (s.x1 - s.x0)) + amp * Math.sin(Math.PI * (x - s.x0) / (s.x1 - s.x0)) * Math.sin(phase);
+
+// which string a touch at canvas point (x,y) plucks: the ring whose line is nearest. outside the bark or in the heart it still picks the nearest ring, so a tap never falls silent.
+export function ringAt(d, x, y) { let best = -1, bd = 1e9; for (let i = 0; i < d.ringGeo.length; i++) { if (!(d.ringWeights[i] > 0)) continue; const g = d.ringGeo[i], dist = Math.abs(Math.hypot(x - g.c[0], y - g.c[1]) - g.r); if (dist < bd) { bd = dist; best = i; } } return best < 0 ? { ring: -1, pad: 0 } : { ring: best, pad: d.ringPad[best] }; }

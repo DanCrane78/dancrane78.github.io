@@ -1,5 +1,5 @@
 // written by npm run offline. do not edit by hand.
-self.SUITE = { v: 12, hash: '7e8f86bf599b6376', files: [
+self.SUITE = { v: 13, hash: '139853f6e89a2033', files: [
   '/choir/about/',
   '/choir/choir.mjs',
   '/choir/engine/audio.mjs',
@@ -109,6 +109,7 @@ self.SUITE = { v: 12, hash: '7e8f86bf599b6376', files: [
   '/shared/inkseam/hotkeys.mjs',
   '/shared/inkseam/loudness.mjs',
   '/shared/inkseam/magnet.mjs',
+  '/shared/inkseam/midi-in.mjs',
   '/shared/inkseam/own-loops-worker.js',
   '/shared/inkseam/own-loops.mjs',
   '/shared/inkseam/panels.mjs',
