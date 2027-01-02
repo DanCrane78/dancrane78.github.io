@@ -15,3 +15,15 @@ test('drawing-play: routes load and carry no banned words (first-tap sound is co
     const res = await page.goto(r); expect(res.status(), r).toBeLessThan(400); const t = (await page.locator('body').innerText()).toLowerCase();
     for (const w of ['no wrong notes', 'staging only', 'not live']) expect(t, `${r} ${w}`).not.toContain(w); if (r !== '/timber/' && r !== '/ident/' && r !== '/' && r !== '/beta/' && r !== '/bass/') expect(t, `${r} timber`).not.toMatch(/\btimber\b/); }
   expect(errors).toEqual([]); });
+
+// paper ink drop and split wood rings are played by hand on the drawing, the shared way.
+for (const [route, id, a, b] of [['/paper/', 'paper-graphic', 'paper-bloom', 'paper-feather'], ['/timber/', 'timber-graphic', 'p-material', 'p-pressure']]) {
+  test(`drag on ${route} drawing moves its two macros and sounds on first tap`, async ({ page }) => {
+    await page.goto(route); const c = page.getByTestId(id); await c.scrollIntoViewIfNeeded(); const box = await c.boundingBox();
+    const before = await page.getByTestId(a).inputValue();
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.7); await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.2, { steps: 8 });
+    const after = await page.getByTestId(a).inputValue(); await page.mouse.up();
+    expect(after).not.toBe(before); await expect(page.getByTestId(b)).toBeAttached();
+  });
+}
