@@ -1,5 +1,5 @@
 // written by npm run offline. do not edit by hand.
-self.SUITE = { v: 13, hash: '139853f6e89a2033', files: [
+self.SUITE = { v: 19, hash: '5c5cf6bf0f92822a', files: [
   '/choir/about/',
   '/choir/choir.mjs',
   '/choir/engine/audio.mjs',
@@ -52,6 +52,7 @@ self.SUITE = { v: 13, hash: '139853f6e89a2033', files: [
   '/patchwork/engine/render-worker.js',
   '/patchwork/engine/render.mjs',
   '/patchwork/engine/session.mjs',
+  '/patchwork/engine/song.mjs',
   '/patchwork/engine/worklet.js',
   '/patchwork/favicon.svg',
   '/patchwork/icons/apple-180.png',
@@ -61,10 +62,12 @@ self.SUITE = { v: 13, hash: '139853f6e89a2033', files: [
   '/patchwork/',
   '/patchwork/install.mjs',
   '/patchwork/manifest.webmanifest',
+  '/patchwork/mix-ui.mjs',
   '/patchwork/patchwork.mjs',
   '/patchwork/quilt-ui.mjs',
   '/patchwork/seq-ui.mjs',
   '/patchwork/sheet-ui.mjs',
+  '/patchwork/song-ui.mjs',
   '/scissors/engine/audio.mjs',
   '/scissors/engine/chop.mjs',
   '/scissors/engine/graphic.mjs',
@@ -109,6 +112,8 @@ self.SUITE = { v: 13, hash: '139853f6e89a2033', files: [
   '/shared/inkseam/hotkeys.mjs',
   '/shared/inkseam/loudness.mjs',
   '/shared/inkseam/magnet.mjs',
+  '/shared/inkseam/master-worklet.js',
+  '/shared/inkseam/master.mjs',
   '/shared/inkseam/midi-in.mjs',
   '/shared/inkseam/own-loops-worker.js',
   '/shared/inkseam/own-loops.mjs',

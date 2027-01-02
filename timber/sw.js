@@ -1,2 +1,2 @@
-// offline, suite version 13. the whole suite shares one store: see shared/inkseam/suite-sw.js. written by npm run offline. do not edit by hand.
+// offline, suite version 19. the whole suite shares one store: see shared/inkseam/suite-sw.js. written by npm run offline. do not edit by hand.
 importScripts('/shared/inkseam/suite-sw.js');
