@@ -8,6 +8,7 @@ export const HOTKEYS = [
   { id: 'preset-next', keys: 'arrowright', help: 'next preset' },
   { id: 'preset-prev', keys: 'arrowleft', help: 'previous preset' },
   { id: 'export', keys: 'mod+e', help: 'open the export sheet' },
+  { id: 'shift', keys: 'x', help: 'switch shift. on or off' },
   { id: 'help', keys: '?', help: 'show these keys' },
 ];
 export const isMac = (nav = globalThis.navigator) => /mac|iphone|ipad/i.test(nav?.platform || nav?.userAgent || '');

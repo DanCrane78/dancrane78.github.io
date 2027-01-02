@@ -2,7 +2,7 @@
 // numbered ruled sections, help line, and the dock with the sticky record bar. instruments only fill the section bodies.
 // allowed differences: tear passes { inverse: true } for the ink ground. nothing else changes.
 import { HOTKEYS, dropdown, match, attachHelp, isMac } from './hotkeys.mjs';
-import { ariaLabel } from './platform.mjs';
+import { ariaLabel } from './platform.mjs'; import { mountRack, RACK_STYLE } from './rack.mjs';
 export const SHELL_CONTRACT = { sections: ['beat.', 'play.', 'record.', 'presets.', 'export.'], breakpoints: { phone: 600, tablet: 1024 }, dock: { stickyOnPhone: true, stickyEverywhere: true, labels: ['record.'] }, bars: [1, 2, 4] };
 // staging labels only: names for thread/steps/turbulence/hide are awaiting dan and are deliberately not listed.
 export const INSTRUMENTS = [
@@ -48,7 +48,7 @@ export const STYLE = `
 @media (prefers-reduced-motion:no-preference){.ik-shell button{transition:background-color 80ms linear,color 80ms linear}}
 .ik-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 `;
-export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE; doc.head.appendChild(s); } }
+export function ensureStyle(doc = document) { if (!doc.getElementById('ik-style')) { const s = doc.createElement('style'); s.id = 'ik-style'; s.textContent = STYLE + RACK_STYLE; doc.head.appendChild(s); } }
 export function el(tag, attrs = {}, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v === false || v == null) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...kids); return e; }
 
 // mountShell(root, { instrument, inverse, home, instruments, mac, onHelp }) -> shell api. never call twice on one root.
@@ -73,7 +73,7 @@ export function mountShell(root, opts = {}) {
   const undo = helped(el('button', { type: 'button', 'data-testid': 'undo', text: 'undo.' }), HOTKEYS.find((h) => h.id === 'undo').help);
   const redo = helped(el('button', { type: 'button', 'data-testid': 'redo', text: 'redo.' }), HOTKEYS.find((h) => h.id === 'redo').help);
   const dock = el('div', { class: 'ik-dock', role: 'toolbar', 'aria-label': 'record dock', 'data-testid': 'dock' }, help, rec, bars, undo, redo);
-  shell.append(head, main, dock); root.append(shell);
+  const rack = mountRack({ doc, help: helped }); shell.append(head, main, rack.el, dock); root.append(shell); // effects rack: one mount for every instrument. shift. hotkey is handled below.
 
   const setBars = (b) => { take = b; barBtns.forEach((x) => x.setAttribute('aria-checked', String(+x.dataset.bars === b))); emit('bars', b); };
   barBtns.forEach((x) => x.addEventListener('click', () => setBars(+x.dataset.bars)));
@@ -86,9 +86,9 @@ export function mountShell(root, opts = {}) {
     keysBtn.setAttribute('aria-expanded', String(!!list)); };
   keysBtn.addEventListener('click', () => toggleKeys());
   const onKey = (e) => { if (e.target?.closest?.('input,textarea,select,[contenteditable]')) return; for (const h of HOTKEYS) if (match(e, h.keys)) { e.preventDefault();
-    if (h.id === 'help') toggleKeys(); else if (h.id === 'record') doRecord(); else if (h.id === 'undo') emit('undo'); else if (h.id === 'redo') emit('redo'); emit('hotkey', h.id); return; } };
+    if (h.id === 'help') toggleKeys(); else if (h.id === 'record') doRecord(); else if (h.id === 'undo') emit('undo'); else if (h.id === 'redo') emit('redo'); else if (h.id === 'shift') rack.toggle(); emit('hotkey', h.id); return; } };
   doc.addEventListener('keydown', onKey);
   const view = doc.defaultView; const mq = () => { shell.dataset.layout = layoutFor(view.innerWidth); }; mq(); view.addEventListener('resize', mq);
-  return { root: shell, sections, dock, record: rec, help: { show: showHelp, hide: hideHelp, attach: helped }, on, emit, setRecordState, setBars, get bars() { return take; },
+  return { root: shell, sections, dock, record: rec, help: { show: showHelp, hide: hideHelp, attach: helped }, rack, on, emit, setRecordState, setBars, get bars() { return take; },
     get layout() { return shell.dataset.layout; }, destroy() { doc.removeEventListener('keydown', onKey); view.removeEventListener('resize', mq); shell.remove(); } };
 }

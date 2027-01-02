@@ -18,7 +18,9 @@ export function validateSession(s) {
   }
   return errs;
 }
-export const serialise = (s) => JSON.stringify(s, null, 1);
+// modules that own extra session state (the effects rack) register a getter here; serialise adds it unless the caller set the field.
+export const sessionExtras = {};
+export const serialise = (s) => { const x = {}; for (const [k, f] of Object.entries(sessionExtras)) if (s[k] === undefined) x[k] = f(); return JSON.stringify({ ...s, ...x }, null, 1); };
 export function parse(text) { const s = JSON.parse(text); const e = validateSession(s); if (e.length) throw new Error('invalid session: ' + e.join(', ')); return s; }
 // never a silent overwrite: callers get a fresh unique name when the target exists.
 export function uniqueName(name, existing) { if (!existing.includes(name)) return name; let i = 2; while (existing.includes(`${name} ${i}`)) i++; return `${name} ${i}`; }

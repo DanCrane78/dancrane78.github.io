@@ -8,7 +8,7 @@
 //   low-end guard: a linkwitz-riley 4th-order split at the guard hz. only the band above it goes through the shifter; the band below is delayed by the same latency and
 //   passes unshifted, so kick and sub do not smear. the split is 24 db per octave, so a 60 hz sub leaves a shifted ghost well under -25 db at the default 150 hz guard.
 // no proprietary schematic, code or panel art is used. source-use log: docs/source-use/shift.md.
-import { defaultPanelState, setSlot, routeFor } from './panels.mjs';
+import { defaultPanelState, setSlot, routeFor } from './panels.mjs'; import { sessionExtras } from './session.mjs'; import { lossHooks } from './export.mjs';
 
 export const SHIFT_RANGE = { hz: [-400, 400], mix: [0, 1], guard: [40, 400] };
 export const SHIFT_DEFAULTS = { hz: 50, mix: 1, guard: 150 };
@@ -93,3 +93,7 @@ export function parseShiftPreset(text) { const p = JSON.parse(text); if (!p || t
 export function shiftDrawing({ hz, mix, guard, on }, seed = 3) { let s = seed >>> 0; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const f0 = 110, lines = []; for (let k = 1; k <= 24; k++) { const f = f0 * k * (1 + (rnd() - 0.5) * 0.004); lines.push({ f, shifted: f > guard ? f + hz : f, weight: 1 / Math.sqrt(k), moved: f > guard }); }
   return { lines, guard, mix, on, span: 3200 }; }
+
+// session + export: the effects state travels with every saved session. stem export (wet + dry) is not in the shared export layer yet, so the wav stays the dry render and the manifest says so.
+sessionExtras.effects = rackSnapshot;
+lossHooks.push(() => (slot().bypass ? [] : ['shift. is on: the exported wav is the dry render. the effect settings are saved in the session so the take can be re-shifted']));
