@@ -9,7 +9,9 @@ export class Recorder {
   // finish: notes are clipped to the take length, so the take is exactly `bars` bars long.
   stop({ grid = 0 } = {}) { const s = this.state; if (!s) return null; const len = s.bars * this.bpb;
     const notes = s.notes.map((n) => ({ ...n, startBeat: grid ? quantise(n.startBeat, grid) % len : n.startBeat, beats: Math.min(n.beats, len - n.startBeat) }));
-    const take = { bars: s.bars, notes }; this.takes.push(take); this.state = null; this.undone = []; return take; }
+    const take = { bars: s.bars, notes }; this.state = null; return this.add(take); }
+  // every finished take comes through here. stamp(take), when set, notes the sound it was played with (the export sheet uses it).
+  add(take) { this.stamp?.(take); this.takes.push(take); this.undone = []; return take; }
   overdub(i, notes) { const t = this.takes[i]; t.notes = [...t.notes, ...notes]; return t; }
   undo() { const t = this.takes.pop(); if (t) this.undone.push(t); return t || null; }
   redo() { const t = this.undone.pop(); if (t) this.takes.push(t); return t || null; }

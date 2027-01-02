@@ -1,6 +1,7 @@
 // shared platform bits (PAR-12): pwa registration, credits, error/empty states, aria. no proprietary art or code is listed as a source.
 export const CREDITS = [
   { item: 'all instrument dsp and presets', source: 'original, written for inkseam', licence: 'own' },
+  { item: 'aaf export, standard definitions', source: 'pyaaf2, copyright (c) 2017 mark reid. notice in docs/source-use/export-sheet.md', licence: 'mit' },
   // per rare item: append { item, source, licence, clean-room: true, log: 'docs/source-use/<item>.md' }
 ];
 export const STATES = {

@@ -91,5 +91,5 @@ export function mountBeatStrip(body, opts = {}) {
   // shared hotkeys: the shell emits, the strip answers the same way in every instrument.
   const offKeys = opts.shell ? opts.shell.on('hotkey', (id) => { if (id === 'play') (playing ? stop() : start()); else if (id === 'loop') model.setLoop(!model.s.loop); }) : () => {};
   render(model.s);
-  return { model, load, play: start, stop, get playing() { return playing; }, position, destroy() { stop(); off(); offKeys(); body.replaceChildren(); } };
+  return { model, load, play: start, stop, get playing() { return playing; }, get buffer() { return model.s.status === 'ready' ? buffer : null; }, position, destroy() { stop(); off(); offKeys(); body.replaceChildren(); } };
 }

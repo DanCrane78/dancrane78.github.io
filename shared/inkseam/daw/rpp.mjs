@@ -1,0 +1,10 @@
+// reaper project text, written from the published, documented chunk layout. media paths are relative to the project file.
+import { guid, num } from './bytes.mjs'; import { cleanNotes, PPQ } from './midi.mjs';
+const q = (s) => `"${String(s).replace(/"/g, "'").replace(/[\r\n]+/g, ' ')}"`, hex = (n) => n.toString(16).padStart(2, '0');
+export function rpp(m) { const len = num(m.totalBeats * 60 / m.bpm), L = [], id = (s) => guid(`${m.title}/${s}`);
+  L.push('<REAPER_PROJECT 0.1 "6.0/inkseam" 0', '  RIPPLE 0', '  AUTOXFADE 1', '  CURSOR 0', '  ZOOM 40 0 0', '  LOOP 1', `  SELECTION 0 ${len}`, `  TEMPO ${num(m.bpm, 6)} ${m.timeSig[0]} ${m.timeSig[1]}`, `  SAMPLERATE ${m.sr} 1 0`, '  PLAYRATE 1 0 0.25 4', `  MARKER 1 0 ${q(`${m.title}, ${m.keyText}, ${num(m.bpm, 2)} bpm`)} 0`);
+  const track = (key, name, item) => { const g = id(key); L.push(`  <TRACK ${g}`, `    NAME ${q(name)}`, '    VOLPAN 1 0 -1 -1 1', '    MUTESOLO 0 0 0', '    NCHAN 2', `    TRACKID ${g}`, '    MAINSEND 1 0', '    <ITEM', '      POSITION 0', '      SNAPOFFS 0', `      LENGTH ${len}`, '      LOOP 0', '      ALLTAKES 0', '      FADEIN 0 0 0 0 0 0 0', '      FADEOUT 0 0 0 0 0 0 0', '      MUTE 0 0', `      IGUID ${id(key + '/item')}`, `      NAME ${q(name)}`, '      VOLPAN 1 0 1 -1', '      SOFFS 0', '      PLAYRATE 1 1 0 -1 0 0.0025', '      CHANMODE 0', `      GUID ${id(key + '/take')}`, ...item, '    >', '  >'); };
+  for (const t of m.audio) track(`a/${t.path}`, t.name, ['      <SOURCE WAVE', `        FILE ${q(t.path)}`, '      >']);
+  for (const t of m.midi) { const ev = []; for (const n of cleanNotes(t.notes, m.totalBeats)) ev.push([n.start, 1, n.note, n.velocity], [n.end, 0, n.note, 0]); ev.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]); const ch = t.drums ? 9 : 0; let at = 0; const rows = ev.map(([k, on, note, v]) => { const d = k - at; at = k; return `        E ${d} ${hex((on ? 0x90 : 0x80) | ch)} ${hex(note)} ${hex(v)}`; });
+    track(`m/${t.name}`, `${t.name} midi`, ['      <SOURCE MIDI', `        HASDATA 1 ${PPQ} QN`, ...rows, `        E ${Math.round(m.totalBeats * PPQ) - at} b0 7b 00`, '      >']); }
+  L.push('>', ''); return L.join('\n'); }

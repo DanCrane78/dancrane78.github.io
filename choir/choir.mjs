@@ -2,7 +2,7 @@
 // shell + dock + record button + hotkeys + help (shell.mjs, hotkeys.mjs), beat strip (beat-strip.mjs), no wrong notes (scale.mjs), takes + undo (recording.mjs),
 // preset file/search/ab/step (presets.mjs), export (export.mjs), session (session.mjs), pwa/credits (platform.mjs), panel slots (panels.mjs).
 // choir's own: the formant voice (engine/), the arches drawing (engine/graphic.mjs), its sound controls, and (next slice) sample lazy-loading.
-import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
+import { mountExportSheet } from '../shared/inkseam/export-sheet.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
 import { NOTE_NAMES, padToMidi } from '../shared/inkseam/scale.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs';
 import { presetDropdown } from '../shared/inkseam/dropdown.mjs';
 import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
@@ -91,7 +91,7 @@ query.addEventListener('input', fillList); list.addEventListener('change', () =>
 bNext.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx, 1))); bPrev.addEventListener('click', () => loadPreset(step(PRESETS.length, presetIdx, -1)));
 bSur.addEventListener('click', () => loadPreset(PRESETS.indexOf(surprise(PRESETS)))); bAb.addEventListener('click', () => { const p = ab.toggle(); loadPreset(PRESETS.indexOf(p), false); });
 bSave.addEventListener('click', () => download(new Blob([serialisePreset({ ...PRESETS[presetIdx], params })], { type: 'application/json' }), `${PRESETS[presetIdx].name.replace(/ /g, '-')}.inkseam-preset.json`));
-shell.on('hotkey', (id) => { if (id === 'preset-next') loadPreset(presetIdx + 1); else if (id === 'preset-prev') loadPreset(presetIdx - 1); else if (id === 'export') wavBtn.focus(); });
+shell.on('hotkey', (id) => { if (id === 'preset-next') loadPreset(presetIdx + 1); else if (id === 'preset-prev') loadPreset(presetIdx - 1); });
 shell.sections.presets.append(row(lab('voice', srcSel), overBtn, ownIn), srcMsg);
 const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 fillList(); loadPreset(0);
@@ -108,9 +108,10 @@ const exMsg = el('p', { 'data-testid': 'export-msg', 'aria-live': 'polite', styl
 const mk = (text, help, test, kind) => { const b = H(el('button', { type: 'button', text, 'data-testid': test }), help); b.addEventListener('click', () => { const x = buildExport(); if (!x) { exMsg.textContent = STATES.empty('take').text + '. record one first.'; return; }
   const mime = { wav: 'audio/wav', midi: 'audio/midi', session: 'application/json' }[kind]; download(new Blob([kind === 'session' ? x.session : x[kind]], { type: mime }), x.names[kind]); exMsg.textContent = `${x.names[kind]} saved. ${x.manifest.loss.map((l) => l.what).join('; ')}`; }); return b; };
 const wavBtn = mk('wav.', 'the last take as a wav, exactly the take length so it loops on the bar line', 'export-wav', 'wav'), midiBtn = mk('midi.', 'the last take as a midi file, exactly the take length', 'export-midi', 'midi'), sesBtn = mk('session.', 'the last take with tempo, key and sound, as an inkseam session', 'export-session', 'session');
-shell.sections.export.append(exMsg, row(wavBtn, midiBtn, sesBtn), el('details', {}, el('summary', { text: 'credits.', style: 'min-height:48px;display:flex;align-items:center;cursor:pointer' }), (() => { const d = el('div', { 'data-testid': 'credits' });
+shell.sections.export.append(el('p', { text: 'last take, quick.', style: 'margin:28px 0 0' }), exMsg, row(wavBtn, midiBtn, sesBtn), el('details', {}, el('summary', { text: 'credits.', style: 'min-height:48px;display:flex;align-items:center;cursor:pointer' }), (() => { const d = el('div', { 'data-testid': 'credits' });
   d.innerHTML = creditsHtml([...CREDITS, { item: 'choir. formant voice, presets, arches drawing', source: 'original maths written for inkseam, see docs/source-use/choir.md', licence: 'own' }]);
   d.append(el('p', { 'data-testid': 'credit-string', text: CREDIT_STRING }), el('p', { text: CREDIT_NOTES.join(' ') }), el('p', {}, el('a', { href: 'about/', text: 'about and credits.' }))); return d; })()));
+const sheet = mountExportSheet(shell.sections.export, { shell, beat, rec, instrument: 'choir', dsp: new URL('./engine/dsp.mjs', import.meta.url).href, params: () => params, sound: () => PRESETS[presetIdx].name, key: () => ({ root: rootSel.value, scale: scaleSel.value }) }); // the one shared export sheet
 async function hear(i) { const x = buildExport(i); if (!x) return; await ctx.resume(); const d = fitToBars(renderNotes(x.notes, params, { bpm: x.bpm, bars: x.bars }), { bpm: x.bpm, bars: x.bars }); const b = ctx.createBuffer(1, d.length, 44100); b.copyToChannel(d, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(); }
 
 // ---- cathedral arches. paper ground, ink hairlines, brick for sounding notes only. geometry from graphic.mjs: the picture is a function of the sound.
@@ -122,7 +123,7 @@ function draw() { const g = canvas.getContext('2d'), W = canvas.width, Hh = canv
   canvas.dataset.kinds = [...spec.kinds].sort().join(','); canvas.dataset.ribs = String(spec.strokes.filter((s) => s.kind === 'nave ribs').length); canvas.dataset.held = hm.join(','); }
 (function loop() { if (engine && (engine.level > 0.005 || held.size)) draw(); requestAnimationFrame(loop); })();
 if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
-window.__choir = { store, shell, beat, rec, panels, PANELS, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, VOWELS };
+window.__choir = { sheet, store, shell, beat, rec, panels, PANELS, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, VOWELS };
 
 // playback: build the engine at load (worklet load works on a suspended context) so the first tap only has to resume it. resume itself is done by the shared unlock in the shell.
 setTimeout(() => { ensureEngine().catch(() => {}); }, 0);

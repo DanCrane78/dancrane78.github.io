@@ -2,7 +2,7 @@
 // the level is measured at the real output: connect() into the AudioDestinationNode is teed into an analyser, so a silent master fails this test
 // even when the worklet reports a level. taps are real mouse/touch input, not synthetic events.
 const { test, expect } = require('@playwright/test'); const { INSTRUMENT_ROUTES } = require('./routes');
-test.use({ launchOptions: { args: [] } }); // no autoplay override: chromium must see a real gesture, like safari does
+test.use({ launchOptions: { executablePath: process.env.CHROMIUM || undefined, args: [] } }); // no autoplay override: chromium must see a real gesture, like safari does
 const TEE = () => { const tap = new WeakMap(); window.__tapLevel = () => { let m = 0; for (const a of window.__taps || []) { const d = new Float32Array(a.fftSize); a.getFloatTimeDomainData(d); for (const v of d) m = Math.max(m, Math.abs(v)); } return m; };
   const orig = AudioNode.prototype.connect; AudioNode.prototype.connect = function (dst, ...r) { if (typeof AudioDestinationNode !== 'undefined' && dst instanceof AudioDestinationNode && !tap.has(this)) { const a = this.context.createAnalyser(); a.fftSize = 2048; orig.call(this, a); tap.set(this, a); (window.__taps ||= []).push(a); } return orig.call(this, dst, ...r); }; };
 const padId = (name) => (name === 'paper' ? 'chord-0' : 'pad-0');

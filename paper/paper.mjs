@@ -1,6 +1,7 @@
 // paper synth. controls pilot. every shared thing is imported, none is re-implemented here:
 // shell + dock + help line (shell.mjs), beat strip (beat-strip.mjs), key/bend/arrows/help/crush/mode (controls.mjs), presets step (presets.mjs).
 // what differs: the drawing (ink drops), the pilot voice, and these controls. the live paper 0.33.0 engine is NOT in this repo and is untouched.
+import { mountExportSheet } from '../shared/inkseam/export-sheet.mjs'; import { mountTakes } from '../shared/inkseam/takes.mjs'; import { Recorder } from '../shared/inkseam/recording.mjs'; import { renderNotes } from './engine/voice.mjs';
 import { rackInput } from '../shared/inkseam/rack.mjs'; import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs'; import { midiToHz } from '../shared/inkseam/scale.mjs';
 import * as C from '../shared/inkseam/controls.mjs'; import { presetDropdown } from '../shared/inkseam/dropdown.mjs'; import { registerPwa } from '../shared/inkseam/platform.mjs'; import { splodge, hash } from './engine/graphic.mjs'; import { PRESETS } from './engine/presets.mjs';
 export const PAPER_VERSION = '0.34.0-pilot'; // BUG-001: shown in #version, never blank. the live bundle's own #version is empty in the served html.
@@ -55,18 +56,21 @@ document.addEventListener('click', (e) => { if (!helpMode.on) return; const t = 
 shell.sections.play.append(canvas, errLine, announce, row(keyWrap, helpBtn), row(padGrid, el('div', { style: 'display:flex;flex-direction:column;gap:6px;align-items:center' }, el('small', { text: 'bend.' }), wheel, rangeSel)), row(el('strong', { text: 'crush.' }), crushIn, crushOut), row(micNote));
 H(shell.sections.play, 'chord'); shell.sections.play.removeAttribute('data-help-id');
 
-const releaseAll = () => { for (const [i, notes] of st.held) { pads[i].setAttribute('aria-pressed', 'false'); } st.held.clear(); post({ t: 'alloff' }); };
-function padDown(i) { if (st.held.has(i)) return; ensure().then(() => { if (st.held.has(i)) return; const m = pads[i].dataset.midis.split(',').map(Number); st.held.set(i, m); pads[i].setAttribute('aria-pressed', 'true'); m.forEach((n) => post({ t: 'on', note: n })); spawn(m); }); }
-function padUp(i) { const m = st.held.get(i); if (!m) return; st.held.delete(i); pads[i].setAttribute('aria-pressed', 'false'); m.forEach((n) => post({ t: 'off', note: n })); }
+const releaseAll = () => { for (const [i] of st.held) { tk.up(i); pads[i].setAttribute('aria-pressed', 'false'); } st.held.clear(); post({ t: 'alloff' }); };
+function padDown(i) { if (st.held.has(i)) return; ensure().then(() => { if (st.held.has(i)) return; const m = pads[i].dataset.midis.split(',').map(Number); st.held.set(i, m); pads[i].setAttribute('aria-pressed', 'true'); m.forEach((n) => post({ t: 'on', note: n })); tk.down(i, m); spawn(m); }); }
+function padUp(i) { const m = st.held.get(i); if (!m) return; st.held.delete(i); tk.up(i); pads[i].setAttribute('aria-pressed', 'false'); m.forEach((n) => post({ t: 'off', note: n })); }
 pads.forEach((p, i) => { p.addEventListener('pointerdown', (e) => { if (helpMode.on) return; e.preventDefault(); p.setPointerCapture?.(e.pointerId); padDown(i); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) p.addEventListener(ev, () => padUp(i)); p.addEventListener('contextmenu', (e) => e.preventDefault()); p.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); padDown(i); } }); p.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') padUp(i); }); });
 // key change: chosen behaviour = held chords release cleanly, the next tap plays the new key. not a preset edit. remembered on the device.
 function setKey(k, source = 'manual') { releaseAll(); st.key = C.sanitiseKey(k, st.key); st.keySource = source; if (source === 'manual') LS.set('key', st.key); labelPads(); announce.textContent = C.keyWords(st.key); }
 rootSel.addEventListener('change', () => setKey({ root: rootSel.value, mode: st.key.mode })); modeSel.addEventListener('change', () => setKey({ root: st.key.root, mode: modeSel.value }));
 beat.model.subscribe(() => { const k = beat.model.s.key; if (!k) return; const r = C.keyFromBeat(st.key, k, st.keySource); if (r.source === 'beat' && (r.key.root !== st.key.root || r.key.mode !== st.key.mode)) { st.key = r.key; st.keySource = 'beat'; labelPads(); announce.textContent = C.keyWords(st.key) + ' from the beat.'; } });
 
-// ---- 03 record / 05 export: the shell owns record and the bar-exact export path. the pilot wires none of the live recording yet.
-shell.sections.record.append(el('p', { 'data-testid': 'rec-msg', text: 'record and export for paper come from the live recording path. not wired in this pilot, so it is not claimed.' }));
-shell.sections.export.append(el('p', { 'data-testid': 'export-msg', text: 'export is the shared bar-exact path. it is wired when the live engine is joined.' }), el('p', { 'data-testid': 'version', id: 'version', text: `version ${PAPER_VERSION}` }));
+// ---- 03 record / 05 export: the shared take recorder and the shared export sheet, with the pilot voice rendered offline.
+const bpm = () => beat.model.s.bpm || 120, rec = new Recorder(), params = () => ({ ...PRESETS[st.preset].params, crush: st.crush }); const beatNow = () => { const s = beat.position(); return s != null ? (s - beat.model.s.trim.start) * bpm() / 60 : ctx.currentTime * bpm() / 60; };
+async function hear(i) { const t = rec.takes[i]; if (!t) return; await ctx.resume(); const f = renderNotes(t.notes, params(), { bpm: bpm(), bars: t.bars, sr: ctx.sampleRate }), b = ctx.createBuffer(1, f.length, ctx.sampleRate); b.copyToChannel(f, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(rackInput(ctx)); s.start(); }
+const tk = mountTakes({ shell, rec, beatNow, ensure, hear });
+shell.sections.export.append(el('p', { 'data-testid': 'export-msg', text: 'the bend wheel is not recorded yet, so it is not in a take. crush and the preset are.' }), el('p', { 'data-testid': 'version', id: 'version', text: `version ${PAPER_VERSION}` }));
+const sheet = mountExportSheet(shell.sections.export, { shell, beat, rec, instrument: 'paper', dsp: new URL('./engine/voice.mjs', import.meta.url).href, params, sound: () => PRESETS[st.preset].name, key: () => ({ root: st.key.root, scale: st.key.mode }) });
 
 // ---- 04 presets: arrows (shared arrowAction), prev/next buttons, position in words, wrap stated
 const pName = el('p', { 'data-testid': 'preset-name', 'aria-live': 'polite', style: 'margin:0' }); const bPrev = H(el('button', { type: 'button', 'data-testid': 'preset-prev', text: '←', style: box + 'min-width:56px' }), 'preset-prev'), bNext = H(el('button', { type: 'button', 'data-testid': 'preset-next', text: '→', style: box + 'min-width:56px' }), 'preset-next'); H(pName, 'preset-name');
@@ -96,7 +100,7 @@ if (navigator.requestMIDIAccess) navigator.requestMIDIAccess().then((m) => { con
 
 labelPads(); loadPreset(0); mSynth.setAttribute('aria-label', C.modeWords('synth')); bendTo(0);
 if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
-Object.assign(api, { st, mode, beat, shell, PRESETS, helpMode, ensure, releaseAll, setKey, get node() { return node; }, drops }); window.__paper = api;
+Object.assign(api, { rec, sheet, st, mode, beat, shell, PRESETS, helpMode, ensure, releaseAll, setKey, get node() { return node; }, drops }); window.__paper = api;
 
 // playback: build the engine at load; resume is done by the shared unlock in the shell.
 setTimeout(() => { ensure().catch(() => {}); }, 0);

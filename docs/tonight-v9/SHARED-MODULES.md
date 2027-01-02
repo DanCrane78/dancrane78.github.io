@@ -11,7 +11,9 @@ one implementation, imported by every instrument. source of truth: `shared/inkse
 | presets | shared/inkseam/presets.mjs | built | search, tags, favourites, a/b, surprise, file format |
 | session | shared/inkseam/session.mjs | built | canonical session model, also the DAW export source (DAW-01) |
 | export | shared/inkseam/export.mjs | built | export sheet, bar-exact wav + midi + session, manifest, loss report |
-| daw writers | shared/inkseam/daw/ | named | rpp, dawproject, als, aaf from the canonical session (later slice) |
+| daw writers | shared/inkseam/daw/ | built | wav, midi, rpp, dawproject, als, aaf and the bundle builder, in a worker. no daw has opened the files yet |
+| export sheet | shared/inkseam/export-sheet.mjs | built | the one export sheet. mount with `mountExportSheet(shell.sections.export, { shell, beat, rec, instrument, dsp, params, sound, key })`. see docs/source-use/export-sheet.md |
+| takes | shared/inkseam/takes.mjs | built | record, take list, undo, redo, hear |
 | hotkeys / help | shared/inkseam/hotkeys.mjs | built | mac hotkeys, dropdown, hover/focus/press-hold help |
 | panel slots | shared/inkseam/panels.mjs | built | effects, utility, bus slot order, macros, defaults, true bypass |
 | platform | shared/inkseam/platform.mjs | built | pwa, favicon, credits, error/empty states, aria |

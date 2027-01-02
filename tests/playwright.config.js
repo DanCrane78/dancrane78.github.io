@@ -6,7 +6,7 @@ module.exports = defineConfig({
   reporter: [['list'], ['html', { outputFolder: './out/report', open: 'never' }], ['json', { outputFile: process.env.RESULTS || './out/results.json' }]],
   webServer: { command: `python3 -m http.server ${PORT} --directory ..`, url: `http://localhost:${PORT}/beta/`, stdout: 'ignore', stderr: 'ignore', reuseExistingServer: !process.env.CI, timeout: 30000 },
   use: { baseURL: process.env.BASE_URL || `http://localhost:${PORT}`, trace: 'retain-on-failure', screenshot: 'only-on-failure',
-    launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } },
+    launchOptions: { executablePath: process.env.CHROMIUM || undefined, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } },
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'phone', use: { ...devices['iPhone 14'], browserName: 'chromium' } },        // 390x844 emulation (chromium engine; webkit runs in CI)
