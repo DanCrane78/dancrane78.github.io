@@ -1,25 +1,32 @@
 // shared rack: web audio routing + the panel the shell mounts. every instrument's output goes through rackInput(ctx) instead of ctx.destination,
 // so shift. (and later diffuse, space, chaos) behave the same in every instrument. with the rack off there is no effect node in the path (true bypass).
-import { EFFECT_SLOTS, SHIFT_PRESETS, SHIFT_RANGE, shiftParams, shiftRoute, shiftSlot, setShift, toggleShift, onRackChange, applySnapshot, parseShiftPreset, shiftDrawing } from './effects.mjs';
+import { EFFECT_SLOTS, SHIFT_PRESETS, SHIFT_RANGE, shiftParams, shiftRoute, shiftSlot, setShift, toggleShift, onRackChange, applySnapshot, parseShiftPreset, shiftDrawing,
+  DIFFUSE_PRESETS, DIFFUSE_RANGE, diffuseParams, diffuseRoute, diffuseSlot, setDiffuse, toggleDiffuse, parseDiffusePreset, diffuseDrawing } from './effects.mjs';
+// chain: input -> shift. stage -> mid -> diffuse. stage -> destination. each stage is either the bare bypass gain or the worklet; never both for long, and the worklet is disconnected after the fade.
 const ctxs = new Map(); const FADE = 0.03;
+const STAGES = { shift: { proc: 'ik-shift', route: shiftRoute, params: shiftParams }, diffuse: { proc: 'ik-diffuse', route: diffuseRoute, params: diffuseParams } };
 export function rackInput(ctx) { let r = ctxs.get(ctx); if (r) return r.input;
-  const input = ctx.createGain(), by = ctx.createGain(); input.connect(by); by.connect(ctx.destination); r = { input, by, fx: null, fxG: null, mode: 'bypass', loading: null, frames: 0, ctx }; ctxs.set(ctx, r);
-  onRackChange(() => sync(r)); sync(r); return input; }
-const load = (r) => (r.loading ||= r.ctx.audioWorklet.addModule(new URL('./effects-worklet.js', import.meta.url)).then(() => {
-  r.fx = new AudioWorkletNode(r.ctx, 'ik-shift', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' }); r.fx.port.onmessage = ({ data }) => { r.frames = data.frames; };
-  r.fxG = r.ctx.createGain(); r.fxG.gain.value = 0; r.fx.connect(r.fxG); r.fxG.connect(r.ctx.destination); }).catch((e) => { r.error = String(e); r.loading = null; }));
-async function sync(r) { const want = shiftRoute(); if (r.fx) r.fx.port.postMessage({ t: 'params', p: shiftParams() }); if (want === r.mode) return;
-  const t = r.ctx.currentTime;
-  if (want === 'process') { r.mode = 'process'; await load(r); if (!r.fx || r.mode !== 'process') return; r.fx.port.postMessage({ t: 'params', p: shiftParams() }); if (!r.linked) { r.input.connect(r.fx); r.linked = true; }
-    r.by.gain.cancelScheduledValues(t); r.by.gain.setTargetAtTime(0, t, FADE / 3); r.fxG.gain.cancelScheduledValues(t); r.fxG.gain.setTargetAtTime(1, t, FADE / 3); }
-  else { r.mode = 'bypass'; if (!r.fx) return; r.by.gain.cancelScheduledValues(t); r.by.gain.setTargetAtTime(1, t, FADE / 3); r.fxG.gain.cancelScheduledValues(t); r.fxG.gain.setTargetAtTime(0, t, FADE / 3);
-    setTimeout(() => { if (r.mode === 'bypass' && r.linked) { try { r.input.disconnect(r.fx); } catch {} r.linked = false; } }, 400); } } // after the fade the effect node is out of the path
-export const rackStatus = () => [...ctxs.values()].map((r) => ({ mode: r.mode, inPath: !!r.linked, frames: r.frames, error: r.error || null }));
-if (typeof window !== 'undefined') window.__inkRack = { status: rackStatus, slot: shiftSlot };
+  const input = ctx.createGain(), mid = ctx.createGain(); r = { ctx, input, loading: null, st: {} }; ctxs.set(ctx, r);
+  const mk = (name, inN, outN) => { const by = ctx.createGain(); inN.connect(by); by.connect(outN); return (r.st[name] = { name, inN, outN, by, fx: null, fxG: null, mode: 'bypass', linked: false, frames: 0, error: null }); };
+  mk('shift', input, mid); mk('diffuse', mid, ctx.destination); onRackChange(() => Object.values(r.st).forEach((t) => sync(r, t))); return input; }
+const load = (r) => (r.loading ||= r.ctx.audioWorklet.addModule(new URL('./effects-worklet.js', import.meta.url)).catch((e) => { for (const t of Object.values(r.st)) t.error = String(e); r.loading = null; }));
+const node = (r, t) => { if (t.fx) return; t.fx = new AudioWorkletNode(r.ctx, STAGES[t.name].proc, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' }); t.fx.port.onmessage = ({ data }) => { t.frames = data.frames; };
+  t.fxG = r.ctx.createGain(); t.fxG.gain.value = 0; t.fx.connect(t.fxG); t.fxG.connect(t.outN); };
+async function sync(r, t) { const S = STAGES[t.name], want = S.route(); if (t.fx) t.fx.port.postMessage({ t: 'params', p: S.params() }); if (want === t.mode) return;
+  const now = r.ctx.currentTime;
+  if (want === 'process') { t.mode = 'process'; await load(r); if (t.error || t.mode !== 'process') return; node(r, t); t.fx.port.postMessage({ t: 'params', p: S.params() }); if (!t.linked) { t.inN.connect(t.fx); t.linked = true; }
+    t.by.gain.cancelScheduledValues(now); t.by.gain.setTargetAtTime(0, now, FADE / 3); t.fxG.gain.cancelScheduledValues(now); t.fxG.gain.setTargetAtTime(1, now, FADE / 3); }
+  else { t.mode = 'bypass'; if (!t.fx) return; t.by.gain.cancelScheduledValues(now); t.by.gain.setTargetAtTime(1, now, FADE / 3); t.fxG.gain.cancelScheduledValues(now); t.fxG.gain.setTargetAtTime(0, now, FADE / 3);
+    setTimeout(() => { if (t.mode === 'bypass' && t.linked) { try { t.inN.disconnect(t.fx); } catch {} t.linked = false; } }, 400); } } // after the fade the effect node is out of the path
+const one = (t) => ({ mode: t.mode, inPath: t.linked, frames: t.frames, error: t.error });
+export const rackStatus = () => [...ctxs.values()].map((r) => ({ ...one(r.st.shift), diffuse: one(r.st.diffuse) })); // flat fields are shift., as before
+if (typeof window !== 'undefined') window.__inkRack = { status: rackStatus, slot: shiftSlot, diffuse: diffuseSlot };
 
 // ---- the panel. shell.mjs mounts it once for every instrument: same labels, help, hotkey and defaults everywhere.
 const h = (doc, tag, a = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(a)) k === 'text' ? (n.textContent = v) : n.setAttribute(k, v); n.append(...kids); return n; };
-export const RACK_HELP = { toggle: 'switch shift. on or off. off means the sound never touches the effect', hz: 'how far every frequency moves, in hz. plus goes up, minus goes down', mix: 'how much shifted sound is blended with the original', guard: 'below this the sound is left alone, so kick and sub stay solid', preset: 'pick a starting point, then move anything', save: 'save these settings as a file', open: 'open a saved shift. file' };
+export const RACK_HELP = { toggle: 'switch shift. on or off. off means the sound never touches the effect', hz: 'how far every frequency moves, in hz. plus goes up, minus goes down', mix: 'how much shifted sound is blended with the original', guard: 'below this the sound is left alone, so kick and sub stay solid', preset: 'pick a starting point, then move anything', save: 'save these settings as a file', open: 'open a saved shift. file',
+  dToggle: 'switch diffuse. on or off. off means the sound never touches the effect', dMacro: 'how fast and how far the filters move. slow is lush, the far end pulls out of tune', dMix: 'how much diffuse tail is blended with the original', dFeedback: 'how long the tail rings. more feedback, longer glassy tail', dPreset: 'pick a starting point, then move anything', dSave: 'save these settings as a file', dOpen: 'open a saved diffuse. file' };
+const TAU_ = Math.PI * 2;
 export function mountRack({ doc, help }) { const S = EFFECT_SLOTS.shift; let idx = -1, name = 'untitled';
   const det = h(doc, 'details', { class: 'ik-rack', 'data-testid': 'rack', 'aria-label': 'effects' }); const sum = h(doc, 'summary', { text: 'effects.', 'data-testid': 'rack-summary' });
   const btn = help(h(doc, 'button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'shift-toggle', text: 'shift. off' }), RACK_HELP.toggle);
@@ -39,12 +46,35 @@ export function mountRack({ doc, help }) { const S = EFFECT_SLOTS.shift; let idx
       if (d.on && l.moved) { c.globalAlpha = a * d.mix; c.strokeStyle = brick; c.beginPath(); c.moveTo(px(l.shifted), Hh * 0.5 + 8); c.lineTo(px(l.shifted), Hh * 0.5 + 8 + 36 * l.weight); c.stroke(); c.globalAlpha = 0.18 * d.mix; c.strokeStyle = ink; c.beginPath(); c.moveTo(px(l.f), Hh * 0.5 - 6); c.lineTo(px(l.shifted), Hh * 0.5 + 6); c.stroke(); } }
     c.globalAlpha = 1; canvas.dataset.on = String(d.on); canvas.dataset.hz = String(s.hz); canvas.dataset.moved = String(d.on ? d.lines.filter((l) => l.moved).length : 0); }
   function ui() { const s = shiftSlot(); btn.setAttribute('aria-pressed', String(!s.bypass)); btn.textContent = s.bypass ? 'shift. off' : 'shift. on'; if (+hz.value !== s.hz) hz.value = s.hz; if (+mix.value !== s.mix) mix.value = s.mix; if (+guard.value !== s.guard) guard.value = s.guard;
-    read.textContent = `${s.hz > 0 ? '+' : ''}${Math.round(s.hz)} hz, mix ${Math.round(s.mix * 100)}, guard ${Math.round(s.guard)}`; det.dataset.on = String(!s.bypass); draw(); }
+    read.textContent = `${s.hz > 0 ? '+' : ''}${Math.round(s.hz)} hz, mix ${Math.round(s.mix * 100)}, guard ${Math.round(s.guard)}`; det.dataset.on = String(!s.bypass || !diffuseSlot().bypass); draw(); }
   const own = () => { idx = -1; sel.value = '-1'; };
   btn.addEventListener('click', () => toggleShift()); hz.addEventListener('input', () => { setShift({ hz: +hz.value }); own(); }); mix.addEventListener('input', () => { setShift({ mix: +mix.value }); own(); }); guard.addEventListener('input', () => { setShift({ guard: +guard.value }); own(); });
   sel.addEventListener('change', () => { idx = +sel.value; if (idx >= 0) { const p = SHIFT_PRESETS[idx]; name = p.name; setShift({ hz: p.hz, mix: p.mix, guard: p.guard }); } });
   save.addEventListener('click', () => { const s = shiftSlot(), blob = new Blob([JSON.stringify({ shiftPreset: 1, name: idx >= 0 ? SHIFT_PRESETS[idx].name : name, tags: [], hz: s.hz, mix: s.mix, guard: s.guard }, null, 1)], { type: 'application/json' }), a = h(doc, 'a', { href: URL.createObjectURL(blob), download: `shift_${s.hz}hz.json` }); doc.body.append(a); a.click(); a.remove(); });
   file.addEventListener('change', async () => { const f = file.files?.[0]; if (!f) return; try { const p = parseShiftPreset(await f.text()); name = p.name; own(); setShift({ hz: p.hz, mix: p.mix, guard: p.guard }); det.removeAttribute('data-error'); } catch { det.setAttribute('data-error', 'true'); read.textContent = 'that file is not a shift. preset.'; } });
-  onRackChange(ui); ui(); return { el: det, toggle: () => toggleShift(), draw, applySnapshot };
+  // ---- diffuse. section: same controls, help, presets, save and open as shift.
+  const dBtn = help(h(doc, 'button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'diffuse-toggle', text: 'diffuse. off' }), RACK_HELP.dToggle); let dIdx = -1, dName = 'untitled';
+  const dSlider = (id, label, [lo, hi], step, tip) => { const i = h(doc, 'input', { type: 'range', min: lo, max: hi, step, 'aria-label': label, 'data-testid': `diffuse-${id}`, style: 'width:160px' }); help(i, tip); return i; };
+  const dMacro = dSlider('macro', 'diffuse movement', DIFFUSE_RANGE.macro, 0.01, RACK_HELP.dMacro), dMix = dSlider('mix', 'diffuse mix', DIFFUSE_RANGE.mix, 0.01, RACK_HELP.dMix), dFb = dSlider('feedback', 'diffuse feedback', DIFFUSE_RANGE.feedback, 0.01, RACK_HELP.dFeedback);
+  const dRead = h(doc, 'output', { 'data-testid': 'diffuse-read', 'aria-live': 'off' });
+  const dSel = help(h(doc, 'select', { 'aria-label': 'diffuse presets', 'data-testid': 'diffuse-preset' }, h(doc, 'option', { value: '-1', text: 'your own' }), ...DIFFUSE_PRESETS.map((p, i) => h(doc, 'option', { value: i, text: p.name }))), RACK_HELP.dPreset);
+  const dSave = help(h(doc, 'button', { type: 'button', 'data-testid': 'diffuse-save', text: 'save.' }), RACK_HELP.dSave); const dFile = help(h(doc, 'input', { type: 'file', accept: 'application/json,.json', 'aria-label': 'open a diffuse preset', 'data-testid': 'diffuse-open' }), RACK_HELP.dOpen);
+  const dCanvas = h(doc, 'canvas', { width: 900, height: 120, role: 'img', 'aria-label': 'four hand drawn lines that wobble at the speed and depth of the modulation, with fainter echoes as feedback grows', 'data-testid': 'diffuse-drawing', style: 'width:100%;height:auto;max-height:120px;display:block;border-top:1px solid currentColor' });
+  det.append(h(doc, 'div', { style: 'padding:8px 20px 12px;border-top:1px solid var(--ink)' }, h(doc, 'p', { text: EFFECT_SLOTS.diffuse.label, style: 'margin:0;font-weight:500' }), row(dBtn, dSel, dSave, dFile), row(lab('movement', dMacro), lab('mix', dMix), lab('feedback', dFb), dRead), dCanvas));
+  function dDraw() { const s = diffuseSlot(), d = diffuseDrawing({ macro: s.macro, mix: s.mix, feedback: s.feedback, on: !s.bypass }), c = dCanvas.getContext('2d'), W = dCanvas.width, Hh = dCanvas.height;
+    c.fillStyle = css('--paper', '#e8e2d8'); c.fillRect(0, 0, W, Hh); const ink = css('--ink', '#231a15'), brick = css('--brick', '#8a5240'); c.lineWidth = 1; c.lineJoin = 'round';
+    d.rows.forEach((r) => { const y0 = 16 + r.k * 29, last = r.k === d.rows.length - 1;
+      for (let e = r.echoes; e >= 0; e--) { c.globalAlpha = e === 0 ? 0.85 : 0.22 * (1 - e / (r.echoes + 1)); c.strokeStyle = e === 0 && last && d.on ? brick : ink; c.beginPath();
+        for (let x = 20; x <= W - 20; x += 3) { const u = (x - 20) / (W - 40), y = y0 + r.amp * 0.5 * Math.sin(TAU_ * (r.cycles * u) + r.phase + e * 0.35); x === 20 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); } });
+    c.globalAlpha = 1; dCanvas.dataset.on = String(d.on); dCanvas.dataset.macro = String(s.macro); dCanvas.dataset.echoes = String(d.rows[0].echoes); dCanvas.dataset.extreme = String(d.extreme); }
+  function dUi() { const s = diffuseSlot(); dBtn.setAttribute('aria-pressed', String(!s.bypass)); dBtn.textContent = s.bypass ? 'diffuse. off' : 'diffuse. on'; if (+dMacro.value !== s.macro) dMacro.value = s.macro; if (+dMix.value !== s.mix) dMix.value = s.mix; if (+dFb.value !== s.feedback) dFb.value = s.feedback;
+    dRead.textContent = `movement ${Math.round(s.macro * 100)}${s.macro > 0.8 ? ' (far end)' : ''}, mix ${Math.round(s.mix * 100)}, feedback ${Math.round(s.feedback * 100)}`; det.dataset.on = String(!shiftSlot().bypass || !s.bypass); dDraw(); }
+  const dOwn = () => { dIdx = -1; dSel.value = '-1'; };
+  dBtn.addEventListener('click', () => toggleDiffuse()); dMacro.addEventListener('input', () => { setDiffuse({ macro: +dMacro.value }); dOwn(); }); dMix.addEventListener('input', () => { setDiffuse({ mix: +dMix.value }); dOwn(); }); dFb.addEventListener('input', () => { setDiffuse({ feedback: +dFb.value }); dOwn(); });
+  dSel.addEventListener('change', () => { dIdx = +dSel.value; if (dIdx >= 0) { const p = DIFFUSE_PRESETS[dIdx]; dName = p.name; setDiffuse({ macro: p.macro, mix: p.mix, feedback: p.feedback }); } });
+  dSave.addEventListener('click', () => { const s = diffuseSlot(), blob = new Blob([JSON.stringify({ diffusePreset: 1, name: dIdx >= 0 ? DIFFUSE_PRESETS[dIdx].name : dName, tags: [], macro: s.macro, mix: s.mix, feedback: s.feedback }, null, 1)], { type: 'application/json' }), a = h(doc, 'a', { href: URL.createObjectURL(blob), download: `diffuse_${Math.round(s.macro * 100)}.json` }); doc.body.append(a); a.click(); a.remove(); });
+  dFile.addEventListener('change', async () => { const f = dFile.files?.[0]; if (!f) return; try { const p = parseDiffusePreset(await f.text()); dName = p.name; dOwn(); setDiffuse({ macro: p.macro, mix: p.mix, feedback: p.feedback }); det.removeAttribute('data-error'); } catch { det.setAttribute('data-error', 'true'); dRead.textContent = 'that file is not a diffuse. preset.'; } });
+  onRackChange(dUi); dUi();
+  onRackChange(ui); ui(); return { el: det, toggle: () => toggleShift(), toggleDiffuse: () => toggleDiffuse(), draw, applySnapshot };
 }
 export const RACK_STYLE = `.ik-rack{border-top:1px solid var(--ink)}.ik-rack>summary{min-height:48px;display:flex;align-items:center;padding:0 20px;cursor:pointer;font-weight:500;list-style:none}.ik-rack>summary::-webkit-details-marker{display:none}.ik-rack>summary::after{content:"+";margin-left:auto}.ik-rack[open]>summary::after{content:"-"}.ik-rack[data-on=true]>summary{border-left:3px solid var(--brick)}.ik-rack[data-error=true] output{border-left:2px solid var(--brick);padding-left:8px}`;
