@@ -1,0 +1,5 @@
+// keeps work on this device between visits, and passes parts from one instrument to another. nothing leaves the device. every call fails quietly to null in a private window.
+const open = () => new Promise((ok, no) => { const r = indexedDB.open('inkseam', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const run = async (mode, f) => { try { const db = await open(); return await new Promise((ok, no) => { const t = db.transaction('kv', mode), q = f(t.objectStore('kv')); t.oncomplete = () => { db.close(); ok(q?.result ?? true); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); } catch { return null; } };
+export const keep = (key, value) => run('readwrite', (s) => s.put(value, key)); export const fetchKept = async (key) => { const v = await run('readonly', (s) => s.get(key)); return v === true ? null : v; }; export const forget = (key) => run('readwrite', (s) => s.delete(key));
+export const HANDOFF = 'to-sheet'; // [{ name, from, bpm, key, bars, channels, notes, drums }]
