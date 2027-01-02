@@ -84,7 +84,7 @@ test('stone-hide-04 128 patterns: 16 odd metres, unique, every bar length exact 
 test('stone-hide-14 128 presets: unique, in range, first is the kit, every one makes sound on two drums with the beat length unchanged', () => {
   assert.equal(PRESETS.length, 128); assert.equal(new Set(PRESETS.map((p) => p.name)).size, 128); assert.equal(PRESETS[0].params.blend, 0);
   for (const pr of PRESETS) { for (const k of Object.keys(DEFAULTS)) assert.ok(pr.params[k] >= 0 && pr.params[k] <= 1, `${pr.name} ${k}`); for (const note of [36, 38]) { const x = hit(note, pr.params); let pk = 0; for (const v of x) { assert.ok(Number.isFinite(v)); pk = Math.max(pk, Math.abs(v)); } assert.ok(pk > 0.05, `${pr.name} note ${note} peak ${pk}`); } }
-  assert.equal(PRESETS.filter((p) => p.params.blend === 0).length, 16); assert.deepEqual(missingHelp(Object.keys(RANGES).concat('pad', 'pattern'), HELP), []);
+  assert.equal(PRESETS.filter((p) => p.params.blend === 0).length, 1); /* only 'kit plain' is the kit exactly as it was; the other 15 kit recipes were clones of it */ assert.deepEqual(missingHelp(Object.keys(RANGES).concat('pad', 'pattern'), HELP), []);
 });
 test('stone-hide-15 drawing: deterministic, follows blend, decay, gel, paste, wires, shell, pick, strike position', () => {
   const d = (p, o = {}) => stoneDrawing({ seed: 7, params: p, ...o }), a = d({}), a2 = d({}); assert.equal(a.key, a2.key); assert.notEqual(a.key, d({ pos: 0.9 }).key); assert.notEqual(a.key, d({}, { pad: 3 }).key);
