@@ -12,15 +12,20 @@ const FAMILIES = [
   { id: 'pulse', words: ['brick', 'tooth', 'square', 'block', 'knock', 'post', 'stamp', 'tile'], base: { filter: 'ladder', wave: 0.9, pw: 0.3, cutoff: 300, res: 0.5, env: 0.6, decay: 190, drive: 0.35, slide: 70, accent: 0.8, sub: 0.6 }, tags: ['pulse', 'hollow'] },
   { id: 'rasp', words: ['tear', 'rip', 'grit', 'fibre', 'frayed', 'burr', 'scrape', 'husk'], base: { filter: 'ladder', wave: 0.0, cutoff: 700, res: 0.45, env: 0.7, decay: 120, drive: 0.95, slide: 50, accent: 0.8, sub: 0.3 }, tags: ['drive', 'rasp'] },
 ];
+const STEP = { res: 7, env: 5, drive: 11, accent: 3, wave: 13, sub: 9, cutoff: 1, decay: 15, slide: 5 }, OFF = { res: 3, env: 8, drive: 1, accent: 12, wave: 5, sub: 10, cutoff: 0, decay: 6, slide: 2 }, WIN = { res: 0.7, env: 0.7, drive: 0.8, accent: 0.6, wave: 0.7, sub: 0.7 };
 export const RANGES = { cutoff: [60, 4000], res: [0, 1], env: [0, 1], decay: [40, 900], drive: [0, 1], slide: [0, 400], accent: [0, 1], sub: [0, 1], wave: [0, 1] };
 export function buildPresets() {
   const list = [], used = new Set(); let n = 0;
   for (const [fi, f] of FAMILIES.entries()) for (let i = 0; i < 16; i++) {
     const r = rng(1000 * (fi + 1) + i * 7 + 13), w = f.words[i % 8]; const sfx = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][Math.floor(i / 8) * 4 + (i % 4)] || String(i);
-    const p = { ...f.base }; const wander = i === 0 ? 0 : 0.18 + 0.02 * i; // first in each family is the reference patch
-    for (const k of ['res', 'env', 'drive', 'accent', 'wave', 'sub']) p[k] = Math.min(RANGES[k][1], Math.max(RANGES[k][0], (p[k] ?? 0.3) + (r() - 0.5) * wander * 2 * (k === 'sub' && f.id === 'sub' ? 0.2 : 1)));
-    p.cutoff = Math.min(RANGES.cutoff[1], Math.max(RANGES.cutoff[0], p.cutoff * 2 ** ((r() - 0.5) * wander * 6)));
-    p.decay = Math.min(RANGES.decay[1], Math.max(RANGES.decay[0], p.decay * 2 ** ((r() - 0.5) * wander * 3))); p.slide = Math.max(0, Math.min(400, p.slide * 2 ** ((r() - 0.5) * wander * 3)));
+    const p = { ...f.base }; // first in each family is the reference patch; the other 15 are stratified (each parameter visits 16 evenly spaced slots in its own order) so no two clones sit together
+    const slot = (k) => ((i * STEP[k] + OFF[k] + fi) % 16 + r()) / 16 - 0.5; // -0.5..0.5, evenly covered across the family
+    if (i) {
+      for (const k of ['res', 'env', 'drive', 'accent', 'wave', 'sub']) { const w = WIN[k] * (k === 'sub' && f.id === 'sub' ? 0.5 : 1); p[k] = Math.min(RANGES[k][1], Math.max(RANGES[k][0], (p[k] ?? 0.3) + slot(k) * w)); }
+      p.cutoff = Math.min(RANGES.cutoff[1], Math.max(RANGES.cutoff[0], p.cutoff * 2 ** (slot('cutoff') * 3.4)));
+      p.decay = Math.min(RANGES.decay[1], Math.max(RANGES.decay[0], p.decay * 2 ** (slot('decay') * 2.6))); p.slide = Math.max(0, Math.min(400, p.slide * 2 ** (slot('slide') * 3)));
+      if (f.id === 'sub') { p.osc = Math.min(1, Math.max(0.05, 0.05 + ((i * 5 + 9) % 16 + r()) / 16 * 0.95)); p.wave = Math.min(1, ((i * 5 + 1) % 16) / 15); p.res = Math.min(0.85, ((i * 3 + 2) % 16) / 15 * 0.85); }
+    }
     if (p.osc == null) p.osc = 1; p.pw = f.base.pw ?? 0.5; p.vowel = r();
     if (f.id === 'vowel' || f.id === 'comb') { if (i > 11) p.filter = 'ladder'; }
     let name = `${w} ${sfx}`; while (used.has(name)) name += ' b'; used.add(name); n++;

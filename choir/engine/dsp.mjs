@@ -28,18 +28,18 @@ const mul = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>
 const blep = (t, dt) => (t < dt ? (t /= dt, t + t - t * t - 1) : t > 1 - dt ? (t = (t - 1) / dt, t * t + t + t + 1) : 0); // polyBLEP residual
 
 class Singer {
-  constructor(sr, seed, spreadSign, i) { this.sr = sr; this.r = mul(seed); this.phase = this.r(); this.detune = spreadSign; this.vibPh = this.r(); this.vibK = 0.9 + 0.2 * this.r(); this.delay = Math.floor((i * 0.013 + this.r() * 0.02) * sr); this.lp = 0; this.s = [0, 0, 0, 0, 0, 0]; }
+  constructor(sr, seed, spreadSign, i) { this.sr = sr; this.r = mul(seed); this.phase = this.r(); this.detune = spreadSign; this.vibPh = this.r(); this.vibK = 0.9 + 0.2 * this.r(); this.delay = Math.floor((i * 0.013 + this.r() * 0.02) * sr); this.lp = 0; this.dt = 0; this.s = [0, 0, 0, 0, 0, 0]; }
 }
 class Note {
   constructor(sr, id, midi, part, p, seed) { this.sr = sr; this.id = id; this.midi = midi; this.part = part; this.gate = true; this.amp = 0; this.age = 0; this.level = 0;
-    const n = p.size; this.singers = Array.from({ length: n }, (_, i) => new Singer(sr, seed * 31 + i * 977 + 1, n === 1 ? 0 : (i / (n - 1) - 0.5) * 2, i)); this.k = [0, 0, 0]; this.a = [0, 0, 0]; this.block = 0; }
+    const n = p.size; this.singers = Array.from({ length: n }, (_, i) => new Singer(sr, seed * 31 + i * 977 + 1, n === 1 ? 0 : (i / (n - 1) - 0.5) * 2, i)); this.k = [0, 0, 0]; this.a = [0, 0, 0]; this.g = [0, 0, 0]; this.block = 0; this.tick = 0; }
 }
 export class ChoirVoice {
-  constructor(sr = 44100, params = {}) { this.sr = sr; this.p = cleanParams(params); this.notes = []; this.seq = 0; this.level = 0; this.clamped = 0; this.maxNotes = 12; }
+  constructor(sr = 44100, params = {}) { this.sr = sr; this.p = cleanParams(params); this.notes = []; this.seq = 0; this.level = 0; this.clamped = 0; this.maxNotes = 10; }
   setParams(p) { this.p = cleanParams({ ...this.p, ...p }); }
   // note: midi. returns {note, clamped, part}. the same midi number retriggers its own slot rather than stacking.
   noteOn(midi) { const part = this.p.part === 'auto' ? partFor(midi) : this.p.part; const c = clampNote(midi, part); if (c.clamped) this.clamped++;
-    let n = this.notes.find((x) => x.midi === c.note && x.gate); if (n) return c; if (this.notes.length >= this.maxNotes) this.notes.shift();
+    let n = this.notes.find((x) => x.midi === c.note && x.gate); if (n) return c; if (this.notes.length >= this.maxNotes) { let k = -1; for (let j = 0; j < this.notes.length; j++) if (!this.notes[j].gate && (k < 0 || this.notes[j].amp < this.notes[k].amp)) k = j; this.notes.splice(k < 0 ? 0 : k, 1); } // steal the quietest released note first: a held note must never be cut
     this.notes.push(new Note(this.sr, ++this.seq, c.note, part, this.p, this.seq)); return c; }
   noteOff(midi) { if (midi == null) { for (const n of this.notes) n.gate = false; return; } const part = this.p.part === 'auto' ? partFor(midi) : this.p.part; const m = clampNote(midi, part).note; for (const n of this.notes) if (n.midi === m) n.gate = false; }
   get active() { return this.notes.filter((n) => n.gate).map((n) => n.midi); }
@@ -47,10 +47,11 @@ export class ChoirVoice {
     const p = this.p, sr = this.sr, dt1 = 1 / sr; const aC = 1 - Math.exp(-1 / (p.attack / 1000 * sr)), rC = Math.exp(-1 / (p.release / 1000 * sr)); const vibDepth = p.vib * 0.6; // semitones
     const tilt = 0.05 + 0.9 * (1 - p.bright) ** 1.5; const norm = p.gain * 0.85 / Math.sqrt(p.size);
     for (let i = 0; i < len; i++) { let mix = 0;
-      for (const n of this.notes) { if ((n.block++ & 31) === 0) { const f = formants(n.part, p.vowel); for (let k = 0; k < 3; k++) { const g = Math.tan(Math.PI * Math.min(f[k], sr * 0.45) / sr), kk = BW[k] / f[k]; n.k[k] = kk; n.a[k] = 1 / (1 + g * (g + kk)); n.g ??= []; n.g[k] = g; } }
+      for (const n of this.notes) { if ((n.block++ & 31) === 0) { const f = formants(n.part, p.vowel); for (let k = 0; k < 3; k++) { const g = Math.tan(Math.PI * Math.min(f[k], sr * 0.45) / sr), kk = BW[k] / f[k]; n.k[k] = kk; n.a[k] = 1 / (1 + g * (g + kk)); n.g[k] = g; } }
         n.amp = n.gate ? n.amp + (1 - n.amp) * aC : n.amp * rC; n.age++; let sum = 0;
-        for (const s of n.singers) { if (n.age < s.delay) continue; s.vibPh += p.vibRate * s.vibK * dt1; if (s.vibPh > 1) s.vibPh -= 1; const onset = Math.min(1, (n.age - s.delay) / (0.4 * sr)); // vibrato fades in
-          const semis = (n.midi - 69) + p.tune / 100 + s.detune * p.spread / 100 + Math.sin(TAU * s.vibPh) * vibDepth * onset, f0 = 440 * 2 ** (semis / 12), dt = f0 * dt1;
+        const upd = (n.tick++ & 15) === 0; // pitch + vibrato are control-rate (every 16 samples): a pow() and sin() per singer per sample was the cpu cliff that made held chords stutter on phones
+        for (const s of n.singers) { if (n.age < s.delay) continue; if (upd) { s.vibPh += p.vibRate * s.vibK * 16 * dt1; if (s.vibPh > 1) s.vibPh -= 1; const onset = Math.min(1, (n.age - s.delay) / (0.4 * sr)); // vibrato fades in
+            const semis = (n.midi - 69) + p.tune / 100 + s.detune * p.spread / 100 + Math.sin(TAU * s.vibPh) * vibDepth * onset; s.dt = 440 * 2 ** (semis / 12) * dt1; } const dt = s.dt;
           s.phase += dt; if (s.phase >= 1) s.phase -= 1; let x = 2 * s.phase - 1 - blep(s.phase, dt) * 1; // saw with band-limited edge
           x += (s.r() * 2 - 1) * p.breath * 1.6; s.lp += (x - s.lp) * (1 - tilt); x = s.lp; // tilt
           let y = 0; for (let k = 0; k < 3; k++) { const o = k * 2, g = n.g[k], kk = n.k[k], a1 = n.a[k], a2 = g * a1, a3 = g * a2, v3 = x - s.s[o + 1], v1 = a1 * s.s[o] + a2 * v3, v2 = s.s[o + 1] + a2 * s.s[o] + a3 * v3; s.s[o] = 2 * v1 - s.s[o]; s.s[o + 1] = 2 * v2 - s.s[o + 1]; y += kk * v1 * FG[k]; }
