@@ -1,0 +1,102 @@
+// stone. working, unchecked. the instrument glue. every shared thing is imported, none is re-implemented here:
+// shell + dock + record button + hotkeys + help (shell.mjs), beat strip (beat-strip.mjs), no wrong notes (scale.mjs), takes + undo (recording.mjs),
+// preset file/search/ab/step (presets.mjs), arrow preset scroll + position words (controls.mjs), export (export.mjs), session (session.mjs), pwa/credits (platform.mjs).
+// what differs: the hide-ripple drawing, the kit + membrane voice (stone/engine/dsp.mjs), the pattern library and stone's own sound controls. clean-room from the textbook wave equation, see docs/source-use/stone-hide.md.
+import { mountShell, el } from '../shared/inkseam/shell.mjs'; import { mountBeatStrip } from '../shared/inkseam/beat-strip.mjs';
+import { Recorder } from '../shared/inkseam/recording.mjs'; import * as C from '../shared/inkseam/controls.mjs';
+import { search, step, AB, surprise, serialisePreset } from '../shared/inkseam/presets.mjs'; import { fitToBars, wavBytes, midiBytes, exportName, manifest } from '../shared/inkseam/export.mjs';
+import { newSession, newTrack, newClip, serialise } from '../shared/inkseam/session.mjs'; import { registerPwa, STATES, creditsHtml, CREDITS } from '../shared/inkseam/platform.mjs';
+import { renderNotes, DEFAULTS, RANGES, PADS } from './engine/dsp.mjs'; import { PATTERNS, patternNotes } from './engine/patterns.mjs'; import { PRESETS } from './engine/presets.mjs'; import { stoneDrawing } from './engine/graphic.mjs'; import { createEngine } from './engine/audio.mjs'; import { HELP } from './engine/meta.mjs';
+
+export const STONE_LABEL = 'working, unchecked'; const q = new URLSearchParams(location.search);
+const shell = mountShell(document.getElementById('root'), { instrument: 'stone', inverse: false, home: '/' });
+const ctx = new (window.AudioContext || window.webkitAudioContext)(); const beat = mountBeatStrip(shell.sections.beat, { shell, audioContext: ctx });
+const H = (n, t) => shell.help.attach(n, t); const lab = (t, n) => el('label', { style: 'display:flex;gap:8px;align-items:center' }, el('span', { text: t }), n);
+const row = (...k) => el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0' }, ...k); const sel = (label, opts, test) => el('select', { 'aria-label': label, 'data-testid': test, style: 'min-height:48px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:0' }, ...opts.map((o) => el('option', { value: o, text: o, style: 'color:#231a15;background:#e8e2d8' })));
+
+let engine = null, enginePromise = null, params = { ...DEFAULTS, ...PRESETS[0].params }, presetIdx = 0, seed = 7, lastPad = 0, lastStrike = -1e9;
+const ab = new AB(PRESETS[0]); const rec = new Recorder();
+const bpm = () => beat.model.s.bpm || 120; const key = () => beat.model.s.key || { root: 'a', scale: 'minor' };
+const ensureEngine = () => (enginePromise ||= ctx.resume().then(() => createEngine(ctx)).then((e) => { engine = e; e.params(params); return e; }).catch((err) => { errLine.textContent = STATES.error('the sound engine', 'this browser may not support audio worklets.').text; throw err; }));
+
+// ---- 02 play: the hide drawing, eight drum pads, the pattern library. every pad is a drum, so there are no wrong notes to make.
+const canvas = el('canvas', { width: 1200, height: 320, role: 'img', 'aria-label': 'a round drum skin drawn in ink with ripples spreading from where it is struck, that follow the sound', 'data-testid': 'stone-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/320;display:block;border:1px solid currentColor' });
+const errLine = el('p', { class: 'ik-err', role: 'alert', style: 'min-height:0;margin:0' }), working = el('p', { 'data-testid': 'working-label', style: 'margin:0;font-size:0.85em', text: `stone. ${STONE_LABEL}.` });
+const PAD_KEYS = 'asdfghjk'.split('');
+const pads = PAD_KEYS.map((k, i) => H(el('button', { type: 'button', class: 'stone-pad', 'data-testid': `pad-${i}`, 'data-pad': i, style: 'min-height:72px;flex:1 1 20%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;border-radius:0' }), HELP.pad));
+const padGrid = el('div', { role: 'group', 'aria-label': 'drums', style: 'display:flex;flex-wrap:wrap;gap:6px' }, ...pads);
+pads.forEach((p, i) => { p.replaceChildren(el('strong', { text: PADS[i].name }), document.createTextNode(' '), el('small', { text: PAD_KEYS[i] })); p.setAttribute('aria-label', `${PADS[i].name} ${PAD_KEYS[i]}, drum ${i + 1}`); p.dataset.midi = PADS[i].midi; });
+const patList = el('select', { 'aria-label': 'patterns', 'data-testid': 'pattern-list', size: 1, style: 'min-height:48px;max-width:100%;border:1px solid currentColor;background:transparent;color:inherit;border-radius:0' }, ...PATTERNS.map((p, i) => el('option', { value: i, text: `${p.name}, ${p.beats} beats`, style: 'color:#231a15;background:#e8e2d8' })));
+const patBtn = H(el('button', { type: 'button', 'data-testid': 'pattern-take', text: 'pattern to take.' }), 'put the chosen pattern into a take as long as the bars you picked in the dock, ready to export'), patMsg = el('p', { 'data-testid': 'pattern-msg', 'aria-live': 'polite', style: 'margin:0' });
+H(patList, HELP.pattern);
+shell.sections.play.append(canvas, working, errLine, padGrid, row(patList, patBtn), patMsg);
+const midiFor = (pad) => PADS[pad].midi; const labelPads = () => {};
+function syncUi() { draw(true); }
+
+// ---- playing + recording. a note sounds while its pad is held, then fades by the release time.
+const beatNow = () => { const s = beat.position(); return s != null ? (s - beat.model.s.trim.start) * bpm() / 60 : ctx.currentTime * bpm() / 60; };
+const held = new Set(), open = new Map(), vib = new Map(); // vib: pad -> { t0, held }
+function padDown(i) { ensureEngine().then((e) => { if (held.has(i)) return; held.add(i); lastPad = i; lastStrike = performance.now(); pads[i].setAttribute('aria-pressed', 'true'); e.on(midiFor(i), { velocity: 100 }); vib.set(i, { t0: performance.now(), held: true }); if (rec.state) open.set(i, { start: beatNow(), note: midiFor(i) }); draw(); }); }
+function padUp(i) { if (!held.has(i)) return; held.delete(i); pads[i].setAttribute('aria-pressed', 'false'); engine?.off(midiFor(i)); const v = vib.get(i); if (v) { v.held = false; v.tOff = performance.now(); } const o = open.get(i);
+  if (o) { open.delete(i); if (rec.state) rec.note(o.start, { note: o.note, beats: Math.min(0.25, Math.max(0.05, beatNow() - o.start)), velocity: 100 }); } }
+pads.forEach((p, i) => { p.addEventListener('pointerdown', (e) => { e.preventDefault(); p.setPointerCapture?.(e.pointerId); padDown(i); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) p.addEventListener(ev, () => padUp(i)); p.addEventListener('contextmenu', (e) => e.preventDefault());
+  p.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) padDown(i); }); p.addEventListener('keyup', (e) => { if (e.key === 'Enter') padUp(i); }); });
+document.addEventListener('keydown', (e) => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select')) return; const i = PAD_KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) padDown(i); });
+document.addEventListener('keyup', (e) => { const i = PAD_KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) padUp(i); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { [...held].forEach(padUp); engine?.alloff(); } });
+
+// ---- 03 record
+const takesEl = el('ol', { 'data-testid': 'takes', 'aria-label': 'takes', style: 'margin:0;padding-left:24px' }), recMsg = el('p', { 'data-testid': 'rec-msg', 'aria-live': 'polite', style: 'margin:0 0 8px' }); shell.sections.record.append(recMsg, takesEl); let timer = 0;
+const finish = () => { clearInterval(timer); timer = 0; const s = rec.state; if (s) { for (const [, o] of open) rec.note(o.start, { note: o.note, beats: Math.min(0.25, Math.max(0.05, s.end - o.start)), velocity: 100 }); open.clear(); const take = rec.stop({ grid: 0.25 }); recMsg.textContent = `take ${rec.takes.length}: ${take.bars} bar${take.bars > 1 ? 's' : ''}, ${take.notes.length} hits.`; } shell.setRecordState('idle'); renderTakes(); };
+function renderTakes() { takesEl.replaceChildren(...rec.takes.map((t, i) => { const b = el('button', { type: 'button', text: 'hear.', 'data-testid': `hear-${i}` }); b.addEventListener('click', () => hear(i)); return el('li', { style: 'margin:4px 0;display:flex;gap:12px;align-items:center' }, el('span', { text: `${t.bars} bar${t.bars > 1 ? 's' : ''}, ${t.notes.length} notes` }), b); })); if (!rec.takes.length) takesEl.replaceChildren(el('li', { class: 'ik-empty', text: STATES.empty('takes').text + '. press record. and play.', style: 'list-style:none;margin-left:-24px' })); }
+shell.on('record', ({ armed, bars }) => { if (!armed) { if (rec.state) finish(); else { clearInterval(timer); shell.setRecordState('idle'); } return; } ensureEngine(); const s = rec.arm(beatNow(), bars); recMsg.textContent = `armed. recording ${bars} bar${bars > 1 ? 's' : ''} from the next bar line.`;
+  timer = setInterval(() => { const b = beatNow(); if (b >= s.end) finish(); else if (b >= s.start && shell.record.dataset.state !== 'recording') { shell.setRecordState('recording'); recMsg.textContent = 'recording.'; } }, 15); });
+shell.on('undo', () => { rec.undo(); renderTakes(); }); shell.on('redo', () => { rec.redo(); renderTakes(); }); renderTakes();
+
+// ---- 04 presets: 128, search, arrows (shared arrowAction), a/b, surprise, save, own sliders
+const query = el('input', { type: 'search', 'aria-label': 'search presets', 'data-testid': 'preset-search', placeholder: 'search 128 presets', style: 'min-height:48px;border:1px solid currentColor;background:transparent;padding:0 10px;min-width:200px;border-radius:0' });
+const list = el('select', { size: 5, 'aria-label': 'presets', 'data-testid': 'preset-list', style: 'width:100%;max-width:360px;border:1px solid currentColor;background:transparent;color:inherit;font-size:16px;border-radius:0' }); const pName = el('p', { 'data-testid': 'preset-name', 'aria-live': 'polite', style: 'margin:0' });
+const bPrev = H(el('button', { type: 'button', 'data-testid': 'preset-prev', text: '←' }), 'previous preset'), bNext = H(el('button', { type: 'button', 'data-testid': 'preset-next', text: '→' }), 'next preset'), bSur = H(el('button', { type: 'button', 'data-testid': 'preset-surprise', text: 'surprise.' }), 'pick a random preset'), bAb = H(el('button', { type: 'button', 'data-testid': 'preset-ab', text: 'a/b.' }), 'swap between two presets to compare'), bSave = H(el('button', { type: 'button', 'data-testid': 'preset-save', text: 'save.' }), 'download this sound as a preset file');
+const SL = Object.keys(RANGES).map((k) => [k, k, 0, 1]);
+const sliders = SL.map(([k, name, lo, hi]) => { const i = el('input', { type: 'range', min: 0, max: 1, step: 0.001, 'aria-label': name, 'data-testid': `p-${k}`, style: 'width:140px;min-height:44px' }); H(i, HELP[k]); i.addEventListener('input', () => { params[k] = +(lo + +i.value * (hi - lo)).toFixed(3); apply(); draw(true); }); return [k, lo, hi, i, name]; });
+shell.sections.presets.append(row(query, bPrev, bNext, bSur, bAb, bSave), row(pName), list, el('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 16px' }, ...sliders.map(([, , , i, name]) => lab(name, i))));
+function apply() { engine?.params(params); }
+function loadPreset(i, push = true, wrap = false) { presetIdx = ((i % PRESETS.length) + PRESETS.length) % PRESETS.length; const p = PRESETS[presetIdx]; params = { ...DEFAULTS, ...p.params }; if (push) ab.set(p); for (const [k, lo, hi, inp] of sliders) inp.value = (params[k] - lo) / (hi - lo); pName.textContent = `${C.positionWords(presetIdx, PRESETS.length, wrap)} ${p.name}`; list.value = String(presetIdx); apply(); syncUi(); }
+function fillList() { const hits = search(PRESETS, query.value); list.replaceChildren(...hits.map((p) => el('option', { value: PRESETS.indexOf(p), text: p.name }))); list.value = String(presetIdx); }
+query.addEventListener('input', fillList); list.addEventListener('change', () => loadPreset(+list.value));
+const go = (a) => { const was = presetIdx; loadPreset(C.applyArrow(a, PRESETS.length, was), true, a.type === 'step' && C.wrapped(PRESETS.length, was, a.dir, a.n)); };
+bNext.addEventListener('click', () => go({ type: 'step', dir: 1, n: 1 })); bPrev.addEventListener('click', () => go({ type: 'step', dir: -1, n: 1 }));
+document.addEventListener('keydown', (e) => { const a = C.arrowAction(e); if (!a) return; e.preventDefault(); e.stopImmediatePropagation(); go(a); }, true);
+bSur.addEventListener('click', () => loadPreset(PRESETS.indexOf(surprise(PRESETS)))); bAb.addEventListener('click', () => loadPreset(PRESETS.indexOf(ab.toggle()), false));
+bSave.addEventListener('click', () => download(new Blob([serialisePreset({ ...PRESETS[presetIdx], params })], { type: 'application/json' }), `${PRESETS[presetIdx].name.replace(/ /g, '-')}.inkseam-preset.json`));
+shell.on('hotkey', (id) => { if (id === 'preset-next') go({ type: 'step', dir: 1, n: 1 }); else if (id === 'preset-prev') go({ type: 'step', dir: -1, n: 1 }); else if (id === 'export') wavBtn.focus(); });
+
+// ---- 05 export: the one shared path (renderNotes -> fitToBars -> wavBytes, midiBytes, session json, manifest + loss report)
+function buildExport(i = rec.takes.length - 1) { const t = rec.takes[i]; if (!t) return null; const b = bpm(), k = key(), bars = t.bars, bpb = t.beatsPerBar || 4, len = bars * bpb; const notes = t.notes.map((n) => ({ ...n, beats: Math.min(n.beats, len - n.startBeat) })).filter((n) => n.beats > 0);
+  const wav = wavBytes(fitToBars(renderNotes(notes, params, { bpm: b, bars, beatsPerBar: bpb }), { bpm: b, bars, beatsPerBar: bpb }), 44100), midi = midiBytes(notes, { bpm: b, bars, beatsPerBar: bpb, timeSig: t.timeSig });
+  const s = newSession({ name: `stone ${b}bpm`, tempo: b, key: { root: k.root, scale: k.scale, confidence: beat.model.s.keyConfidence || 0 }, beat: beat.model.toSession(), tracks: [newTrack({ instrument: 'stone', bars, clips: [newClip({ startBar: 0, bars, notes })], preset: { name: PRESETS[presetIdx].name, params } })] });
+  const nm = (ext) => exportName({ instrument: 'stone', bpm: b, root: k.root, scale: k.scale, bars, ext }); const files = [nm('wav'), nm('mid'), nm('json')];
+  return { wav, midi, session: serialise(s), manifest: manifest(s, files, ['midi carries hits only: skin, brush and shell settings stay in the wav and session. the wav is a mono mix of the left and right pickups']), names: { wav: files[0], midi: files[1], session: files[2] }, bars, bpm: b, bpb, notes }; }
+function download(blob, name) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+const exMsg = el('p', { 'data-testid': 'export-msg', 'aria-live': 'polite', style: 'margin:0 0 8px' });
+const mk = (text, help, test, kind) => { const b = H(el('button', { type: 'button', text, 'data-testid': test }), help); b.addEventListener('click', () => { const x = buildExport(); if (!x) { exMsg.textContent = STATES.empty('take').text + '. record one first.'; return; } const mime = { wav: 'audio/wav', midi: 'audio/midi', session: 'application/json' }[kind]; download(new Blob([kind === 'session' ? x.session : x[kind]], { type: mime }), x.names[kind]); exMsg.textContent = `${x.names[kind]} saved. ${x.manifest.loss.map((l) => l.what).join('; ')}`; }); return b; };
+const wavBtn = mk('wav.', 'the last take as a wav, exactly the take length so it loops on the bar line', 'export-wav', 'wav'), midiBtn = mk('midi.', 'the last take as a midi file, exactly the take length', 'export-midi', 'midi'), sesBtn = mk('session.', 'the last take with tempo, key and sound, as an inkseam session', 'export-session', 'session');
+shell.sections.export.append(exMsg, row(wavBtn, midiBtn, sesBtn), el('details', {}, el('summary', { text: 'credits.', style: 'min-height:48px;display:flex;align-items:center;cursor:pointer' }), (() => { const d = el('div', { 'data-testid': 'credits' }); d.innerHTML = creditsHtml([...CREDITS, { item: 'stone. sine-map iteration voice, 8 presets, map drawing', source: 'original maths from the textbook sine map, see docs/source-use/stone-hide.md. no samples', licence: 'own' }]); return d; })()));
+async function hear(i) { const x = buildExport(i); if (!x) return; await ctx.resume(); const f = fitToBars(renderNotes(x.notes, params, { bpm: x.bpm, bars: x.bars, beatsPerBar: x.bpb }), { bpm: x.bpm, bars: x.bars, beatsPerBar: x.bpb }), b = ctx.createBuffer(1, f.length, 44100); b.copyToChannel(f, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(); }
+
+// ---- the drawing. geometry is cached per seed+params; only the playheads move. ink on paper, brick only for a sounding playhead.
+const cache = new Map(); const geom = () => { const d = stoneDrawing({ seed, params, pad: lastPad, detail: innerWidth < 700 ? 0.7 : 1 }); if (!cache.has(d.key)) { if (cache.size > 60) cache.clear(); cache.set(d.key, d); } return cache.get(d.key); };
+const clamp01 = (x) => Math.min(1, Math.max(0, x)); const reduce = matchMedia('(prefers-reduced-motion: reduce)'); let dirty = true;
+function stroke(g, s, col) { const n = s.pts.length; if (n < 2 || !(s.a > 0)) return; g.strokeStyle = col; g.globalAlpha = s.a; g.lineWidth = s.w; g.beginPath(); g.moveTo(s.pts[0][0], s.pts[0][1]); for (let i = 1; i < n; i++) g.lineTo(s.pts[i][0], s.pts[i][1]); g.stroke(); }
+// a held note's playhead crosses one cycle at the note's pitch, slowed to something you can see (pitch / 220 cycles a second). reduced motion: playheads sit still.
+function draw(force = false) { const sounding = [...vib.entries()].filter(([, v]) => v.held || performance.now() - (v.tOff || 0) < 500); if (!force && !sounding.length && !dirty) return; dirty = false;
+  const g = canvas.getContext('2d'), W = canvas.width, Hh = canvas.height, cs = getComputedStyle(shell.root), ink = cs.getPropertyValue('--ink').trim() || '#231a15', paper = cs.getPropertyValue('--paper').trim() || '#e8e2d8', brick = cs.getPropertyValue('--brick').trim() || '#8a5240', d = geom(), now = performance.now();
+  g.clearRect(0, 0, W, Hh); g.fillStyle = paper; g.fillRect(0, 0, W, Hh); g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const s of d.strokes) stroke(g, s, ink);
+  // brick: a ring that spreads from the strike point, only while a hit still sounds. reduced motion: the ring sits still at a fixed radius.
+  g.strokeStyle = brick; g.lineWidth = 2; for (const [i, v] of sounding) { const age = reduce.matches ? 0.2 : (now - v.t0) / 1000, rad = Math.min(d.R * 0.97, d.R * (0.05 + age * 0.9)); g.globalAlpha = v.held ? 0.85 : clamp01(0.6 - age * 0.6); g.save(); g.beginPath(); g.arc(d.cx, d.cy, d.R * 0.985, 0, 7); g.clip(); g.beginPath(); g.arc(d.sx, d.sy, rad, 0, 7); g.stroke(); g.restore(); }
+  g.globalAlpha = 1; const c = canvas.dataset; c.sounding = String(sounding.length); c.key = String(d.key); c.seed = String(seed); c.ripples = String(d.strokes.filter((x) => x.kind === 'ripple' && x.a > 0.3).length); c.ticks = String(d.strokes.filter((x) => x.kind === 'tick').reduce((a, x) => a + x.a, 0).toFixed(2)); c.wires = String(d.strokes.filter((x) => x.kind === 'wire' && x.a > 0.05).length); c.gel = String(d.strokes.filter((x) => x.kind === 'gel').length); c.paste = String(d.strokes.filter((x) => x.kind === 'paste').length); }
+(function loop() { draw(); requestAnimationFrame(loop); })();
+patBtn.addEventListener('click', () => { const p = PATTERNS[+patList.value], bars = shell.bars; rec.takes.push({ bars, beatsPerBar: p.beats, timeSig: [p.num, p.den], notes: patternNotes(p, bars) }); rec.undone = []; renderTakes(); const total = bars * p.beats; patMsg.textContent = `take ${rec.takes.length}: ${p.name}, ${bars} bar${bars > 1 ? 's' : ''}, ${total} beats, ${p.hits.length * bars} hits.`; });
+fillList(); loadPreset(0); if (location.hostname !== 'localhost' || q.has('pwa')) registerPwa('sw.js');
+window.__stone = { PADS, PATTERNS, shell, beat, rec, get params() { return params; }, get presetIdx() { return presetIdx; }, buildExport, midiFor, ensureEngine, PRESETS, get engine() { return engine; }, beatNow, draw, geom };

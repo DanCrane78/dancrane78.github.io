@@ -1,0 +1,9 @@
+// 128 original stone presets: 8 characters x 16 recipes, written by hand, no random. preset 0 is blend zero, the kit as it was.
+import { makePreset } from '../../shared/inkseam/presets.mjs';
+const KEYS = ['blend', 'tune', 'decay', 'hard', 'pos', 'gel', 'paste', 'brushR', 'brushF', 'shell', 'wires', 'drive', 'pick'];
+const BASE = { blend: 0, tune: 0.5, decay: 0.5, hard: 0.5, pos: 0.4, gel: 0, paste: 0, brushR: 0.4, brushF: 0.5, shell: 0.3, wires: 0.4, drive: 0, pick: 0.5 };
+const CHAR = { kit: { blend: 0 }, skin: { blend: 1, shell: 0.2, wires: 0.3 }, hybrid: { blend: 0.5 }, gelled: { blend: 0.9, gel: 0.7, brushR: 0.6, decay: 0.6 }, pasted: { blend: 0.9, paste: 0.7, brushR: 0.5, tune: 0.45 }, wired: { blend: 0.85, wires: 0.9, shell: 0.5, hard: 0.6 }, shelled: { blend: 0.8, shell: 0.9, decay: 0.6, pick: 0.7 }, hard: { blend: 1, hard: 0.95, pos: 0.7, drive: 0.35, shell: 0.4 } };
+// recipes nudge tune, decay, position, hardness. 16 of them, so a character is explored not repeated.
+const REC = [['plain', {}], ['low', { tune: 0.25 }], ['high', { tune: 0.75 }], ['long', { decay: 0.85 }], ['short', { decay: 0.15 }], ['centre', { pos: 0.05 }], ['rim', { pos: 0.95 }], ['soft', { hard: 0.1 }],
+  ['sharp', { hard: 0.9 }], ['wide', { pick: 1 }], ['close', { pick: 0 }], ['deep', { tune: 0.2, decay: 0.75, pos: 0.15 }], ['thin', { tune: 0.8, decay: 0.25, pos: 0.85 }], ['dirty', { drive: 0.6 }], ['dry', { decay: 0.2, shell: 0.05 }], ['open', { decay: 0.7, shell: 0.7 }]];
+export const PRESETS = []; for (const [cn, c] of Object.entries(CHAR)) for (const [rn, r] of REC) { const p = {}; const all = { ...BASE, ...c, ...r }; if (cn === 'kit' || (r.drive === undefined && c.drive === undefined)) all.drive = r.drive ?? c.drive ?? 0; if (cn === 'kit') all.blend = 0; for (const k of KEYS) p[k] = all[k]; PRESETS.push(makePreset({ name: `${cn} ${rn}`, instrument: 'stone', tags: [cn], params: p })); }
