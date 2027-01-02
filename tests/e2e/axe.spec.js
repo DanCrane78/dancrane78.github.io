@@ -54,3 +54,8 @@ test('axe turbulence (enforced, beat loaded)', async ({ page }) => {
 test('axe tonight hub (enforced)', async ({ page }) => {
   await page.goto('/tonight/'); const r = await new AxeBuilder({ page }).analyze(); const bad = r.violations.filter((v) => ['critical', 'serious'].includes(v.impact)); expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
 });
+
+test('axe stone (enforced, beat loaded)', async ({ page }) => {
+  await page.goto('/stone/'); await page.getByTestId('beat-file').setInputFiles(require('path').resolve(__dirname, '../out/fixtures/beat-120bpm-aminor.wav')); await expect(page.getByTestId('beat-key')).toHaveText('a minor, sure.', { timeout: 15000 });
+  const r = await new AxeBuilder({ page }).analyze(); const bad = r.violations.filter((v) => ['critical', 'serious'].includes(v.impact)); expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+});
