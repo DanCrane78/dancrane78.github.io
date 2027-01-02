@@ -4,7 +4,7 @@ const { INSTRUMENT_ROUTES } = require('./routes');
 const FX = ['tiles', 'magnet', 'throat', 'place', 'shift', 'diffuse', 'space', 'chaos'];
 const open = async (page, route) => { const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); await page.goto(route); await page.getByTestId('rack-summary').waitFor(); await page.getByTestId('rack-summary').click(); return errors; };
 const modes = (page) => page.evaluate((fx) => Object.fromEntries(fx.map((n) => [n, document.querySelector(`[data-testid="${n}-mode"]`).dataset.mode])), FX);
-const inPath = (page) => page.evaluate(() => (window.__inkRack.status()[0] ? Object.fromEntries(Object.entries(window.__inkRack.status()[0]).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [k, v.inPath])) : null));
+const inPath = (page) => page.evaluate(() => { const st = window.__inkRack.status()[0]; return st ? { shift: st.inPath, diffuse: st.diffuse.inPath, space: st.space.inPath, tiles: st.tiles.inPath, magnet: st.magnet.inPath, throat: st.throat.inPath, place: st.place.inPath } : null; }); // shift. is the flat field
 for (const [name, route] of Object.entries(INSTRUMENT_ROUTES)) {
   test(`shared-ux-01 ${name}: every effect has on / bypass / off in the same words, with radio states, by mouse and keyboard`, async ({ page }) => { const errors = await open(page, route);
     for (const n of FX) { const g = page.getByTestId(`${n}-mode`); await expect(g).toHaveAttribute('role', 'radiogroup'); for (const m of ['on', 'bypass', 'off']) await expect(page.getByTestId(`${n}-mode-${m}`)).toHaveText(m);
