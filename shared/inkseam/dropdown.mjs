@@ -9,7 +9,7 @@ export function presetDropdown(doc, { label = 'presets', testid = 'preset-dropdo
   const btn = doc.createElement('button'); btn.type = 'button'; btn.dataset.testid = `${testid}-button`; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', id);
   const ul = doc.createElement('ul'); ul.id = id; ul.setAttribute('role', 'listbox'); ul.setAttribute('aria-label', `${label} list`); ul.tabIndex = -1; ul.hidden = true; ul.dataset.testid = `${testid}-list`;
   root.append(btn, ul); let focus = 0, open = false;
-  const label_ = () => { const c = current(), n = names(); btn.textContent = `${label}. ${c >= 0 && n[c] !== undefined ? n[c] : 'your own'} ▾`.toLowerCase(); btn.setAttribute('aria-label', `${label}: choose from ${n.length}`); };
+  const label_ = () => { const c = current(), n = names(); btn.textContent = `${label}. ${c >= 0 && n[c] !== undefined ? n[c] : 'your own'} ▾`.toLowerCase(); };
   const paint = () => { const n = names(), c = current(); ul.replaceChildren(...n.map((nm, i) => { const li = doc.createElement('li'); li.setAttribute('role', 'option'); li.id = `${id}-${i}`; li.dataset.index = i; li.textContent = nm; li.setAttribute('aria-selected', String(i === c)); return li; })); };
   const mark = () => { [...ul.children].forEach((li, i) => li.classList.toggle('ik-dd-focus', i === focus)); const li = ul.children[focus]; if (li) { ul.setAttribute('aria-activedescendant', li.id); if (li.scrollIntoView) li.scrollIntoView({ block: 'nearest' }); } };
   const close = (ret = true) => { if (!open) return; open = false; ul.hidden = true; btn.setAttribute('aria-expanded', 'false'); doc.removeEventListener('pointerdown', outside, true); if (ret) btn.focus(); };

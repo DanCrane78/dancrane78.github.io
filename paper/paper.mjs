@@ -74,7 +74,7 @@ function loadPreset(i, wrappedRound = false) { st.preset = i; st.modified = fals
 const go = (a) => { const was = st.preset; const next = C.applyArrow(a, PRESETS.length, was); loadPreset(next, a.type === 'step' && C.wrapped(PRESETS.length, was, a.dir, a.n)); };
 bPrev.addEventListener('click', () => go({ type: 'step', dir: -1, n: 1 })); bNext.addEventListener('click', () => go({ type: 'step', dir: 1, n: 1 }));
 document.addEventListener('keydown', (e) => { const a = C.arrowAction(e); if (!a) return; e.preventDefault(); e.stopImmediatePropagation(); go(a); }, true);
-const ddPre = presetDropdown(document, { label: 'presets', testid: 'preset-dropdown', names: () => PRESETS.map((p) => p.name), current: () => st.preset, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
+const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => st.preset, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 shell.sections.presets.append(row(bPrev, bNext), row(pName), row(ddPre), el('p', { style: 'margin:0', text: 'left and right arrows step, shift jumps ten, home and end go to the ends. pilot list: 12 materials, not the live 129.' }));
 
 // ---- ink drops. seeded, brick only for the sounding heart, ghosts fade. no Math.random in render.

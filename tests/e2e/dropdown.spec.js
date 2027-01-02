@@ -7,9 +7,9 @@ for (const id of INST) {
   test(`dropdown ${id}: count, choose, current marked, arrows+search after, no overflow`, async ({ page }) => {
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
     await page.goto(`/${id}/`);
-    const dd = page.getByTestId('preset-dropdown'); await dd.scrollIntoViewIfNeeded();
-    const btn = page.getByTestId('preset-dropdown-button'); await btn.click();
-    const opts = page.getByTestId('preset-dropdown-list').getByRole('option');
+    const dd = page.getByTestId('pick-preset'); await dd.scrollIntoViewIfNeeded();
+    const btn = page.getByTestId('pick-preset-button'); await btn.click();
+    const opts = page.getByTestId('pick-preset-list').getByRole('option');
     const n = await opts.count(); expect(n).toBeGreaterThan(1);
     const total = await page.evaluate((i) => (window[`__${i}`]?.PRESETS?.length ?? null), id);
     if (total) expect(n).toBe(total);
@@ -17,15 +17,15 @@ for (const id of INST) {
     expect(await opts.evaluateAll((l) => l.filter((o) => o.getAttribute('aria-selected') === 'true').length)).toBe(1);
     const target = n > 3 ? 3 : 1; const tname = (await opts.nth(target).innerText()).trim();
     await opts.nth(target).scrollIntoViewIfNeeded(); await opts.nth(target).click();
-    await expect(page.getByTestId('preset-dropdown-list')).toBeHidden();
+    await expect(page.getByTestId('pick-preset-list')).toBeHidden();
     await expect(page.getByTestId('preset-name')).toContainText(tname);
     await btn.click(); await expect(opts.nth(target)).toHaveAttribute('aria-selected', 'true');
     // outside tap closes
-    await page.mouse.click(2, 2); await expect(page.getByTestId('preset-dropdown-list')).toBeHidden();
+    await page.mouse.click(2, 2); await expect(page.getByTestId('pick-preset-list')).toBeHidden();
     // keyboard: open, arrow down, enter; escape closes
     await btn.focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
     const after = await name(page); expect(after).not.toContain(tname);
-    await btn.click(); await page.keyboard.press('Escape'); await expect(page.getByTestId('preset-dropdown-list')).toBeHidden();
+    await btn.click(); await page.keyboard.press('Escape'); await expect(page.getByTestId('pick-preset-list')).toBeHidden();
     // arrows still work after the dropdown
     const before = await name(page); await page.getByTestId('preset-next').click(); expect(await name(page)).not.toBe(before);
     if (id !== 'paper') { await page.getByTestId('preset-search').fill(tname.split('.')[0].replace(/^\d+\/\d+\s*/, '').split(' ')[0]); expect(await page.getByTestId('preset-list').locator('option').count()).toBeGreaterThan(0); }

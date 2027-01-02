@@ -93,7 +93,7 @@ bSur.addEventListener('click', () => loadPreset(PRESETS.indexOf(surprise(PRESETS
 bSave.addEventListener('click', () => download(new Blob([serialisePreset({ ...PRESETS[presetIdx], params })], { type: 'application/json' }), `${PRESETS[presetIdx].name.replace(/ /g, '-')}.inkseam-preset.json`));
 shell.on('hotkey', (id) => { if (id === 'preset-next') loadPreset(presetIdx + 1); else if (id === 'preset-prev') loadPreset(presetIdx - 1); else if (id === 'export') wavBtn.focus(); });
 shell.sections.presets.append(row(lab('voice', srcSel), overBtn, ownIn), srcMsg);
-const ddPre = presetDropdown(document, { label: 'presets', testid: 'preset-dropdown', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
+const ddPre = presetDropdown(document, { label: 'presets', testid: 'pick-preset', names: () => PRESETS.map((p) => p.name), current: () => presetIdx, choose: (i) => loadPreset(i), help: (n, t) => shell.help.attach(n, t) }); list.insertAdjacentElement('beforebegin', ddPre); new MutationObserver(() => ddPre.refresh()).observe(pName, { childList: true, characterData: true, subtree: true });
 fillList(); loadPreset(0);
 
 // ---- 05 export (one shared export path: renderNotes -> fitToBars -> wavBytes, midiBytes, session json, manifest + loss report)
