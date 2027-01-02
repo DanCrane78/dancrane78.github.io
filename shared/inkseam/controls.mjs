@@ -48,9 +48,9 @@ export const rescaleWheel = (pos, oldRange, newRange) => Math.max(-1, Math.min(1
 export const springBack = (pos, dtSec, tau = 0.06) => { const v = pos * Math.exp(-dtSec / tau); return Math.abs(v) < 0.002 ? 0 : v; };
 export const BEND_RESETS = ['panic', 'preset-change', 'mode-switch', 'page-hide', 'audio-unlock', 'midi-disconnect'];
 
-// ---- arrows. returns an action or null. never while typing / select / focused slider / wheel; never with ctrl, alt or meta.
+// ---- arrows. returns an action or null. never while typing / select / focused slider / radio (on, bypass, off) / wheel; never with ctrl, alt or meta.
 export function arrowAction(e) { if (e.ctrlKey || e.altKey || e.metaKey) return null; const t = e.target; const tag = (t?.tagName || '').toLowerCase();
-  if (['input', 'textarea', 'select'].includes(tag) || t?.isContentEditable || ['slider', 'spinbutton', 'textbox'].includes(t?.getAttribute?.('role'))) return null;
+  if (['input', 'textarea', 'select'].includes(tag) || t?.isContentEditable || ['slider', 'spinbutton', 'textbox', 'radio'].includes(t?.getAttribute?.('role'))) return null;
   const k = e.key; if (k === 'ArrowRight' || k === 'ArrowLeft') return { type: 'step', dir: k === 'ArrowRight' ? 1 : -1, n: e.shiftKey ? 10 : 1 };
   if (k === 'Home') return { type: 'first' }; if (k === 'End') return { type: 'last' }; return null; }
 export function applyArrow(a, len, i) { if (!a) return i; if (a.type === 'first') return 0; if (a.type === 'last') return len - 1; return step(len, i, a.dir * a.n); }
