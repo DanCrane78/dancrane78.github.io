@@ -24,7 +24,7 @@ const ensureEngine = () => (enginePromise ||= createEngine(ctx).then((e) => { en
 const canvas = el('canvas', { width: 1200, height: 260, role: 'img', 'aria-label': 'torn paper drawing that follows the sound', 'data-testid': 'tear-graphic', style: 'width:100%;height:auto;aspect-ratio:1200/260;display:block;border:1px solid currentColor' });
 const errLine = el('p', { class: 'ik-err', role: 'alert', style: 'min-height:0;margin:0' });
 const rootSel = sel('scale root', NOTE_NAMES, 'root'), scaleSel = sel('scale', ['minor', 'major', 'minor pentatonic', 'major pentatonic', 'dorian'], 'scale');
-const freeBtn = H(el('button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'free', text: 'no wrong notes.' }), 'on: every pad is in the key. press again to play any semitone'); freeBtn.setAttribute('aria-pressed', 'true');
+const freeBtn = H(el('button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'free', text: 'in key.' }), 'on: every pad is in the key. press again to play any semitone'); freeBtn.setAttribute('aria-pressed', 'true');
 const accBtn = H(el('button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'accent', text: 'accent.' }), 'louder and brighter, with a harder filter snap'); const sldBtn = H(el('button', { type: 'button', 'aria-pressed': 'false', 'data-testid': 'slide', text: 'slide.' }), 'press a pad while holding another to glide between them with no retrigger');
 const octDn = H(el('button', { type: 'button', 'data-testid': 'oct-down', text: 'oct -' }), 'an octave lower'), octUp = H(el('button', { type: 'button', 'data-testid': 'oct-up', text: 'oct +' }), 'an octave higher'); const octLabel = el('span', { 'data-testid': 'oct', 'aria-live': 'polite' });
 const PAD_KEYS = 'asdfghjk'.split(''); const pads = PAD_KEYS.map((k, i) => el('button', { type: 'button', class: 'tear-pad', 'data-testid': `pad-${i}`, 'data-pad': i, style: 'min-height:72px;flex:1 1 20%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px' }));
@@ -35,7 +35,7 @@ const labelPads = () => { pads.forEach((p, i) => { const m = midiFor(i); p.repla
 const syncKey = () => { const k = key(); rootSel.value = k.root; if (scaleSel.querySelector(`[value="${k.scale}"]`)) scaleSel.value = k.scale; labelPads(); };
 beat.model.subscribe(syncKey); syncKey();
 rootSel.addEventListener('change', labelPads); scaleSel.addEventListener('change', labelPads); octDn.addEventListener('click', () => { octave = Math.max(1, octave - 1); labelPads(); }); octUp.addEventListener('click', () => { octave = Math.min(3, octave + 1); labelPads(); });
-freeBtn.addEventListener('click', () => { freeMode = !freeMode; freeBtn.setAttribute('aria-pressed', String(!freeMode)); freeBtn.textContent = freeMode ? 'free.' : 'no wrong notes.'; labelPads(); });
+freeBtn.addEventListener('click', () => { freeMode = !freeMode; freeBtn.setAttribute('aria-pressed', String(!freeMode)); freeBtn.textContent = freeMode ? 'free.' : 'in key.'; labelPads(); });
 accBtn.addEventListener('click', () => { accentOn = !accentOn; accBtn.setAttribute('aria-pressed', String(accentOn)); }); sldBtn.addEventListener('click', () => { slideOn = !slideOn; sldBtn.setAttribute('aria-pressed', String(slideOn)); });
 
 // ---- transport clock (beats). follows the beat strip when it plays, otherwise a free clock at the strip's tempo.
