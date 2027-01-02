@@ -1,6 +1,6 @@
 // shared preset dropdown: every surface with presets gets the one shared dropdown, loaded through the same path as arrows/search.
 import { test, expect } from '@playwright/test';
-const INST = ['tear', 'choir', 'paper', 'timber', 'forest', 'thread', 'steps', 'turbulence', 'stone', 'hollow'];
+const INST = ['tear', 'choir', 'paper', 'timber', 'forest', 'thread', 'steps', 'turbulence', 'stone', 'hollow', 'scissors'];
 const PANELS = ['shift', 'diffuse', 'space', 'tiles', 'magnet', 'throat', 'place', 'chaos'];
 const name = (page) => page.getByTestId('preset-name').innerText();
 for (const id of INST) {
