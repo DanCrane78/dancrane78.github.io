@@ -14,6 +14,7 @@ export const HOTKEYS = [
   { id: 'chaos', keys: 'b', help: 'switch chaos. on or off' },
   { id: 'tiles', keys: 't', help: 'switch tiles. on or off' },
   { id: 'magnet', keys: 'm', help: 'switch magnet. on or off' },
+  { id: 'throat', keys: 'y', help: 'switch throat. on or off' },
   { id: 'help', keys: '?', help: 'show these keys' },
 ];
 export const isMac = (nav = globalThis.navigator) => /mac|iphone|ipad/i.test(nav?.platform || nav?.userAgent || '');
