@@ -1,5 +1,6 @@
 // audio worklet for the shared rack. runs the same StereoShifter the offline renderer and the tests run. messages: {t:'params', p}
 import { StereoTiles } from './tiles.mjs';
+import { StereoMagnet } from './magnet.mjs';
 import { StereoShifter, StereoDiffuser, StereoSpace } from './effects.mjs';
 registerProcessor('ik-shift', class extends AudioWorkletProcessor {
   constructor() { super(); this.s = new StereoShifter(sampleRate); this.frames = 0; this.n = 0; this.port.onmessage = ({ data: m }) => { if (m.t === 'params') this.s.setParams(m.p); }; }
@@ -15,5 +16,9 @@ registerProcessor('ik-space', class extends AudioWorkletProcessor {
 });
 registerProcessor('ik-tiles', class extends AudioWorkletProcessor {
   constructor() { super(); this.s = new StereoTiles(sampleRate); this.frames = 0; this.n = 0; this.port.onmessage = ({ data: m }) => { if (m.t === 'params') this.s.setParams(m.p); }; }
+  process(ins, outs) { const i = ins[0], o = outs[0]; if (!i || !i[0]) { for (const c of o) c.fill(0); return true; } const n = i[0].length, l = i[0], r = i[1] || i[0]; this.s.process(l, r, o[0], o[1] || o[0], n); this.frames += n; if ((this.n++ & 15) === 0) this.port.postMessage({ frames: this.frames }); return true; }
+});
+registerProcessor('ik-magnet', class extends AudioWorkletProcessor {
+  constructor() { super(); this.s = new StereoMagnet(sampleRate); this.frames = 0; this.n = 0; this.port.onmessage = ({ data: m }) => { if (m.t === 'params') this.s.setParams(m.p); }; }
   process(ins, outs) { const i = ins[0], o = outs[0]; if (!i || !i[0]) { for (const c of o) c.fill(0); return true; } const n = i[0].length, l = i[0], r = i[1] || i[0]; this.s.process(l, r, o[0], o[1] || o[0], n); this.frames += n; if ((this.n++ & 15) === 0) this.port.postMessage({ frames: this.frames }); return true; }
 });
