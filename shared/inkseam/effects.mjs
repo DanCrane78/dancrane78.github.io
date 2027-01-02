@@ -63,6 +63,45 @@ export class StereoShifter {
 // offline: same maths, latency removed so a rendered take lines up with its dry version sample for sample.
 export function renderShift(samples, params = {}, sr = 44100) { const d = latencySamples(sr), f = new FreqShifter(sr, params); f.hz = f.p.hz; f.mix = f.p.mix; const n = samples.length; const inp = new Float32Array(n + d); inp.set(samples); const out = new Float32Array(n + d); f.process(inp, out, n + d); return out.subarray(d); }
 
+// ---- diffuse. four modulated allpass filters in series with a damped feedback chain: glassy, slowly pitch-drifting tails.
+// maths, clean-room from free published sources: m. schroeder's allpass section (1962), w. g. gardner's nested/feedback allpass diffusers (1992), j. dattorro's modulated-allpass "plate" tank (aes 1997).
+//   one section: v[n] = x[n] + g*v[n-D], y[n] = -g*v[n] + v[n-D], unit magnitude at every frequency, so the chain colours phase, not level.
+//   D is modulated by a sine lfo and read with linear interpolation; that moving delay is what drifts the pitch (ratio ~ 1 + 2*pi*rate*depth).
+//   chain: x + fb * damp(tanh(y4)) goes into section 1. tanh keeps the loop gain at or below fb, the one-pole damper makes the tail darken as it dies, so it cannot run away.
+//   loudness: the loop boosts power by 1/(1-fb^2) for broadband material, the wet path is scaled by sqrt(1-fb^2) to cancel it.
+// one macro (0..1) sets rate and depth. 0..0.8 is the musical range (up to about 1 hz and about 20 cents of drift); the last fifth is the extreme end (to 6 hz, about 250 cents: out of tune on purpose).
+// no proprietary schematic, code or panel art is used. source-use log: docs/source-use/diffuse.md.
+export const DIFFUSE_RANGE = { macro: [0, 1], mix: [0, 1], feedback: [0, 0.85] };
+export const DIFFUSE_DEFAULTS = { macro: 0.35, mix: 0.5, feedback: 0.45 };
+const DIFFUSE_MS = [6.1, 8.9, 13.1, 19.7], DIFFUSE_G = 0.6, MUSICAL = 0.8;
+export const diffuseRate = (m) => (m <= MUSICAL ? 0.05 + (m / MUSICAL) ** 2 * 1.0 : 1.05 + ((m - MUSICAL) / (1 - MUSICAL)) ** 2 * 5); // hz
+export const diffuseDepth = (m) => (m <= MUSICAL ? 0.2 + (m / MUSICAL) * 1.6 : 1.8 + ((m - MUSICAL) / (1 - MUSICAL)) * 2.2); // ms, peak
+export const driftCents = (m) => 1200 * Math.log2(1 + TAU * diffuseRate(m) * diffuseDepth(m) / 1000);
+export class Diffuser {
+  constructor(sr, params = {}, phase = 0) { this.sr = sr; this.p = { ...DIFFUSE_DEFAULTS, ...params }; this.macro = this.p.macro; this.mix = this.p.mix; this.fb = this.p.feedback; this.ph0 = phase; this.lfo = phase; this.damp = 0; this.fbS = 0; this.w = 0;
+    this.len = Math.ceil(sr * 0.03) + 4; this.buf = DIFFUSE_MS.map(() => new Float32Array(this.len)); this.base = DIFFUSE_MS.map((ms) => ms * sr / 1000);
+    this.c = 1 - Math.exp(-1 / (0.04 * sr)); this.cMix = 1 - Math.exp(-1 / (0.015 * sr)); this.cDamp = 1 - Math.exp(-TAU * 5500 / sr); }
+  setParams(p = {}) { const n = { ...this.p }; for (const k of ['macro', 'mix', 'feedback']) if (p[k] != null) n[k] = clamp(p[k], DIFFUSE_RANGE[k]); this.p = n; }
+  reset() { for (const b of this.buf) b.fill(0); this.w = 0; this.damp = 0; this.fbS = 0; this.lfo = this.ph0; this.macro = this.p.macro; this.mix = this.p.mix; this.fb = this.p.feedback; }
+  process(inp, out, n = inp.length) { const L = this.len, g = DIFFUSE_G, buf = this.buf;
+    for (let i = 0; i < n; i++) {
+      this.macro += (this.p.macro - this.macro) * this.c; this.mix += (this.p.mix - this.mix) * this.cMix; this.fb += (this.p.feedback - this.fb) * this.c;
+      const rate = diffuseRate(this.macro), depth = diffuseDepth(this.macro) * this.sr / 1000; this.lfo += rate / this.sr; if (this.lfo >= 1) this.lfo -= 1;
+      let x = inp[i]; if (!(x === x) || x === Infinity || x === -Infinity) x = 0; const w = this.w; let s = x + this.fb * this.fbS; const dry = x;
+      for (let k = 0; k < 4; k++) { const d = Math.max(1, this.base[k] + depth * Math.sin(TAU * (this.lfo + k * 0.25))); let r = w - d; if (r < 0) r += L; const i0 = Math.floor(r), f = r - i0, i1 = i0 + 1 >= L ? 0 : i0 + 1, b = buf[k];
+        const del = b[i0] * (1 - f) + b[i1] * f; const v = s + g * del; b[w] = Math.abs(v) < 1e-20 ? 0 : v; s = -g * v + del; if (Math.abs(s) < 1e-20) s = 0; }
+      this.w = (w + 1) % L; this.damp += (Math.tanh(s) - this.damp) * this.cDamp; this.fbS = this.damp;
+      const wet = s * Math.sqrt(1 - this.fb * this.fb); out[i] = safe((1 - this.mix) * dry + this.mix * wet); }
+    return out; }
+}
+// stereo: the right channel runs the same lfos half a cycle on, so the tail opens into a wide image without decorrelating the dry.
+export class StereoDiffuser {
+  constructor(sr, params) { this.l = new Diffuser(sr, params, 0); this.r = new Diffuser(sr, params, 0.5); }
+  setParams(p) { this.l.setParams(p); this.r.setParams(p); }
+  process(inL, inR, outL, outR, n) { this.l.process(inL, outL, n); this.r.process(inR || inL, outR, n); }
+}
+export function renderDiffuse(samples, params = {}, sr = 44100, tail = 0) { const f = new Diffuser(sr, params); f.macro = f.p.macro; f.mix = f.p.mix; f.fb = f.p.feedback; const n = samples.length + Math.round(tail * sr); const inp = new Float32Array(n); inp.set(samples); return f.process(inp, new Float32Array(n), n); }
+
 // ---- rack state. one module-level state, shared by the panel, every routing context, the session and the tests.
 // slots come from panels.mjs so diffuse, space and chaos plug in later with the same fields. only shift. has dsp in this slice.
 export const EFFECT_SLOTS = { shift: { label: 'shift.', built: true, help: 'moves every frequency up or down by the same number of hz, so harmonics stop lining up. below the guard nothing moves', ranges: SHIFT_RANGE, defaults: SHIFT_DEFAULTS } };
@@ -77,8 +116,8 @@ export function toggleShift(on = slot().bypass) { if (on && slot().amount === 0)
 export const onRackChange = (f) => { subs.add(f); return () => subs.delete(f); };
 export const shiftParams = () => { const s = slot(); return { hz: s.hz, mix: s.mix, guard: s.guard }; };
 // what goes into the session and the preset file.
-export const rackSnapshot = () => ({ shift: { on: !slot().bypass, hz: slot().hz, mix: slot().mix, guard: slot().guard } });
-export function applySnapshot(s) { const x = s?.shift; if (!x) return shiftSlot(); return setShift({ hz: x.hz, mix: x.mix, guard: x.guard, bypass: !x.on }); }
+export const rackSnapshot = () => ({ shift: { on: !slot().bypass, hz: slot().hz, mix: slot().mix, guard: slot().guard }, diffuse: { on: !dslot().bypass, macro: dslot().macro, mix: dslot().mix, feedback: dslot().feedback } });
+export function applySnapshot(s) { const d = s?.diffuse; if (d) setDiffuse({ macro: d.macro, mix: d.mix, feedback: d.feedback, bypass: !d.on }); const x = s?.shift; if (!x) return shiftSlot(); return setShift({ hz: x.hz, mix: x.mix, guard: x.guard, bypass: !x.on }); }
 
 // open presets, none locked: tweak, save, open. 8 factory starting points.
 export const SHIFT_PRESETS = [
@@ -94,6 +133,31 @@ export function shiftDrawing({ hz, mix, guard, on }, seed = 3) { let s = seed >>
   const f0 = 110, lines = []; for (let k = 1; k <= 24; k++) { const f = f0 * k * (1 + (rnd() - 0.5) * 0.004); lines.push({ f, shifted: f > guard ? f + hz : f, weight: 1 / Math.sqrt(k), moved: f > guard }); }
   return { lines, guard, mix, on, span: 3200 }; }
 
+// ---- diffuse state, same shape and behaviour as shift: off by default, true bypass, open presets.
+export const DIFFUSE_HELP = 'four slowly moving allpass filters in a feedback loop. the tail goes glassy and drifts in pitch. slow is lush, the far end pulls out of tune';
+EFFECT_SLOTS.diffuse = { label: 'diffuse.', built: true, help: DIFFUSE_HELP, ranges: DIFFUSE_RANGE, defaults: DIFFUSE_DEFAULTS };
+const dslot = () => state.effects.find((x) => x.name === 'diffuse');
+Object.assign(dslot(), { ...DIFFUSE_DEFAULTS, amount: 0, bypass: true });
+export const diffuseSlot = () => ({ ...dslot() });
+export const diffuseRoute = () => (dslot().mix === 0 ? 'bypass' : routeFor(dslot())); // off, amount 0 or mix 0 leave no node in the path
+export function setDiffuse(patch) { const n = {}; for (const k of ['macro', 'mix', 'feedback']) if (patch[k] != null) n[k] = clamp(patch[k], DIFFUSE_RANGE[k]);
+  if (patch.bypass != null) n.bypass = !!patch.bypass; if (n.mix != null) n.amount = n.mix; setSlot(state, 'effects', 'diffuse', n); subs.forEach((f) => f(diffuseSlot())); return diffuseSlot(); }
+export function toggleDiffuse(on = dslot().bypass) { if (on && dslot().mix === 0) setDiffuse({ mix: DIFFUSE_DEFAULTS.mix }); else if (on && dslot().amount === 0) setDiffuse({ mix: dslot().mix }); return setDiffuse({ bypass: !on }); }
+export const diffuseParams = () => { const s = dslot(); return { macro: s.macro, mix: s.mix, feedback: s.feedback }; };
+export const DIFFUSE_PRESETS = [
+  { name: 'haze', tags: ['slow', 'lush'], macro: 0.15, mix: 0.4, feedback: 0.35 }, { name: 'glass', tags: ['clear'], macro: 0.3, mix: 0.5, feedback: 0.55 },
+  { name: 'bloom', tags: ['wide'], macro: 0.45, mix: 0.6, feedback: 0.65 }, { name: 'breath', tags: ['slow'], macro: 0.08, mix: 0.5, feedback: 0.5 },
+  { name: 'shimmer', tags: ['drift'], macro: 0.7, mix: 0.45, feedback: 0.5 }, { name: 'wander', tags: ['drift'], macro: 0.8, mix: 0.5, feedback: 0.7 },
+  { name: 'warp', tags: ['extreme'], macro: 0.95, mix: 0.5, feedback: 0.6 }, { name: 'seasick', tags: ['extreme'], macro: 1, mix: 0.7, feedback: 0.8 },
+];
+export function parseDiffusePreset(text) { const p = JSON.parse(text); if (!p || typeof p !== 'object' || !Number.isFinite(+p.macro)) throw new Error('not a diffuse. preset'); return { name: String(p.name || 'opened'), tags: p.tags || [], macro: clamp(p.macro, DIFFUSE_RANGE.macro), mix: clamp(p.mix ?? 0.5, DIFFUSE_RANGE.mix), feedback: clamp(p.feedback ?? 0.45, DIFFUSE_RANGE.feedback) }; }
+// generative drawing data: four hand lines (one per allpass), each wobbling at the lfo's rate and depth; fainter echoes follow as feedback grows. the last line is brick only while on. deterministic and pure.
+export function diffuseDrawing({ macro, mix, feedback, on }, seed = 5) { let s = seed >>> 0; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const rate = diffuseRate(macro), depth = diffuseDepth(macro); const rows = DIFFUSE_MS.map((ms, k) => ({ k, amp: 4 + 14 * (depth / 4), cycles: 0.6 + 7 * Math.sqrt(rate / 6.05) * (1 + (rnd() - 0.5) * 0.08), phase: k * 0.25 * TAU + rnd() * 0.2, echoes: Math.round(feedback * 5) }));
+  return { rows, rate, depth, cents: driftCents(macro), mix, feedback, on, extreme: macro > MUSICAL }; }
+
 // session + export: the effects state travels with every saved session. stem export (wet + dry) is not in the shared export layer yet, so the wav stays the dry render and the manifest says so.
 sessionExtras.effects = rackSnapshot;
 lossHooks.push(() => (slot().bypass ? [] : ['shift. is on: the exported wav is the dry render. the effect settings are saved in the session so the take can be re-shifted']));
+
+lossHooks.push(() => (dslot().bypass ? [] : ['diffuse. is on: the exported wav is the dry render. the effect settings are saved in the session so the take can be re-diffused']));

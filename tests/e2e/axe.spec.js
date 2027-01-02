@@ -64,3 +64,6 @@ test('axe stone (enforced, beat loaded)', async ({ page }) => {
 test('axe shared effects rack open (enforced)', async ({ page }) => {
   await page.goto('/thread/'); await page.getByTestId('rack-summary').click(); await page.getByTestId('shift-toggle').click(); const r = await new AxeBuilder({ page }).analyze(); const bad = r.violations.filter((v) => ['critical', 'serious'].includes(v.impact)); expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
 });
+test('axe shared effects rack with diffuse on (enforced)', async ({ page }) => {
+  await page.goto('/forest/'); await page.getByTestId('rack-summary').click(); await page.getByTestId('diffuse-toggle').click(); const r = await new AxeBuilder({ page }).analyze(); const bad = r.violations.filter((v) => ['critical', 'serious'].includes(v.impact)); expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 80)).join(' | ')}`)).toEqual([]);
+});
