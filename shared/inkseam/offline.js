@@ -1,5 +1,5 @@
 // written by npm run offline. do not edit by hand.
-self.SUITE = { v: 11, hash: 'acfc9949c907aba7', files: [
+self.SUITE = { v: 12, hash: '7e8f86bf599b6376', files: [
   '/choir/about/',
   '/choir/choir.mjs',
   '/choir/engine/audio.mjs',
