@@ -1,5 +1,5 @@
 // written by npm run offline. do not edit by hand.
-self.SUITE = { v: 8, hash: 'f958339e0a2d7932', files: [
+self.SUITE = { v: 11, hash: 'acfc9949c907aba7', files: [
   '/choir/about/',
   '/choir/choir.mjs',
   '/choir/engine/audio.mjs',
@@ -45,6 +45,7 @@ self.SUITE = { v: 8, hash: 'f958339e0a2d7932', files: [
   '/patchwork/engine/audio.mjs',
   '/patchwork/engine/cloth.mjs',
   '/patchwork/engine/graphic.mjs',
+  '/patchwork/engine/mix.mjs',
   '/patchwork/engine/plan.mjs',
   '/patchwork/engine/player.mjs',
   '/patchwork/engine/presets.mjs',
@@ -62,6 +63,7 @@ self.SUITE = { v: 8, hash: 'f958339e0a2d7932', files: [
   '/patchwork/manifest.webmanifest',
   '/patchwork/patchwork.mjs',
   '/patchwork/quilt-ui.mjs',
+  '/patchwork/seq-ui.mjs',
   '/patchwork/sheet-ui.mjs',
   '/scissors/engine/audio.mjs',
   '/scissors/engine/chop.mjs',
@@ -105,6 +107,7 @@ self.SUITE = { v: 8, hash: 'f958339e0a2d7932', files: [
   '/shared/inkseam/fonts/jost.woff2',
   '/shared/inkseam/fxmode.mjs',
   '/shared/inkseam/hotkeys.mjs',
+  '/shared/inkseam/loudness.mjs',
   '/shared/inkseam/magnet.mjs',
   '/shared/inkseam/own-loops-worker.js',
   '/shared/inkseam/own-loops.mjs',
