@@ -60,3 +60,7 @@ not built yet (stated plainly):
 ### diffuse. (order 5 part 2)
 
 `shared/inkseam/effects.mjs` now also holds diffuse.: four modulated allpass sections (6.1, 8.9, 13.1, 19.7 ms, g 0.6) in series with a damped tanh feedback loop, one macro for rate and depth (0 to 0.8 musical, about 20 cents at most; 0.8 to 1 extreme, about 250 cents), mix, feedback (0 to 0.85). It is a second slot in the same rack: `rack.mjs` chains input, shift. stage, diffuse. stage, destination, each stage a bare bypass gain or its own worklet (`ik-diffuse` in `effects-worklet.js`), so true bypass is per effect. The shell mounts the diffuse section under shift. in the same panel; hotkey `d`. Session carries `effects.diffuse`; the manifest says the wav is dry while diffuse. is on. Carried: wet + dry stem export. Source-use: `docs/source-use/diffuse.md`.
+
+### space. (order 5 part 3)
+
+`shared/inkseam/effects.mjs` also holds space.: velvet-noise reverb (16-group sparse +/-1 tables, size up to 0.3 s, 60 to 3000 pulses a second, rt60 decay, loudness-normalised) plus a tuned tanh feedback resonator. Third stage in `rack.mjs` (shift > diffuse > space), worklet `ik-space`, hotkey `v`, same panel pattern, presets (8), save/open, session snapshot and dry-render loss note. Tests: `tests/unit/space.test.mjs`, `tests/e2e/space.spec.js`, criteria effects-38..45. Wet+dry stem export is still carried. chaos is the only slot left.
