@@ -29,6 +29,7 @@ export function buildPresets() {
       if (f.id === 'sub') { p.osc = Math.min(1, Math.max(0.05, 0.05 + ((i * 5 + 9) % 16 + r()) / 16 * 0.95)); p.wave = Math.min(1, ((i * 5 + 1) % 16) / 15); p.res = Math.min(0.85, ((i * 3 + 2) % 16) / 15 * 0.85); p.osc = Math.max(p.osc, 0.85); p.cutoff = Math.max(p.cutoff, 700); p.sub = Math.min(p.sub, 0.7); } // phone speakers roll off under ~160 hz: the sub family keeps a filtered oscillator above the sub sine so it is audible there, not only felt.
 
     }
+    if (f.id === 'sub' && i === 9) Object.assign(p, { wave: 0.5, cutoff: 1400, res: 0.3, env: 0.55, decay: 380, drive: 0.12, slide: 30, accent: 0.5, sub: 0.55, osc: 1 }); // 'cellar six' replaced (issue 100, 2 jan): explicit hand-set clean sub with a mid-wave oscillator and open filter so most energy sits well above 160 hz; name kept, it is still a low clean cellar-like bass.
     if (f.id === 'robot') { p.filter = ['formant', 'comb', 'ladder', 'formant'][i % 4]; if (i) { p.res = Math.min(0.96, Math.max(0.6, p.res + 0.1)); p.env = Math.max(0.6, p.env); p.drive = Math.max(0.45, p.drive); } }
     if (p.osc == null) p.osc = 1; p.pw = f.base.pw ?? 0.5; p.vowel = r();
     if (f.id === 'vowel' || f.id === 'comb') { if (i > 11) p.filter = 'ladder'; }

@@ -13,3 +13,11 @@ test('cellar six: reached with the arrows after another preset, still sounds', a
   await page.addInitScript(TEE); await page.goto('/tear/'); await page.getByTestId('pad-0').waitFor();
   await page.getByTestId('pick-preset-button').click(); await page.getByTestId('pick-preset-list').getByRole('option', { name: /cellar six/i }).click(); await page.getByTestId('preset-next').click(); await expect(page.getByTestId('preset-name')).not.toContainText(/cellar six/i);
   await page.getByTestId('preset-prev').click(); await expect(page.getByTestId('preset-name')).toContainText(/cellar six/i); await play(page); });
+test('thread rope: chosen from the shared dropdown, first plain tap sounds at the output', async ({ page }) => {
+  await page.addInitScript(TEE); await page.goto('/thread/'); await page.getByTestId('pad-0').waitFor();
+  await page.getByTestId('pick-preset-button').click(); await page.getByTestId('pick-preset-list').getByRole('option', { name: /rope/i }).first().click();
+  await expect(page.getByTestId('preset-name')).toContainText(/rope/i); await expect(page.getByTestId('record')).toHaveAttribute('data-state', 'idle'); await play(page); });
+test('thread rope: reached with the arrows after another preset, still sounds', async ({ page }) => {
+  await page.addInitScript(TEE); await page.goto('/thread/'); await page.getByTestId('pad-0').waitFor();
+  await page.getByTestId('pick-preset-button').click(); await page.getByTestId('pick-preset-list').getByRole('option', { name: /rope/i }).first().click(); await page.getByTestId('preset-next').click(); await page.getByTestId('preset-prev').click();
+  await expect(page.getByTestId('preset-name')).toContainText(/rope/i); await play(page); });
